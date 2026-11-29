@@ -402,3 +402,33 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.skill-workshop-field {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.skill-workshop-field > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+.skill-workshop-field label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.skill-workshop-field input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.skill-workshop-field small {
+  color: var(--muted);
+}

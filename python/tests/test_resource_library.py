@@ -453,3 +453,19 @@ def test_malformed_source_descriptor_does_not_break_cached_browsing(resources):
     result = client.post(f"/v1/resource-sources/{source}/refresh")
     assert result.status_code == 200 and result.json()["refresh_error"]
     assert result.json()["revision"] == "a" * 40
+
+
+def test_import_preserves_workshop_targets_when_renamed_and_source_removed(resources):
+    client, _app, remote, manifest = resources
+    manifest["targets"] = ["视觉创作工坊", "视频剪辑工坊"]
+    remote["files"]["skills/fixture/resource.yaml"] = json.dumps(manifest).encode()
+    source = add(client)
+    cat = catalog(client, source)
+    result = apply(client, source, cat, names={cat["items"][0]["key"]: "custom-name"})
+    assert result.status_code == 200, result.text
+    installed = result.json()["resources"][0]
+    assert installed["resource_id"] == "fixture"
+    assert installed["targets"] == manifest["targets"]
+    assert installed["name"] == "custom-name"
+    assert client.delete(f"/v1/resource-sources/{source}").status_code == 200
+    assert client.get("/v1/resource-library/imports").json()["items"][0]["resources"][0] == installed

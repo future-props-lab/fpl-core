@@ -1,6 +1,7 @@
 """Project attachments with durable source receipts and immutable maintenance copies."""
 
 import hashlib
+from types import SimpleNamespace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
@@ -60,7 +61,11 @@ class ProjectFiles:
 
 
 def install_project_files(app, host, access, catalog, transport, application_id):
-    """Calls only the product's published routes with its own request-bound assertion."""
+    """Install attachment routes and return prepare/complete hooks for project copies.
+
+    The hooks freeze account-owned attachments before the product copies its own
+    document, then atomically attach independent references to the new project.
+    """
     product = application_id.removeprefix("dsh-")
     base = "/v1/" + product + ("/knowledge-bases" if product == "thought-workshop" else "/projects")
 
@@ -310,3 +315,63 @@ def install_project_files(app, host, access, catalog, transport, application_id)
             "source": body.source,
             "source_id": body.source_id,
         }
+
+    copy_key = "product-project-file-copies"
+
+    async def prepare_copy(request, source_project_id, request_id):
+        owner, resources = await context(request, write=True)
+        current = resources.store.config(copy_key, {})
+        saved = current["value"].get(request_id)
+        if saved is not None:
+            if saved["source_project_id"] != source_project_id:
+                raise HTTPException(409, "copy_request_conflict")
+            return
+        await context(request, source_project_id, write=True)
+        items = ProjectFiles(resources.store).items(owner, source_project_id)
+        for item in items:
+            try:
+                resources.path(item.get("resource_id", item["source_id"]))
+            except CoreError as exc:
+                raise HTTPException(409, exc.code) from None
+        # Re-read after awaits to retain concurrent, unrelated copy requests.
+        current = resources.store.config(copy_key, {})
+        if request_id in current["value"]:
+            if current["value"][request_id]["source_project_id"] != source_project_id:
+                raise HTTPException(409, "copy_request_conflict")
+            return
+        resources.store.save_config(copy_key, {
+            **current["value"],
+            request_id: {"source_project_id": source_project_id, "items": items, "target": None},
+        }, current["revision"])
+
+    async def complete_copy(request, source_project_id, target_project_id, request_id):
+        _, resources = await context(request, target_project_id, write=True)
+        current = resources.store.config(copy_key, {})
+        saved = current["value"].get(request_id)
+        if saved is None or saved["source_project_id"] != source_project_id:
+            raise HTTPException(409, "copy_request_conflict")
+        if saved["target"] is not None:
+            if saved["target"] != target_project_id:
+                raise HTTPException(409, "copy_request_conflict")
+            return
+        receipts = resources.store.config(ProjectFiles.key, [])
+        items = list(receipts["value"])
+        for item in saved["items"]:
+            try:
+                resources.path(item.get("resource_id", item["source_id"]))
+            except CoreError as exc:
+                raise HTTPException(409, exc.code) from None
+            if any(row["project_id"] == target_project_id and row["source"] == item["source"]
+                   and row["source_id"] == item["source_id"] for row in items):
+                continue
+            items.append({
+                **item, "project_id": target_project_id,
+                "content_url": f"/v1/app/project-file-content?project_id={target_project_id}"
+                f"&source={item['source']}&source_id={item['source_id']}",
+            })
+        resources.store.save_config(ProjectFiles.key, items, receipts["revision"])
+        resources.store.save_config(copy_key, {
+            **current["value"], request_id: {**saved, "target": target_project_id},
+        }, current["revision"])
+
+    return SimpleNamespace(prepare=prepare_copy, complete=complete_copy)

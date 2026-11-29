@@ -1,6 +1,6 @@
-# 产品内嵌项目文件
+# 产品内嵌文件库与项目附件
 
-公共 UI 的产品模式移除文件管理导航和首页入口；独立 Core 看板保留旧行为。`/core/files` 与 `/core/legacy-files` 展示旧文件整理，`/core/project-files?project=<UUID>` 展示对应项目附件。设置中的整理入口对已登录产品账号开放；机器数据目录仍仅初始所有者可见。
+六个工坊通过 `/core/files` 统一管理工坊素材、Core 文件及归档附件；`?project=<UUID>` 选择项目附件。原件按来源与 ID 区分，多个项目关联在同一资源下展示。旧 `/core/project-files?project=<UUID>` 替换历史记录并跳转至文件库。设置中的 `/core/legacy-files` 保留旧文件整理；机器数据目录仍仅初始所有者可见。
 
 ## 产品接口
 
@@ -14,7 +14,11 @@
 - `GET /v1/app/legacy-application-files`：通过公开文件夹与文件接口枚举旧公共素材，包含嵌套目录。
 - `GET /v1/app/legacy-file-receipts`：当前账号的归档回执。
 
-以上接口沿用产品网关的会话、Host、Origin 和 CSRF 边界；账号不接受请求参数指定。Core 文件保留原资源 ID；应用旧素材通过维护入口流式复制到当前账号的不可变资源，按来源 ID 保存可重试回执。原件不移动、不覆盖同名文件。Core 资源按摘要核验，应用素材流式读取并核对长度、记录摘要。项目副本独立于旧素材清理。回执包含来源元数据，并按项目、来源和文件 ID 去重；中断后可以重试。项目已删除时，仍可从旧文件整理再次关联原件。
+公共 UI 的 `@fpl/core-ui/files` 导出独立的 `ProductFilePicker`，传入产品请求客户端、可选项目与接受类型，以及 `onChoose(file, signal)`。选择器不依赖 Core 页面配置或全局样式。业务应用沿用自己的上传／导入流程，检查取消信号后再更新目标。
+
+`install_project_files` 同时返回项目复制钩子：`prepare(request, source_project_id, request_id)` 验证当前账号及写入权限并冻结附件，`complete(request, source_project_id, target_project_id, request_id)` 验证目标项目后建立独立引用。产品负责复制自身业务并在两个阶段之间保留同一 UUID 请求。附件原件继续使用不可变资源，源、目标引用可独立移除；回执保证完成后重放不会恢复后来移除的目标引用。原有忽略返回值的调用保持兼容。
+
+以上接口沿用产品网关的会话、Host、Origin 和 CSRF 边界；账号不接受请求参数指定。Core 文件保留原资源 ID；应用旧素材通过维护入口流式复制到当前账号的不可变资源，按来源 ID 保存可重试回执。原件不移动、不覆盖同名文件。Core 资源按摘要核验，应用素材流式读取并核对长度、记录摘要。项目副本独立于旧素材清理。回执包含来源元数据，并按项目、来源和文件 ID 去重；中断后可以重试。项目已删除时，仍可从旧文件整理再次关联原件。隐藏归档副本可凭当前账号已有且可访问的项目回执关联到其他项目，无需恢复或改写旧源文件。
 
 ## 数据与部署
 
@@ -26,7 +30,9 @@
 
 - Core 文件库与内嵌服务回归，加上视觉工坊的归档、重复执行、源文件删除及账号隔离测试，共 13 项。
 - `tests/integration/project_files.py` 使用六个工坊各自的运行环境核对真实项目/旧文件接口，包含未登录与不存在项目的拒绝路径。
-- 视觉工坊 `node tests/project-files-browser.mjs` 使用临时账号与真实 Chrome，覆盖旧链接、归档、项目编辑器入口、附件上传及移除引用，截图在本仓库 `.local/project-files-proof/`。可设置 `FPL_FILE_TEST_WEB_ROOT` 指向隔离构建的 Web 目录。
+- `node --test tests/product-files.test.mjs` 验证统一来源、嵌套目录和分页、隐藏副本、项目权限、类型过滤及取消读取。
+- 联合工作区 `node scripts/verify-unified-file-library.mjs` 使用六个独立服务、隔离账号与真实 Chrome，验证旧链接跳转、附件上传、关联解除与原件保留、旧文件整理和各工坊真实素材导入。证据保存到联合工作区 `.local/file-library/`。
+- 视觉工坊独立浏览器回归仍可运行 `node tests/project-files-browser.mjs`；可设置 `FPL_FILE_TEST_WEB_ROOT` 指向隔离构建的 Web 目录。
 - 六工坊前端在临时源代码副本中安装冻结依赖并构建，避免并行安装流程改动共享 `node_modules`。
 
 ## 旧版文件管理与原生素材适配

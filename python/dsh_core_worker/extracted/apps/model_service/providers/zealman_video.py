@@ -10,20 +10,28 @@ from uuid import uuid4
 import httpx
 
 from dsh_core_worker.extracted.apps.model_service.providers.common import (
+    ProviderRequestError,
     ProviderTaskStatus,
     sanitize_provider_message,
 )
 from dsh_core_worker.extracted.apps.model_service.providers.zealman_live import ZealmanLiveMonitor
-from dsh_core_worker.extracted.apps.model_service.providers.zealman_progress import execution_info, queue_entry
-from dsh_core_worker.extracted.apps.model_service.providers.zealman_workflows import prepare_input_values
-from dsh_core_worker.extracted.contracts.model_service.schemas.provider_urls import zealman_root_url as root_url
+from dsh_core_worker.extracted.apps.model_service.providers.zealman_progress import (
+    execution_info,
+    queue_entry,
+)
+from dsh_core_worker.extracted.apps.model_service.providers.zealman_workflows import (
+    prepare_input_values,
+)
+from dsh_core_worker.extracted.contracts.model_service.schemas.provider_urls import (
+    zealman_root_url as root_url,
+)
 
 
 def headers(api_key: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {api_key}"} if api_key else {}
 
 
-def response_json(response: httpx.Response) -> dict[str, Any]:
+def response_json(response: httpx.Response, *, operation: str = "请求") -> dict[str, Any]:
     if response.is_error:
         try:
             error = response.json()
@@ -31,16 +39,19 @@ def response_json(response: httpx.Response) -> dict[str, Any]:
         except (ValueError, AttributeError):
             detail = ""
         safe = sanitize_provider_message(str(detail))[:1000]
-        raise ValueError(f"ZEALMAN 请求失败（HTTP {response.status_code}）: {safe}")
+        hint = "接口不存在或服务未启动，请检查供应商地址和运行状态。" if response.status_code == 404 else ""
+        raise ProviderRequestError(
+            f"ZEALMAN {operation}失败（HTTP {response.status_code}）：{safe or hint}"
+        )
     try:
         body = response.json()
     except ValueError:
-        raise ValueError("ZEALMAN 返回了无效 JSON") from None
+        raise ProviderRequestError(f"ZEALMAN {operation}返回了无效 JSON") from None
     if not isinstance(body, dict):
-        raise ValueError("ZEALMAN 返回了无效响应")
+        raise ProviderRequestError(f"ZEALMAN {operation}返回了无效响应")
     if body.get("success") is False or body.get("error"):
-        raise ValueError(
-            "ZEALMAN: " + sanitize_provider_message(str(body.get("error") or "请求失败"))[:1000]
+        raise ProviderRequestError(
+            f"ZEALMAN {operation}失败：" + sanitize_provider_message(str(body.get("error") or "请求失败"))[:1000]
         )
     return body
 
@@ -72,12 +83,13 @@ async def upload_reference(
                     headers=headers(api_key),
                     files={"file": (f"fpl-{uuid4().hex}{extension}", source, mime_type)},
                     data={"overwrite": "false"},
-                )
+                ),
+                operation="参考素材上传",
             )
     name = body.get("name")
     subfolder = body.get("subfolder", "")
     if not isinstance(name, str) or not name or not isinstance(subfolder, str):
-        raise ValueError("ZEALMAN 上传未返回文件名")
+        raise ProviderRequestError("ZEALMAN 参考素材上传未返回文件名")
     return f"{subfolder}/{name}" if subfolder else name
 
 
@@ -103,11 +115,12 @@ async def create_task(
                     "source": "api",
                     "client_id": f"fpl-{uuid4().hex}",
                 },
-            )
+            ),
+            operation="任务提交",
         )
     identity = body.get("prompt_id")
     if not isinstance(identity, str) or not identity:
-        raise ValueError("ZEALMAN 提交未返回 prompt_id")
+        raise ProviderRequestError("ZEALMAN 任务提交未返回 prompt_id")
     return identity
 
 

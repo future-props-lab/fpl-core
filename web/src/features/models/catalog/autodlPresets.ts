@@ -1,5 +1,11 @@
 export const autodlPresets = [
   {
+    value: "minimax_h3_adl_int8",
+    label: "H3极速生视频(质量高并发高)",
+    description:
+      "MiniMax H3 官方 INT8 非剪枝版权重，支持 1–6 张参考图、最多 3 段音频，生成 1–15 秒 768p 横竖屏视频。",
+  },
+  {
     value: "minimax_h3_zm_titi",
     label: "H3全自动角色动迁替换",
     description: "用一张角色图替换源视频中的角色，支持 5–25 秒。",

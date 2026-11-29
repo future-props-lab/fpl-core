@@ -154,7 +154,11 @@ class CoreHost:
                 json={"application_id": self.options.identity_id or self.options.application_id, **body})
 
     def local_product_session(self):
-        """Trusted launcher bootstrap only; caller must enforce a one-use launch secret."""
+        """Desktop owner entry; require a launch secret or same-origin login state.
+
+        HTTP callers must be restricted to a loopback desktop instance. This is
+        never a credential-free entry for a network-accessible account service.
+        """
         identity = self.options.identity_id or self.options.application_id
         return self.accounts.issue(self.accounts.initial["id"], audience=identity)[0]
 

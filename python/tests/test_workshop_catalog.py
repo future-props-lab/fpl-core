@@ -51,6 +51,32 @@ def test_unsupported_or_disabled_generation_models_are_not_advertised():
     assert generation_options([row]) == {"models": []}
 
 
+def test_int8_catalog_exposes_official_limits_without_upload_configuration():
+    row = provider("autodl_video", "minimax_h3_adl_int8", "video_generation")
+    options = generation_options([row])["models"]
+    assert len(options) == 1
+    assert options[0]["slug"] == "minimax_h3_adl_int8"
+    assert options[0]["max_reference_images"] == 6
+    assert options[0]["max_prompt_length"] == 15000
+    assert options[0]["supports_seed"] is True
+    caps = options[0]["video_capabilities"]
+    assert caps["supported_modes"] == ["reference"]
+    assert caps["reference_limits"] == {"image": 6, "audio": 3, "video": 0}
+    assert caps["reference_minimums"] == {"image": 1, "audio": 0, "video": 0}
+    assert (caps["duration_min"], caps["duration_max"], caps["default_duration"]) == (1, 15, 5)
+    assert caps["resolutions"] == ["768p"]
+    assert caps["ratios"] == ["9:16", "16:9"]
+    assert caps["default_resolution"] == "768p" and caps["default_ratio"] == "9:16"
+    assert caps["resolution_ratios"] == {"768p": ["9:16", "16:9"]}
+    assert caps["prompt_required"] and caps["max_prompt_length"] == 15000
+    assert caps["supports_seed"]
+    assert (caps["seed_minimum"], caps["seed_maximum"]) == (0, 999999999999999)
+    assert not caps["audio_only"] and not caps["uses_temporary_reference_urls"]
+    assert not caps["supports_generate_audio"] and not caps["supports_watermark"]
+    assert caps["reference_mime_types"]["image"] == ["image/jpeg", "image/png", "image/webp"]
+    assert {"audio/mpeg", "audio/wav", "audio/flac"} <= set(caps["reference_mime_types"]["audio"])
+
+
 def test_paired_catalog_and_model_test_page_share_metadata_without_credentials(tmp_path):
     origin = "http://testserver"
     app = create_app(tmp_path / "core", origin=origin)

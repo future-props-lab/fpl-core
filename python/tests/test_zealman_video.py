@@ -5,6 +5,8 @@ from pathlib import Path
 
 import httpx
 import pytest
+
+from dsh_core_worker.extracted.apps.model_service.providers.common import ProviderRequestError
 from dsh_core_worker.extracted.apps.model_service.providers.zealman_video import (
     create_task,
     get_task,
@@ -20,6 +22,38 @@ from dsh_core_worker.extracted.apps.model_service.providers.zealman_workflows im
     prepare_input_values,
 )
 from dsh_core_worker.extracted.contracts.model_service.workflow_video import WorkflowVideoParameters
+
+
+async def test_upload_failure_identifies_stage_and_http_status_without_html(tmp_path):
+    path = tmp_path / "reference.png"
+    path.write_bytes(b"isolated reference")
+    transport = httpx.MockTransport(
+        lambda request: httpx.Response(404, text="<html>cloud gateway not found</html>")
+    )
+    with pytest.raises(ProviderRequestError) as error:
+        await upload_reference(
+            base_url="https://example.test", api_key="", path=path,
+            mime_type="image/png", transport=transport,
+        )
+    assert "参考素材上传失败（HTTP 404）" in str(error.value)
+    assert "供应商地址" in str(error.value)
+    assert "<html>" not in str(error.value)
+
+
+async def test_upload_error_redacts_provider_secrets(tmp_path):
+    path = tmp_path / "reference.png"
+    path.write_bytes(b"isolated reference")
+    transport = httpx.MockTransport(
+        lambda request: httpx.Response(401, json={"error": "Bearer private-value token=another-value"})
+    )
+    with pytest.raises(ProviderRequestError) as error:
+        await upload_reference(
+            base_url="https://example.test", api_key="", path=path,
+            mime_type="image/png", transport=transport,
+        )
+    assert "HTTP 401" in str(error.value)
+    assert "private-value" not in str(error.value)
+    assert "another-value" not in str(error.value)
 
 
 @pytest.mark.parametrize(

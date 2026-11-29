@@ -3,19 +3,21 @@
 import hmac
 
 from fastapi import HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
 from .host import CoreError
 from .http import CoreHttp
 from .login import login_document
+from .login_art import ACCENTS, ART_DIRECTORY
 
 
 def install_routes(app, host, access, csrf, *, application_id, title, path, port,
                    launch_secret=None, active_tasks=lambda: 0, data_directory=None):
     """The product must check Host, Origin, session and CSRF before forwarding /v1/core.
 
-    Only password-session (login-state authenticated) is exempt from the product
-    session middleware. The launcher endpoint authenticates a private one-use key.
+    Password/local session entry is login-state authenticated and exempt from the
+    product session middleware. Local entry is enabled only for desktop launches.
+    The automatic launcher endpoint still authenticates a private one-use key.
     """
     prefix = application_id.replace('-', '_')
     origin = f'http://127.0.0.1:{port}'
@@ -37,28 +39,54 @@ def install_routes(app, host, access, csrf, *, application_id, title, path, port
     async def desktop_login(state: str = ''):
         if not state or len(state) > 120:
             raise HTTPException(400, 'login_state_required')
-        return HTMLResponse(login_document(title, state, path), headers={'Cache-Control':'no-store'})
+        return HTMLResponse(login_document(title, state, path, application_id=application_id,
+                            local_enabled=bool(launch_secret)), headers={'Cache-Control':'no-store'})
 
-    @app.post('/v1/app/password-session')
-    async def password_session(request: Request):
+    @app.get('/__desktop/login-art/{filename}')
+    async def login_art_asset(filename: str):
+        if filename not in {key + '.webp' for key in ACCENTS}:
+            raise HTTPException(404, 'illustration_not_found')
+        return FileResponse(ART_DIRECTORY / filename, media_type='image/webp',
+                            headers={'Cache-Control':'public,max-age=31536000,immutable'})
+
+    async def login_body(request):
         if request.headers.get('origin') != origin:
             raise HTTPException(403, 'origin_not_allowed')
-        body = await request.json()
+        try:
+            body = await request.json()
+        except ValueError as error:
+            raise HTTPException(422, 'invalid_credentials') from error
         if not isinstance(body, dict):
             raise HTTPException(422, 'invalid_credentials')
         state = body.get('state', '')
-        if not isinstance(state, str) or not state or not hmac.compare_digest(state, request.cookies.get(prefix + '_login_state', '')):
+        if (not isinstance(state, str) or not state or len(state) > 120 or not state.isascii()
+                or not hmac.compare_digest(state, request.cookies.get(prefix + '_login_state', ''))):
             raise HTTPException(403, 'login_state_invalid')
+        return body
+
+    async def complete_login(token):
+        current = await access.resolve(token)
+        response = session_response(token, current, {'signed_in':True})
+        response.delete_cookie(prefix + '_login_state')
+        return response
+
+    @app.post('/v1/app/local-session')
+    async def local_session(request: Request):
+        if not launch_secret:
+            raise HTTPException(404, 'desktop_entry_unavailable')
+        await login_body(request)
+        return await complete_login(host.local_product_session())
+
+    @app.post('/v1/app/password-session')
+    async def password_session(request: Request):
+        body = await login_body(request)
         if not isinstance(body.get('username'), str) or not isinstance(body.get('password'), str) or len(body['password']) > 256:
             raise HTTPException(422, 'invalid_credentials')
         try:
             token = host.password_product_session(body['username'], body['password'])
         except CoreError as error:
             raise HTTPException(401, 'invalid_credentials') from error
-        current = await access.resolve(token)
-        response = session_response(token, current, {'signed_in':True})
-        response.delete_cookie(prefix + '_login_state')
-        return response
+        return await complete_login(token)
 
     if launch_secret:
         launch_used = False

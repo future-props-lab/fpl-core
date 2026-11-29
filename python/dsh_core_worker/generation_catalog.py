@@ -54,16 +54,20 @@ def generation_options(providers, *, upload_configured=False):
                     "label": model["label"] or slug,
                     "description": model["description"],
                     "sizes": sizes,
-                    "max_reference_images": 14
+                    "max_reference_images": caps.reference_limits["image"]
+                    if provider_kind == "autodl_video" and caps
+                    else 14
                     if provider_kind == "volcengine_image"
                     else 30
                     if provider_kind == "volcengine_video" and slug == "doubao-seedance-2-5-260628"
                     else 9
                     if provider_kind in {"zealman_video", "volcengine_video", "autodl_video"}
                     else 1,
-                    "supports_seed": provider_kind not in {"volcengine_image", "volcengine_video"},
-                    "max_prompt_length": 20000
-                    if provider_kind == "autodl_video"
+                    "supports_seed": caps.supports_seed
+                    if provider_kind == "autodl_video" and caps
+                    else provider_kind not in {"volcengine_image", "volcengine_video"},
+                    "max_prompt_length": caps.max_prompt_length
+                    if provider_kind == "autodl_video" and caps
                     else 6000
                     if provider_kind == "zealman_video"
                     else 2000,

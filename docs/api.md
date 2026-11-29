@@ -149,3 +149,11 @@ Core 在已认证的外框、查询 Provider 和页面 Suspense 内挂载首页�
 未传入 `home` 时沿用当前产品首页或独立 Core 首页。首页布局、品牌拼贴与项目查询归产品仓库；Core 不导入产品私有业务组件。该扩展不改变 HTTP 契约。公共声明由 `pnpm test:consumer` 的首页消费者示例检查。
 
 可选的 `WorkshopHomeFrame` 提供标题、工具链接、文案、操作区、插画与角色叠放，以及任意最近内容插槽。它只负责展示；产品仍可完全自定义首页，不要求采用此布局。`className` 可调整本工坊的构图，例如录音标注使用分行列表，演示将角色安放在画架台面上。
+
+## 嵌入产品登录入口
+
+`fpl_core.desktop.install_routes` 在产品边界内安装 `/__desktop/login`，以 `application_id` 选择产品品牌和主题插画。HTML/CSS/JS 与六张透明 WebP 随公开 Python 包打包，登录时不要求 React 构建或外部站点在线。`/__desktop/login-art/{filename}` 只读取已登记的六张公开插画，文件名白名单阻止读取其他包内文件；页面按文件内容摘要更新缓存 URL。
+
+产品原 `/v1/app/login` 签发短期登录 state cookie。`POST /v1/app/password-session` 接收 `{username,password,state}`；桌面实例另支持 `POST /v1/app/local-session`，仅接收 `{state}`，恢复原本机所有者产品会话，返回 `{signed_in:true}`。本地入口要求安装时提供 launch_secret、产品为 loopback 桌面实例、Host／Origin 验证及有效登录 state；非桌面实例返回 404。成功均设置产品 session／CSRF cookie，并删除 login-state cookie。
+
+调用方 middleware 只对明确的 password-session／local-session 路由豁免既有 session 与 CSRF 验证，继续验证 Host、Origin 和跨站请求；提供方验证登录 state。`/__desktop/session` 的一次性启动密钥要求不变；普通 `/v1/core/session/local` 仍不可经产品代理调用。浏览器 state 过期后通过产品原 login 入口重取，提示用户再次点击。

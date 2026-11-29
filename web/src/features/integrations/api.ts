@@ -1,7 +1,15 @@
 import { createUploadTransfer } from "@platform/api/transfer";
 import { type TransferOptions } from "@platform/api/transfer";
 import type { components } from "@generated/api";
-import { api, fetchApiBlob, unwrap } from "@platform/api/client";
+import { api, fetchApiBlob, fetchApiJson, unwrap } from "@platform/api/client";
+import { coreProduct } from "@platform/embedded";
+import {
+  currentWorkshop,
+  scopeSkillCatalog,
+  withWorkshopTags,
+  type SkillReceipt,
+  type WorkshopId,
+} from "./workshopScope";
 
 export type ToolApi = components["schemas"]["ToolApiOut"];
 export type ToolApiCatalog = components["schemas"]["ToolApiCatalogOut"];
@@ -10,7 +18,9 @@ export type McpServer = components["schemas"]["McpOut"];
 export type McpCatalog = components["schemas"]["McpCatalogOut"];
 export type McpInput = components["schemas"]["McpCreateIn"];
 export type McpTool = components["schemas"]["McpToolOut"];
-export type Skill = components["schemas"]["SkillOut"];
+export type Skill = components["schemas"]["SkillOut"] & {
+  workshopIds?: WorkshopId[];
+};
 export type SkillCatalog = components["schemas"]["SkillCatalogOut"];
 export type SkillVersion = components["schemas"]["SkillVersionOut"];
 export type SkillMarkdown = components["schemas"]["SkillMarkdownOut"];
@@ -88,8 +98,14 @@ export const getMcpTools = async (current: McpServer) =>
     }),
   );
 
-export const getSkills = async () =>
-  unwrap(await api.GET("/v1/integrations/skills"));
+export async function getSkills() {
+  const workshop = currentWorkshop(coreProduct());
+  const [catalog, imports] = await Promise.all([
+    api.GET("/v1/integrations/skills").then(unwrap),
+    fetchApiJson<{ items: SkillReceipt[] }>("/v1/resource-library/imports"),
+  ]);
+  return scopeSkillCatalog(catalog, imports.items, workshop);
+}
 
 export async function createSkill(
   file: File,
@@ -98,6 +114,9 @@ export async function createSkill(
   transfer: TransferOptions = {},
 ) {
   const uploadTransfer = createUploadTransfer(transfer.onProgress);
+  const workshop = currentWorkshop(coreProduct());
+  if (workshop && !tags.some((tag) => tag.startsWith("workshop:")))
+    tags = withWorkshopTags(tags, [workshop]);
 
   return unwrap(
     await api.POST("/v1/integrations/skills", {

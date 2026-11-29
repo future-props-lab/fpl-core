@@ -21,6 +21,7 @@ from .contracts import (
     CoreError,
     Execution,
 )
+from .extracted.apps.model_service.providers.common import ProviderRequestError
 from .local_models import LocalModels
 from .models import PROVIDER_CAPABILITIES, Models
 from .resources import Resources
@@ -488,7 +489,7 @@ class Runtime:
             code = getattr(error, "code", "execution_failed")
             message = (
                 str(error)
-                if isinstance(error, CoreError)
+                if isinstance(error, (CoreError, ProviderRequestError))
                 else "执行失败，请检查连接、参数或运行环境"
             )
             if isinstance(error, TimeoutError):

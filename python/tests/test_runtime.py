@@ -3,7 +3,9 @@ import base64
 import shutil
 
 import pytest
+
 from dsh_core_worker.contracts import CoreError, Execution
+from dsh_core_worker.extracted.apps.model_service.providers.common import ProviderRequestError
 from dsh_core_worker.local_models import process
 from dsh_core_worker.runtime import Runtime
 from dsh_core_worker.store import Store
@@ -41,6 +43,29 @@ async def settle(runtime, id):
             return task
         await asyncio.sleep(0.01)
     raise AssertionError("task did not finish")
+
+
+@pytest.mark.parametrize("provider_error", [True, False])
+async def test_task_preserves_only_safe_provider_errors(runtime, provider_error):
+    async def fail(*args):
+        if provider_error:
+            raise ProviderRequestError("ZEALMAN 参考素材上传失败（HTTP 404）：token=private-value")
+        raise ValueError("internal private-value")
+
+    runtime.models.execute = fail
+    task = await runtime.invoke("task.submit", {
+        "request_id": "safe-provider-error", "application_id": "core",
+        "connection_id": "harness:local", "model": "test",
+    })
+    result = await settle(runtime, task["id"])
+    assert result["status"] == "failed"
+    assert result["provider_task_id"] == ""
+    assert "private-value" not in str(result["error"])
+    if provider_error:
+        assert result["error"]["code"] == "provider_request_failed"
+        assert "参考素材上传失败（HTTP 404）" in result["error"]["message"]
+    else:
+        assert result["error"]["message"] == "执行失败，请检查连接、参数或运行环境"
 
 
 async def test_harness_task_receipt_stream_idempotency_and_scope(runtime):

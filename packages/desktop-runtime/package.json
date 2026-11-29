@@ -2,7 +2,7 @@
   "name": "@fpl/desktop-runtime",
   "version": "0.1.0",
   "type": "module",
-  "exports": {".": "./index.mjs"},
-  "files": ["index.mjs"],
+  "exports": {".": "./index.mjs", "./state": "./state.mjs", "./lifecycle": "./lifecycle.mjs", "./permissions": "./permissions.mjs"},
+  "files": ["index.mjs", "state.mjs", "lifecycle.mjs", "permissions.mjs"],
   "peerDependencies": {"electron": ">=35"}
 }

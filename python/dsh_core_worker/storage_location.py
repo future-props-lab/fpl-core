@@ -24,6 +24,8 @@ def read_location():
     if path.is_symlink() or not path.is_file() or path.stat().st_mode & 0o077:
         raise ValueError("存储定位文件必须是仅当前用户可读的普通文件")
     value = json.loads(path.read_text())
+    if value.get("retired"):
+        raise ValueError("旧独立服务存储已退役；请使用正式桌面或热开发入口，共用 FPL 桌面数据。")
     if value.get("version") != 1 or not isinstance(value.get("revision"), int):
         raise ValueError("不支持的存储定位版本")
     root = Path(value["root"])

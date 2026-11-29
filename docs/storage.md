@@ -1,5 +1,9 @@
 # 统一存储与显式迁移
 
+独立桌面和源码热开发共用 `~/Library/Application Support/FPL/dsh-<工坊名>/`，内嵌 Core 位于该目录的 `embedded-core/`。公共桌面运行库 `@fpl/desktop-runtime/state` 提供一致的路径与身份校验，`@fpl/desktop-runtime/lifecycle` 管理已认证的本机实例交接。每个工坊后端在初始化之前持有数据目录锁，切换等待任务结束并保护未保存编辑。显式测试根目录仍可独立初始化。
+
+以下章节描述历史独立 Core/DSH 服务的迁移合同。完成桌面迁移并清理旧来源后，本机旧定位文件标记 `retired: true`；普通旧服务初始化应拒绝执行，不能重新产生另一套空库。
+
 本机所有者在看板顶部的“存储”入口打开 `/storage`。默认建议目录为 `~/Library/Application Support/DSH-FPL`；预检只读取数据并生成计划，确认迁移后正常停写、复制与校验，恢复 Core/工坊连接。完成前暂不接收业务写入，原目录保留。
 
 根目录下 `core/` 保存 Core 各账号状态，`workshops/<稳定应用 ID>/` 保存工坊自有业务。代码、Web 构建、解释器与部署控制在安装仓库 `.runtime/`。机器定位文件为 `~/Library/Preferences/dsh-fpl-storage.json`，只保存版本、路径、实例标识和插件凭据路径重定向，不保存密钥。已配置磁盘缺失或实例标识错误时拒绝启动，不创建空库替代。

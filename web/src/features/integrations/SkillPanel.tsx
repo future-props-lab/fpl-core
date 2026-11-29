@@ -36,11 +36,20 @@ import { ApiError } from "@platform/api/client";
 
 import {
   SkillTagField,
+  SkillWorkshopField,
   SkillTagDialog,
 } from "@features/integrations/SkillTags";
 import { SkillVersionBrowser } from "@features/integrations/SkillVersionBrowser";
 import "@features/integrations/skill-tags.css";
 import { parseSkillTags } from "@features/integrations/skillTagValues";
+
+import { coreProduct } from "@platform/embedded";
+import {
+  currentWorkshop,
+  publicSkillTags,
+  withWorkshopTags,
+  type WorkshopId,
+} from "./workshopScope";
 
 const KEY = integrationKeys.catalog("skills");
 
@@ -79,7 +88,12 @@ function UploadDialog({
   const [file, setFile] = useState<File | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [tagsText, setTagsText] = useState("");
-  const tags = parseSkillTags(tagsText);
+  const workshop = currentWorkshop(coreProduct());
+  const [scopes, setScopes] = useState<WorkshopId[]>(
+    workshop ? [workshop] : [],
+  );
+  const maxTags = 12 - Math.max(scopes.length, 1);
+  const tags = publicSkillTags(parseSkillTags(tagsText));
   return (
     <IntegrationModal title={title} onClose={onClose} protect pending={pending}>
       <div className="integration-form">
@@ -104,7 +118,14 @@ function UploadDialog({
           />
         </div>
         {showEnabled ? (
-          <SkillTagField value={tagsText} onChange={setTagsText} />
+          <>
+            <SkillWorkshopField value={scopes} onChange={setScopes} />
+            <SkillTagField
+              value={tagsText}
+              onChange={setTagsText}
+              maxCount={maxTags}
+            />
+          </>
         ) : null}
         {showEnabled ? (
           <ToggleButton
@@ -120,8 +141,15 @@ function UploadDialog({
           <button
             type="button"
             className="btn primary"
-            disabled={!file || pending || tags.length > 12}
-            onClick={() => file && onUpload(file, enabled, tags)}
+            disabled={!file || pending || tags.length > maxTags}
+            onClick={() =>
+              file &&
+              onUpload(
+                file,
+                enabled,
+                showEnabled ? withWorkshopTags(tags, scopes) : [],
+              )
+            }
           >
             {pending ? "校验并导入中…" : "上传并校验"}
           </button>
@@ -250,7 +278,7 @@ export function SkillPanel({
       updateSkill(skill, skill.enabled, skill.default_version, tags),
     onSuccess: () => {
       setEditingTags(null);
-      setNotice("Skill 标签已更新。");
+      setNotice("Skill 标签与适用工坊已更新。");
       void refresh();
     },
     onError: (error) => {
@@ -264,7 +292,9 @@ export function SkillPanel({
     },
   });
   const tagOptions = [
-    ...new Set((query.data?.items ?? []).flatMap((skill) => skill.tags)),
+    ...new Set(
+      (query.data?.items ?? []).flatMap((skill) => publicSkillTags(skill.tags)),
+    ),
   ].sort((a, b) => a.localeCompare(b, "zh-CN"));
   const activeTagFilter =
     tagFilter.startsWith("tag:") && !tagOptions.includes(tagFilter.slice(4))
@@ -290,15 +320,15 @@ export function SkillPanel({
     () =>
       (query.data?.items ?? []).filter(
         (item) =>
-          `${item.name} ${item.description} ${item.tags.join(" ")}`
+          `${item.name} ${item.description} ${publicSkillTags(item.tags).join(" ")}`
             .toLowerCase()
             .includes(search.toLowerCase()) &&
           (status === "all" ||
             (status === "enabled" ? item.enabled : !item.enabled)) &&
           (activeTagFilter === "all" ||
             (activeTagFilter === "untagged"
-              ? item.tags.length === 0
-              : item.tags.includes(activeTagFilter.slice(4)))),
+              ? publicSkillTags(item.tags).length === 0
+              : publicSkillTags(item.tags).includes(activeTagFilter.slice(4)))),
       ),
     [query.data, search, status, activeTagFilter],
   );
@@ -430,7 +460,7 @@ export function SkillPanel({
             <PanelMessage>
               {query.data?.items.length
                 ? "没有匹配的 Skill。"
-                : "还没有 Skill，上传 ZIP 后会先进行安全校验。"}
+                : "当前范围还没有关联的 Skill，可从创意工坊导入或上传 ZIP。"}
             </PanelMessage>
           ) : (
             items.map((item) => (
@@ -455,17 +485,19 @@ export function SkillPanel({
                   className="skill-tags skill-card-tags"
                   aria-label={`${item.name} 标签`}
                 >
-                  {item.tags.length ? (
+                  {publicSkillTags(item.tags).length ? (
                     <>
-                      {item.tags.slice(0, 2).map((tag) => (
-                        <span key={tag}>{tag}</span>
-                      ))}
-                      {item.tags.length > 2 ? (
+                      {publicSkillTags(item.tags)
+                        .slice(0, 2)
+                        .map((tag) => (
+                          <span key={tag}>{tag}</span>
+                        ))}
+                      {publicSkillTags(item.tags).length > 2 ? (
                         <span
                           className="skill-tags-count"
-                          aria-label={`另有 ${item.tags.length - 2} 个标签`}
+                          aria-label={`另有 ${publicSkillTags(item.tags).length - 2} 个标签`}
                         >
-                          +{item.tags.length - 2}
+                          +{publicSkillTags(item.tags).length - 2}
                         </span>
                       ) : null}
                     </>
@@ -566,8 +598,10 @@ export function SkillPanel({
               )}
             </div>
             <div className="skill-tags" aria-label="全部标签">
-              {details.tags.length ? (
-                details.tags.map((tag) => <span key={tag}>{tag}</span>)
+              {publicSkillTags(details.tags).length ? (
+                publicSkillTags(details.tags).map((tag) => (
+                  <span key={tag}>{tag}</span>
+                ))
               ) : (
                 <small>无标签</small>
               )}

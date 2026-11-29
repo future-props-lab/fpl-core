@@ -635,6 +635,7 @@ class ResourceLibrary:
                             {
                                 "key": part["key"],
                                 "resource_id": part["id"],
+                                "targets": part.get("targets", []),
                                 "version": part["version"],
                                 "digest": part["digest"],
                                 "kind": KINDS[kind],

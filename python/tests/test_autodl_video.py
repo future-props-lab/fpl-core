@@ -215,6 +215,112 @@ def test_resolution_pairs_order_and_audio_only_capabilities():
     validate_references(MOTION, [("video", "video/webm", 10)])
 
 
+def test_int8_defaults_and_saved_seed_do_not_require_temporary_upload():
+    model = "minimax_h3_adl_int8"
+    params = {"prompt": "  人物走向镜头  ", "reference_asset_ids": ["portrait"]}
+    normalized = normalize_request(model, params, explicit_fields=set(params))
+    assert normalized["prompt"] == "人物走向镜头"
+    assert normalized["duration"] == 5
+    assert normalized["resolution"] == "768p"
+    assert normalized["ratio"] == "9:16"
+    assert 0 <= normalized["workflow_parameters"]["seed"] <= 999999999999999
+    assert normalize_request(model, normalized) == normalized
+    require_reference_delivery(model, upload_configured=False)
+
+
+@pytest.mark.parametrize(
+    "ratio,duration,seed,resolution",
+    [("9:16", 1, 0, "768p竖"), ("16:9", 15, 999999999999999, "768p横")],
+)
+@pytest.mark.asyncio
+async def test_int8_submits_official_contract_with_interleaved_url_and_base64_references(
+    ratio, duration, seed, resolution,
+):
+    model = "minimax_h3_adl_int8"
+    params = {
+        "mode": "reference",
+        "prompt": "人物走向镜头",
+        "duration": duration,
+        "ratio": ratio,
+        "resolution": "768p",
+        "reference_asset_ids": [f"image-{i}" for i in range(6)],
+        "audio_asset_ids": [f"audio-{i}" for i in range(3)],
+        "workflow_parameters": {"seed": seed},
+    }
+    images = ["data:image/png;base64,aW1hZ2U="] + [
+        f"https://media.example/image-{i}.webp" for i in range(1, 6)
+    ]
+    audios = [
+        "data:audio/x-wav;base64,YXVkaW8=",
+        "https://media.example/voice.mp3",
+        "data:audio/x-flac;base64,YXVkaW8=",
+    ]
+    assets = []
+    for index, image in enumerate(images):
+        assets.append({"type": "image", "url": image})
+        if index < len(audios):
+            assets.append({"type": "audio", "audio_url": audios[index]})
+    expected = {
+        "prompt": "人物走向镜头",
+        "duration": duration,
+        "resolution": resolution,
+        "seed": seed,
+        **{f"ref_image_{i}": value for i, value in enumerate(images)},
+        "ref_audio_0": "data:audio/wav;base64,YXVkaW8=",
+        "ref_audio_1": "https://media.example/voice.mp3",
+        "ref_audio_2": "data:audio/flac;base64,YXVkaW8=",
+    }
+    sent = []
+
+    def handle(req):
+        sent.append(req)
+        assert req.method == "POST"
+        assert str(req.url) == (
+            "https://www.autodl.art/api/v1/comfyui/comfyui_workflow/minimax_h3_adl_int8"
+        )
+        assert req.headers["Authorization"] == "isolated-comfyui-token"
+        assert req.headers["Content-Type"] == "application/json"
+        assert json.loads(req.content) == expected
+        return httpx.Response(200, json={"code": "Success", "data": {"task_id": "int8-task"}})
+
+    assert await create_task(
+        base_url="",
+        api_key="isolated-comfyui-token",
+        model=model,
+        payload=normalize_request(model, params),
+        content=assets,
+        transport=httpx.MockTransport(handle),
+    ) == "int8-task"
+    assert len(sent) == 1
+
+
+@pytest.mark.parametrize(
+    "overrides,message",
+    [
+        ({"reference_asset_ids": []}, "图片"),
+        ({"reference_asset_ids": [str(i) for i in range(7)]}, "图片"),
+        ({"audio_asset_ids": [str(i) for i in range(4)]}, "音频"),
+        ({"video_asset_ids": ["video"]}, "视频"),
+        ({"prompt": "   "}, "提示词"),
+        ({"prompt": "字" * 15001}, "提示词"),
+        ({"duration": 0}, "时长"),
+        ({"duration": 16}, "时长"),
+        ({"duration": 1.5}, "时长"),
+        ({"resolution": "480p"}, "尺寸"),
+        ({"resolution": "1080p"}, "尺寸"),
+        ({"ratio": "1:1"}, "尺寸"),
+        ({"mode": "text"}, "模式"),
+        ({"mode": "frames"}, "模式"),
+        ({"workflow_parameters": {"seed": -1}}, "种子"),
+        ({"workflow_parameters": {"seed": 10**15}}, "种子"),
+    ],
+)
+def test_int8_rejects_inputs_outside_its_official_limits(overrides, message):
+    params = {"mode": "reference", "prompt": "人物走向镜头", "reference_asset_ids": ["image"]}
+    with pytest.raises(ValueError, match=message):
+        normalize_request("minimax_h3_adl_int8", {**params, **overrides})
+
+
 @pytest.mark.parametrize(
     "remote,expected",
     [

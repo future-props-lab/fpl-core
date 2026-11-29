@@ -1,4 +1,4 @@
-"""Pinned AutoDL workflows authored by zealman; no runtime catalog scraping."""
+"""Pinned AutoDL workflows; no runtime catalog scraping."""
 
 from __future__ import annotations
 
@@ -63,6 +63,16 @@ def character_replacement(label: str, *, multiple: bool) -> Workflow:
 
 
 WORKFLOWS = {
+    # https://www.autodl.art/large-model/comfyui/minimax_h3_adl_int8
+    PREFIX + "adl_int8": Workflow(
+        "H3极速生视频(质量高并发高)",
+        images_max=6,
+        audio_max=3,
+        resolutions=("768p",),
+        seed_min=0,
+        default_duration=5,
+        max_prompt_length=15000,
+    ),
     TITI: character_replacement("H3全自动角色动迁替换", multiple=False),
     TITIM: character_replacement("H3全自动多角色动迁替换", multiple=True),
     PREFIX + "zm_nono": Workflow(

@@ -18,6 +18,15 @@ def sanitize_provider_message(value: str) -> str:
     return _SECRET_FIELD.sub(r"\1[REDACTED]", value)
 
 
+class ProviderRequestError(ValueError):
+    """A provider failure whose bounded, redacted message may reach task UI."""
+
+    code = "provider_request_failed"
+
+    def __init__(self, message: str):
+        super().__init__(sanitize_provider_message(message)[:1400])
+
+
 @dataclass(frozen=True)
 class ProviderTaskStatus:
     status: str

@@ -5,6 +5,10 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, open, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {createServer} from 'node:net';
+import {existsSync} from 'node:fs';
+import {desktopStateRoot, existingDesktopState} from './state.mjs';
+import {claimDesktopState, backendIdle, stopBackend} from './lifecycle.mjs';
+import {configureDesktopPermissions} from './permissions.mjs';
 
 async function availablePort(preferred) {
   return await new Promise((resolve, reject) => {
@@ -21,18 +25,38 @@ async function availablePort(preferred) {
 }
 
 export async function runDesktop(config) {
-  let window, backend, quitting = false, checkingQuit = false, allowDiscard = false;
+  try { await runDesktopImpl(config); }
+  catch (error) { dialog.showErrorBox(config.title, String(error)); app.quit(); }
+}
+
+async function runDesktopImpl(config) {
+  let window, backend, lease, quitting = false, checkingQuit = false, allowDiscard = false;
   app.on('second-instance', () => { window?.show(); window?.focus(); });
   app.setName(config.title);
-  app.setPath('userData', process.env.FPL_DESKTOP_STATE_ROOT || join(app.getPath('appData'), 'FPL', config.applicationId));
+  app.setPath('userData', desktopStateRoot(config.applicationId, {appData:app.getPath('appData')}));
   if (!app.requestSingleInstanceLock()) { app.quit(); return; }
   await app.whenReady();
   const icon = config.icon ? nativeImage.createFromPath(config.icon) : undefined;
   if (icon?.isEmpty()) throw new Error('无法读取应用图标：' + config.icon);
   if (icon && process.platform === 'darwin') app.dock.setIcon(icon);
   const root = process.env.FPL_DESKTOP_STATE_ROOT || app.getPath('userData');
+  // An explicit root remains available for isolated first-install tests.
+  if (!process.env.FPL_DESKTOP_STATE_ROOT || existsSync(join(root,'identity.json'))) await existingDesktopState(config.applicationId, {appData:app.getPath('appData')});
   await mkdir(root, {recursive: true, mode: 0o700});
+  let origin;
   const launch = randomBytes(32).toString('hex');
+  lease = await claimDesktopState(root, {mode:'desktop', onSwitch:async()=>{
+    if (checkingQuit || quitting) return {state:'stopping'};
+    if (!await backendIdle(origin, launch)) return {state:'busy'};
+    if (window && !window.isDestroyed()) {
+      const dirty = await window.webContents.executeJavaScript(`(() => { const e = new Event('beforeunload', {cancelable:true}); window.dispatchEvent(e); return e.defaultPrevented; })()`);
+      if (dirty) { window.show(); window.focus(); return {state:'dirty'}; }
+    }
+    quitting = true;
+    // Reply before releasing the control server that owns this request.
+    setTimeout(()=>void (async()=>{await stopBackend(backend); await lease.release(); app.quit();})().catch(error=>{quitting=false;dialog.showErrorBox(config.title,String(error));}), 50);
+    return {state:'stopping'};
+  }});
   let preferred = config.port;
   try {
     const saved = JSON.parse(await readFile(join(root, 'desktop-preferences.json'), 'utf8'));
@@ -40,7 +64,7 @@ export async function runDesktop(config) {
   } catch (error) { if (error.code !== 'ENOENT') throw error; }
   const port = await availablePort(preferred);
   await writeFile(join(root, 'desktop-preferences.json'), JSON.stringify({version:1,port}), {mode:0o600});
-  const origin = `http://127.0.0.1:${port}`;
+  origin = `http://127.0.0.1:${port}`;
   const log = await open(join(root, 'desktop-backend.log'), 'a', 0o600);
   backend = spawn(config.python, [...config.args, '--state-root', root, '--port', String(port)], {
     cwd: config.cwd, env: {...process.env, ...config.env, FPL_DESKTOP_LAUNCH_SECRET: launch},
@@ -89,8 +113,9 @@ export async function runDesktop(config) {
           if (choice.response === 0) return;
         }
         quitting = true;
-        backend.once('exit', () => app.quit());
-        backend.kill('SIGTERM');
+        await stopBackend(backend);
+        await lease.release();
+        app.quit();
       } catch (error) {
         dialog.showErrorBox(config.title, '退出检查未完成：' + String(error));
       } finally { checkingQuit = false; }
@@ -120,7 +145,7 @@ export async function runDesktop(config) {
         await writeFile(cacheMarker, JSON.stringify({version:config.cacheVersion}), {mode:0o600});
       }
     }
-    desktopSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+    configureDesktopPermissions(desktopSession, origin);
     const response = await desktopSession.fetch(origin + '/__desktop/session', {
       method: 'POST', headers: {'Origin': origin, 'x-fpl-launch': launch},
     });
@@ -150,6 +175,7 @@ export async function runDesktop(config) {
       await window.loadURL(origin + config.path);
     };
     await openWindow();
+    lease.ready();
     const navigate = path => { if (window && !window.isDestroyed()) void window.loadURL(origin+path); };
     Menu.setApplicationMenu(Menu.buildFromTemplate([
       {label:config.title,submenu:[{role:'about'},{type:'separator'},
