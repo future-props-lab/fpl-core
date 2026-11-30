@@ -2,11 +2,13 @@ import { coreProduct, coreUrl } from "@platform/embedded";
 import { productApi } from "@features/resources/productFiles";
 import { LoadingScene } from "@shared/ui/LoadingScene";
 import { LoadingState } from "@shared/ui/LoadingState";
+import { SearchableSelectField } from "@shared/ui/SearchableSelectField";
 import { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   Download,
   FolderPlus,
+  Folder,
   Pause,
   Play,
   TriangleAlert,
@@ -46,17 +48,33 @@ export function SpeechSynthesisResult({
   const [savePending, setSavePending] = useState(false);
   const [saved, setSaved] = useState(false);
   const [project, setProject] = useState("");
+  const [projectsLoading, setProjectsLoading] = useState(false);
+  const [projectsError, setProjectsError] = useState("");
+  const [projectsVersion, refreshProjects] = useState(0);
   const [projects, setProjects] = useState<
     { id: string; title?: string; name?: string }[]
   >([]);
   useEffect(() => {
-    if (coreProduct())
-      void productApi<{
-        items: { id: string; title?: string; name?: string }[];
-      }>("file-projects")
-        .then((x) => setProjects(x.items))
-        .catch((e) => setError(String(e)));
-  }, []);
+    if (!coreProduct()) return;
+    let active = true;
+    setProjectsLoading(true);
+    setProjectsError("");
+    void productApi<{
+      items: { id: string; title?: string; name?: string }[];
+    }>("file-projects")
+      .then((x) => {
+        if (active) setProjects(x.items);
+      })
+      .catch((e) => {
+        if (active) setProjectsError(apiErrorMessage(e, "项目列表读取失败"));
+      })
+      .finally(() => {
+        if (active) setProjectsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [projectsVersion]);
   const [error, setError] = useState("");
   useEffect(() => {
     setSaved(false);
@@ -227,25 +245,29 @@ export function SpeechSynthesisResult({
               </a>
             )}
             {coreProduct() && (
-              <label>
-                保存到项目{" "}
-                <select
-                  aria-label="保存到项目"
+              <div className="speech-result-project">
+                <span>保存到项目</span>
+                <SearchableSelectField
+                  label="选择保存项目"
+                  title="选择目标项目"
+                  contextLabel="语音合成"
+                  placeholder="选择项目"
+                  icon={<Folder size={17} aria-hidden />}
                   value={project}
                   disabled={savePending || saved}
-                  onChange={(e) => setProject(e.target.value)}
-                >
-                  <option value="">选择项目</option>
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title || p.name || p.id}
-                    </option>
-                  ))}
-                </select>
-                {!projects.length && (
+                  onChange={setProject}
+                  loading={projectsLoading}
+                  error={projectsError}
+                  onRetry={() => refreshProjects((value) => value + 1)}
+                  options={projects.map((p) => ({
+                    value: p.id,
+                    label: p.title || p.name || p.id,
+                  }))}
+                />
+                {!projectsLoading && !projectsError && !projects.length && (
                   <a href={coreProduct()!.projectsUrl}>创建项目</a>
                 )}
-              </label>
+              </div>
             )}
             <button
               className="btn"
@@ -295,11 +317,7 @@ export function SpeechSynthesisResult({
       {saved && (
         <p className="speech-feedback is-success" role="status">
           {coreProduct() ? (
-            <a
-              href={coreUrl(
-                "/files?project=" + encodeURIComponent(project),
-              )}
-            >
+            <a href={coreUrl("/files?project=" + encodeURIComponent(project))}>
               已保存到项目 · 查看文件
             </a>
           ) : (

@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CustomSelect } from "@shared/ui/CustomSelectControl";
+import selectStyles from "@shared/ui/custom-select.css?inline";
+import { FileBrowserLocationField } from "./FileBrowserLocationField";
 import {
   Check,
   Download,
@@ -385,6 +388,7 @@ export function SharedFileBrowser({
     [error, setError] = useState(""),
     [loadError, setLoadError] = useState(""),
     [projectError, setProjectError] = useState(""),
+    [projectsLoading, setProjectsLoading] = useState(true),
     [notice, setNotice] = useState(""),
     [version, refresh] = useState(0);
   const [query, setQuery] = useState(""),
@@ -427,6 +431,7 @@ export function SharedFileBrowser({
   useEffect(() => {
     const controller = new AbortController();
     setProjectError("");
+    setProjectsLoading(true);
     void adapter
       .projects(controller.signal)
       .then((value) => {
@@ -435,6 +440,9 @@ export function SharedFileBrowser({
       .catch((error) => {
         if (!controller.signal.aborted)
           setProjectError(`项目列表读取失败：${String(error)}`);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setProjectsLoading(false);
       });
     return () => controller.abort();
   }, [adapter, version]);
@@ -631,22 +639,29 @@ export function SharedFileBrowser({
             ))}
           </nav>
           {!picker && (
-            <select
-              aria-label="项目范围"
+            <FileBrowserLocationField
+              label="项目范围"
               value={location.projectId || ""}
               disabled={busy}
-              onChange={(event) => {
-                navigate({ projectId: event.target.value || undefined });
-                onProjectChange?.(event.target.value);
+              loading={projectsLoading}
+              error={projectError}
+              onRetry={() => refresh((value) => value + 1)}
+              options={[
+                {
+                  value: "",
+                  label: "文件库",
+                  description: "浏览工坊文件，不限于单个项目",
+                },
+                ...projects.map((project) => ({
+                  value: project.id,
+                  label: project.title,
+                })),
+              ]}
+              onChange={(value) => {
+                navigate({ projectId: value || undefined });
+                onProjectChange?.(value);
               }}
-            >
-              <option value="">文件库</option>
-              {projects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.title}
-                </option>
-              ))}
-            </select>
+            />
           )}
           {!loading && (
             <small>
@@ -775,18 +790,19 @@ export function SharedFileBrowser({
             其他项目
           </button>
           {tab === "cross" && (
-            <select
-              aria-label="来源项目"
+            <FileBrowserLocationField
+              label="来源项目"
               value={location.projectId || ""}
               disabled={busy}
-              onChange={(event) => navigate({ projectId: event.target.value })}
-            >
-              {availableProjects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.title}
-                </option>
-              ))}
-            </select>
+              loading={projectsLoading}
+              error={projectError}
+              onRetry={() => refresh((value) => value + 1)}
+              options={availableProjects.map((project) => ({
+                value: project.id,
+                label: project.title,
+              }))}
+              onChange={(value) => navigate({ projectId: value })}
+            />
           )}
         </div>
       )}
@@ -800,27 +816,30 @@ export function SharedFileBrowser({
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        <select
-          aria-label="文件类型"
+        <CustomSelect
+          ariaLabel="文件类型"
+          className="browser-filter-select"
           value={kind}
-          onChange={(event) => setKind(event.target.value)}
-        >
-          <option value="all">全部类型</option>
-          {Object.entries(kindNames).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="文件排序"
+          onChange={setKind}
+          options={[
+            { value: "all", label: "全部类型" },
+            ...Object.entries(kindNames).map(([value, label]) => ({
+              value,
+              label,
+            })),
+          ]}
+        />
+        <CustomSelect
+          ariaLabel="文件排序"
+          className="browser-filter-select"
           value={sort}
-          onChange={(event) => setSort(event.target.value)}
-        >
-          <option value="updated">最近更新</option>
-          <option value="name">按名称</option>
-          <option value="size">按大小</option>
-        </select>
+          onChange={setSort}
+          options={[
+            { value: "updated", label: "最近更新" },
+            { value: "name", label: "按名称" },
+            { value: "size", label: "按大小" },
+          ]}
+        />
         <div className="file-view-toggle" role="group" aria-label="文件视图">
           {(
             [
@@ -997,7 +1016,7 @@ export function SharedFileBrowser({
       className={`file-management-page shared-file-browser${picker ? " browser-picker" : ""}${compact ? " browser-compact" : ""}`}
       aria-label={picker ? "选择文件素材" : "文件管理"}
     >
-      <style>{foundation + components + library + styles}</style>
+      <style>{foundation + components + library + selectStyles + styles}</style>
       <section className={`file-browser${compact ? " is-compact" : ""}`}>
         <div className="file-browser-controls">{toolbar}</div>
         <input
@@ -1240,24 +1259,26 @@ export function SharedFileBrowser({
                 />
               </label>
             ) : editor.action === "move" ? (
-              <label>
-                目标文件夹
-                <select
-                  aria-label="目标文件夹"
+              <div className="browser-editor-field">
+                <span>目标文件夹</span>
+                <FileBrowserLocationField
+                  label="目标文件夹"
+                  title="选择目标文件夹"
+                  placeholder="选择目标文件夹"
                   value={moveTarget}
-                  onChange={(event) => setMoveTarget(event.target.value)}
+                  onChange={setMoveTarget}
                   disabled={busy}
-                >
-                  <option value="">根目录</option>
-                  {moveFolders
-                    .filter((folder) => !excludedFolders(folder))
-                    .map((folder) => (
-                      <option key={folder.key} value={folder.key}>
-                        {folder.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
+                  options={[
+                    { value: "", label: "根目录" },
+                    ...moveFolders
+                      .filter((folder) => !excludedFolders(folder))
+                      .map((folder) => ({
+                        value: folder.key,
+                        label: folder.name,
+                      })),
+                  ]}
+                />
+              </div>
             ) : (
               <>
                 <p>{editor.item?.name}</p>

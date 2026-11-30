@@ -110,7 +110,9 @@ async def submit_visual_generation(
             content.append(
                 {
                     "type": "audio",
-                    "audio_url": await inputs.data_uri(str(asset_id), owner_user_id)
+                    "audio_url": await inputs.data_uri(
+                        str(asset_id), owner_user_id, expected_kind="audio"
+                    )
                     if provider_kind in {"volcengine_video", "autodl_video"}
                     else await inputs.temporary_url(
                         str(asset_id),

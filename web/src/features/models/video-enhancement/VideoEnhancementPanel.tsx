@@ -8,6 +8,8 @@ import {
 } from "../workspace/ModelTestWorkspaceHeader";
 import { uploadInferenceMedia } from "../localModelApi";
 import { api, unwrap } from "@platform/api/client";
+import { SearchableSelectField } from "@shared/ui/SearchableSelectField";
+import { Video } from "lucide-react";
 import { SegmentComparison } from "./SegmentComparison";
 import "./video-enhancement.css";
 
@@ -174,24 +176,26 @@ export function VideoEnhancementPanel({
           <p role="alert">{error || query.error?.message}</p>
         )}
         {tasks.length > 1 && (
-          <label className="video-enhancement-task-picker">
+          <div className="video-enhancement-task-picker">
             <span>增强任务</span>
-            <select
+            <SearchableSelectField
+              label="增强任务"
+              title="选择增强任务"
+              contextLabel="视频增强"
+              icon={<Video size={17} aria-hidden />}
               value={task?.id ?? ""}
-              onChange={(event) => {
-                setSelectedTask(event.target.value);
+              onChange={(value) => {
+                setSelectedTask(value);
                 setComparison(null);
                 setError("");
               }}
-            >
-              {tasks.map((item) => (
-                <option value={item.id} key={item.id}>
-                  {item.filename} · {statuses[item.status]} ·{" "}
-                  {item.id.slice(-6)}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={tasks.map((item) => ({
+                value: item.id,
+                label: item.filename,
+                description: `${statuses[item.status]} · ${item.id.slice(-6)}`,
+              }))}
+            />
+          </div>
         )}
         {task && (
           <>

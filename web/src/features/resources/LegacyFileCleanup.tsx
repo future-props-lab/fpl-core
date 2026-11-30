@@ -8,6 +8,7 @@ import {
   type ProductFile,
 } from "./productFiles";
 import "./legacy-files.css";
+import { FileBrowserLocationField } from "./FileBrowserLocationField";
 
 export function LegacyFileCleanup() {
   const writable = useAccountPermission("content.write");
@@ -94,22 +95,22 @@ export function LegacyFileCleanup() {
         <a href={coreProduct()?.projectsUrl}>返回项目列表</a> ·{" "}
         <a href={coreUrl("/storage")}>设置</a>
       </p>
-      <label>
-        目标项目
-        <select
-          aria-label="目标项目"
+      <div className="legacy-project-field">
+        <span>目标项目</span>
+        <FileBrowserLocationField
+          label="目标项目"
           value={project}
           disabled={busy}
-          onChange={(e) => setProject(e.target.value)}
-        >
-          <option value="">选择项目</option>
-          {data.projects.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.title || p.name || p.id}
-            </option>
-          ))}
-        </select>
-      </label>
+          loading={loading}
+          error={error}
+          onRetry={() => setVersion((value) => value + 1)}
+          options={data.projects.map((p) => ({
+            value: p.id,
+            label: p.title || p.name || p.id,
+          }))}
+          onChange={setProject}
+        />
+      </div>
       <label>
         搜索文件
         <input

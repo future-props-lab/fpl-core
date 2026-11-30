@@ -371,6 +371,14 @@
   flex: 1 0 auto;
   text-decoration: none;
 }
+
+.speech-result-project {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 12px;
+}
 .speech-history-list {
   display: grid;
   gap: 10px;

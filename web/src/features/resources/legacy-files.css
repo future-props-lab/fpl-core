@@ -7,14 +7,15 @@
 .legacy-files-page > :is(h1, p) {
   margin: 0;
 }
-.legacy-files-page > label {
+.legacy-files-page > label,
+.legacy-files-page > .legacy-project-field {
   display: flex;
   flex-direction: column;
   gap: 8px;
   max-width: 36rem;
   width: 100%;
 }
-.legacy-files-page :is(select, input:not([type="checkbox"]), button) {
+.legacy-files-page :where(select, input:not([type="checkbox"]), button) {
   box-sizing: border-box;
   min-height: 38px;
   padding: 8px 12px;

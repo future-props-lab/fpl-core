@@ -12,6 +12,7 @@ from .extracted.apps.model_service.generation.driver import ImmediateGenerationR
 from .extracted.apps.model_service.generation.media import download_generated_media
 from .extracted.apps.model_service.generation.provider_tasks import (
     poll_generation_task,
+    safe_generation_error,
     upload_temporary_reference,
 )
 from .extracted.apps.model_service.generation.visual_payload import prepare_visual_payload
@@ -259,13 +260,16 @@ class Models:
             )
 
         if not task["provider_task_id"] and not task["result_url"]:
-            result = await submit_visual_generation(
-                VisualGenerationInputs(local, uri, temporary),
-                **args,
-                model_slug=request.model,
-                payload=task["connection"]["payload"],
-                owner_user_id=request.application_id,
-            )
+            try:
+                result = await submit_visual_generation(
+                    VisualGenerationInputs(local, uri, temporary),
+                    **args,
+                    model_slug=request.model,
+                    payload=task["connection"]["payload"],
+                    owner_user_id=request.application_id,
+                )
+            except ValueError as exc:
+                raise CoreError(safe_generation_error(exc), "generation_rejected") from None
             if isinstance(result, ImmediateGenerationResult):
                 task = self.store.update(task["id"], result_url=result.result_url)
             else:

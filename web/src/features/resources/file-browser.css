@@ -33,27 +33,19 @@
   box-shadow: none;
 }
 .shared-file-browser button,
-.shared-file-browser input,
-.shared-file-browser select {
+.shared-file-browser input {
   font-family: inherit;
 }
-.shared-file-browser select {
-  height: 32px;
-  max-width: 200px;
+.shared-file-browser .browser-filter-select {
   min-width: 110px;
-  border: 1px solid var(--border, #ddd);
-  border-radius: 7px;
-  background: var(--surface, #fff);
-  color: var(--text, #292824);
-  padding: 0 28px 0 9px;
-  font-size: 11px;
+  max-width: 160px;
 }
-.shared-file-browser .file-location > select {
-  min-width: 80px;
-  max-width: 220px;
-  color: var(--accent, #c66b48);
-  background: var(--accent-soft, #f8eae2);
-  border-color: transparent;
+.shared-file-browser .browser-filter-select > button {
+  min-height: 34px;
+  font-size: 12px;
+}
+.shared-file-browser .file-location > .searchable-select-field {
+  margin-top: 4px;
 }
 .shared-file-browser .file-browser-filters > label {
   flex: 1;
@@ -249,7 +241,7 @@
   color: var(--accent, #c66b48);
   font-weight: 650;
 }
-.browser-source-tabs select {
+.browser-source-tabs > .searchable-select-field {
   margin-left: auto;
 }
 .browser-pagination {
@@ -328,8 +320,7 @@
   overflow-wrap: anywhere;
 }
 .fpl-browser-dialog button,
-.fpl-browser-dialog input,
-.fpl-browser-dialog select {
+.fpl-browser-dialog input {
   font-family: inherit;
 }
 .fpl-browser-dialog > header button {
@@ -438,12 +429,12 @@
   padding: 20px;
   font-size: 13px;
 }
-.browser-editor label {
+.browser-editor label,
+.browser-editor-field {
   display: grid;
   gap: 8px;
 }
-.browser-editor input,
-.browser-editor select {
+.browser-editor input {
   width: 100%;
   box-sizing: border-box;
   padding: 9px 12px;
@@ -467,7 +458,7 @@
   .shared-file-browser .file-location > small {
     display: none;
   }
-  .shared-file-browser .file-browser-filters > select {
+  .shared-file-browser .browser-filter-select {
     max-width: 135px;
   }
 }
@@ -487,7 +478,7 @@
   .shared-file-browser .file-browser-filters > label {
     flex-basis: 100%;
   }
-  .shared-file-browser .file-browser-filters > select {
+  .shared-file-browser .browser-filter-select {
     flex: 1;
     max-width: none;
   }
@@ -500,7 +491,7 @@
   .browser-source-tabs {
     flex-wrap: wrap;
   }
-  .browser-source-tabs select {
+  .browser-source-tabs > .searchable-select-field {
     max-width: 100%;
     margin-left: 0;
   }
