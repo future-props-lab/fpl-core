@@ -156,4 +156,6 @@ Core 在已认证的外框、查询 Provider 和页面 Suspense 内挂载首页�
 
 产品原 `/v1/app/login` 签发短期登录 state cookie。`POST /v1/app/password-session` 接收 `{username,password,state}`；桌面实例另支持 `POST /v1/app/local-session`，仅接收 `{state}`，恢复原本机所有者产品会话，返回 `{signed_in:true}`。本地入口要求安装时提供 launch_secret、产品为 loopback 桌面实例、Host／Origin 验证及有效登录 state；非桌面实例返回 404。成功均设置产品 session／CSRF cookie，并删除 login-state cookie。
 
+本地进入与一次性桌面启动签发的产品会话固定有效期为 30 天，session／CSRF cookie 同步设置 `Max-Age=2592000`；退出或撤销仍立即生效。密码登录保持原 24 小时有效期。期限从签发时计算，不自动续期；旧会话需重新登录后取得新期限。
+
 调用方 middleware 只对明确的 password-session／local-session 路由豁免既有 session 与 CSRF 验证，继续验证 Host、Origin 和跨站请求；提供方验证登录 state。`/__desktop/session` 的一次性启动密钥要求不变；普通 `/v1/core/session/local` 仍不可经产品代理调用。浏览器 state 过期后通过产品原 login 入口重取，提示用户再次点击。

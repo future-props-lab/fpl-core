@@ -5,7 +5,10 @@ import {
   type CoreProfile,
 } from "@platform/auth/AccountAccess";
 import { configureCorePlatform, type CorePlatform } from "@platform/embedded";
-import { fetchApiJson } from "@platform/api/client";
+import { ApiError, fetchApiJson } from "@platform/api/client";
+import { apiErrorMessage } from "@platform/api/errors";
+import { coreProduct } from "@platform/embedded";
+import { LoadingState } from "@shared/ui/LoadingState";
 import { App } from "./App";
 import {
   HomeExtension,
@@ -28,16 +31,45 @@ export function CoreWorkspace({ home }: CoreWorkspaceProps = {}) {
     account: CoreProfile;
     permissions: string[];
   } | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ message: string; expired: boolean } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [signingIn, setSigningIn] = useState(false);
+  const [signInError, setSignInError] = useState("");
   useEffect(() => {
+    let cancelled = false;
     void fetchApiJson<{ account: CoreProfile; permissions: string[] }>(
       "/v1/identity/me",
     )
-      .then(setIdentity)
-      .catch((e) => setError(String(e)));
-  }, []);
-  if (error) return <p role="alert">{error}</p>;
-  if (!identity) return <p role="status">正在打开公共能力设置…</p>;
+      .then((value) => { if (!cancelled) setIdentity(value); })
+      .catch((e: unknown) => {
+        if (!cancelled) setError({ message: apiErrorMessage(e), expired: e instanceof ApiError && e.status === 401 });
+      });
+    return () => { cancelled = true; };
+  }, [attempt]);
+  const signIn = async () => {
+    setSigningIn(true);
+    setSignInError("");
+    try {
+      const response = await fetch("/v1/app/login", { method: "POST", credentials: "same-origin" });
+      if (!response.ok) throw new Error("暂时无法打开登录页，请稍后重试。");
+      const result = await response.json();
+      if (typeof result.url !== "string" || !result.url) throw new Error("登录地址不可用，请稍后重试。");
+      window.location.assign(result.url);
+    } catch (e) {
+      setSignInError(apiErrorMessage(e));
+      setSigningIn(false);
+    }
+  };
+  if (error) return (
+    <main className="auth-screen"><section className="auth-card">
+      <h1>{coreProduct()?.name || "公共能力设置"}</h1>
+      <p role="alert">{error.expired ? "登录已失效，请重新登录后继续。" : error.message}</p>
+      {signInError && <p role="alert">{signInError}</p>}
+      {error.expired && coreProduct() && <button className="btn primary" disabled={signingIn} onClick={() => void signIn()}>{signingIn ? "正在打开登录页…" : "重新登录"}</button>}
+      <button className="btn" disabled={signingIn} onClick={() => { setError(null); setSignInError(""); setAttempt(value => value + 1); }}>重试连接</button>
+    </section></main>
+  );
+  if (!identity) return <LoadingState label="正在打开公共能力设置…" variant="page" />;
   return (
     <QueryClientProvider client={client}>
       <CoreOwnerAccess

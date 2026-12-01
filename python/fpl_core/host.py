@@ -10,6 +10,8 @@ from dsh_core_worker.applications import ApplicationRegistration
 from dsh_core_worker.bridges import Bridge
 from dsh_core_worker.contracts import CoreError
 
+LOCAL_SESSION_TTL = 30 * 24 * 60 * 60
+
 
 @dataclass(frozen=True)
 class CoreOptions:
@@ -160,7 +162,8 @@ class CoreHost:
         never a credential-free entry for a network-accessible account service.
         """
         identity = self.options.identity_id or self.options.application_id
-        return self.accounts.issue(self.accounts.initial["id"], audience=identity)[0]
+        return self.accounts.issue(self.accounts.initial["id"], audience=identity,
+                                   ttl=LOCAL_SESSION_TTL)[0]
 
     def active_tasks(self):
         """Count active public jobs across this product's instantiated accounts."""

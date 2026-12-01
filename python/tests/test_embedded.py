@@ -1,11 +1,30 @@
 """Public embedded consumer contracts; no listening socket or external provider."""
 
 import importlib
+import time
 from pathlib import Path
 
 import pytest
 
 from fpl_core import CoreError, CoreHost, CoreOptions
+
+
+def test_local_session_lasts_thirty_days_and_remains_revocable(tmp_path, monkeypatch):
+    core = CoreHost(CoreOptions('visual-workshop', 'Visual', tmp_path))
+    core.provision_product()
+    issued_at = int(time.time())
+    monkeypatch.setattr('dsh_core_worker.accounts.time.time', lambda: issued_at)
+    token = core.local_product_session()
+    assert core.accounts.session(token, audience='visual-workshop')['expires'] == issued_at + 2592000
+    monkeypatch.setattr('dsh_core_worker.accounts.time.time', lambda: issued_at + 2591999)
+    assert core.profile(token)['id'] == core.accounts.initial['id']
+    monkeypatch.setattr('dsh_core_worker.accounts.time.time', lambda: issued_at + 2592000)
+    with pytest.raises(CoreError):
+        core.profile(token)
+    token = core.local_product_session()
+    core.accounts.revoke(token)
+    with pytest.raises(CoreError):
+        core.profile(token)
 
 
 def test_constructing_public_host_does_not_create_state(tmp_path):

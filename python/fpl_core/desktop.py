@@ -5,7 +5,7 @@ import hmac
 from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
-from .host import CoreError
+from .host import CoreError, LOCAL_SESSION_TTL
 from .http import CoreHttp
 from .login import login_document
 from .login_art import ACCENTS, ART_DIRECTORY
@@ -29,10 +29,10 @@ def install_routes(app, host, access, csrf, *, application_id, title, path, port
             raise HTTPException(403, 'machine_owner_required')
         return {'path':str(data_directory or host.options.data_directory.parent)}
 
-    def session_response(token, current, value):
+    def session_response(token, current, value, *, max_age=86400):
         response = JSONResponse(value)
-        response.set_cookie(access.cookie, token, httponly=True, samesite='strict', max_age=86400)
-        response.set_cookie(prefix + '_csrf', csrf(current), samesite='strict', max_age=86400)
+        response.set_cookie(access.cookie, token, httponly=True, samesite='strict', max_age=max_age)
+        response.set_cookie(prefix + '_csrf', csrf(current), samesite='strict', max_age=max_age)
         return response
 
     @app.get('/__desktop/login')
@@ -64,9 +64,9 @@ def install_routes(app, host, access, csrf, *, application_id, title, path, port
             raise HTTPException(403, 'login_state_invalid')
         return body
 
-    async def complete_login(token):
+    async def complete_login(token, *, max_age=86400):
         current = await access.resolve(token)
-        response = session_response(token, current, {'signed_in':True})
+        response = session_response(token, current, {'signed_in':True}, max_age=max_age)
         response.delete_cookie(prefix + '_login_state')
         return response
 
@@ -75,7 +75,7 @@ def install_routes(app, host, access, csrf, *, application_id, title, path, port
         if not launch_secret:
             raise HTTPException(404, 'desktop_entry_unavailable')
         await login_body(request)
-        return await complete_login(host.local_product_session())
+        return await complete_login(host.local_product_session(), max_age=LOCAL_SESSION_TTL)
 
     @app.post('/v1/app/password-session')
     async def password_session(request: Request):
@@ -107,7 +107,8 @@ def install_routes(app, host, access, csrf, *, application_id, title, path, port
             launch_used = True
             token = host.local_product_session()
             current = await access.resolve(token)
-            return session_response(token, current, {'ready':True, 'url':path})
+            return session_response(token, current, {'ready':True, 'url':path},
+                                    max_age=LOCAL_SESSION_TTL)
 
     core_http = CoreHttp(host, access.cookie)
 
