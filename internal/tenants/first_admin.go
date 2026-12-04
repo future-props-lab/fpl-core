@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/future-props-lab/fpl-core/internal/assistant"
+	integrationstorage "github.com/future-props-lab/fpl-core/internal/integrations/storage"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-kit/privatefile"
@@ -60,5 +61,13 @@ func (m *Manager) PrepareFirstAdmin(ctx context.Context, a protocol.Account) err
 		return err
 	}
 	defer chats.Close()
-	return chats.RequireEmpty(ctx)
+	if err = chats.RequireEmpty(ctx); err != nil {
+		return err
+	}
+	integrations, err := integrationstorage.Open(ctx, filepath.Join(target, "integrations"))
+	if err != nil {
+		return err
+	}
+	defer integrations.Close()
+	return integrations.RequireEmpty(ctx)
 }

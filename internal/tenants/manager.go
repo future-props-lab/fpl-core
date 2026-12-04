@@ -16,6 +16,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/assistant"
 	"github.com/future-props-lab/fpl-core/internal/catalog"
 	"github.com/future-props-lab/fpl-core/internal/execution"
+	integrationstorage "github.com/future-props-lab/fpl-core/internal/integrations/storage"
 	"github.com/future-props-lab/fpl-core/internal/resources"
 	"github.com/future-props-lab/fpl-core/internal/secrets"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
@@ -38,6 +39,7 @@ type Tenant struct {
 	AccountID     string
 	AssistantBoot string
 	Assistant     *assistant.Store
+	Integrations  *integrationstorage.Store
 	Store         *taskstore.Store
 	Resources     *resources.Library
 	Cipher        *secrets.Cipher
@@ -107,6 +109,9 @@ func InitializeProfile(ctx context.Context, root, accountID string) error {
 	if err = chats.Close(); err != nil {
 		return err
 	}
+	if err = integrationstorage.InitializeAccount(ctx, root); err != nil {
+		return err
+	}
 	return privatefile.JSON(filepath.Join(root, "profile.json"), profile{1, accountID})
 }
 func (m *Manager) location(a protocol.Account) string {
@@ -142,7 +147,10 @@ func (m *Manager) RequireUnused(ctx context.Context, a protocol.Account) error {
 		if err := opened.Store.RequireEmpty(ctx); err != nil {
 			return err
 		}
-		return opened.Assistant.RequireEmpty(ctx)
+		if err := opened.Assistant.RequireEmpty(ctx); err != nil {
+			return err
+		}
+		return opened.Integrations.RequireEmpty(ctx)
 	}
 	store, err := taskstore.Open(ctx, filepath.Join(m.location(a), "state"))
 	if err != nil {
@@ -157,7 +165,15 @@ func (m *Manager) RequireUnused(ctx context.Context, a protocol.Account) error {
 		return err
 	}
 	defer chats.Close()
-	return chats.RequireEmpty(ctx)
+	if err := chats.RequireEmpty(ctx); err != nil {
+		return err
+	}
+	integrations, err := integrationstorage.Open(ctx, filepath.Join(m.location(a), "integrations"))
+	if err != nil {
+		return err
+	}
+	defer integrations.Close()
+	return integrations.RequireEmpty(ctx)
 }
 
 // PrepareMigration only reuses a private profile prepared for this exact
@@ -253,6 +269,18 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 	if err := json.Unmarshal(data, &p); err != nil || p.Schema != 1 || p.AccountID != a.ID {
 		return nil, fmt.Errorf("账号存储归属不匹配")
 	}
+	// Check every required store before recovery can mutate other account data.
+	// Missing or damaged integration state never becomes an empty replacement.
+	integrations, err := integrationstorage.Open(ctx, filepath.Join(root, "integrations"))
+	if err != nil {
+		return nil, fmt.Errorf("集成存储缺失或版本不匹配，须显式升级或迁入: %w", err)
+	}
+	keepIntegrations := false
+	defer func() {
+		if !keepIntegrations {
+			integrations.Close()
+		}
+	}()
 	cipher, err := secrets.Load(filepath.Join(root, "access"))
 	if err != nil {
 		return nil, err
@@ -291,7 +319,7 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 		store.Close()
 		return nil, err
 	}
-	t := &Tenant{AccountID: a.ID, AssistantBoot: m.boot, Assistant: chats, Store: store, Resources: library, Cipher: cipher, Catalog: catalog.Catalog{Store: store, Cipher: cipher}}
+	t := &Tenant{AccountID: a.ID, AssistantBoot: m.boot, Assistant: chats, Integrations: integrations, Store: store, Resources: library, Cipher: cipher, Catalog: catalog.Catalog{Store: store, Cipher: cipher}}
 	t.Execution = execution.New(store, t.Catalog, execution.NewHTTPDriver(t.Catalog, library))
 	if m.Authorize != nil {
 		t.Execution.Authorize = func(ctx context.Context, application string) error { return m.Authorize(ctx, a.ID, application) }
@@ -306,6 +334,7 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 		return nil, err
 	}
 	m.opened[a.ID] = t
+	keepIntegrations = true
 	return t, nil
 }
 func (m *Manager) Revoke(ctx context.Context, accountID, application string) error {
@@ -334,7 +363,7 @@ func (m *Manager) Close() error {
 	m.closed = true
 	var result error
 	for _, t := range m.opened {
-		result = errors.Join(result, t.Execution.Close(), t.Assistant.Close(), t.Store.Close())
+		result = errors.Join(result, t.Execution.Close(), t.Assistant.Close(), t.Integrations.Close(), t.Store.Close())
 	}
 	m.opened = map[string]*Tenant{}
 	return result

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/future-props-lab/fpl-core/internal/assistant"
+	integrationstorage "github.com/future-props-lab/fpl-core/internal/integrations/storage"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-kit/privatefile"
@@ -15,7 +16,7 @@ import (
 )
 
 // Upgrade is explicit offline maintenance. It verifies the existing profile
-// and reserves its runtime lock before adding the separate assistant store.
+// and reserves its runtime lock before preparing assistant and integration stores.
 // Normal service startup never creates a missing database or directory.
 func (m *Manager) Upgrade(ctx context.Context, a protocol.Account) error {
 	m.mu.Lock()
@@ -57,7 +58,10 @@ func (m *Manager) Upgrade(ctx context.Context, a protocol.Account) error {
 		if err != nil {
 			return err
 		}
-		return s.Close()
+		if err = s.Close(); err != nil {
+			return err
+		}
+		return integrationstorage.InitializeAccount(ctx, root)
 	} else if err != nil {
 		return err
 	}
@@ -65,6 +69,12 @@ func (m *Manager) Upgrade(ctx context.Context, a protocol.Account) error {
 	if err != nil {
 		return err
 	}
-	defer db.Close()
-	return assistant.Initialize(ctx, db)
+	if err = assistant.Initialize(ctx, db); err != nil {
+		db.Close()
+		return err
+	}
+	if err = db.Close(); err != nil {
+		return err
+	}
+	return integrationstorage.InitializeAccount(ctx, root)
 }
