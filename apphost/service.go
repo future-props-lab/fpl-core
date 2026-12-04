@@ -41,6 +41,7 @@ type Runtime struct {
 	Root   string
 	Origin string
 	Core   *client.Client
+	Peers  *PeerRoutes
 }
 type Definition struct {
 	ApplicationID string
@@ -163,11 +164,12 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (
 	}
 	defer listener.Close()
 	origin := "http://" + listener.Addr().String()
-	host, err := New(Config{Origin: origin, CoreOrigin: identity.Origin, Core: core, SessionSecret: []byte(access.SessionSecret), OwnerAliases: identity.OwnerAliases})
+	peers := NewPeerRoutes(root)
+	host, err := New(Config{Origin: origin, CoreOrigin: identity.Origin, Core: core, SessionSecret: []byte(access.SessionSecret), OwnerAliases: identity.OwnerAliases, PeerRoutes: peers})
 	if err != nil {
 		return err
 	}
-	api, closeBusiness, err := d.Open(ctx, Runtime{Root: root, Origin: origin, Core: core})
+	api, closeBusiness, err := d.Open(ctx, Runtime{Root: root, Origin: origin, Core: core, Peers: peers})
 	if err != nil {
 		return err
 	}

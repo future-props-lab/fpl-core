@@ -36,6 +36,9 @@ type Config struct {
 	SessionSecret []byte
 	// OwnerAliases is explicit migration metadata; no implicit owner merging is allowed.
 	OwnerAliases map[string]string
+	// PeerRoutes is a separate, explicitly registered provider surface. Normal
+	// browser routes are never exposed by a peer grant.
+	PeerRoutes *PeerRoutes
 }
 type Host struct {
 	cfg    Config
@@ -47,12 +50,16 @@ type Principal struct {
 	Actor     protocol.Actor
 	Token     string `json:"-"`
 	authority Authority
+	peer      *peerAuthorization
 }
 
 // Refresh rechecks an established application session after expensive local
 // work, before publishing a response or a business mutation. A temporary Core
 // outage remains distinct from revoked authorization.
 func (p Principal) Refresh(ctx context.Context) error {
+	if p.peer != nil {
+		return p.refreshPeer(ctx)
+	}
 	if p.authority == nil {
 		return fault.New(503, "core_identity_unavailable", "Core 账号服务未连接")
 	}
@@ -163,6 +170,9 @@ func (h *Host) authenticate(r *http.Request) (Principal, error) {
 func (h *Host) Handler(business http.Handler) http.Handler {
 	mux := http.NewServeMux()
 	h.install(mux)
+	if h.cfg.PeerRoutes != nil {
+		mux.HandleFunc("POST /__core_peer", endpoint(h.receivePeer))
+	}
 	mux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/ready" || r.URL.Path == "/health" || (!strings.HasPrefix(r.URL.Path, "/v1/") && !strings.HasPrefix(r.URL.Path, "/__")) {
 			business.ServeHTTP(w, r)
