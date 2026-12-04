@@ -2,7 +2,7 @@
 
 `Service` receives resource and folder read ports; HTTP and the public Go SDK use the same `protocol.LibraryPage` projection. The Core-owned repository reads every retained resource (without the legacy 500-row cap), hidden-resource decisions, and existing hierarchy metadata. It never opens another application's database.
 
-An existing `file-library.sqlite3` must match the registered Python `core-file-library/file-library-v1` history and checksum. Reads preserve folder links, renamed entries, revision and timestamps. A corrupt or ambiguous hierarchy fails; it is not replaced with an empty database. Fresh native profiles with no hierarchy overlay still list their real Core resource facts. Hierarchy mutation, archives and migration are separate capabilities and are not advertised by this read-only adapter.
+An existing `file-library.sqlite3` must match the registered Python `core-file-library/file-library-v1` history and checksum. Reads preserve folder links, renamed entries, revision and timestamps. A corrupt or ambiguous hierarchy fails; it is not replaced with an empty database. Fresh native profiles with no hierarchy overlay still list their real Core resource facts. The read port does not advertise mutation or migration; write and ZIP export services below have separate explicit contracts.
 
 Applications provide their own owner-scoped project projection through `apphost.ProjectFileBrowser`; Presentation uses its authoritative `Document.AssetIDs` for references. The app host forwards the current app-audience session to Core SDK reads and rechecks that session after reading. DSH application Bearer credentials cannot access these shared Core management paths.
 
@@ -14,7 +14,7 @@ Native hierarchy changes use a single owner-store transaction. An existing origi
 
 Embedded uploads use the finite `/v1/core/rpc` adapter for `resource.upload.begin/append/status/finish/abort` only. The caller supplies no account, session or application override; the current application audience is forwarded through typed public SDK ports. CSRF, strict parameters, bounded base64 segments and the Core upload ownership checks remain in effect. `UploadProgress` lives in the public protocol and the SDK retains its compatible type alias.
 
-`ExportService` prepares a bounded portable inventory through explicit read ports. It retains original insertion order for duplicate-name allocation, separates visible names from immutable receipts, records revisions in a snapshot fingerprint, resolves only the selected subtree, and rejects cycles/missing roots or exceeded transfer capacity. This plan alone does not advertise a working ZIP HTTP endpoint; ZIP assembly and archive import/resume remain separate implementation work.
+`ExportService` prepares a bounded portable inventory through explicit read ports. It retains original insertion order for duplicate-name allocation, separates visible names from immutable receipts, records revisions in a snapshot fingerprint, resolves only the selected subtree, and rejects cycles/missing roots or exceeded transfer capacity. The plan feeds the verified ZIP builder below; archive import/resume remains separate implementation work.
 
 
 ## Verified ZIP export
