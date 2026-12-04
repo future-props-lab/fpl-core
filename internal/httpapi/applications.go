@@ -127,6 +127,18 @@ func (i Identity) client(w http.ResponseWriter, r *http.Request) (clientBody, st
 	return b, credential, nil
 }
 func (i Identity) installClients(mux *http.ServeMux) {
+	mux.HandleFunc("POST /v1/identity/plugin-session", handle(func(w http.ResponseWriter, r *http.Request) error {
+		b, _, err := i.client(w, r)
+		if err != nil {
+			return err
+		}
+		value, err := i.Store.DelegateApplication(r.Context(), b.ApplicationID, b.Session)
+		if err != nil {
+			return err
+		}
+		jsonio.Write(w, 200, value)
+		return nil
+	}))
 	mux.HandleFunc("POST /v1/identity/exchange", handle(func(w http.ResponseWriter, r *http.Request) error {
 		b, c, err := i.client(w, r)
 		if err != nil {

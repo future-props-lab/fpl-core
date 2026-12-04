@@ -165,7 +165,11 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (
 	defer listener.Close()
 	origin := "http://" + listener.Addr().String()
 	peers := NewPeerRoutes(root)
-	host, err := New(Config{Origin: origin, CoreOrigin: identity.Origin, Core: core, SessionSecret: []byte(access.SessionSecret), OwnerAliases: identity.OwnerAliases, PeerRoutes: peers})
+	plug, err := NewPluginAccess(root, d.ApplicationID, origin)
+	if err != nil {
+		return err
+	}
+	host, err := New(Config{Origin: origin, CoreOrigin: identity.Origin, Core: core, SessionSecret: []byte(access.SessionSecret), OwnerAliases: identity.OwnerAliases, PeerRoutes: peers, Plugin: plug})
 	if err != nil {
 		return err
 	}

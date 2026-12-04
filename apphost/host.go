@@ -39,6 +39,7 @@ type Config struct {
 	// PeerRoutes is a separate, explicitly registered provider surface. Normal
 	// browser routes are never exposed by a peer grant.
 	PeerRoutes *PeerRoutes
+	Plugin     *PluginAccess
 }
 type Host struct {
 	cfg    Config
@@ -51,12 +52,16 @@ type Principal struct {
 	Token     string `json:"-"`
 	authority Authority
 	peer      *peerAuthorization
+	plugin    *pluginAuthorization
 }
 
 // Refresh rechecks an established application session after expensive local
 // work, before publishing a response or a business mutation. A temporary Core
 // outage remains distinct from revoked authorization.
 func (p Principal) Refresh(ctx context.Context) error {
+	if p.plugin != nil {
+		return p.refreshPlugin(ctx)
+	}
 	if p.peer != nil {
 		return p.refreshPeer(ctx)
 	}
@@ -134,6 +139,9 @@ func upstream(err error) error {
 }
 func (h *Host) authenticate(r *http.Request) (Principal, error) {
 	var p Principal
+	if r.Header.Get("Authorization") != "" {
+		return h.authenticatePlugin(r)
+	}
 	cookie, err := r.Cookie(h.prefix + "_session")
 	if err != nil || cookie.Value == "" || len(cookie.Value) > 256 {
 		return p, fault.New(401, "unauthorized", "请先连接 Core 账号")
@@ -199,6 +207,7 @@ func endpoint(next func(http.ResponseWriter, *http.Request) error) http.HandlerF
 	}
 }
 func (h *Host) install(mux *http.ServeMux) {
+	h.installPlugin(mux)
 	h.installCoreUI(mux)
 	mux.HandleFunc("POST /v1/app/login", endpoint(func(w http.ResponseWriter, r *http.Request) error {
 		if r.Header.Get("Origin") != h.cfg.Origin {

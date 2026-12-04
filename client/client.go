@@ -130,6 +130,14 @@ func (c *Client) Revoke(ctx context.Context, session string) error {
 	return c.invoke(ctx, "/v1/identity/revoke", map[string]string{"application_id": c.application, "session": session}, nil)
 }
 
+// DelegatePlugin is used only after explicit approval in the application's
+// browser session. The delegated Core token stays in the application data root.
+func (c *Client) DelegatePlugin(ctx context.Context, session string) (Credentials, error) {
+	var out Credentials
+	err := c.invoke(ctx, "/v1/identity/plugin-session", map[string]string{"application_id": c.application, "session": session}, &out)
+	return out, err
+}
+
 type DirectoryAccount struct {
 	ID          string `json:"id"`
 	Username    string `json:"username"`
