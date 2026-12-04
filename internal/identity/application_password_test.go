@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"github.com/future-props-lab/fpl-kit/sqlite"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -111,29 +113,44 @@ func TestSessionIssuanceAndProvenanceAreOneTransaction(t *testing.T) {
 }
 
 func TestProvenanceUpgradeRetainsTokensWithoutGuessingAppBrowserAuthority(t *testing.T) {
-	s, _ := testStore(t)
 	ctx := context.Background()
-	a, err := s.LocalOwner(ctx)
+	root, _ := filepath.EvalSymlinks(t.TempDir())
+	os.Chmod(root, 0700)
+	db, err := sqlite.Create(ctx, filepath.Join(root, "identity.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	core, err := s.Issue(ctx, a.ID, "core", time.Hour)
-	if err != nil {
+	t.Cleanup(func() { db.Close() })
+	migrations := Migrations()
+	boundary := -1
+	for i, m := range migrations {
+		if m.ID == "identity-session-provenance-v9" {
+			boundary = i
+			break
+		}
+	}
+	if boundary < 0 {
+		t.Fatal("missing v9 migration")
+	}
+	if err = sqlite.Apply(ctx, db, "core-identity", migrations[:boundary]); err != nil {
 		t.Fatal(err)
 	}
-	app, err := s.Issue(ctx, a.ID, "dsh-synthetic", time.Hour)
-	if err != nil {
+	s := &Store{db: db, now: time.Now}
+	const owner = "00000000-1111-2222-3333-444444444444"
+	if err = insertUser(ctx, db, owner, "local-owner", "Synthetic source owner", "", "admin", true); err != nil {
 		t.Fatal(err)
 	}
-	prior, err := s.Session(ctx, app.Token, "dsh-synthetic")
-	if err != nil {
-		t.Fatal(err)
+	core := Credentials{Token: "synthetic-pre-v9-core-token", CSRF: "synthetic-core-csrf"}
+	app := Credentials{Token: "synthetic-pre-v9-application-token", CSRF: "synthetic-app-csrf"}
+	expiry := time.Now().Add(time.Hour).Unix()
+	for audience, c := range map[string]Credentials{"core": core, "dsh-synthetic": app} {
+		if _, err = db.ExecContext(ctx, "INSERT INTO account_session VALUES(?,?,?,?,?)", digest(c.Token), owner, c.CSRF, expiry, audience); err != nil {
+			t.Fatal(err)
+		}
 	}
-	// Strip only the new metadata/ledger entry in this generated fixture to
-	// reconstruct the exact pre-v9 account_session representation.
-	if _, err = s.db.ExecContext(ctx, "DROP TABLE identity_go_setup_app_secrets; DROP TABLE identity_go_setup_requests; DROP TABLE identity_go_session_kind; DELETE FROM _fpl_service_schema WHERE version IN ('identity-session-provenance-v9','identity-setup-authorizations-v10')"); err != nil {
-		t.Fatal(err)
-	}
+	prior := Session{Digest: digest(app.Token), CSRF: app.CSRF, Expires: expiry}
+	// Build the exact pre-v9 prefix rather than removing registrations from a
+	// current database; later appended migrations must not invalidate this oracle.
 	if err = sqlite.Apply(ctx, s.db, "core-identity", Migrations()); err != nil {
 		t.Fatal(err)
 	}

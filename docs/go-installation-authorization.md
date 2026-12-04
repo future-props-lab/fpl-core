@@ -2,6 +2,8 @@
 
 新 Go 服务通过用户当前 Core 浏览器会话批准安装。Host 持有独立领取证明；提供方经 Core 公开接口核验后初始化私有新目录。启动、状态查询、停止均不隐式初始化或迁入旧数据。
 
+全新 Core 先由用户完成[首管理员引导](go-first-admin.md)，已有或迁入账号直接登录。正式路径默认关闭本机虚拟管理员登录。
+
 ## Host 与浏览器
 
 1. Host 生成 40–128 字节随机 verifier，仅将其 SHA-256 作为 challenge 发到 `POST /v1/setup/authorizations`。请求包含 profile、四应用中选定的 id/origin，以及已有安装的 expected_account。应用地址必须为明确的本机非特权端口。

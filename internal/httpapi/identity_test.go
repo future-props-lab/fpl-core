@@ -26,7 +26,7 @@ func identityFixture(t *testing.T) (Identity, http.Handler) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { store.Close() })
-	i := Identity{Store: store, Origin: "http://127.0.0.1:19310"}
+	i := Identity{Store: store, Origin: "http://127.0.0.1:19310", AllowLocalSession: true}
 	mux := http.NewServeMux()
 	i.Install(mux)
 	return i, Boundary(i.Origin, mux)

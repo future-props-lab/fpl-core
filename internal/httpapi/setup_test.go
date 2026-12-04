@@ -77,6 +77,17 @@ func TestSetupBrowserApprovalAndProofOnlyHostExchange(t *testing.T) {
 	if w = call("POST", path+"/approve", "", &browser, false); w.Code != 403 {
 		t.Fatal("approval without CSRF", w.Code)
 	}
+	for _, headers := range []struct{ origin, csrf string }{{"", browser.CSRF}, {"http://evil.invalid", browser.CSRF}, {i.Origin, "wrong-synthetic-csrf"}} {
+		r := httptest.NewRequest("POST", i.Origin+path+"/approve", nil)
+		r.AddCookie(&http.Cookie{Name: "core_session", Value: browser.Token})
+		r.Header.Set("Origin", headers.origin)
+		r.Header.Set("X-Core-CSRF", headers.csrf)
+		denied := httptest.NewRecorder()
+		srv.Config.Handler.ServeHTTP(denied, r)
+		if denied.Code != 403 {
+			t.Fatal("setup approval accepted wrong origin or CSRF", denied.Code)
+		}
+	}
 	w = call("POST", path+"/approve", "", &browser, true)
 	if w.Code != 200 || strings.Contains(w.Body.String(), `"token"`) {
 		t.Fatal("browser received installation secrets", w.Code, w.Body.String())

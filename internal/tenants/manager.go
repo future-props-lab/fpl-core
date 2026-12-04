@@ -135,6 +135,12 @@ func (m *Manager) RequireUnused(ctx context.Context, a protocol.Account) error {
 	if m.closed || a.ID == "" {
 		return fmt.Errorf("账号存储不可用")
 	}
+	if opened := m.opened[a.ID]; opened != nil {
+		if err := opened.Store.RequireEmpty(ctx); err != nil {
+			return err
+		}
+		return opened.Assistant.RequireEmpty(ctx)
+	}
 	store, err := taskstore.Open(ctx, filepath.Join(m.location(a), "state"))
 	if err != nil {
 		return err
@@ -214,7 +220,7 @@ func (m *Manager) prepareLocked(ctx context.Context, a protocol.Account, sourceS
 	if err := privatefile.JSON(filepath.Join(m.root, "provisioning", key(a.ID)+".json"), intent{Schema: 1, AccountID: a.ID, Status: "prepared", MigrationSource: sourceSHA}); err != nil {
 		return err
 	}
-	if err := os.Rename(stage, target); err != nil {
+	if err := privatefile.PublishDirectory(stage, target); err != nil {
 		return err
 	}
 	return syncDirectory(filepath.Dir(target))

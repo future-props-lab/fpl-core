@@ -16,14 +16,17 @@ import (
 
 type Revoke func(context.Context, string, string) error
 type Identity struct {
-	Store          *identity.Store
-	Keys           *identity.Keys
-	Invitations    *identity.Invitations
-	Setup          *identity.Setup
-	Origin         string
-	CancelAccount  Revoke
-	Peers          *peer.Issuer
-	PrepareAccount func(context.Context, identity.Account) error
+	Store             *identity.Store
+	Keys              *identity.Keys
+	Invitations       *identity.Invitations
+	Setup             *identity.Setup
+	Origin            string
+	CancelAccount     Revoke
+	Peers             *peer.Issuer
+	PrepareAccount    func(context.Context, identity.Account) error
+	BootstrapUnused   func(context.Context, identity.Account) error
+	BootstrapPrepare  func(context.Context, identity.Account) error
+	AllowLocalSession bool
 }
 type endpoint func(http.ResponseWriter, *http.Request) error
 
@@ -80,10 +83,14 @@ func cookies(w http.ResponseWriter, c identity.Credentials) {
 }
 func permissions(role string) []string { return protocol.PermissionKeys(role) }
 func (i Identity) Install(mux *http.ServeMux) {
+	i.installFirstAdmin(mux)
 	i.installSetup(mux)
 	i.installKeys(mux)
 	i.installInvitations(mux)
 	mux.HandleFunc("POST /v1/session/local", handle(func(w http.ResponseWriter, r *http.Request) error {
+		if !i.AllowLocalSession {
+			return fault.New(403, "explicit_login_required", "请使用账号密码或私有首账号引导登录")
+		}
 		if err := i.browser(r); err != nil {
 			return err
 		}
@@ -122,7 +129,7 @@ func (i Identity) Install(mux *http.ServeMux) {
 		jsonio.Write(w, 200, map[string]any{"owner": a})
 		return nil
 	}))
-	mux.HandleFunc("POST /v1/identity/login", handle(func(w http.ResponseWriter, r *http.Request) error {
+	login := handle(func(w http.ResponseWriter, r *http.Request) error {
 		if err := i.browser(r); err != nil {
 			return err
 		}
@@ -140,7 +147,9 @@ func (i Identity) Install(mux *http.ServeMux) {
 		cookies(w, c)
 		jsonio.Write(w, 200, map[string]any{"csrf": c.CSRF, "owner": c.Account})
 		return nil
-	}))
+	})
+	mux.HandleFunc("POST /v1/identity/login", login)
+	mux.HandleFunc("POST /v1/auth/login", login)
 	mux.HandleFunc("POST /v1/identity/logout", handle(func(w http.ResponseWriter, r *http.Request) error {
 		s, err := i.Current(r, false)
 		if err != nil {
