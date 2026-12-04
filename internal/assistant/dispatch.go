@@ -48,6 +48,24 @@ func (r Records) Invoke(ctx context.Context, method string, q protocol.Assistant
 		return r.Create(ctx)
 	case "assistant.detail":
 		return r.Detail(ctx, q.ConversationID)
+	case "assistant.file-list":
+		items, err := r.FileList(ctx, q.ConversationID)
+		return map[string]any{"items": items}, err
+	case "assistant.file-stat":
+		file, info, err := r.OpenFile(ctx, q.ConversationID, q.FileKind, q.FileName)
+		if err == nil {
+			file.Close()
+		}
+		return info, err
+	case "assistant.file-write":
+		b, err := input[struct {
+			Content  string `json:"content"`
+			Expected string `json:"expected_sha256"`
+		}]("FileWriteIn", q.Input)
+		if err != nil {
+			return nil, err
+		}
+		return r.WriteFile(ctx, q.ConversationID, q.FileKind, q.FileName, strings.NewReader(b.Content), b.Expected)
 	case "assistant.fork":
 		b, err := input[struct {
 			RequestID string `json:"request_id"`

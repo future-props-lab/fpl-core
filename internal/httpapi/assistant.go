@@ -20,13 +20,14 @@ func assistantRecords(t *tenants.Tenant) (assistant.Records, error) {
 	return t.Assistant.Records(t.AccountID, t.AccountID)
 }
 func (b Business) installAssistant(mux *http.ServeMux) {
+	b.installAssistantFiles(mux)
 	for _, route := range protocol.AssistantRoutes() {
 		mux.HandleFunc(route.Pattern, handle(func(w http.ResponseWriter, r *http.Request) error {
 			t, err := b.tenant(r)
 			if err != nil {
 				return err
 			}
-			q := protocol.AssistantRequest{ConversationID: r.PathValue("conversation_id"), RunID: r.PathValue("run_id"), MessageID: r.PathValue("message_id"), ActionID: r.PathValue("action_id"), QuestionID: r.PathValue("question_id")}
+			q := protocol.AssistantRequest{FileKind: r.PathValue("kind"), FileName: r.PathValue("name"), ConversationID: r.PathValue("conversation_id"), RunID: r.PathValue("run_id"), MessageID: r.PathValue("message_id"), ActionID: r.PathValue("action_id"), QuestionID: r.PathValue("question_id")}
 			if route.Method == "assistant.delete" {
 				q.ExpectedRevision, err = protocol.ParseAssistantRevision(r.URL.Query()["expected_revision"])
 				if err != nil {

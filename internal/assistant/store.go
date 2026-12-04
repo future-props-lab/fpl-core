@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"fmt"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/future-props-lab/fpl-kit/privatefile"
@@ -15,9 +16,10 @@ import (
 // Store owns a separate database with the original Amadeus schema ledger.
 // It never reuses Core's model-test conversation configs or recovers jobs on read.
 type Store struct {
-	db   *sql.DB
-	now  func() time.Time
-	root string
+	db    *sql.DB
+	now   func() time.Time
+	root  string
+	files [64]sync.Mutex
 }
 
 func Create(ctx context.Context, root string) (*Store, error) {

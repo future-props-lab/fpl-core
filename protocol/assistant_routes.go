@@ -16,6 +16,8 @@ func AssistantRoutes() []struct {
 		{"GET /v1/amadeus/conversations/{conversation_id}", "assistant.detail", false},
 		{"PATCH /v1/amadeus/conversations/{conversation_id}", "assistant.patch", true},
 		{"DELETE /v1/amadeus/conversations/{conversation_id}", "assistant.delete", false},
+		{"GET /v1/amadeus/conversations/{conversation_id}/files", "assistant.file-list", false},
+		{"PUT /v1/amadeus/conversations/{conversation_id}/files/{kind}/{name}", "assistant.file-write", true},
 		{"GET /v1/amadeus/conversations/{conversation_id}/runs", "assistant.history", false},
 		{"GET /v1/amadeus/conversations/{conversation_id}/runs/{run_id}", "assistant.run", false},
 		{"POST /v1/amadeus/conversations/{conversation_id}/messages", "assistant.message", true},
@@ -34,7 +36,7 @@ func AssistantRoutes() []struct {
 }
 func AssistantRead(method string) bool {
 	switch method {
-	case "assistant.conversations", "assistant.detail", "assistant.active", "assistant.history", "assistant.run":
+	case "assistant.conversations", "assistant.detail", "assistant.active", "assistant.history", "assistant.run", "assistant.file-list", "assistant.file-stat":
 		return true
 	}
 	return false
