@@ -144,7 +144,7 @@ func (s *Store) redeemInvitation(ctx context.Context, body AccountRegistration, 
 			return err
 		}
 		if issueSession {
-			if _, err := tx.ExecContext(ctx, "INSERT INTO account_session VALUES(?,?,?,?,?)", digest(value), id, csrf, now.Add(24*time.Hour).Unix(), "core"); err != nil {
+			if err := insertBrowserSession(ctx, tx, value, id, csrf, "core", now.Add(24*time.Hour).Unix()); err != nil {
 				return err
 			}
 			if _, err := tx.ExecContext(ctx, "INSERT INTO identity_go_reauthentication(session_digest,confirmed_at) VALUES(?,?)", digest(value), now.Unix()); err != nil {

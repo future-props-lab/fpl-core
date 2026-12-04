@@ -198,8 +198,7 @@ func (s *Store) Exchange(ctx context.Context, applicationID, credential, code st
 		if a.MustChangePassword {
 			return fault.New(403, "password_change_required", "请先修改密码")
 		}
-		_, err = tx.ExecContext(ctx, "INSERT INTO account_session VALUES(?,?,?,?,?)", digest(t), id, csrf, s.now().Add(24*time.Hour).Unix(), applicationID)
-		return err
+		return insertBrowserSession(ctx, tx, t, id, csrf, applicationID, s.now().Add(24*time.Hour).Unix())
 	})
 	return Credentials{Token: t, CSRF: csrf, Account: a}, err
 }

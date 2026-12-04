@@ -280,13 +280,21 @@ func (s *Store) issueTx(ctx context.Context, tx *sql.Tx, id, audience string, tt
 	if err != nil {
 		return Credentials{}, err
 	}
-	if _, err := tx.ExecContext(ctx, "INSERT INTO account_session VALUES(?,?,?,?,?)", digest(t), id, csrf, s.now().Add(ttl).Unix(), audience); err != nil {
-		return Credentials{}, err
-	}
-	if _, err := tx.ExecContext(ctx, "INSERT INTO identity_go_session_kind(session_digest,kind) VALUES(?,'browser')", digest(t)); err != nil {
+	if err := insertBrowserSession(ctx, tx, t, id, csrf, audience, s.now().Add(ttl).Unix()); err != nil {
 		return Credentials{}, err
 	}
 	return Credentials{Token: t, CSRF: csrf, Account: a}, nil
+}
+
+// Every browser issuance path must publish its provenance atomically with the
+// session. In particular, SSO exchange and invitation redemption do not call
+// Issue, because their one-use receipts belong to this same transaction.
+func insertBrowserSession(ctx context.Context, tx *sql.Tx, value, account, csrf, audience string, expires int64) error {
+	if _, err := tx.ExecContext(ctx, "INSERT INTO account_session VALUES(?,?,?,?,?)", digest(value), account, csrf, expires, audience); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, "INSERT INTO identity_go_session_kind(session_digest,kind) VALUES(?,'browser')", digest(value))
+	return err
 }
 
 func (s *Store) Session(ctx context.Context, value, audience string) (Session, error) {

@@ -33,7 +33,11 @@ func TestApplicationPasswordPublicSDKCannotPromotePluginOrOtherAudience(t *testi
 	if err = b.Identity.Store.Grant(ctx, a.ID, app.ID); err != nil {
 		t.Fatal(err)
 	}
-	credentials, err := b.Identity.Store.Issue(ctx, a.ID, app.ID, time.Hour)
+	code, _, err := b.Identity.Store.Code(ctx, a.ID, app.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	credentials, err := b.Identity.Store.Exchange(ctx, app.ID, app.Token, code)
 	if err != nil {
 		t.Fatal(err)
 	}
