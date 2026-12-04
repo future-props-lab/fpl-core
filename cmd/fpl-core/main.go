@@ -322,18 +322,22 @@ func serve(ctx context.Context, root string, port int) error {
 	identityAPI.Install(mux)
 	(httpapi.Business{Identity: identityAPI, Tenants: profiles}).Install(mux)
 	for _, path := range []string{"GET /ready", "GET /health"} {
-		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
-			pending := profiles.PendingOutcomes()
-			status := 200
-			if pending > 0 {
-				status = 503
-			}
-			jsonio.Write(w, status, map[string]any{"ready": pending == 0, "pending_outcomes": pending, "service": "fpl-core", "runtime": "go", "version": version, "instance": stored.Record.Instance, "development": true})
-		})
+		mux.HandleFunc(path, coreHealth(stored.Record.Instance, profiles.PendingOutcomes))
 	}
 	fmt.Println("FPL Core Go:", origin)
 	serveErr := lifecycle.Serve(ctx, listener, httpapi.Boundary(origin, mux))
 	return errors.Join(serveErr, profiles.Close())
+}
+
+func coreHealth(instance string, pendingOutcomes func() int) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		pending := pendingOutcomes()
+		code, status := 200, "ready"
+		if pending > 0 {
+			code, status = 503, "not_ready"
+		}
+		jsonio.Write(w, code, map[string]any{"status": status, "application": "dsh-core", "ready": pending == 0, "pending_outcomes": pending, "service": "fpl-core", "runtime": "go", "version": version, "instance": instance, "development": true})
+	}
 }
 
 func run(ctx context.Context, args []string) error {

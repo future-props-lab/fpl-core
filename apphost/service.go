@@ -181,16 +181,7 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (
 	}
 	mux := http.NewServeMux()
 	for _, path := range []string{"GET /ready", "GET /health"} {
-		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
-			probe, cancel := context.WithTimeout(r.Context(), 3*time.Second)
-			defer cancel()
-			_, err := core.Health(probe)
-			status := 200
-			if err != nil {
-				status = 503
-			}
-			jsonio.Write(w, status, map[string]any{"ready": err == nil, "core_connected": err == nil, "service": d.ApplicationID, "runtime": "go", "version": d.Version, "instance": owner.Instance})
-		})
+		mux.HandleFunc(path, applicationHealth(d.ApplicationID, d.Version, owner.Instance, func(ctx context.Context) error { _, err := core.Health(ctx); return err }))
 	}
 	if webRoot != "" {
 		static, err := staticHandler(webRoot)
@@ -209,6 +200,19 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (
 	}
 	fmt.Println("FPL Go application:", origin)
 	return lifecycle.Serve(ctx, listener, host.Handler(mux))
+}
+
+func applicationHealth(application, version, instance string, check func(context.Context) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		probe, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+		defer cancel()
+		err := check(probe)
+		code, status := 200, "ready"
+		if err != nil {
+			code, status = 503, "not_ready"
+		}
+		jsonio.Write(w, code, map[string]any{"status": status, "application": application, "ready": err == nil, "core_connected": err == nil, "service": application, "runtime": "go", "version": version, "instance": instance})
+	}
 }
 func staticHandler(root string) (http.Handler, error) {
 	absolute, err := filepath.Abs(root)
