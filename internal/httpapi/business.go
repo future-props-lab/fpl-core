@@ -7,6 +7,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/bridges"
 	"github.com/future-props-lab/fpl-core/internal/catalog"
+	"github.com/future-props-lab/fpl-core/internal/codeagents"
 	"github.com/future-props-lab/fpl-core/internal/identity"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/internal/tenants"
@@ -19,6 +20,7 @@ import (
 type Business struct {
 	Identity Identity
 	Tenants  *tenants.Manager
+	Agents   *codeagents.Runtime
 }
 
 func (b Business) tenant(r *http.Request) (*tenants.Tenant, error) {
@@ -63,6 +65,7 @@ func (b Business) Install(mux *http.ServeMux) *bridges.Hub {
 	b.installFileBrowser(mux)
 	b.installIntegrationsUI(mux)
 	b.installAssistant(mux)
+	b.installCodeAgents(mux)
 	b.installResourceImports(mux)
 	b.installTasks(mux)
 	b.installRPC(mux)

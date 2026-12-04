@@ -1,0 +1,251 @@
+{
+  "authority": "Core maintained pure CLI transports plus frozen contract declarations",
+  "files": [
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/__init__.py",
+      "source_sha256": "8cd2b380ec2bcb0d8a6deb06237080c7c609db001144ca699540c5916695e9a1",
+      "output": "fpl_agent_engine/host/agent_execution/cli/__init__.py",
+      "output_sha256": "8cd2b380ec2bcb0d8a6deb06237080c7c609db001144ca699540c5916695e9a1"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/catalog.py",
+      "source_sha256": "8541fcb87e9614d3915ccb7d49491e7f59e2391a0119ccec68d4a0e24e140ac8",
+      "output": "fpl_agent_engine/host/agent_execution/cli/catalog.py",
+      "output_sha256": "326ff4b65eb13efa35fb280c742393fb7af51c9420ec86a95f71357f23c679ab"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/codex_profile.py",
+      "source_sha256": "eac398cdd867c14ee9025895ef74e61b05554a2d48d07130de3526c913bff4c5",
+      "output": "fpl_agent_engine/host/agent_execution/cli/codex_profile.py",
+      "output_sha256": "eac398cdd867c14ee9025895ef74e61b05554a2d48d07130de3526c913bff4c5"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/conversation.py",
+      "source_sha256": "598b9042ebeb30b4e83412b12bd9ca4d8bdaef5a739b4add1655e64ebe6057f1",
+      "output": "fpl_agent_engine/host/agent_execution/cli/conversation.py",
+      "output_sha256": "f3959970c2266018dfb909fc849c1383b719413b7202607acd6e54bdbe347523"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/dsh_tools.mjs",
+      "source_sha256": "2803d7d7c758521e92914c595640405b9d885ad35720081f5e9bfdc7cb2a33f3",
+      "output": "fpl_agent_engine/host/agent_execution/cli/dsh_tools.mjs",
+      "output_sha256": "2803d7d7c758521e92914c595640405b9d885ad35720081f5e9bfdc7cb2a33f3"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/image_generation.py",
+      "source_sha256": "d59cdbac690014296574557041426f83e47f77d47b733aeb4f7a16dabb4ed394",
+      "output": "fpl_agent_engine/host/agent_execution/cli/image_generation.py",
+      "output_sha256": "299a3e71df44a33e3bdb0d96d87a47aa3c9ca828bf4b2aeafacb0adfecbcea8c"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/instruction_delivery.py",
+      "source_sha256": "7935ba0972c44667d922c4219ded5bced78dc7862dc757fa582340f2dd31ee41",
+      "output": "fpl_agent_engine/host/agent_execution/cli/instruction_delivery.py",
+      "output_sha256": "2cdc5cfd8762b16a64b7ddb906b2e90173224550496b140204004fe8494a4e29"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/instructions.py",
+      "source_sha256": "5a70d8619346a465362904cb128e162d1090ef18254bf43b5cc28f3803f02beb",
+      "output": "fpl_agent_engine/host/agent_execution/cli/instructions.py",
+      "output_sha256": "5a70d8619346a465362904cb128e162d1090ef18254bf43b5cc28f3803f02beb"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/isolation.py",
+      "source_sha256": "457ab955493369fe2e47aca34783dc2de7fd74e2963cd0c2e3ed26e132700aad",
+      "output": "fpl_agent_engine/host/agent_execution/cli/isolation.py",
+      "output_sha256": "457ab955493369fe2e47aca34783dc2de7fd74e2963cd0c2e3ed26e132700aad"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/live_acp.py",
+      "source_sha256": "fe0b104daf2574a07c1f99d8615e4cb51024dec071cc260138c6a4332abdbe75",
+      "output": "fpl_agent_engine/host/agent_execution/cli/live_acp.py",
+      "output_sha256": "fe0b104daf2574a07c1f99d8615e4cb51024dec071cc260138c6a4332abdbe75"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/live_claude.py",
+      "source_sha256": "af97d8e405300ad6b56c1faa655959dfc6b141ab914f6a1adfc7e7aa0ceafc92",
+      "output": "fpl_agent_engine/host/agent_execution/cli/live_claude.py",
+      "output_sha256": "af97d8e405300ad6b56c1faa655959dfc6b141ab914f6a1adfc7e7aa0ceafc92"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/model_catalog.py",
+      "source_sha256": "1bf0f5315d41b9b7d748c78aeb5bf248febc2ae5e5fecb6d5dd8ca93015f023f",
+      "output": "fpl_agent_engine/host/agent_execution/cli/model_catalog.py",
+      "output_sha256": "3c2fa5876fd8839f475bd24a822a10ed7557e7529ae46e35c814a07615fe2484"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/model_connection.py",
+      "source_sha256": "0f0abc25a405577c20992cf929bc605cb689434df0fe4433c78542038369ef90",
+      "output": "fpl_agent_engine/host/agent_execution/cli/model_connection.py",
+      "output_sha256": "0f0abc25a405577c20992cf929bc605cb689434df0fe4433c78542038369ef90"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/native.py",
+      "source_sha256": "058ba25e97b50e317c459d60562b399120e7ddf93ed03fc13d62fced3d68b61f",
+      "output": "fpl_agent_engine/host/agent_execution/cli/native.py",
+      "output_sha256": "4bfba118e338eef0b1aee2a380e1447db560df48e48d67aa459b37350364b334"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/opencode_models.py",
+      "source_sha256": "5047527b5403984fd11e8264b978bab743c6eff508a5e68ef1c1016377d2c763",
+      "output": "fpl_agent_engine/host/agent_execution/cli/opencode_models.py",
+      "output_sha256": "5047527b5403984fd11e8264b978bab743c6eff508a5e68ef1c1016377d2c763"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/pi_tools.mjs",
+      "source_sha256": "e17c9db7df8f622c205aa5bf3dc7488ab59acc5ed246ba631ccf65d3b93d72ba",
+      "output": "fpl_agent_engine/host/agent_execution/cli/pi_tools.mjs",
+      "output_sha256": "e17c9db7df8f622c205aa5bf3dc7488ab59acc5ed246ba631ccf65d3b93d72ba"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/process.py",
+      "source_sha256": "9e7a66624a051d98d0c7815356d8f10db32fb6f9188fd2ba500af4446de1ef37",
+      "output": "fpl_agent_engine/host/agent_execution/cli/process.py",
+      "output_sha256": "9e7a66624a051d98d0c7815356d8f10db32fb6f9188fd2ba500af4446de1ef37"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/sandbox.py",
+      "source_sha256": "43eae9a7b37dcb514cf3795e86ace568f2848fe88ccde93a418fae4170056f93",
+      "output": "fpl_agent_engine/host/agent_execution/cli/sandbox.py",
+      "output_sha256": "43eae9a7b37dcb514cf3795e86ace568f2848fe88ccde93a418fae4170056f93"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/tool_relay.py",
+      "source_sha256": "8d3ff2155b80450de1ee8db38e7a7c47f4df48c9997a738c297169130171f9a5",
+      "output": "fpl_agent_engine/host/agent_execution/cli/tool_relay.py",
+      "output_sha256": "8d3ff2155b80450de1ee8db38e7a7c47f4df48c9997a738c297169130171f9a5"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/transport.py",
+      "source_sha256": "a7e6d751e9feadaee9ae0457712e247e5ed1d9ad21de507883fb2193095218b3",
+      "output": "fpl_agent_engine/host/agent_execution/cli/transport.py",
+      "output_sha256": "a7e6d751e9feadaee9ae0457712e247e5ed1d9ad21de507883fb2193095218b3"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/usage.py",
+      "source_sha256": "004d08b0783df9bb94dd6162908f2fd2746c447bdd6c3ace566f882a0ac9a1fb",
+      "output": "fpl_agent_engine/host/agent_execution/cli/usage.py",
+      "output_sha256": "004d08b0783df9bb94dd6162908f2fd2746c447bdd6c3ace566f882a0ac9a1fb"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/watchdog.py",
+      "source_sha256": "de7a232e9ddaaf1cdb38a079c1d67a39f361ce2bf787aa6b331a09429c66b0cb",
+      "output": "fpl_agent_engine/host/agent_execution/cli/watchdog.py",
+      "output_sha256": "de7a232e9ddaaf1cdb38a079c1d67a39f361ce2bf787aa6b331a09429c66b0cb"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/workspace.py",
+      "source_sha256": "da0444cf95fc93046134072dbda109adf97219edea76b934e7559300af33f615",
+      "output": "fpl_agent_engine/host/agent_execution/cli/workspace.py",
+      "output_sha256": "e26ee73b1578a22f16508803742bef9d0608719dddd42164d4aa082c3be9bbd5"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/workspace_python.py",
+      "source_sha256": "ce4cfeb4bebf3112388ca7d77be619b2be482ac1fc6c987e642c49b90090661d",
+      "output": "fpl_agent_engine/host/agent_execution/cli/workspace_python.py",
+      "output_sha256": "ce4cfeb4bebf3112388ca7d77be619b2be482ac1fc6c987e642c49b90090661d"
+    },
+    {
+      "authority": "core",
+      "source": "host/agent_execution/cli/workspace_runtime.py",
+      "source_sha256": "80d2f3a5c3653b3c16a30e7199364521328c500e8e6f2780a16b0ee9fb3c1b01",
+      "output": "fpl_agent_engine/host/agent_execution/cli/workspace_runtime.py",
+      "output_sha256": "80d2f3a5c3653b3c16a30e7199364521328c500e8e6f2780a16b0ee9fb3c1b01"
+    },
+    {
+      "authority": "core",
+      "source": "contracts/agent_runtime/__init__.py",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "output": "fpl_agent_engine/contracts/agent_runtime/__init__.py",
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "authority": "core",
+      "source": "contracts/agent_runtime/catalog.py",
+      "source_sha256": "7af7a8e3bfb172c78e5c4a261eca61795bf901a5f8e11df37fc5436a9f5a5914",
+      "output": "fpl_agent_engine/contracts/agent_runtime/catalog.py",
+      "output_sha256": "e9d5e3c5b36d2987cab759bf9a5f4fc634d0c3ebf557e8b1003af2578028a000"
+    },
+    {
+      "authority": "core",
+      "source": "contracts/agent_runtime/definitions.py",
+      "source_sha256": "95ed9bc3d802145ca43df0b7cdcca8e1f9de446aebd58280478039a640d00c90",
+      "output": "fpl_agent_engine/contracts/agent_runtime/definitions.py",
+      "output_sha256": "d621b3fb3895475735003483c5efd955587ed744dd5360c9fac4a3069211926a"
+    },
+    {
+      "authority": "core",
+      "source": "contracts/agent_runtime/dialogue.py",
+      "source_sha256": "ea4bc1dc38e06769283e5849418bcca9d12ff3bbb13bd7c6f97d7a598196e904",
+      "output": "fpl_agent_engine/contracts/agent_runtime/dialogue.py",
+      "output_sha256": "ea4bc1dc38e06769283e5849418bcca9d12ff3bbb13bd7c6f97d7a598196e904"
+    },
+    {
+      "authority": "core",
+      "source": "contracts/agent_runtime/identifiers.py",
+      "source_sha256": "575db9ec440739bfab0c780bc88c3da8b16e2159b4b32e0c20680349224368b0",
+      "output": "fpl_agent_engine/contracts/agent_runtime/identifiers.py",
+      "output_sha256": "575db9ec440739bfab0c780bc88c3da8b16e2159b4b32e0c20680349224368b0"
+    },
+    {
+      "authority": "frozen",
+      "source": "contracts/amadeus/images.py",
+      "source_sha256": "dcb60019b345a4d5cc3bdc213aaa3e4019320e1ff65d0536e3a4c46e424c81b5",
+      "output": "fpl_agent_engine/contracts/amadeus/images.py",
+      "output_sha256": "dcb60019b345a4d5cc3bdc213aaa3e4019320e1ff65d0536e3a4c46e424c81b5"
+    },
+    {
+      "authority": "frozen",
+      "source": "contracts/amadeus/tools.py",
+      "source_sha256": "bad5cff55ae33b43b43b9da7db0843382a138aa18dcbed90db7e1fa0812a7564",
+      "output": "fpl_agent_engine/contracts/amadeus/tools.py",
+      "output_sha256": "851192f87ba9d8a9ad28270ab068629a35521ec0806e17ede0999e0529affa95"
+    },
+    {
+      "authority": "frozen",
+      "source": "contracts/amadeus/instructions.py",
+      "source_sha256": "7d8ec9009868750f1442af834e1cc4f746b745e648c27becf3c64c38febc1058",
+      "output": "fpl_agent_engine/contracts/amadeus/instructions.py",
+      "output_sha256": "7d8ec9009868750f1442af834e1cc4f746b745e648c27becf3c64c38febc1058"
+    },
+    {
+      "authority": "frozen",
+      "source": "runtime/tasks/blocking_io.py",
+      "source_sha256": "df1c23aeddbd394160dcdbe41f946845d1ea556ec110ca27a4c65479b786f3c4",
+      "output": "fpl_agent_engine/runtime/tasks/blocking_io.py",
+      "output_sha256": "df1c23aeddbd394160dcdbe41f946845d1ea556ec110ca27a4c65479b786f3c4"
+    },
+    {
+      "authority": "frozen",
+      "source": "runtime/operation_errors.py",
+      "source_sha256": "92e2a98b2860309628ce7a16aa4c223bacdb1b25b6796733bea60c386e268296",
+      "output": "fpl_agent_engine/runtime/operation_errors.py",
+      "output_sha256": "92e2a98b2860309628ce7a16aa4c223bacdb1b25b6796733bea60c386e268296"
+    }
+  ],
+  "databases_opened": 0
+}

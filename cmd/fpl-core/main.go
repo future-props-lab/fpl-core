@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"syscall"
 
+	"github.com/future-props-lab/fpl-core/internal/codeagents"
 	"github.com/future-props-lab/fpl-core/internal/httpapi"
 	"github.com/future-props-lab/fpl-core/internal/identity"
 	"github.com/future-props-lab/fpl-core/internal/peer"
@@ -34,6 +35,7 @@ type owner struct {
 	Service  string `json:"service"`
 	Runtime  string `json:"runtime"`
 	Instance string `json:"instance"`
+	Agents   bool   `json:"agent_runtime,omitempty"`
 }
 
 func initialize(ctx context.Context, root string) error {
@@ -87,7 +89,11 @@ func initialize(ctx context.Context, root string) error {
 	if _, err := secrets.Initialize(filepath.Join(stage, "identity", "credentials")); err != nil {
 		return err
 	}
-	if err := privatefile.JSON(filepath.Join(stage, "owner.json"), owner{Schema: 1, Service: "fpl-core", Runtime: "go", Instance: rand.Text()}); err != nil {
+	instance := rand.Text()
+	if err := codeagents.Initialize(stage, instance); err != nil {
+		return err
+	}
+	if err := privatefile.JSON(filepath.Join(stage, "owner.json"), owner{Schema: 1, Service: "fpl-core", Runtime: "go", Instance: instance, Agents: true}); err != nil {
 		return err
 	}
 	if _, err := os.Lstat(root); err == nil {
@@ -168,7 +174,19 @@ func upgrade(ctx context.Context, root string) error {
 			return err
 		}
 	}
-	return nil
+	if err := codeagents.Upgrade(root, stored.Record.Instance, stored.Record.Agents); err != nil {
+		return err
+	}
+	raw, err := privatefile.Read(filepath.Join(root, "owner.json"), 4096)
+	if err != nil {
+		return err
+	}
+	var fields map[string]json.RawMessage
+	if err = json.Unmarshal(raw, &fields); err != nil {
+		return err
+	}
+	fields["agent_runtime"] = json.RawMessage("true")
+	return privatefile.JSON(filepath.Join(root, "owner.json"), fields)
 }
 
 func upgradeIdentityCredentials(ctx context.Context, root string, accounts *identity.Store) error {
@@ -282,6 +300,10 @@ func serve(ctx context.Context, root string, port int) error {
 		return err
 	}
 	defer lock.Close()
+	agents, err := codeagents.Open(root, stored.Record.Instance, codeagents.ProcessProbe{Python: os.Getenv("FPL_AGENT_ENGINE_PYTHON"), Script: os.Getenv("FPL_AGENT_ENGINE_SCRIPT")})
+	if err != nil {
+		return err
+	}
 	accounts, err := identity.Open(ctx, filepath.Join(root, "identity"))
 	if err != nil {
 		return err
@@ -347,7 +369,7 @@ func serve(ctx context.Context, root string, port int) error {
 	mux := http.NewServeMux()
 	identityAPI := httpapi.Identity{Store: accounts, Keys: managementKeys, Invitations: &identity.Invitations{Store: accounts, Cipher: credentialCipher}, Origin: origin, Peers: &peer.Issuer{Accounts: accounts, Cipher: peerCipher}, PrepareAccount: profiles.Prepare, CancelAccount: profiles.Revoke}
 	identityAPI.Install(mux)
-	bridges := (httpapi.Business{Identity: identityAPI, Tenants: profiles}).Install(mux)
+	bridges := (httpapi.Business{Identity: identityAPI, Tenants: profiles, Agents: agents}).Install(mux)
 	defer bridges.Close()
 	for _, path := range []string{"GET /ready", "GET /health"} {
 		mux.HandleFunc(path, coreHealth(stored.Record.Instance, profiles.PendingOutcomes, profiles.Stopping))

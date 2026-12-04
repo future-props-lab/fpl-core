@@ -32,6 +32,7 @@ func (h *Host) installCoreUI(mux *http.ServeMux) {
 	}
 	h.installCoreCatalog(mux)
 	h.installApplicationPassword(mux)
+	h.installCodeAgents(mux)
 	h.installFileBrowser(mux)
 	h.installIntegrationsUI(mux)
 	h.installAssistant(mux)

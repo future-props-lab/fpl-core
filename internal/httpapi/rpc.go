@@ -45,6 +45,20 @@ func (b Business) installRPC(mux *http.ServeMux) {
 		if err != nil {
 			return err
 		}
+		// CLI connection operations retain the original browser identity even
+		// though this transport also accepts read-only management keys.
+		if strings.HasPrefix(body.Method, "code-agents.") {
+			s, err := b.Identity.Current(r, false)
+			if err != nil {
+				return err
+			}
+			out, _, err := b.codeAgentsRPC(r.Context(), body, s)
+			if err != nil {
+				return err
+			}
+			jsonio.Write(w, 200, out)
+			return nil
+		}
 		result, err := invoke(r.Context(), t, "core", body)
 		if err != nil {
 			return err
@@ -82,6 +96,13 @@ func (b Business) installRPC(mux *http.ServeMux) {
 		t, err := b.Tenants.Open(r.Context(), a)
 		if err != nil {
 			return err
+		}
+		if out, handled, err := b.codeAgentsRPC(r.Context(), body.rpcRequest, session); handled {
+			if err != nil {
+				return err
+			}
+			jsonio.Write(w, 200, out)
+			return nil
 		}
 		result, err := invoke(r.Context(), t, application, body.rpcRequest)
 		if err != nil {
