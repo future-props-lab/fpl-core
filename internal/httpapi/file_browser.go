@@ -13,6 +13,7 @@ func (b Business) installFileBrowser(mux *http.ServeMux) {
 	b.installFileBrowserContent(mux)
 	b.installFileBrowserExport(mux)
 	b.installFileBrowserWrites(mux)
+	b.installFileBrowserImports(mux)
 	mux.HandleFunc("GET /v1/file-library", handle(func(w http.ResponseWriter, r *http.Request) error {
 		q, err := protocol.ParseLibraryQuery(r.URL.Query())
 		if err != nil {
