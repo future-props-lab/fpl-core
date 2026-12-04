@@ -3,6 +3,7 @@ module github.com/future-props-lab/fpl-core
 go 1.27.4
 
 require (
+	github.com/coder/websocket v1.8.15
 	github.com/fernet/fernet-go v0.0.0-20240119011108-303da6aec611
 	github.com/future-props-lab/fpl-kit v0.1.0
 	github.com/google/uuid v1.6.0

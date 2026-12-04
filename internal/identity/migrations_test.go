@@ -144,7 +144,17 @@ func TestInvalidPrototypeInvitationRejectsUpgradeWithoutDroppingOriginal(t *test
 	}
 	defer db.Close()
 	migrations := Migrations()
-	if err := sqlite.Apply(ctx, db, "core-identity", migrations[:len(migrations)-1]); err != nil {
+	boundary := 0
+	for index, migration := range migrations {
+		if migration.ID == "identity-invitations-v7" {
+			boundary = index
+			break
+		}
+	}
+	if boundary == 0 {
+		t.Fatal("invitation migration missing")
+	}
+	if err := sqlite.Apply(ctx, db, "core-identity", migrations[:boundary]); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec("INSERT INTO account_invite VALUES('invalid-historical-digest',?)", time.Now().Unix()+3600); err != nil {

@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/future-props-lab/fpl-core/internal/bridges"
 	"github.com/future-props-lab/fpl-core/internal/catalog"
 	"github.com/future-props-lab/fpl-core/internal/identity"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
@@ -53,12 +54,15 @@ func (b Business) tenantAccess(r *http.Request, writing bool) (*tenants.Tenant, 
 	}
 	return b.Tenants.Open(r.Context(), a)
 }
-func (b Business) Install(mux *http.ServeMux) {
+func (b Business) Install(mux *http.ServeMux) *bridges.Hub {
+	hub := bridges.New()
+	b.installBridges(mux, hub)
 	b.installLifecycle(mux)
 	b.installCatalog(mux)
 	b.installResources(mux)
 	b.installTasks(mux)
 	b.installRPC(mux)
+	return hub
 }
 func (b Business) installCatalog(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/model-providers", handle(func(w http.ResponseWriter, r *http.Request) error {

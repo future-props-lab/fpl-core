@@ -59,6 +59,7 @@ func Migrations() []sqlite.Migration {
 	result = append(result, sqlite.Migration{ID: "identity-source-import-v5", SQL: `CREATE TABLE identity_go_snapshot_imports(source_sha256 TEXT PRIMARY KEY,receipt JSON NOT NULL,created_at TEXT NOT NULL);`})
 	result = append(result, sqlite.Migration{ID: "identity-reauthentication-v6", SQL: `CREATE TABLE identity_go_reauthentication(session_digest TEXT PRIMARY KEY REFERENCES account_session(digest) ON DELETE CASCADE,confirmed_at INTEGER NOT NULL);`})
 	result = append(result, sqlite.Migration{ID: "identity-invitations-v7", SQL: invitationsCompatibilitySQL})
+	result = append(result, sqlite.Migration{ID: "identity-bridges-v8", SQL: `CREATE TABLE identity_go_bridges(id TEXT PRIMARY KEY,account_id TEXT NOT NULL REFERENCES users(id),name TEXT NOT NULL,digest TEXT NOT NULL UNIQUE,application_id TEXT NOT NULL DEFAULT '',created_at INTEGER NOT NULL); CREATE INDEX identity_go_bridges_owner ON identity_go_bridges(account_id);`})
 	return result
 }
 

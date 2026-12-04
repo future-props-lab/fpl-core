@@ -290,6 +290,9 @@ func serve(ctx context.Context, root string, port int) error {
 			return fault.New(403, "password_change_required", "请先修改密码")
 		}
 		if application != "core" {
+			if identity.IsBridgeScope(application) {
+				return accounts.AuthorizeBridgeScope(ctx, accountID, application)
+			}
 			allowed, err := accounts.HasGrant(ctx, accountID, application)
 			if err != nil {
 				return err
@@ -320,12 +323,14 @@ func serve(ctx context.Context, root string, port int) error {
 	mux := http.NewServeMux()
 	identityAPI := httpapi.Identity{Store: accounts, Keys: managementKeys, Invitations: &identity.Invitations{Store: accounts, Cipher: credentialCipher}, Origin: origin, Peers: &peer.Issuer{Accounts: accounts, Cipher: peerCipher}, PrepareAccount: profiles.Prepare, CancelAccount: profiles.Revoke}
 	identityAPI.Install(mux)
-	(httpapi.Business{Identity: identityAPI, Tenants: profiles}).Install(mux)
+	bridges := (httpapi.Business{Identity: identityAPI, Tenants: profiles}).Install(mux)
+	defer bridges.Close()
 	for _, path := range []string{"GET /ready", "GET /health"} {
 		mux.HandleFunc(path, coreHealth(stored.Record.Instance, profiles.PendingOutcomes))
 	}
 	fmt.Println("FPL Core Go:", origin)
 	serveErr := lifecycle.Serve(ctx, listener, httpapi.Boundary(origin, mux))
+	bridges.Close()
 	return errors.Join(serveErr, profiles.Close())
 }
 

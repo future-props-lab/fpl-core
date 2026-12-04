@@ -46,7 +46,8 @@ func businessFixture(t *testing.T) (Business, http.Handler, identity.Credentials
 	b := Business{Identity: i, Tenants: manager}
 	mux := http.NewServeMux()
 	i.Install(mux)
-	b.Install(mux)
+	hub := b.Install(mux)
+	t.Cleanup(hub.Close)
 	credentials, err := accounts.Issue(ctx, a.ID, "core", time.Hour)
 	if err != nil {
 		t.Fatal(err)
