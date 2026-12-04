@@ -20,6 +20,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/peer"
 	"github.com/future-props-lab/fpl-core/internal/secrets"
 	"github.com/future-props-lab/fpl-core/internal/tenants"
+	"github.com/future-props-lab/fpl-kit/daemon"
 	"github.com/future-props-lab/fpl-kit/fault"
 	"github.com/future-props-lab/fpl-kit/jsonio"
 	"github.com/future-props-lab/fpl-kit/lifecycle"
@@ -269,6 +270,8 @@ func importIdentity(ctx context.Context, root, source, sourceSHA, sourceKey stri
 	})
 }
 func serve(ctx context.Context, root string, port int) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 	stored, err := ownedRoot(root)
 	if err != nil {
 		return err
@@ -347,28 +350,45 @@ func serve(ctx context.Context, root string, port int) error {
 	bridges := (httpapi.Business{Identity: identityAPI, Tenants: profiles}).Install(mux)
 	defer bridges.Close()
 	for _, path := range []string{"GET /ready", "GET /health"} {
-		mux.HandleFunc(path, coreHealth(stored.Record.Instance, profiles.PendingOutcomes))
+		mux.HandleFunc(path, coreHealth(stored.Record.Instance, profiles.PendingOutcomes, profiles.Stopping))
 	}
+	control, err := daemon.Publish(root, origin, daemon.Identity{Service: "fpl-core", Instance: stored.Record.Instance}, version, func(context.Context) error {
+		if profiles.Stopping() || profiles.PendingOutcomes() > 0 {
+			return fault.New(409, "core_not_ready", "Core 正在退出或等待回执")
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	defer control.Close()
+	hooks := daemon.Hooks{Stop: cancel, PrepareStop: func(ctx context.Context, _ string) error { return profiles.PrepareStop(ctx) }, Resume: func(context.Context) error { return nil }}
 	fmt.Println("FPL Core Go:", origin)
-	serveErr := lifecycle.Serve(ctx, listener, httpapi.Boundary(origin, mux))
+	serveErr := lifecycle.Serve(ctx, listener, httpapi.Boundary(origin, control.Handler(mux, hooks)))
 	bridges.Close()
 	return errors.Join(serveErr, profiles.Close())
 }
 
-func coreHealth(instance string, pendingOutcomes func() int) http.HandlerFunc {
+func coreHealth(instance string, pendingOutcomes func() int, stopping ...func() bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		pending := pendingOutcomes()
+		paused := false
+		for _, check := range stopping {
+			if check() {
+				paused = true
+			}
+		}
 		code, status := 200, "ready"
-		if pending > 0 {
+		if pending > 0 || paused {
 			code, status = 503, "not_ready"
 		}
-		jsonio.Write(w, code, map[string]any{"status": status, "application": "dsh-core", "ready": pending == 0, "pending_outcomes": pending, "service": "fpl-core", "runtime": "go", "version": version, "instance": instance, "development": true})
+		jsonio.Write(w, code, map[string]any{"status": status, "application": "dsh-core", "ready": pending == 0 && !paused, "pending_outcomes": pending, "stopping": paused, "service": "fpl-core", "runtime": "go", "version": version, "instance": instance, "development": true})
 	}
 }
 
 func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("用法: fpl-core init|upgrade|import-identity|serve --data-root <目录> [--port 19310]")
+		return fmt.Errorf("用法: fpl-core init|upgrade|import-identity|serve|start|status|stop|resume --data-root <目录> [--port 19310]")
 	}
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	root := fs.String("data-root", "", "显式数据目录")
@@ -401,6 +421,8 @@ func run(ctx context.Context, args []string) error {
 		return nil
 	case "serve":
 		return serve(ctx, absolute, *port)
+	case "start", "status", "stop", "resume":
+		return controlService(ctx, args[0], absolute, *port)
 	case "upgrade":
 		if err := upgrade(ctx, absolute); err != nil {
 			return err

@@ -19,6 +19,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/secrets"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-kit/fault"
 	"github.com/future-props-lab/fpl-kit/privatefile"
 )
 
@@ -46,6 +47,7 @@ type Manager struct {
 	mu                  sync.Mutex
 	opened              map[string]*Tenant
 	closed              bool
+	stopping            bool
 	Authorize           func(context.Context, string, string) error
 	AuthorizeCredential func(context.Context, string, string) error
 }
@@ -158,7 +160,7 @@ func (m *Manager) PrepareMigration(ctx context.Context, a protocol.Account, sour
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.closed || a.ID == "" || a.Legacy {
+	if m.closed || m.stopping || a.ID == "" || a.Legacy {
 		return fmt.Errorf("账号存储不能在此状态创建")
 	}
 	if err := ctx.Err(); err != nil {
@@ -192,7 +194,7 @@ func (m *Manager) PrepareMigration(ctx context.Context, a protocol.Account, sour
 	return m.prepareLocked(ctx, a, sourceSHA)
 }
 func (m *Manager) prepareLocked(ctx context.Context, a protocol.Account, sourceSHA string) error {
-	if m.closed || a.ID == "" || a.Legacy {
+	if m.closed || m.stopping || a.ID == "" || a.Legacy {
 		return fmt.Errorf("账号存储不能在此状态创建")
 	}
 	target := m.location(a)
@@ -223,6 +225,9 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 	defer m.mu.Unlock()
 	if m.closed || a.ID == "" || !a.Active {
 		return nil, fmt.Errorf("账号存储不可用")
+	}
+	if m.stopping {
+		return nil, fault.New(409, "core_stopping", "Core 正在正常退出，暂不接受新业务请求")
 	}
 	if t := m.opened[a.ID]; t != nil {
 		return t, nil

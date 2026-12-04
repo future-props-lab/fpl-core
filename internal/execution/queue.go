@@ -9,7 +9,7 @@ import (
 )
 
 func (b *Broker) scheduleLocked(t taskstore.Task) {
-	if b.closing || t.Status != "queued" || t.ExecutionProtocol != 2 || b.active[t.ID] != nil {
+	if b.closing || b.quiescing || t.Status != "queued" || t.ExecutionProtocol != 2 || b.active[t.ID] != nil {
 		return
 	}
 	run, cancel := context.WithTimeout(context.Background(), time.Hour)

@@ -37,6 +37,7 @@ type Broker struct {
 	mu                  sync.Mutex
 	active              map[string]context.CancelFunc
 	closing             bool
+	quiescing           bool
 	wg                  sync.WaitGroup
 	gate                chan struct{}
 	pending             map[string]pendingOutcome
@@ -84,7 +85,7 @@ func (b *Broker) Submit(ctx context.Context, r protocol.Execution) (taskstore.Ta
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if b.closing {
+	if b.closing || b.quiescing {
 		return taskstore.Task{}, fault.New(409, "worker_stopped", "执行服务正在停止")
 	}
 	if b.Authorize != nil {

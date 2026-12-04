@@ -16,6 +16,9 @@ import (
 	"time"
 
 	"github.com/future-props-lab/fpl-core/client"
+	"github.com/future-props-lab/fpl-kit/daemon"
+	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-kit/httpguard"
 	"github.com/future-props-lab/fpl-kit/jsonio"
 	"github.com/future-props-lab/fpl-kit/lifecycle"
 	"github.com/future-props-lab/fpl-kit/privatefile"
@@ -32,6 +35,7 @@ type serviceOwner struct {
 	Application string `json:"application_id"`
 	Runtime     string `json:"runtime"`
 	Instance    string `json:"instance"`
+	Editors     bool   `json:"editor_barrier,omitempty"`
 }
 type accessRecord struct {
 	Schema        int    `json:"schema_version"`
@@ -108,7 +112,7 @@ func (d Definition) initialize(ctx context.Context, root, identityFile string) e
 			return err
 		}
 	}
-	if err := privatefile.JSON(filepath.Join(stage, "go-owner.json"), serviceOwner{1, d.ApplicationID, "go", rand.Text()}); err != nil {
+	if err := privatefile.JSON(filepath.Join(stage, "go-owner.json"), serviceOwner{Schema: 1, Application: d.ApplicationID, Runtime: "go", Instance: rand.Text(), Editors: d.Editors}); err != nil {
 		return err
 	}
 	if _, err := os.Lstat(root); err == nil {
@@ -127,6 +131,8 @@ func (d Definition) initialize(ctx context.Context, root, identityFile string) e
 	return parentDir.Sync()
 }
 func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (result error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 	if _, err := privatefile.CheckRoot(root); err != nil {
 		return err
 	}
@@ -197,6 +203,11 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (
 	if api == nil {
 		return fmt.Errorf("应用业务入口不可用")
 	}
+	if editors != nil {
+		if err := editors.resumeCompleted(ctx); err != nil {
+			return err
+		}
+	}
 	mux := http.NewServeMux()
 	capabilities := []string{"dsh-plugin-pairing"}
 	if d.Editors {
@@ -221,7 +232,33 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (
 		mux.Handle("/", api)
 	}
 	fmt.Println("FPL Go application:", origin)
-	return lifecycle.Serve(ctx, listener, host.Handler(mux))
+	control, err := daemon.Publish(root, origin, daemon.Identity{Service: d.ApplicationID, Instance: owner.Instance}, d.Version, func(ctx context.Context) error {
+		if editors != nil && !editors.Ready() {
+			return fault.New(409, "application_paused", "应用保存屏障尚未恢复")
+		}
+		_, err := core.Health(ctx)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	defer func() { result = errors.Join(result, control.Close()) }()
+	hooks := daemon.Hooks{Stop: cancel, PrepareStop: func(ctx context.Context, operation string) error {
+		if editors == nil {
+			return fault.New(503, "editor_barrier_unavailable", "此应用尚未接入安全停止屏障")
+		}
+		return editors.PrepareStop(ctx, operation)
+	}, Resume: func(ctx context.Context) error {
+		if editors == nil {
+			return fault.New(503, "editor_barrier_unavailable", "此应用尚未接入保存屏障")
+		}
+		return editors.Resume(ctx)
+	}}
+	guarded, err := httpguard.Boundary(origin, control.Handler(host.Handler(mux), hooks))
+	if err != nil {
+		return err
+	}
+	return lifecycle.Serve(ctx, listener, guarded)
 }
 
 func applicationHealth(application, version, instance string, check func(context.Context) error, capabilities ...string) http.HandlerFunc {
@@ -282,7 +319,7 @@ func Run(ctx context.Context, args []string, d Definition) error {
 		return fmt.Errorf("应用声明不完整")
 	}
 	if len(args) < 1 {
-		return fmt.Errorf("用法: init|serve --data-root <目录> [--identity-file <Core 配对文件>] [--port <端口>] [--web-root <页面目录>]")
+		return fmt.Errorf("用法: init|upgrade|serve|start|status|stop|resume --data-root <目录> [--identity-file <Core 配对文件>] [--port <端口>] [--web-root <页面目录>]")
 	}
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	root := fs.String("data-root", "", "显式应用数据目录")
@@ -294,6 +331,19 @@ func Run(ctx context.Context, args []string, d Definition) error {
 	}
 	if *root == "" || fs.NArg() != 0 || *port < 0 || *port > 65535 {
 		return fmt.Errorf("需要明确的数据目录和有效端口，不能包含额外位置参数")
+	}
+	allowed := map[string]map[string]bool{
+		"init": {"data-root": true, "identity-file": true}, "upgrade": {"data-root": true}, "status": {"data-root": true}, "stop": {"data-root": true}, "resume": {"data-root": true},
+		"start": {"data-root": true, "port": true, "web-root": true}, "serve": {"data-root": true, "port": true, "web-root": true},
+	}
+	var invalidFlag string
+	fs.Visit(func(f *flag.Flag) {
+		if !allowed[args[0]][f.Name] {
+			invalidFlag = f.Name
+		}
+	})
+	if invalidFlag != "" {
+		return fmt.Errorf("参数 --%s 不用于此操作", invalidFlag)
 	}
 	absolute, err := filepath.Abs(*root)
 	if err != nil {
@@ -310,6 +360,10 @@ func Run(ctx context.Context, args []string, d Definition) error {
 			return fmt.Errorf("服务启动不能替换已有的 Core 身份配置")
 		}
 		return d.serve(ctx, absolute, *web, *port)
+	case "upgrade":
+		return d.upgrade(ctx, absolute)
+	case "start", "status", "stop", "resume":
+		return d.control(ctx, args[0], absolute, *web, *port)
 	default:
 		return fmt.Errorf("未知应用操作")
 	}
