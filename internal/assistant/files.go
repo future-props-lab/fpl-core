@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-kit/fault"
@@ -155,6 +156,11 @@ func (r Records) WriteFile(ctx context.Context, id, kind, name string, input io.
 	var empty protocol.AssistantWorkFile
 	if _, err := r.get(ctx, r.store.db, id); err != nil {
 		return empty, err
+	}
+	// Existing source files retain their original full names. A new import must
+	// also fit the unchanged reference identity, "file:" + name (120 runes).
+	if kind == "imports" && expected == "" && (utf8.RuneCountInString(name) > 115 || len(name) > 255) {
+		return empty, fault.New(422, "attachment_name_too_long", "新附件文件名最多 115 个字符，且不能超过 255 字节；请重命名后重试")
 	}
 	relative, err := workFilePath(id, kind, name)
 	if err != nil {
