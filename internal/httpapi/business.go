@@ -61,6 +61,7 @@ func (b Business) Install(mux *http.ServeMux) *bridges.Hub {
 	b.installCatalog(mux)
 	b.installResources(mux)
 	b.installFileBrowser(mux)
+	b.installIntegrationsUI(mux)
 	b.installTasks(mux)
 	b.installRPC(mux)
 	return hub

@@ -1,0 +1,615 @@
+{
+  "$defs": {
+    "IntegrationCheckOut": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "resource_kind": {
+          "enum": [
+            "tool_api",
+            "mcp"
+          ],
+          "title": "Resource Kind",
+          "type": "string"
+        },
+        "resource_id": {
+          "title": "Resource Id",
+          "type": "string"
+        },
+        "resource_name": {
+          "title": "Resource Name",
+          "type": "string"
+        },
+        "ok": {
+          "title": "Ok",
+          "type": "boolean"
+        },
+        "status_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Status Code"
+        },
+        "latency_ms": {
+          "title": "Latency Ms",
+          "type": "integer"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "resource_kind",
+        "resource_id",
+        "resource_name",
+        "ok",
+        "status_code",
+        "latency_ms",
+        "summary",
+        "created_at"
+      ],
+      "title": "IntegrationCheckOut",
+      "type": "object"
+    },
+    "IntegrationOverviewOut": {
+      "properties": {
+        "primary_count": {
+          "title": "Primary Count",
+          "type": "integer"
+        },
+        "failed_count": {
+          "title": "Failed Count",
+          "type": "integer"
+        },
+        "tertiary_count": {
+          "title": "Tertiary Count",
+          "type": "integer"
+        },
+        "recent": {
+          "items": {
+            "$ref": "#/$defs/IntegrationCheckOut"
+          },
+          "title": "Recent",
+          "type": "array"
+        }
+      },
+      "required": [
+        "primary_count",
+        "failed_count",
+        "tertiary_count"
+      ],
+      "title": "IntegrationOverviewOut",
+      "type": "object"
+    },
+    "ToolApiOut": {
+      "properties": {
+        "sensitive_result": {
+          "default": false,
+          "title": "Sensitive Result",
+          "type": "boolean"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "auth_kind": {
+          "title": "Auth Kind",
+          "type": "string"
+        },
+        "auth_header_name": {
+          "title": "Auth Header Name",
+          "type": "string"
+        },
+        "has_secret": {
+          "title": "Has Secret",
+          "type": "boolean"
+        },
+        "secret_hint": {
+          "title": "Secret Hint",
+          "type": "string"
+        },
+        "parameters_schema": {
+          "additionalProperties": true,
+          "title": "Parameters Schema",
+          "type": "object"
+        },
+        "query_template": {
+          "additionalProperties": true,
+          "title": "Query Template",
+          "type": "object"
+        },
+        "body_template": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Body Template"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "unchecked",
+            "healthy",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "status_message": {
+          "title": "Status Message",
+          "type": "string"
+        },
+        "last_checked_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Checked At"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "method",
+        "url",
+        "auth_kind",
+        "auth_header_name",
+        "has_secret",
+        "secret_hint",
+        "parameters_schema",
+        "query_template",
+        "body_template",
+        "tags",
+        "enabled",
+        "status",
+        "status_message",
+        "last_checked_at",
+        "revision",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "ToolApiOut",
+      "type": "object"
+    },
+    "ToolApiCatalogOut": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ToolApiOut"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "overview": {
+          "$ref": "#/$defs/IntegrationOverviewOut"
+        }
+      },
+      "required": [
+        "items",
+        "overview"
+      ],
+      "title": "ToolApiCatalogOut",
+      "type": "object"
+    },
+    "McpOut": {
+      "properties": {
+        "sensitive_result": {
+          "default": false,
+          "title": "Sensitive Result",
+          "type": "boolean"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "transport": {
+          "title": "Transport",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "command": {
+          "title": "Command",
+          "type": "string"
+        },
+        "arguments": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Arguments",
+          "type": "array"
+        },
+        "cwd": {
+          "default": "",
+          "title": "Cwd",
+          "type": "string"
+        },
+        "timeout_ms": {
+          "default": 30000,
+          "title": "Timeout Ms",
+          "type": "integer"
+        },
+        "header_keys": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Header Keys",
+          "type": "array"
+        },
+        "has_bearer_token": {
+          "title": "Has Bearer Token",
+          "type": "boolean"
+        },
+        "bearer_hint": {
+          "title": "Bearer Hint",
+          "type": "string"
+        },
+        "environment_keys": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Environment Keys",
+          "type": "array"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "unchecked",
+            "healthy",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "status_message": {
+          "title": "Status Message",
+          "type": "string"
+        },
+        "server_name": {
+          "title": "Server Name",
+          "type": "string"
+        },
+        "server_version": {
+          "title": "Server Version",
+          "type": "string"
+        },
+        "protocol_version": {
+          "title": "Protocol Version",
+          "type": "string"
+        },
+        "tool_count": {
+          "title": "Tool Count",
+          "type": "integer"
+        },
+        "last_checked_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Checked At"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "transport",
+        "url",
+        "command",
+        "arguments",
+        "has_bearer_token",
+        "bearer_hint",
+        "environment_keys",
+        "tags",
+        "enabled",
+        "status",
+        "status_message",
+        "server_name",
+        "server_version",
+        "protocol_version",
+        "tool_count",
+        "last_checked_at",
+        "revision",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "McpOut",
+      "type": "object"
+    },
+    "McpCatalogOut": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/McpOut"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "overview": {
+          "$ref": "#/$defs/IntegrationOverviewOut"
+        }
+      },
+      "required": [
+        "items",
+        "overview"
+      ],
+      "title": "McpCatalogOut",
+      "type": "object"
+    },
+    "SkillOut": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "default_version": {
+          "title": "Default Version",
+          "type": "string"
+        },
+        "latest_version": {
+          "title": "Latest Version",
+          "type": "string"
+        },
+        "version_count": {
+          "title": "Version Count",
+          "type": "integer"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "unchecked",
+            "healthy",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "status_message": {
+          "title": "Status Message",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "default_version",
+        "latest_version",
+        "version_count",
+        "tags",
+        "enabled",
+        "status",
+        "status_message",
+        "revision",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "SkillOut",
+      "type": "object"
+    },
+    "SkillCatalogOut": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/SkillOut"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "enabled_count": {
+          "title": "Enabled Count",
+          "type": "integer"
+        },
+        "draft_count": {
+          "title": "Draft Count",
+          "type": "integer"
+        },
+        "version_count": {
+          "title": "Version Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "enabled_count",
+        "draft_count",
+        "version_count"
+      ],
+      "title": "SkillCatalogOut",
+      "type": "object"
+    },
+    "ValidationAttemptOut": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "mcp.validate",
+            "tool.validate"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "connection_id": {
+          "title": "Connection Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "unknown",
+            "completed",
+            "not-started"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "released": {
+          "title": "Released",
+          "type": "boolean"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "connection_id",
+        "status",
+        "released",
+        "created_at"
+      ],
+      "title": "ValidationAttemptOut",
+      "type": "object"
+    },
+    "ValidationAttemptListOut": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ValidationAttemptOut"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "has_more": {
+          "default": false,
+          "title": "Has More",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "ValidationAttemptListOut",
+      "type": "object"
+    }
+  }
+}

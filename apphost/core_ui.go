@@ -32,4 +32,5 @@ func (h *Host) installCoreUI(mux *http.ServeMux) {
 	}
 	h.installCoreCatalog(mux)
 	h.installFileBrowser(mux)
+	h.installIntegrationsUI(mux)
 }
