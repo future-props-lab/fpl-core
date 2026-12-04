@@ -35,9 +35,10 @@ type Store struct {
 	db         *sql.DB
 	root       string
 	uploadGate chan struct{}
+	policies   map[string]ReferencePolicy
 }
 
-func New(ctx context.Context, db *sql.DB, root string) (*Store, error) {
+func New(ctx context.Context, db *sql.DB, root string, policies ...PolicyDeclaration) (*Store, error) {
 	if err := Check(ctx, db); err != nil {
 		return nil, err
 	}
@@ -45,7 +46,11 @@ func New(ctx context.Context, db *sql.DB, root string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Store{db: db, root: canonical, uploadGate: make(chan struct{}, 1)}, nil
+	declared, err := validatePolicies(policies)
+	if err != nil {
+		return nil, err
+	}
+	return &Store{db: db, root: canonical, uploadGate: make(chan struct{}, 1), policies: declared}, nil
 }
 func (s *Store) Describe(ctx context.Context, owner, id string) (Asset, error) {
 	return describe(ctx, s.db, owner, id)

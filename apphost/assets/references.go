@@ -166,7 +166,9 @@ func ParseReferenceChange(service string, raw json.RawMessage) (ReferenceChange,
 
 // PreparedReference is a read-only lookup used when preparation acknowledgement was lost.
 func (s *Store) PreparedReference(ctx context.Context, owner, service string, change ReferenceChange) (*ReferenceReceipt, error) {
-	if err := change.normalize(service); err != nil {
+	var err error
+	change, err = s.canonicalReference(service, change)
+	if err != nil {
 		return nil, err
 	}
 	digest, err := change.Digest()
@@ -220,7 +222,9 @@ func (s *Store) prepareReferences(ctx context.Context, owner, service string, ch
 	if owner == "" {
 		return result, fault.New(403, "forbidden", "需要资源所有者")
 	}
-	if err := change.normalize(service); err != nil {
+	var err error
+	change, err = s.canonicalReference(service, change)
+	if err != nil {
 		return result, err
 	}
 	digest, err := change.Digest()
@@ -283,7 +287,11 @@ func (s *Store) prepareReferences(ctx context.Context, owner, service string, ch
 				return err
 			}
 			kind, size = a.Kind, a.ByteSize
-			if service == "galgame" {
+			if policy := s.policies[service]; policy != nil {
+				if err := policy.ValidateAsset(change, a); err != nil {
+					return err
+				}
+			} else if service == "galgame" {
 				if err := storyScope(a, change.ResourceID); err != nil {
 					return err
 				}
@@ -349,8 +357,8 @@ type refIntent struct {
 	ProjectRemoval                 bool
 }
 
-func readIntent(ctx context.Context, tx *sql.Tx, owner, service, id string) (refIntent, error) {
-	if len(libraryKinds[service]) == 0 && service != "galgame" {
+func (s *Store) readIntent(ctx context.Context, tx *sql.Tx, owner, service, id string) (refIntent, error) {
+	if len(libraryKinds[service]) == 0 && service != "galgame" && s.policies[service] == nil {
 		return refIntent{}, referenceError("reference_policy_required", "该引用变更需要其原属业务策略恢复")
 	}
 	var value refIntent
@@ -361,6 +369,14 @@ func readIntent(ctx context.Context, tx *sql.Tx, owner, service, id string) (ref
 	}
 	if err != nil {
 		return value, err
+	}
+	if policy := s.policies[service]; policy != nil {
+		if err := tx.QueryRowContext(ctx, "SELECT resource_kind,resource_id FROM asset_reference_sets WHERE owner_user_id=? AND service_id=? AND id=?", owner, service, value.SetID).Scan(&value.Kind, &value.ResourceID); err != nil {
+			return value, err
+		}
+		if !slices.Contains(policy.ResourceKinds(), value.Kind) || !referenceID.MatchString(value.ResourceID) {
+			return value, referenceError("reference_policy_required", "该引用变更需要其原属业务策略恢复")
+		}
 	}
 	if service == "galgame" {
 		if err := tx.QueryRowContext(ctx, "SELECT resource_kind,resource_id FROM asset_reference_sets WHERE owner_user_id=? AND service_id=? AND id=?", owner, service, value.SetID).Scan(&value.Kind, &value.ResourceID); err != nil {
@@ -450,7 +466,7 @@ func refPins(ctx context.Context, tx *sql.Tx, owner, id string, prepared bool) (
 func (s *Store) CommitReferences(ctx context.Context, owner, service, id string, revision int64, deleted bool) (ReferenceReceipt, error) {
 	var result ReferenceReceipt
 	err := sqlite.Transaction(ctx, s.db, func(tx *sql.Tx) error {
-		intent, err := readIntent(ctx, tx, owner, service, id)
+		intent, err := s.readIntent(ctx, tx, owner, service, id)
 		if err != nil {
 			return err
 		}
@@ -538,7 +554,7 @@ func (s *Store) CommitReferences(ctx context.Context, owner, service, id string,
 func (s *Store) AbortReferences(ctx context.Context, owner, service, id string) (ReferenceReceipt, error) {
 	var result ReferenceReceipt
 	err := sqlite.Transaction(ctx, s.db, func(tx *sql.Tx) error {
-		intent, err := readIntent(ctx, tx, owner, service, id)
+		intent, err := s.readIntent(ctx, tx, owner, service, id)
 		if err != nil {
 			return err
 		}

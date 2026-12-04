@@ -37,6 +37,7 @@ type Source struct {
 	assets         AssetReferences
 	table, service string
 	mu             sync.Mutex
+	policy         assets.ReferencePolicy
 }
 type Prepared struct {
 	Owner, RequestID, Digest, IntentID string
@@ -51,8 +52,18 @@ type pending struct {
 }
 
 func New(db *sql.DB, refs AssetReferences, table, service string) (*Source, error) {
+	return newSource(db, refs, table, service, nil)
+}
+
+func NewWithPolicy(db *sql.DB, refs AssetReferences, table, service string, policy assets.ReferencePolicy) (*Source, error) {
+	if policy == nil {
+		return nil, fmt.Errorf("提供方引用策略不可用")
+	}
+	return newSource(db, refs, table, service, policy)
+}
+func newSource(db *sql.DB, refs AssetReferences, table, service string, policy assets.ReferencePolicy) (*Source, error) {
 	// The table is a provider-owned constant, never request input.
-	if db == nil || refs == nil || !regexp.MustCompile(`^[a-z][a-z0-9_]{0,79}$`).MatchString(table) || (service != "annotation" && service != "presentation" && service != "thought" && service != "galgame") {
+	if db == nil || refs == nil || !regexp.MustCompile(`^[a-z][a-z0-9_]{0,79}$`).MatchString(table) || !regexp.MustCompile(`^[a-z][a-z0-9-]{0,79}$`).MatchString(service) || (policy == nil && service != "annotation" && service != "presentation" && service != "thought" && service != "galgame") {
 		return nil, fmt.Errorf("引用协调器声明无效")
 	}
 	if service == "galgame" {
@@ -60,7 +71,19 @@ func New(db *sql.DB, refs AssetReferences, table, service string) (*Source, erro
 			return nil, fmt.Errorf("剧情引用策略不可用")
 		}
 	}
-	return &Source{db: db, assets: refs, table: table, service: service}, nil
+	return &Source{db: db, assets: refs, table: table, service: service, policy: policy}, nil
+}
+func (s *Source) canonical(change assets.ReferenceChange) (assets.ReferenceChange, error) {
+	if s.policy != nil {
+		return s.policy.Canonical(change)
+	}
+	return change.Canonical(s.service)
+}
+func (s *Source) parse(raw json.RawMessage) (assets.ReferenceChange, error) {
+	if s.policy != nil {
+		return s.policy.Parse(raw)
+	}
+	return assets.ParseReferenceChange(s.service, raw)
 }
 func stamp() string {
 	return time.Now().UTC().Truncate(time.Microsecond).Format("2006-01-02 15:04:05.000000")
@@ -84,7 +107,7 @@ func (s *Source) prepareLocked(ctx context.Context, owner string, change assets.
 	if owner == "" {
 		return result, fault.New(403, "forbidden", "需要资源所有者")
 	}
-	canonical, err := change.Canonical(s.service)
+	canonical, err := s.canonical(change)
 	if err != nil {
 		return result, err
 	}
@@ -171,11 +194,11 @@ func (s *Source) Record(ctx context.Context, tx *sql.Tx, p Prepared, revision in
 	if row.Digest != p.Digest || !row.Intent.Valid || row.Intent.String != p.IntentID {
 		return fault.New(409, "retention_intent_missing", "引用准备不存在")
 	}
-	stored, err := assets.ParseReferenceChange(s.service, row.Change)
+	stored, err := s.parse(row.Change)
 	if err != nil {
 		return err
 	}
-	stored, err = stored.Canonical(s.service)
+	stored, err = s.canonical(stored)
 	if err != nil {
 		return err
 	}
@@ -227,11 +250,11 @@ func (s *Source) deliverLocked(ctx context.Context, owner, request string) error
 	if row.State != "commit" && row.State != "abort" {
 		return nil
 	}
-	change, err := assets.ParseReferenceChange(s.service, row.Change)
+	change, err := s.parse(row.Change)
 	if err != nil {
 		return err
 	}
-	canonical, err := change.Canonical(s.service)
+	canonical, err := s.canonical(change)
 	if err != nil {
 		return err
 	}
