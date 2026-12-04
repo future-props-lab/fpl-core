@@ -3,9 +3,9 @@ package taskstore
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
+	"github.com/future-props-lab/fpl-core/internal/filebrowser"
 	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-kit/sqlite"
 	"os"
@@ -13,15 +13,8 @@ import (
 )
 
 // Metadata is Core-owned. Applications receive only the normalized public DTO.
-type libraryMetadata struct {
-	FolderID *string        `json:"folder_id"`
-	Source   *string        `json:"source"`
-	Metadata map[string]any `json:"metadata"`
-}
-type libraryState struct {
-	Folders []protocol.LibraryFolder   `json:"folders"`
-	Entries map[string]libraryMetadata `json:"entries"`
-}
+type libraryMetadata = filebrowser.Metadata
+type libraryState = filebrowser.State
 
 func decodeLibraryJSON(raw string, out any) error {
 	d := json.NewDecoder(bytes.NewBufferString(raw))
@@ -84,52 +77,9 @@ func (s *Store) fileBrowserMetadata(ctx context.Context) (libraryState, error) {
 	if err := checkLegacyFileLibrary(ctx, db); err != nil {
 		return empty, err
 	}
-	rows, err := db.QueryContext(ctx, "SELECT id,parent_id,name,metadata FROM library_folders ORDER BY rowid")
-	if err != nil {
-		return empty, err
-	}
-	for rows.Next() {
-		var f protocol.LibraryFolder
-		var raw string
-		if err := rows.Scan(&f.ID, &f.ParentID, &f.Name, &raw); err != nil {
-			rows.Close()
-			return empty, err
-		}
-		metadata := map[string]any{}
-		if err := decodeLibraryJSON(raw, &metadata); err != nil {
-			rows.Close()
-			return empty, err
-		}
-		f.Revision, f.UpdatedAt, err = libraryPresentation(metadata)
-		if err != nil {
-			rows.Close()
-			return empty, err
-		}
-		empty.Folders = append(empty.Folders, f)
-	}
-	err = rows.Err()
-	rows.Close()
-	if err != nil {
-		return empty, err
-	}
-	rows, err = db.QueryContext(ctx, "SELECT resource_id,folder_id,source,metadata FROM library_entries")
-	if err != nil {
-		return empty, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id, raw string
-		var entry libraryMetadata
-		if err := rows.Scan(&id, &entry.FolderID, &entry.Source, &raw); err != nil {
-			return empty, err
-		}
-		if err := decodeLibraryJSON(raw, &entry.Metadata); err != nil {
-			return empty, err
-		}
-		empty.Entries[id] = entry
-	}
-	return empty, rows.Err()
+	return readLegacyLibrary(ctx, db)
 }
+
 func (s *Store) FileBrowserFolders(ctx context.Context) ([]protocol.LibraryFolder, error) {
 	state, err := s.fileBrowserMetadata(ctx)
 	return state.Folders, err
@@ -200,7 +150,7 @@ func (s *Store) FileBrowserEntries(ctx context.Context) ([]protocol.LibraryEntry
 	}
 	return out, rows.Err()
 }
-func checkLegacyFileLibrary(ctx context.Context, db *sql.DB) error {
+func checkLegacyFileLibrary(ctx context.Context, db libraryReader) error {
 	var count int
 	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM _fpl_service_schema").Scan(&count); err != nil {
 		return err
