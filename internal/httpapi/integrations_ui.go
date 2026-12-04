@@ -12,6 +12,7 @@ import (
 )
 
 func (b Business) installIntegrationsUI(mux *http.ServeMux) {
+	b.installIntegrationConfiguration(mux)
 	for _, kind := range []string{"tool-apis", "mcp", "skills"} {
 		mux.HandleFunc("GET /v1/integrations/"+kind, handle(func(w http.ResponseWriter, r *http.Request) error {
 			t, err := b.tenant(r)
