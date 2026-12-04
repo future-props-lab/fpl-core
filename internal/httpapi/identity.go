@@ -19,6 +19,7 @@ type Identity struct {
 	Store          *identity.Store
 	Keys           *identity.Keys
 	Invitations    *identity.Invitations
+	Setup          *identity.Setup
 	Origin         string
 	CancelAccount  Revoke
 	Peers          *peer.Issuer
@@ -79,6 +80,7 @@ func cookies(w http.ResponseWriter, c identity.Credentials) {
 }
 func permissions(role string) []string { return protocol.PermissionKeys(role) }
 func (i Identity) Install(mux *http.ServeMux) {
+	i.installSetup(mux)
 	i.installKeys(mux)
 	i.installInvitations(mux)
 	mux.HandleFunc("POST /v1/session/local", handle(func(w http.ResponseWriter, r *http.Request) error {

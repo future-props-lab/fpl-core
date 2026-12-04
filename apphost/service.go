@@ -36,6 +36,7 @@ type serviceOwner struct {
 	Runtime     string `json:"runtime"`
 	Instance    string `json:"instance"`
 	Editors     bool   `json:"editor_barrier,omitempty"`
+	Bound       bool   `json:"installation_bound,omitempty"`
 }
 type accessRecord struct {
 	Schema        int    `json:"schema_version"`
@@ -79,6 +80,9 @@ func (d Definition) initialize(ctx context.Context, root, identityFile string) e
 	if err != nil {
 		return err
 	}
+	return d.initializeConfig(ctx, root, identity, nil)
+}
+func (d Definition) initializeConfig(ctx context.Context, root string, identity IdentityConfig, binding *installationRecord, checks ...func(context.Context) error) error {
 	if _, err := os.Lstat(root); err == nil {
 		return fmt.Errorf("初始化目标已存在，禁止覆盖")
 	} else if !os.IsNotExist(err) {
@@ -104,6 +108,11 @@ func (d Definition) initialize(ctx context.Context, root, identityFile string) e
 	if err := privatefile.JSON(filepath.Join(stage, "identity.json"), identity); err != nil {
 		return err
 	}
+	if binding != nil {
+		if err := privatefile.JSON(filepath.Join(stage, "go-installation.json"), binding); err != nil {
+			return err
+		}
+	}
 	if err := d.Initialize(ctx, stage); err != nil {
 		return err
 	}
@@ -112,7 +121,15 @@ func (d Definition) initialize(ctx context.Context, root, identityFile string) e
 			return err
 		}
 	}
-	if err := privatefile.JSON(filepath.Join(stage, "go-owner.json"), serviceOwner{Schema: 1, Application: d.ApplicationID, Runtime: "go", Instance: rand.Text(), Editors: d.Editors}); err != nil {
+	if err := privatefile.JSON(filepath.Join(stage, "go-owner.json"), serviceOwner{Schema: 1, Application: d.ApplicationID, Runtime: "go", Instance: rand.Text(), Editors: d.Editors, Bound: binding != nil}); err != nil {
+		return err
+	}
+	for _, check := range checks {
+		if err := check(ctx); err != nil {
+			return err
+		}
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	if _, err := os.Lstat(root); err == nil {
@@ -120,15 +137,7 @@ func (d Definition) initialize(ctx context.Context, root, identityFile string) e
 	} else if !os.IsNotExist(err) {
 		return err
 	}
-	if err := os.Rename(stage, root); err != nil {
-		return err
-	}
-	parentDir, err := os.Open(parent)
-	if err != nil {
-		return err
-	}
-	defer parentDir.Close()
-	return parentDir.Sync()
+	return privatefile.PublishDirectory(stage, root)
 }
 func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (result error) {
 	ctx, cancel := context.WithCancel(ctx)
@@ -177,6 +186,15 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (
 	}
 	defer listener.Close()
 	origin := "http://" + listener.Addr().String()
+	if owner.Bound {
+		binding, err := readInstallation(root)
+		if err != nil {
+			return err
+		}
+		if binding.ApplicationID != d.ApplicationID || binding.ApplicationOrigin != origin || binding.CoreOrigin != identity.Origin {
+			return fmt.Errorf("当前监听地址或Core配置与原安装绑定不一致")
+		}
+	}
 	peers := NewPeerRoutes(root)
 	plug, err := NewPluginAccess(root, d.ApplicationID, origin)
 	if err != nil {
@@ -319,11 +337,12 @@ func Run(ctx context.Context, args []string, d Definition) error {
 		return fmt.Errorf("应用声明不完整")
 	}
 	if len(args) < 1 {
-		return fmt.Errorf("用法: init|upgrade|serve|start|status|stop|resume --data-root <目录> [--identity-file <Core 配对文件>] [--port <端口>] [--web-root <页面目录>]")
+		return fmt.Errorf("用法: init|connect-core|upgrade|serve|start|status|stop|resume --data-root <目录> [--identity-file <Core 配对文件>] [--authorization-file <安装授权>] [--port <端口>] [--web-root <页面目录>]")
 	}
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	root := fs.String("data-root", "", "显式应用数据目录")
 	identity := fs.String("identity-file", "", "显式 Core 应用配对文件，仅初始化时使用")
+	authorization := fs.String("authorization-file", "", "浏览器批准后Host领取的私有安装授权")
 	port := fs.Int("port", d.Port, "本机监听端口")
 	web := fs.String("web-root", "", "已构建页面目录")
 	if err := fs.Parse(args[1:]); err != nil {
@@ -333,7 +352,8 @@ func Run(ctx context.Context, args []string, d Definition) error {
 		return fmt.Errorf("需要明确的数据目录和有效端口，不能包含额外位置参数")
 	}
 	allowed := map[string]map[string]bool{
-		"init": {"data-root": true, "identity-file": true}, "upgrade": {"data-root": true}, "status": {"data-root": true}, "stop": {"data-root": true}, "resume": {"data-root": true},
+		"connect-core": {"data-root": true, "authorization-file": true},
+		"init":         {"data-root": true, "identity-file": true}, "upgrade": {"data-root": true}, "status": {"data-root": true}, "stop": {"data-root": true}, "resume": {"data-root": true},
 		"start": {"data-root": true, "port": true, "web-root": true}, "serve": {"data-root": true, "port": true, "web-root": true},
 	}
 	var invalidFlag string
@@ -350,6 +370,11 @@ func Run(ctx context.Context, args []string, d Definition) error {
 		return err
 	}
 	switch args[0] {
+	case "connect-core":
+		if *authorization == "" {
+			return fmt.Errorf("连接需要明确的私有安装授权文件")
+		}
+		return d.connectCore(ctx, absolute, *authorization)
 	case "init":
 		if *identity == "" {
 			return fmt.Errorf("初始化需要显式 Core 配对文件")

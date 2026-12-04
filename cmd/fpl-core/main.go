@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"syscall"
 
+	"github.com/future-props-lab/fpl-core/apphost"
 	"github.com/future-props-lab/fpl-core/internal/codeagents"
 	"github.com/future-props-lab/fpl-core/internal/httpapi"
 	"github.com/future-props-lab/fpl-core/internal/identity"
@@ -101,15 +102,10 @@ func initialize(ctx context.Context, root string) error {
 	} else if !os.IsNotExist(err) {
 		return err
 	}
-	if err := os.Rename(stage, root); err != nil {
+	if err := ctx.Err(); err != nil {
 		return err
 	}
-	dir, err := os.Open(parent)
-	if err != nil {
-		return err
-	}
-	defer dir.Close()
-	return dir.Sync()
+	return privatefile.PublishDirectory(stage, root)
 }
 
 type ownedStorage struct {
@@ -287,7 +283,7 @@ func importIdentity(ctx context.Context, root, source, sourceSHA, sourceKey stri
 		return profiles.PrepareMigration(ctx, a, sourceSHA)
 	})
 }
-func serve(ctx context.Context, root string, port int) error {
+func serve(ctx context.Context, root string, port int, webRoots ...string) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	stored, err := ownedRoot(root)
@@ -368,9 +364,17 @@ func serve(ctx context.Context, root string, port int) error {
 	origin := "http://" + listener.Addr().String()
 	mux := http.NewServeMux()
 	identityAPI := httpapi.Identity{Store: accounts, Keys: managementKeys, Invitations: &identity.Invitations{Store: accounts, Cipher: credentialCipher}, Origin: origin, Peers: &peer.Issuer{Accounts: accounts, Cipher: peerCipher}, PrepareAccount: profiles.Prepare, CancelAccount: profiles.Revoke}
+	identityAPI.Setup = &identity.Setup{Store: accounts, Cipher: credentialCipher, Origin: origin}
 	identityAPI.Install(mux)
 	bridges := (httpapi.Business{Identity: identityAPI, Tenants: profiles, Agents: agents}).Install(mux)
 	defer bridges.Close()
+	if len(webRoots) > 0 && webRoots[0] != "" {
+		web, err := apphost.WebHandler(webRoots[0])
+		if err != nil {
+			return err
+		}
+		mux.Handle("/", web)
+	}
 	for _, path := range []string{"GET /ready", "GET /health"} {
 		mux.HandleFunc(path, coreHealth(stored.Record.Instance, profiles.PendingOutcomes, profiles.Stopping))
 	}
@@ -415,6 +419,7 @@ func run(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	root := fs.String("data-root", "", "显式数据目录")
 	port := fs.Int("port", 19310, "本机监听端口")
+	web := fs.String("web-root", "", "已构建Core看板目录，仅serve/start使用")
 	source := fs.String("source-database", "", "显式冻结身份快照")
 	sourceSHA := fs.String("source-sha256", "", "冻结身份快照 SHA-256")
 	sourceKey := fs.String("source-secrets-key-file", "", "原始身份凭据密钥文件；不在命令行传入密钥值")
@@ -430,6 +435,9 @@ func run(ctx context.Context, args []string) error {
 	if args[0] != "import-identity" && (*source != "" || *sourceSHA != "" || *sourceKey != "") {
 		return fmt.Errorf("来源参数只用于显式身份迁入")
 	}
+	if *web != "" && args[0] != "serve" && args[0] != "start" {
+		return fmt.Errorf("页面目录只用于serve/start")
+	}
 	absolute, err := filepath.Abs(*root)
 	if err != nil {
 		return err
@@ -442,9 +450,9 @@ func run(ctx context.Context, args []string) error {
 		fmt.Println("Core 数据已显式初始化")
 		return nil
 	case "serve":
-		return serve(ctx, absolute, *port)
+		return serve(ctx, absolute, *port, *web)
 	case "start", "status", "stop", "resume":
-		return controlService(ctx, args[0], absolute, *port)
+		return controlService(ctx, args[0], absolute, *port, *web)
 	case "upgrade":
 		if err := upgrade(ctx, absolute); err != nil {
 			return err

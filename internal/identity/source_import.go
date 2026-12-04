@@ -198,7 +198,7 @@ func emptyIdentityDestination(ctx context.Context, q interface {
 	if users != 1 || bootstrap != 1 {
 		return fmt.Errorf("身份目标不是新建空实例；禁止合并或覆盖账号")
 	}
-	for _, table := range append(slices.Clone(sourceIdentityTables), "account_session", "account_application", "identity_bridge_binding", "app_login", "app_client", "login_attempt") {
+	for _, table := range append(slices.Clone(sourceIdentityTables), "account_session", "account_application", "identity_bridge_binding", "app_login", "app_client", "login_attempt", "identity_go_bridges", "identity_go_setup_requests", "identity_go_setup_app_secrets") {
 		if table == "users" {
 			continue
 		}

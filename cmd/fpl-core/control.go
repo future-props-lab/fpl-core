@@ -9,7 +9,7 @@ import (
 	"github.com/future-props-lab/fpl-kit/daemon"
 )
 
-func controlService(ctx context.Context, action, root string, port int) error {
+func controlService(ctx context.Context, action, root string, port int, webRoots ...string) error {
 	stored, err := ownedRoot(root)
 	if err != nil {
 		return err
@@ -22,7 +22,11 @@ func controlService(ctx context.Context, action, root string, port int) error {
 		if err != nil {
 			return err
 		}
-		state, err = daemon.Start(ctx, daemon.StartOptions{Root: stored.Path, Identity: id, Executable: exe, Args: []string{"serve", "--data-root", stored.Path, "--port", fmt.Sprint(port)}})
+		args := []string{"serve", "--data-root", stored.Path, "--port", fmt.Sprint(port)}
+		if len(webRoots) > 0 && webRoots[0] != "" {
+			args = append(args, "--web-root", webRoots[0])
+		}
+		state, err = daemon.Start(ctx, daemon.StartOptions{Root: stored.Path, Identity: id, Executable: exe, Args: args})
 		if err != nil {
 			return err
 		}

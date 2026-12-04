@@ -58,7 +58,12 @@ func VerifySourceCredentials(ctx context.Context, path, sourceSHA string, cipher
 	return count, source.verify()
 }
 func (s *Store) VerifyCredentials(ctx context.Context, cipher *secrets.Cipher) (int, error) {
-	return verifyIdentitySecrets(ctx, s.db, cipher, true)
+	count, err := verifyIdentitySecrets(ctx, s.db, cipher, true)
+	if err != nil {
+		return count, err
+	}
+	setupCount, err := s.verifySetupSecrets(ctx, cipher)
+	return count + setupCount, err
 }
 func (s *Store) CheckImportDestination(ctx context.Context, sourceSHA string) (bool, error) {
 	var count int

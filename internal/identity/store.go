@@ -61,6 +61,7 @@ func Migrations() []sqlite.Migration {
 	result = append(result, sqlite.Migration{ID: "identity-invitations-v7", SQL: invitationsCompatibilitySQL})
 	result = append(result, sqlite.Migration{ID: "identity-bridges-v8", SQL: `CREATE TABLE identity_go_bridges(id TEXT PRIMARY KEY,account_id TEXT NOT NULL REFERENCES users(id),name TEXT NOT NULL,digest TEXT NOT NULL UNIQUE,application_id TEXT NOT NULL DEFAULT '',created_at INTEGER NOT NULL); CREATE INDEX identity_go_bridges_owner ON identity_go_bridges(account_id);`})
 	result = append(result, sqlite.Migration{ID: "identity-session-provenance-v9", SQL: `CREATE TABLE identity_go_session_kind(session_digest TEXT PRIMARY KEY REFERENCES account_session(digest) ON DELETE CASCADE,kind TEXT NOT NULL CHECK(kind IN ('browser','plugin','unclassified'))); INSERT INTO identity_go_session_kind SELECT digest,CASE WHEN audience='core' THEN 'browser' ELSE 'unclassified' END FROM account_session;`})
+	result = append(result, sqlite.Migration{ID: "identity-setup-authorizations-v10", SQL: `CREATE TABLE identity_go_setup_requests(id TEXT PRIMARY KEY,profile TEXT NOT NULL,challenge TEXT NOT NULL,applications JSON NOT NULL,expected_account TEXT,expires INTEGER NOT NULL,account_id TEXT REFERENCES users(id),result_cipher TEXT); CREATE TABLE identity_go_setup_app_secrets(application_id TEXT PRIMARY KEY REFERENCES app_client(id) ON DELETE CASCADE,digest TEXT NOT NULL,cipher TEXT NOT NULL);`})
 	return result
 }
 

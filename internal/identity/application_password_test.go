@@ -131,7 +131,7 @@ func TestProvenanceUpgradeRetainsTokensWithoutGuessingAppBrowserAuthority(t *tes
 	}
 	// Strip only the new metadata/ledger entry in this generated fixture to
 	// reconstruct the exact pre-v9 account_session representation.
-	if _, err = s.db.ExecContext(ctx, "DROP TABLE identity_go_session_kind; DELETE FROM _fpl_service_schema WHERE version='identity-session-provenance-v9'"); err != nil {
+	if _, err = s.db.ExecContext(ctx, "DROP TABLE identity_go_setup_app_secrets; DROP TABLE identity_go_setup_requests; DROP TABLE identity_go_session_kind; DELETE FROM _fpl_service_schema WHERE version IN ('identity-session-provenance-v9','identity-setup-authorizations-v10')"); err != nil {
 		t.Fatal(err)
 	}
 	if err = sqlite.Apply(ctx, s.db, "core-identity", Migrations()); err != nil {
