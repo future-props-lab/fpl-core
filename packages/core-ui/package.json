@@ -29,6 +29,10 @@
     "./lifecycle": {
       "types": "./lifecycle.d.ts",
       "import": "./dist/lifecycle.js"
+    },
+    "./auth": {
+      "types": "./auth.d.ts",
+      "import": "./dist/auth.js"
     }
   },
   "files": [
@@ -40,7 +44,8 @@
     "shell.css",
     "assistant-ui.d.ts",
     "styles",
-    "lifecycle.d.ts"
+    "lifecycle.d.ts",
+    "auth.d.ts"
   ],
   "peerDependencies": {
     "react": "^19",

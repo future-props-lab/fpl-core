@@ -1,0 +1,11 @@
+# Native browser authentication
+
+The standalone Go Core renders explicit password sign-in and first-administrator forms. It never requests a virtual local owner. The provider CLI issues the private, one-use bootstrap URL; the document removes its fragment before requests or rendering and keeps the proof in memory only. Bootstrap and login responses are consumed before querying the canonical identity. An ambiguous bootstrap result is checked through the public status API and requires password sign-in when creation may have completed.
+
+An expired application authorization returns to `/auth/login`. The UI accepts only the exact relative `/v1/identity/authorize` path, one `application_id`, and one 16–128-byte opaque `state`. Other destinations are discarded. Application registration and state validity remain provider checks.
+
+`@fpl/core-ui/auth` owns the shared application session state machine. Each application supplies its request/header adapter, identity DTO, declared entry and cache invalidation callback. Its own identity, permissions and editor provider remain local. The shared hook exchanges a code once under StrictMode, removes the fragment before I/O, discards stale operations and reloads a validated app/public-shell return path. Reloading is required because the callback and common shell may have different HTML entry points. Logout closes the current editor lease before cookie revocation.
+
+Installation approval connects application services. It does not create a user DSH credential. Users enter each application through SSO and explicitly authorize its own plugin card. No application service or Core bridge token substitutes for this user consent.
+
+Verified with five real Chrome/Go cases in workspace TestWithProof run `2026-12-04T21-17-05-206Z-c94a2c4c`: four independent application authorization flows, expired Core SSO return, separate DSH consent and public Bearer reads; production first-admin setup, denied virtual login, password sign-in, consumed proof and same-root restart. There were no mocked routes or model calls. Existing-account fixture provisioning uses an explicitly enabled development API; the first-admin case does not. Screenshots and traces require human review. This does not prove packaged installation, data migration or assistant execution.
