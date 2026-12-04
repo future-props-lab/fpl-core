@@ -31,6 +31,8 @@ export interface LocalServiceOptions {
   serviceDirectory?: string;
   installation: URL;
   manageService?: boolean;
+  /** Release plugin registration without stopping the independent service. */
+  keepRunningOnDispose?: boolean;
   /** Explicit provider-owned state root for managed installs; omitted for legacy/external installs. */
   stateRoot?: string;
   /** Independent managed interpreter used for lifecycle locks and dependency-free stop. */

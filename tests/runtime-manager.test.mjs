@@ -48,3 +48,20 @@ test("unregistered paths and conflicting installations are rejected", async t =>
   await assert.rejects(() => manager.install("dsh-fixture"), error => error.code === "service_manifest");
   assert.throws(() => manager.register({ id: "../other" }), /标识/);
 });
+
+
+test("independent services survive detachment and still support explicit stop", async t => {
+  const {manager,handle}=await fixture(t);
+  let stops=0;
+  handle.stop=async()=>{stops++;};
+  await handle.dispose();
+  assert.equal(stops,1);
+  const independent=manager.register({id:"dsh-independent",endpoint:"http://127.0.0.1:19397",
+    installation:new URL("file:///absent"),keepRunningOnDispose:true});
+  independent.stop=async()=>{stops++;};
+  await manager.stop("dsh-independent");
+  assert.equal(stops,2);
+  await independent.dispose();
+  await independent.dispose();
+  assert.equal(stops,2);
+});

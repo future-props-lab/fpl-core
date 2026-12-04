@@ -21,8 +21,15 @@ interface Entry { options: ManagedServiceOptions; name: string; handle: ManagedS
   phase?: SetupPhase; step: string; error?: RuntimeStatus["error"]; pending?: Promise<void>; controller?: AbortController }
 export class ManagedService {
   private local?: LocalService;
+  private starting?: Promise<void>;
   constructor(private manager: RuntimeManager, readonly id: string) {}
-  async start() {
+  start() {
+    if (this.starting) return this.starting;
+    this.starting = this.startOnce().finally(() => { this.starting = undefined; });
+    return this.starting;
+  }
+  async settled() { await this.starting?.catch(() => {}); }
+  private async startOnce() {
     const options = await this.manager.launchOptions(this.id);
     if (options.manageService === false) return;
     this.local ||= new LocalService(options);
@@ -231,10 +238,12 @@ export class RuntimeManager {
   }
   cancel(id: string) { this.entry(id).controller?.abort(new SetupError("installation_cancelled", "安装已取消")); }
   async unregister(id: string) {
-    const entry = this.entry(id);
+    const entry = this.entries.get(id);
+    if (!entry) return;
     entry.controller?.abort();
     await entry.pending;
-    await entry.handle.stop();
+    await entry.handle.settled();
+    if (!entry.options.keepRunningOnDispose) await entry.handle.stop();
     this.entries.delete(id);
   }
   async wait(id: string) { await this.entry(id).pending; }

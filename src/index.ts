@@ -332,6 +332,8 @@ export class DshCore extends TypertRemoteService implements CoreApi {
     signal?: AbortSignal,
   ): Promise<T> {
     await this.initialization;
+    // Keep registration/setup available without starting a process until a real Core request.
+    if (!this.connection?.connected) await this.runtime.start("core");
     await this.connection!.ready(signal);
     await this.synchronized;
     return this.connection!.request<T>(method, params, signal);
@@ -714,18 +716,18 @@ export async function* apply(ctx: Context, config: Config = {}) {
   let service: DshCore | undefined;
   let lifecycle: ManagedService | undefined;
   yield async () => {
-    await service?.stopLocalServices();
-    await lifecycle?.stop();
+    // Services outlive the plugin subscription; explicit stop remains available.
+    await lifecycle?.dispose();
   };
   service = new DshCore(ctx, config);
   lifecycle = service.manageLocalService({
     id: "core",
+    keepRunningOnDispose: true,
     endpoint: config.endpoint || "http://127.0.0.1:9310",
     installation: new URL("./service-installation.json", import.meta.url),
     serviceDirectory: config.serviceDirectory,
     manageService: config.manageService,
     manifest: new URL("./runtime/service.json", import.meta.url),
   });
-  // Keep the setup surface mounted even when installation is missing or repair is needed.
-  await lifecycle.start().catch(error => service!.runtime.failed("core", error));
+  // Startup belongs to the first business request or an explicit setup action.
 }
