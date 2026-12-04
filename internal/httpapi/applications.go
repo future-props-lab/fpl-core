@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
 	"slices"
@@ -84,19 +85,37 @@ func (i Identity) installApplications(mux *http.ServeMux) {
 		return nil
 	}))
 	mux.HandleFunc("GET /v1/identity/authorize", handle(func(w http.ResponseWriter, r *http.Request) error {
-		s, err := i.Current(r, false)
-		if err != nil {
-			return err
+		query, err := url.ParseQuery(r.URL.RawQuery)
+		if err != nil || len(r.URL.RawQuery) > 1024 || len(query) != 2 || len(query["application_id"]) != 1 || len(query["state"]) != 1 {
+			return fault.New(422, "validation", "应用登录参数无效")
 		}
-		state := r.URL.Query().Get("state")
+		state := query.Get("state")
 		if len(state) < 16 || len(state) > 128 {
 			return fault.New(422, "validation", "登录状态无效")
 		}
-		code, app, err := i.Store.Code(r.Context(), s.AccountID, r.URL.Query().Get("application_id"))
+		application := query.Get("application_id")
+		if _, err := i.Store.Application(r.Context(), application); err != nil {
+			return err
+		}
+		s, err := i.Current(r, false)
+		if err != nil {
+			var public *fault.Error
+			if errors.As(err, &public) && public.Status == 401 {
+				// The destination is reconstructed from exactly two validated
+				// authorize fields. No URL, host or login return is caller supplied.
+				back := "/v1/identity/authorize?" + url.Values{"application_id": {application}, "state": {state}}.Encode()
+				w.Header().Set("Cache-Control", "no-store")
+				http.Redirect(w, r, "/auth/login?"+url.Values{"return_to": {back}}.Encode(), http.StatusSeeOther)
+				return nil
+			}
+			return err
+		}
+		code, app, err := i.Store.Code(r.Context(), s.AccountID, application)
 		if err != nil {
 			return err
 		}
 		q := url.Values{"code": {code}, "state": {state}}
+		w.Header().Set("Cache-Control", "no-store")
 		http.Redirect(w, r, app.Origin+app.Callback+"#"+q.Encode(), http.StatusSeeOther)
 		return nil
 	}))

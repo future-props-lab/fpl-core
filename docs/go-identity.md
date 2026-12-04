@@ -55,3 +55,9 @@ fpl-core import-identity \
 显式 v9 升级增加独立的会话来源元数据，不改写原 token、CSRF 或到期时间。新浏览器会话和插件配对会话分别登记；签发与来源登记同事务，插件会话不能再次派生新的配对。升级前的应用会话无法可靠区分来源，保留既有业务访问能力并标记 `unclassified`，不猜测为浏览器设置权限；敏感设置前需要重新登录。已知 Core 受众会话保留浏览器类别。
 
 应用的 `/v1/auth/reauth` 与 `/v1/core/auth/reauth` 使用原应用 Cookie 和 CSRF，经公开 SDK 调用 Core `/v1/identity/application-reauth`；不借用 Core Cookie，不把插件配对或应用服务凭据当用户。密码确认绑定这一个浏览器会话和应用受众，十分钟有效，沿用账号级尝试限制与无密码审计。授权撤销、密码重置、账号停用与角色变化都重新核对。本机管理员设置需要当前管理员角色及本会话的最近密码证明，不能从 payload 指定角色或账号。
+
+## SSO 登录恢复
+
+`GET /v1/identity/authorize` 在应用与 state 有效、Core 会话缺失或过期时，以 303 转到同源 `/auth/login?return_to=...`。return_to 只由服务端构造为相对的 `/v1/identity/authorize` 路径，并保留唯一的 application_id/state；未知应用、重复或多余参数、无效 state 不生成登录返回。暂时故障与权限错误不伪装为登录过期。响应禁止缓存。
+
+Core 登录页只允许回到上述精确授权路径和两个参数，不能把 return_to 当任意 URL。显式账号密码登录成功后，继续原授权流程，原 state 与一次性 code 仍在登记应用回调的 fragment 中；应用自行完成会话交换。此流程不使用本机虚拟管理员，也不改变应用 `/apps/auth/callback` 契约。
