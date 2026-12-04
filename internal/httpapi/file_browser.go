@@ -11,6 +11,7 @@ import (
 
 func (b Business) installFileBrowser(mux *http.ServeMux) {
 	b.installFileBrowserContent(mux)
+	b.installFileBrowserExport(mux)
 	b.installFileBrowserWrites(mux)
 	mux.HandleFunc("GET /v1/file-library", handle(func(w http.ResponseWriter, r *http.Request) error {
 		q, err := protocol.ParseLibraryQuery(r.URL.Query())
@@ -43,6 +44,13 @@ func (b Business) installFileBrowser(mux *http.ServeMux) {
 }
 func fileBrowserRPC(ctx context.Context, t *tenants.Tenant, r rpcRequest) (any, bool, error) {
 	switch r.Method {
+	case "file-library.export-plan":
+		q, err := rpcParams[protocol.LibraryExportQuery](r.Params)
+		if err != nil {
+			return nil, true, err
+		}
+		out, err := (filebrowser.ExportService{Repository: t.Store}).Plan(ctx, q)
+		return out, true, err
 	case "file-library.mutate":
 		m, err := rpcParams[protocol.LibraryMutation](r.Params)
 		if err != nil {

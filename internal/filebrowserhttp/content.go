@@ -24,3 +24,11 @@ func PrepareContent(w http.ResponseWriter, entry protocol.LibraryEntry, download
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("ETag", `"`+entry.SHA256+`"`)
 }
+
+// PrepareArchive is identical for native Core and audience-bound application gateways.
+func PrepareArchive(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Disposition", `attachment; filename="files.zip"`)
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+}

@@ -15,6 +15,7 @@ type fileBrowserAuthority interface {
 
 func (h *Host) installFileBrowser(mux *http.ServeMux) {
 	h.installFileBrowserContent(mux)
+	h.installFileBrowserExport(mux)
 	h.installFileBrowserWrites(mux)
 	h.installFileBrowserUploads(mux)
 	mux.HandleFunc("GET /v1/core/file-library", endpoint(func(w http.ResponseWriter, r *http.Request) error {

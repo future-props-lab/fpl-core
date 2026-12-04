@@ -15,3 +15,10 @@ Native hierarchy changes use a single owner-store transaction. An existing origi
 Embedded uploads use the finite `/v1/core/rpc` adapter for `resource.upload.begin/append/status/finish/abort` only. The caller supplies no account, session or application override; the current application audience is forwarded through typed public SDK ports. CSRF, strict parameters, bounded base64 segments and the Core upload ownership checks remain in effect. `UploadProgress` lives in the public protocol and the SDK retains its compatible type alias.
 
 `ExportService` prepares a bounded portable inventory through explicit read ports. It retains original insertion order for duplicate-name allocation, separates visible names from immutable receipts, records revisions in a snapshot fingerprint, resolves only the selected subtree, and rejects cycles/missing roots or exceeded transfer capacity. This plan alone does not advertise a working ZIP HTTP endpoint; ZIP assembly and archive import/resume remain separate implementation work.
+
+
+## Verified ZIP export
+
+`ExportService.Plan` supplies portable display names plus immutable original receipts via the public SDK. `BuildArchive` is the single ZIP builder; its injected copier can use either owned Core resources or the audience SDK. It rejects unsafe/duplicate paths and oversized plans, verifies every byte count and complete SHA256 in a private temporary file, and checks cancellation while writing. Native Core and application gateways re-read the plan fingerprint and verify current authentication before sending the ZIP. Shared HTTP policy returns a private, non-cacheable `files.zip`; partial/corrupt exports are never streamed as successes.
+
+`GET /v1/file-library/folder-export` and application `GET /v1/core/file-library/folder-export` support the existing selected-folder contract. This batch covers export only. Directory/ZIP import and their resumable receipts remain separate work.
