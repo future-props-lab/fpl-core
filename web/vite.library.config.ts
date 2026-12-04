@@ -1,8 +1,24 @@
 import {mergeConfig, defineConfig} from 'vite';
 import {resolve} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {readFileSync,writeFileSync,readdirSync,mkdirSync} from 'node:fs';
 import base from './vite.config';
 export default mergeConfig(base, defineConfig({
+  plugins: [{name:'assistant-public-types',apply:'build',buildStart(){
+    writeFileSync(resolve(import.meta.dirname,'../packages/core-ui/shell.css'),
+      ['responsive-sidebar.css','workshop-sidebar.css'].map(name=>readFileSync(resolve(import.meta.dirname,'src/shared/shell',name),'utf8')).join('\n'));
+
+    const source=resolve(import.meta.dirname,'src/features/assistant/ui');
+    const styles=resolve(import.meta.dirname,'../packages/core-ui/styles/assistant');
+    mkdirSync(styles,{recursive:true});
+    for(const name of readdirSync(source).filter(name=>name.endsWith('.css')))writeFileSync(resolve(styles,name),readFileSync(resolve(source,name)));
+    execFileSync(process.execPath,[resolve(import.meta.dirname,'../scripts/build-assistant-ui-types.mjs')],{stdio:'inherit'});
+    execFileSync(process.execPath,[resolve(import.meta.dirname,'node_modules/typescript/bin/tsc'),
+      '--skipLibCheck','--declaration','--emitDeclarationOnly','--moduleResolution','bundler',
+      '--module','esnext','--target','es2022','--outDir','../packages/core-ui/types/assistant',
+      'src/features/assistant/model/index.ts'],{cwd:import.meta.dirname,stdio:'inherit'});
+  }}],
   build: {outDir: '../packages/core-ui/dist', emptyOutDir: true,
-    lib: {entry: {index: resolve(import.meta.dirname, 'src/embedded.tsx'), files: resolve(import.meta.dirname, 'src/features/resources/ProductFilePicker.tsx')}, formats: ['es'], cssFileName: 'index', fileName: (_format, entryName) => entryName + '.js'},
+    lib: {entry: {index: resolve(import.meta.dirname, 'src/embedded.tsx'), files: resolve(import.meta.dirname, 'src/features/resources/ProductFilePicker.tsx'), shell: resolve(import.meta.dirname, 'src/shared/shell/index.ts'), 'assistant-model': resolve(import.meta.dirname, 'src/features/assistant/model/index.ts'), 'assistant-ui': resolve(import.meta.dirname, 'src/features/assistant/ui/index.ts')}, formats: ['es'], cssFileName: 'index', fileName: (_format, entryName) => entryName + '.js'},
     rollupOptions: {external: ['react','react-dom','react/jsx-runtime','@tanstack/react-query']}}
 }));

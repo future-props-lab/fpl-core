@@ -1,3 +1,5 @@
+import { importRecovery } from "./importRecovery";
+import type { FileBrowserScope } from "./fileBrowserTypes";
 import { fetchApiJson, requestApi } from "@platform/api/client";
 type ImportResult = { files: number; folders: number };
 function resultLabel(result: ImportResult) {
@@ -8,13 +10,14 @@ async function importFiles(
   form: FormData,
   parent: string | null,
   signature: string,
+  scope: FileBrowserScope,
 ) {
-  const key = `core-library-import:${parent || "root"}:${signature}`;
-  let requestId: string = crypto.randomUUID();
-  try {
-    requestId = sessionStorage.getItem(key) || requestId;
-    sessionStorage.setItem(key, requestId);
-  } catch {}
+  const { requestId, complete } = importRecovery(
+    scope,
+    "core-library",
+    parent,
+    signature,
+  );
   form.set("request_id", requestId);
   if (parent) form.set("parent_id", parent);
   try {
@@ -22,9 +25,7 @@ async function importFiles(
       method: "POST",
       body: form,
     });
-    try {
-      sessionStorage.removeItem(key);
-    } catch {}
+    complete();
     return resultLabel(result);
   } catch (error) {
     const receipt = await fetchApiJson<{
@@ -32,9 +33,7 @@ async function importFiles(
       result?: ImportResult;
     }>(`/v1/file-library/imports/${requestId}`).catch(() => null);
     if (receipt?.result) {
-      try {
-        sessionStorage.removeItem(key);
-      } catch {}
+      complete();
       return resultLabel(receipt.result);
     }
     if (receipt)
@@ -44,7 +43,11 @@ async function importFiles(
     throw error;
   }
 }
-export function importArchive(file: File, parent: string | null) {
+export function importArchive(
+  file: File,
+  parent: string | null,
+  scope: FileBrowserScope,
+) {
   const form = new FormData();
   form.set("archive", file);
   return importFiles(
@@ -52,9 +55,14 @@ export function importArchive(file: File, parent: string | null) {
     form,
     parent,
     `zip:${file.name}:${file.size}:${file.lastModified}`,
+    scope,
   );
 }
-export function importDirectory(files: File[], parent: string | null) {
+export function importDirectory(
+  files: File[],
+  parent: string | null,
+  scope: FileBrowserScope,
+) {
   const form = new FormData();
   for (const file of files) {
     form.append("files", file);
@@ -71,6 +79,7 @@ export function importDirectory(files: File[], parent: string | null) {
         file.lastModified,
       ]),
     ),
+    scope,
   );
 }
 export async function exportArchive(folder: string | null) {

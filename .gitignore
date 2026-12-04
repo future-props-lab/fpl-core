@@ -23,3 +23,8 @@ coverage/
 # Local brand pack and generated browser VAD assets
 web/public/brand/
 web/public/voice-vad/
+
+# Generated public UI declarations and copied styles; implementations live in web/src.
+/packages/core-ui/types/
+/packages/core-ui/styles/
+/packages/core-ui/shell.css

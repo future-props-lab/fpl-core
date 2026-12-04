@@ -1,3 +1,4 @@
+import {ApplicationPluginConnection} from "@features/connections/ApplicationPluginConnection";
 import {coreProduct} from "@platform/embedded";
 import { TransferToolbar } from "./TransferToolbar";
 import { ValidationRecoveryPanel } from "./ValidationRecoveryPanel";
@@ -12,7 +13,7 @@ import "@features/integrations/integrations-foundation.css";
 import "@features/integrations/integrations-components.css";
 
 export type IntegrationKind =
-  "tool-apis" | "mcp" | "skills" | "external-connections";
+  "tool-apis" | "mcp" | "skills" | "external-connections" | "application-plugin";
 const INTEGRATION_TABS = [
   ["tool-apis", "工具 API"],
   ["mcp", "MCP"],
@@ -37,6 +38,7 @@ export function IntegrationCenterPage({
   const [mcpTransport, setMcpTransport] = useState("all");
   const [skillSearch, setSkillSearch] = useState("");
   const [skillStatus, setSkillStatus] = useState("all");
+  const tabs = coreProduct() ? [["application-plugin", "DSH 插件"] as const, ...INTEGRATION_TABS] : INTEGRATION_TABS;
   return (
     <IntegrationInteractions registerNavigationGuard={registerNavigationGuard}>
       <section className="page integrations-page">
@@ -47,9 +49,9 @@ export function IntegrationCenterPage({
           </div>
           {!coreProduct() && <TransferToolbar />}
         </header>
-        {canManage ? <ValidationRecoveryPanel /> : null}
+        {canManage && kind !== "application-plugin" ? <ValidationRecoveryPanel /> : null}
         <div className="integration-tabs" role="tablist" aria-label="集成类型">
-          {INTEGRATION_TABS.map(([value, label], index) => (
+          {tabs.map(([value, label], index) => (
             <button
               key={value}
               type="button"
@@ -61,17 +63,17 @@ export function IntegrationCenterPage({
               onKeyDown={(event) => {
                 let next = index;
                 if (event.key === "ArrowRight")
-                  next = (index + 1) % INTEGRATION_TABS.length;
+                  next = (index + 1) % tabs.length;
                 else if (event.key === "ArrowLeft")
                   next =
-                    (index - 1 + INTEGRATION_TABS.length) %
-                    INTEGRATION_TABS.length;
+                    (index - 1 + tabs.length) %
+                    tabs.length;
                 else if (event.key === "Home") next = 0;
                 else if (event.key === "End")
-                  next = INTEGRATION_TABS.length - 1;
+                  next = tabs.length - 1;
                 else return;
                 event.preventDefault();
-                const tab = INTEGRATION_TABS[next][0];
+                const tab = tabs[next][0];
                 onKindChange(tab);
                 const buttons =
                   event.currentTarget.parentElement?.querySelectorAll("button");
@@ -82,6 +84,7 @@ export function IntegrationCenterPage({
             </button>
           ))}
         </div>
+        {kind === "application-plugin" && coreProduct() && <div id="integration-panel-application-plugin" role="tabpanel"><ApplicationPluginConnection canManage={canManage} /></div>}
         {!canManage ? (
           <div className="integration-readonly" role="status">
             当前为只读模式，账号所有者可以管理和验证集成。

@@ -1,0 +1,14 @@
+{
+  "name": "@fpl/dsh-runtime",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "files": [
+    "*.mjs"
+  ],
+  "engines": {
+    "node": ">=22"
+  }
+}

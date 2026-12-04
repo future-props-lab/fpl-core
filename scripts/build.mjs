@@ -10,7 +10,7 @@ try {
   if (error.code !== "ENOENT") throw error;
   await cp("src/icon.webp", "lib/icon.webp");
 }
-execFileSync("pnpm", ["exec", "tsc", "--emitDeclarationOnly"], {
+execFileSync(process.execPath, ["node_modules/typescript/bin/tsc", "--emitDeclarationOnly"], {
   stdio: "inherit",
 });
 await build({
@@ -31,6 +31,10 @@ await build({
   target: "node22",
   packages: "external",
   sourcemap: true,
+});
+await build({
+  entryPoints: {"dsh-runtime": "packages/dsh-runtime/index.mjs"},
+  outdir: "lib", bundle: true, format: "esm", platform: "node", target: "node22",
 });
 const client = await build({
   entryPoints: ["src/client/index.tsx"],

@@ -1,0 +1,168 @@
+.responsive-sidebar-track {
+  position: relative;
+  min-width: 0;
+  align-self: stretch;
+  background: var(--surface);
+  box-shadow: inset -1px 0 var(--border);
+}
+.responsive-desktop-toggle {
+  width: 30px;
+  height: 30px;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  margin-left: auto;
+  line-height: 0;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  color: var(--muted);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--text) 8%, transparent);
+}
+.responsive-desktop-toggle svg {
+  display: block;
+  flex: none;
+}
+.responsive-desktop-toggle:hover {
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+.responsive-desktop-toggle:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.responsive-desktop-toggle:disabled:hover {
+  border-color: var(--border);
+  color: var(--muted);
+}
+.studio-shell:has(> .responsive-sidebar-track.is-collapsed),
+.workshop-shell:has(> .responsive-sidebar-track.is-collapsed) {
+  grid-template-columns: var(--studio-rail-width) minmax(0, 1fr);
+}
+.responsive-sidebar-track.is-collapsed .studio-sidebar:not(.is-rail),
+.responsive-sidebar-track.is-collapsed .workshop-sidebar {
+  padding-right: 10px;
+  padding-left: 10px;
+}
+.responsive-sidebar-track.is-collapsed .studio-sidebar.is-rail {
+  padding: 0;
+  border-right: 0;
+  background: transparent;
+}
+.responsive-sidebar-track.is-collapsed .sidebar-brand,
+.responsive-sidebar-track.is-collapsed .workshop-brand {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-right: 0;
+  padding-left: 0;
+}
+.responsive-sidebar-track.is-collapsed .sidebar-brand > div,
+.responsive-sidebar-track.is-collapsed .workshop-brand > div,
+.responsive-sidebar-track.is-collapsed .nav-section-label,
+.responsive-sidebar-track.is-collapsed .nav-chevron,
+.responsive-sidebar-track.is-collapsed .nav-primary > span,
+.responsive-sidebar-track.is-collapsed .nav-group > span,
+.responsive-sidebar-track.is-collapsed .nav-sub button > span,
+.responsive-sidebar-track.is-collapsed .workspace-trigger-copy,
+.responsive-sidebar-track.is-collapsed .workshop-back-copy,
+.responsive-sidebar-track.is-collapsed .workshop-navigation button > span {
+  display: none;
+}
+.responsive-sidebar-track.is-collapsed .responsive-desktop-toggle {
+  margin-left: 0;
+}
+.responsive-sidebar-track.is-collapsed .nav-primary,
+.responsive-sidebar-track.is-collapsed .nav-group,
+.responsive-sidebar-track.is-collapsed .nav-sub button,
+.responsive-sidebar-track.is-collapsed .workshop-navigation button {
+  justify-content: center;
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.responsive-sidebar-track.is-collapsed .workshop-navigation button {
+  width: 44px;
+  min-height: 44px;
+  margin-inline: auto;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+
+.responsive-sidebar-track.is-collapsed .workshop-navigation button.active {
+  border-color: var(--accent-line);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.responsive-sidebar-track.is-collapsed .nav-sub {
+  display: none;
+}
+.responsive-sidebar-track.is-collapsed .workspace-trigger {
+  display: grid;
+  grid-template-columns: 1fr;
+  place-items: center;
+  justify-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px;
+}
+.responsive-sidebar-track.is-collapsed .workshop-back {
+  justify-content: center;
+  padding-right: 0;
+  padding-left: 0;
+  min-height: 44px;
+}
+.responsive-sidebar-track.is-collapsed .workshop-sidebar footer {
+  display: none;
+}
+.responsive-sidebar-track.is-collapsed .sidebar-footer {
+  margin-top: 14px;
+}
+.responsive-sidebar-panel {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+.responsive-sidebar-panel > aside {
+  height: 100dvh;
+  min-height: 0;
+}
+.responsive-sidebar-panel > aside > nav {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.responsive-sidebar-panel > aside > :not(nav) {
+  flex-shrink: 0;
+}
+
+/* Narrow screens keep the icon rail instead of a hamburger drawer. */
+@media (max-width: 1200px) {
+  .studio-shell:has(> .responsive-sidebar-track),
+  .workshop-shell:has(> .responsive-sidebar-track) {
+    display: grid;
+    grid-template-columns: var(--studio-rail-width) minmax(0, 1fr);
+  }
+  .responsive-sidebar-track,
+  .responsive-sidebar-panel {
+    display: block;
+  }
+  .responsive-sidebar-panel > aside,
+  .studio-sidebar {
+    position: sticky;
+    top: 0;
+    width: auto;
+    height: 100dvh;
+    padding-top: 0;
+  }
+
+  /* App sidebars keep top padding so brand marks never flush to the viewport. */
+  .workshop-sidebar {
+    position: sticky;
+    top: 0;
+    width: auto;
+    height: 100dvh;
+  }
+}

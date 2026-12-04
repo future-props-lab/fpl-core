@@ -1,3 +1,4 @@
+import { useAccountId } from "@platform/auth/AccountAccess";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -37,6 +38,10 @@ import "./styles/file-library.css";
 import "./resources.css";
 
 export function Files() {
+  const importScope = {
+    accountId: useAccountId(),
+    serviceOrigin: location.origin,
+  };
   const input = useRef<HTMLInputElement>(null),
     zipInput = useRef<HTMLInputElement>(null),
     directoryInput = useRef<HTMLInputElement>(null);
@@ -298,7 +303,8 @@ export function Files() {
           disabled={busy}
           onChange={(event) => {
             const file = event.target.files?.[0];
-            if (file) void transfer(() => importArchive(file, folder));
+            if (file)
+              void transfer(() => importArchive(file, folder, importScope));
             event.target.value = "";
           }}
         />
@@ -313,7 +319,7 @@ export function Files() {
           onChange={(event) => {
             const files = Array.from(event.target.files || []);
             if (files.length)
-              void transfer(() => importDirectory(files, folder));
+              void transfer(() => importDirectory(files, folder, importScope));
             event.target.value = "";
           }}
         />

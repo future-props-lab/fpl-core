@@ -1,8 +1,9 @@
-import { useAccountPermission } from "@platform/auth/AccountAccess";
+import { useAccountId, useAccountPermission } from "@platform/auth/AccountAccess";
 import { coreProduct } from "@platform/embedded";
 import { SharedFileBrowser } from "./FileBrowser";
 
 export function ProductLibrary() {
+  const account = useAccountId();
   const writable = useAccountPermission("content.write");
   const adapter = coreProduct()?.fileBrowser;
   const project =
@@ -16,6 +17,7 @@ export function ProductLibrary() {
   return (
     <SharedFileBrowser
       adapter={adapter}
+      scopeKey={account}
       writable={writable}
       projectId={project}
       onProjectChange={(id) => {

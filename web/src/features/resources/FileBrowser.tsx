@@ -1,28 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useFileBrowserQueries } from "./useFileBrowserQueries";
+import { FileBrowserLocationField } from "./FileBrowserLocationField";
+import { FileBrowserToolbar } from "./FileBrowserToolbar";
+import { FileBrowserItemCard } from "./FileBrowserItemCard";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { CustomSelect } from "@shared/ui/CustomSelectControl";
 import selectStyles from "@shared/ui/custom-select.css?inline";
-import { FileBrowserLocationField } from "./FileBrowserLocationField";
-import {
-  Check,
-  Download,
-  Eye,
-  FileArchive,
-  FileText,
-  Folder,
-  FolderInput,
-  FolderPlus,
-  Grid2X2,
-  List,
-  MoreHorizontal,
-  Music,
-  Pencil,
-  RefreshCw,
-  Search,
-  Trash2,
-  Upload,
-  Video,
-  X,
-} from "lucide-react";
+import { Folder, Upload } from "lucide-react";
 import type {
   FileBrowserAdapter,
   FileBrowserItem,
@@ -35,319 +18,20 @@ import components from "./styles/asset-browser-components.css?inline";
 import library from "./styles/file-library.css?inline";
 import styles from "./file-browser.css?inline";
 
-const empty: FileBrowserPage = { items: [], breadcrumbs: [] };
-const kindNames: Record<string, string> = {
-  image: "图片",
-  video: "视频",
-  audio: "音频",
-  pdf: "PDF",
-  text: "文本",
-  file: "文件",
-};
-function sizeLabel(size: number) {
-  return size < 1024
-    ? `${size} B`
-    : size < 1024 ** 2
-      ? `${(size / 1024).toFixed(1)} KB`
-      : size < 1024 ** 3
-        ? `${(size / 1024 ** 2).toFixed(1)} MB`
-        : `${(size / 1024 ** 3).toFixed(1)} GB`;
-}
-export function fileAccepted(item: FileBrowserItem, accept = "") {
-  return (
-    !accept ||
-    accept.split(",").some((raw) => {
-      const token = raw.trim().toLowerCase();
-      return token.startsWith(".")
-        ? item.name.toLowerCase().endsWith(token)
-        : token.endsWith("/*")
-          ? item.mimeType.toLowerCase().startsWith(token.slice(0, -1))
-          : item.mimeType.toLowerCase() === token;
-    })
-  );
-}
-function Menu({ label, children }: { label: string; children: ReactNode }) {
-  const root = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const outside = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node))
-        root.current?.removeAttribute("open");
-    };
-    document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
-  }, []);
-  return (
-    <details
-      ref={root}
-      className="browser-menu"
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.stopPropagation();
-          root.current?.removeAttribute("open");
-          root.current?.querySelector("summary")?.focus();
-        }
-        if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
-          event.preventDefault();
-          root.current?.setAttribute("open", "");
-          const items = Array.from(
-            root.current?.querySelectorAll<HTMLElement>(
-              '[role="menuitem"]:not(:disabled)',
-            ) || [],
-          );
-          const index = items.indexOf(document.activeElement as HTMLElement);
-          items[
-            event.key === "Home"
-              ? 0
-              : event.key === "End"
-                ? items.length - 1
-                : (index + (event.key === "ArrowUp" ? -1 : 1) + items.length) %
-                  items.length
-          ]?.focus();
-        }
-      }}
-    >
-      <summary aria-label={label} title={label}>
-        <MoreHorizontal aria-hidden size={16} />
-        <span>{label}</span>
-      </summary>
-      <div
-        className="browser-menu-content"
-        role="menu"
-        aria-label={label}
-        onClick={() => root.current?.removeAttribute("open")}
-      >
-        {children}
-      </div>
-    </details>
-  );
-}
-function Thumbnail({ item }: { item: FileBrowserItem }) {
-  const [failed, setFailed] = useState(false),
-    [visible, setVisible] = useState(false);
-  const root = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: "200px" },
-    );
-    if (root.current) observer.observe(root.current);
-    return () => observer.disconnect();
-  }, []);
-  const Icon =
-    item.type === "folder"
-      ? Folder
-      : item.kind === "audio"
-        ? Music
-        : item.kind === "video"
-          ? Video
-          : FileText;
-  return (
-    <span
-      ref={root}
-      className={`file-item-preview ${item.type === "folder" ? "folder" : ""}`}
-    >
-      {item.type === "file" &&
-      visible &&
-      !failed &&
-      (item.thumbnailUrl || item.kind === "image") ? (
-        <img
-          loading="lazy"
-          src={item.thumbnailUrl || item.contentUrl}
-          alt=""
-          onError={() => setFailed(true)}
-        />
-      ) : item.type === "file" &&
-        item.kind === "video" &&
-        visible &&
-        !failed ? (
-        <video
-          src={item.contentUrl + "#t=0.1"}
-          muted
-          preload="metadata"
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <Icon aria-hidden />
-      )}
-    </span>
-  );
-}
-function Modal({
-  title,
-  close,
-  children,
-  className = "",
-}: {
-  title: string;
-  close: () => void;
-  children: ReactNode;
-  className?: string;
-}) {
-  const ref = useRef<HTMLDialogElement>(null),
-    trigger = useRef(document.activeElement as HTMLElement | null);
-  useEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    return () => {
-      dialog?.close();
-      trigger.current?.focus();
-    };
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      className={`fpl-browser-dialog ${className}`}
-      aria-label={title}
-      onCancel={(event) => {
-        event.preventDefault();
-        close();
-      }}
-    >
-      <header>
-        <strong>{title}</strong>
-        <button type="button" aria-label={`关闭${title}`} onClick={close}>
-          <X size={18} />
-        </button>
-      </header>
-      {children}
-    </dialog>
-  );
-}
-function Preview({
-  adapter,
-  item,
-  close,
-}: {
-  adapter: FileBrowserAdapter;
-  item: FileBrowserItem;
-  close: () => void;
-}) {
-  const [url, setUrl] = useState(""),
-    [error, setError] = useState(""),
-    [text, setText] = useState("");
-  useEffect(() => {
-    if (
-      !["pdf", "text"].includes(item.kind) &&
-      item.mimeType !== "image/svg+xml"
-    )
-      return;
-    const controller = new AbortController();
-    let owned = "";
-    void (async () => {
-      if (
-        (item.kind === "pdf" || item.mimeType === "image/svg+xml") &&
-        item.size > 32 * 1024 ** 2
-      )
-        throw Error("文件超过预览大小限制，请下载原件查看。");
-      const response = await adapter.request(item.contentUrl!, {
-        signal: controller.signal,
-        ...(item.kind === "text"
-          ? { headers: { Range: "bytes=0-204799" } }
-          : {}),
-      });
-      if (!response.ok) throw Error(`预览读取失败（${response.status}）`);
-      if (item.kind === "text") {
-        const reader = response.body?.getReader();
-        const chunks: Uint8Array[] = [];
-        let length = 0;
-        if (reader)
-          try {
-            while (length < 204800) {
-              const { value, done } = await reader.read();
-              if (done) break;
-              const part = value.subarray(0, 204800 - length);
-              chunks.push(part);
-              length += part.length;
-            }
-          } finally {
-            await reader.cancel();
-          }
-        const bytes = new Uint8Array(length);
-        let offset = 0;
-        chunks.forEach((chunk) => {
-          bytes.set(chunk, offset);
-          offset += chunk.length;
-        });
-        if (!controller.signal.aborted)
-          setText(new TextDecoder().decode(bytes));
-      } else {
-        const blob = await response.blob();
-        controller.signal.throwIfAborted();
-        owned = URL.createObjectURL(new Blob([blob], { type: item.mimeType }));
-        setUrl(owned);
-      }
-    })().catch((error) => {
-      if (!controller.signal.aborted) setError(String(error));
-    });
-    return () => {
-      controller.abort();
-      if (owned) URL.revokeObjectURL(owned);
-    };
-  }, [adapter, item]);
-  return (
-    <Modal title={item.name} close={close} className="fpl-browser-preview">
-      <div className="browser-preview-content">
-        {error ? (
-          <p role="alert">{error}</p>
-        ) : item.kind === "image" ? (
-          <img
-            src={item.mimeType === "image/svg+xml" ? url : item.contentUrl}
-            alt={item.name}
-            onError={() => setError("预览加载失败，可下载原件查看。")}
-          />
-        ) : item.kind === "video" ? (
-          <video
-            controls
-            autoPlay={false}
-            preload="metadata"
-            src={item.contentUrl}
-            onError={() => setError("预览加载失败，可下载原件查看。")}
-          />
-        ) : item.kind === "audio" ? (
-          <audio
-            controls
-            preload="metadata"
-            src={item.contentUrl}
-            onError={() => setError("预览加载失败，可下载原件查看。")}
-          />
-        ) : item.kind === "pdf" ? (
-          url ? (
-            <iframe src={url} title={item.name} />
-          ) : (
-            <p role="status">正在读取预览…</p>
-          )
-        ) : item.kind === "text" ? (
-          <>
-            {item.size > 204800 && <p>仅预览前 200 KB。</p>}
-            <pre>{text || "正在读取预览…"}</pre>
-          </>
-        ) : (
-          <p>下载原件后查看完整内容。</p>
-        )}
-      </div>
-      <footer>
-        <span>
-          {kindNames[item.kind]} · {sizeLabel(item.size)}
-        </span>
-        <a href={item.contentUrl} download={item.name}>
-          <Download size={15} />
-          下载原件
-        </a>
-      </footer>
-    </Modal>
-  );
-}
+import { fileAccepted } from "./fileBrowserPresentation";
+export { fileAccepted } from "./fileBrowserPresentation";
+import {
+  BrowserModal as Modal,
+  BrowserPreview as Preview,
+} from "./FileBrowserParts";
 type Editor = {
   action: "create" | "rename" | "move" | "remove";
   item?: FileBrowserItem;
 };
 export type SharedFileBrowserProps = {
   adapter: FileBrowserAdapter;
+  /** Account/application scope; changing it discards previews, selection and pending transfers. */
+  scopeKey?: string;
   projectId?: string;
   onProjectChange?: (id: string) => void;
   writable?: boolean;
@@ -364,7 +48,24 @@ export type SharedFileBrowserProps = {
   close?: () => void;
   initialSource?: "library" | "project" | "cross";
 };
-export function SharedFileBrowser({
+export function SharedFileBrowser(props: SharedFileBrowserProps) {
+  const adapter = useMemo(
+    () =>
+      props.scopeKey && props.adapter.forScope
+        ? props.adapter.forScope({
+            accountId: props.scopeKey,
+            serviceOrigin: window.location.origin,
+          })
+        : props.adapter,
+    [props.adapter, props.scopeKey],
+  );
+  const boundary = useMemo(
+    () => crypto.randomUUID(),
+    [props.adapter, props.scopeKey, props.projectId],
+  );
+  return <FileBrowserSession key={boundary} {...props} adapter={adapter} />;
+}
+function FileBrowserSession({
   adapter,
   projectId,
   onProjectChange,
@@ -380,17 +81,13 @@ export function SharedFileBrowser({
   initialSource,
 }: SharedFileBrowserProps) {
   const [location, setLocation] = useState<FileBrowserLocation>({
-      projectId: picker && initialSource !== "project" ? undefined : projectId,
-    }),
-    [data, setData] = useState(empty),
-    [projects, setProjects] = useState<FileBrowserProject[]>([]);
-  const [loading, setLoading] = useState(true),
-    [error, setError] = useState(""),
-    [loadError, setLoadError] = useState(""),
-    [projectError, setProjectError] = useState(""),
-    [projectsLoading, setProjectsLoading] = useState(true),
+    projectId: picker && initialSource !== "project" ? undefined : projectId,
+  });
+  const [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [version, refresh] = useState(0);
+  const { data, projects, loading, loadError, projectError, projectsLoading } =
+    useFileBrowserQueries(adapter, location, version);
   const [query, setQuery] = useState(""),
     [kind, setKind] = useState("all"),
     [sort, setSort] = useState("updated");
@@ -429,45 +126,9 @@ export function SharedFileBrowser({
     };
   }, []);
   useEffect(() => {
-    const controller = new AbortController();
-    setProjectError("");
-    setProjectsLoading(true);
-    void adapter
-      .projects(controller.signal)
-      .then((value) => {
-        if (!controller.signal.aborted) setProjects(value);
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted)
-          setProjectError(`项目列表读取失败：${String(error)}`);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setProjectsLoading(false);
-      });
-    return () => controller.abort();
-  }, [adapter, version]);
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setLoadError("");
-    setData(empty);
-    setSelected([]);
-    void adapter
-      .browse(location, controller.signal)
-      .then((value) => {
-        if (!controller.signal.aborted) setData(value);
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) setLoadError(String(error));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [adapter, location, version]);
-  useEffect(() => {
     setPage(0);
   }, [query, kind, sort, location]);
+  useEffect(() => setSelected([]), [adapter, location, version]);
   useEffect(() => {
     if (editor?.action !== "move" || !adapter.folders) return;
     const controller = new AbortController();
@@ -622,384 +283,63 @@ export function SharedFileBrowser({
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     }, "目录已导出。");
   const toolbar = (
-    <>
-      <div className="file-browser-toolbar">
-        <div className="file-location">
-          <nav className="file-breadcrumb" aria-label="文件夹路径">
-            <button type="button" onClick={() => openFolder()}>
-              <span role="heading" aria-level={1}>
-                {picker ? (compact ? "全部文件" : "选择素材") : "文件管理"}
-              </span>
-            </button>
-            {data.breadcrumbs.map((item) => (
-              <span key={item.key}>
-                <i aria-hidden>/</i>
-                <button onClick={() => openFolder(item)}>{item.name}</button>
-              </span>
-            ))}
-          </nav>
-          {!picker && (
-            <FileBrowserLocationField
-              label="项目范围"
-              value={location.projectId || ""}
-              disabled={busy}
-              loading={projectsLoading}
-              error={projectError}
-              onRetry={() => refresh((value) => value + 1)}
-              options={[
-                {
-                  value: "",
-                  label: "文件库",
-                  description: "浏览工坊文件，不限于单个项目",
-                },
-                ...projects.map((project) => ({
-                  value: project.id,
-                  label: project.title,
-                })),
-              ]}
-              onChange={(value) => {
-                navigate({ projectId: value || undefined });
-                onProjectChange?.(value);
-              }}
-            />
-          )}
-          {!loading && (
-            <small>
-              {files.filter((x) => x.type === "folder").length} 个文件夹 ·{" "}
-              {files.filter((x) => x.type === "file").length} 个文件
-            </small>
-          )}
-        </div>
-        <div className="file-primary-actions">
-          {writable && !picker && (
-            <>
-              <button
-                type="button"
-                className="primary"
-                disabled={busy}
-                onClick={() => input.current?.click()}
-              >
-                <Upload aria-hidden />
-                上传文件
-              </button>
-              {!location.projectId && adapter.createFolder && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => startEdit("create")}
-                >
-                  <FolderPlus aria-hidden />
-                  新建文件夹
-                </button>
-              )}
-              <Menu label="更多操作">
-                {adapter.exportFolder && !location.projectId && (
-                  <button
-                    role="menuitem"
-                    disabled={busy}
-                    onClick={() => downloadFolder(location)}
-                  >
-                    <Download size={15} />
-                    {location.source || location.folderId
-                      ? "导出当前目录"
-                      : "导出工坊文件"}
-                  </button>
-                )}
-                {adapter.exportFolder &&
-                  !location.projectId &&
-                  !location.source &&
-                  !location.folderId &&
-                  data.items.some((item) => item.source === "core") && (
-                    <button
-                      role="menuitem"
-                      disabled={busy}
-                      onClick={() => downloadFolder({ source: "core" })}
-                    >
-                      <Download size={15} />
-                      导出文件与附件
-                    </button>
-                  )}
-                {adapter.importArchive && !location.projectId && (
-                  <button
-                    role="menuitem"
-                    disabled={busy}
-                    onClick={() => zip.current?.click()}
-                  >
-                    <FileArchive size={15} />
-                    导入 ZIP
-                  </button>
-                )}
-                {adapter.importDirectory && !location.projectId && (
-                  <button
-                    role="menuitem"
-                    disabled={busy}
-                    onClick={() => directory.current?.click()}
-                  >
-                    <FolderInput size={15} />
-                    导入文件夹
-                  </button>
-                )}
-                <button
-                  role="menuitem"
-                  disabled={busy}
-                  onClick={() => refresh((v) => v + 1)}
-                >
-                  <RefreshCw size={15} />
-                  刷新
-                </button>
-              </Menu>
-            </>
-          )}
-          {picker && close && (
-            <button aria-label="关闭素材选择" onClick={close}>
-              <X />
-            </button>
-          )}
-        </div>
-      </div>
-      {picker && (
-        <div
-          className="browser-source-tabs"
-          role="tablist"
-          aria-label="素材来源"
-        >
-          <button
-            role="tab"
-            aria-selected={tab === "library"}
-            disabled={busy}
-            onClick={() => changeTab("library")}
-          >
-            文件库
-          </button>
-          {projectId && (
-            <button
-              role="tab"
-              aria-selected={tab === "project"}
-              disabled={busy}
-              onClick={() => changeTab("project")}
-            >
-              本项目
-            </button>
-          )}
-          <button
-            role="tab"
-            aria-selected={tab === "cross"}
-            disabled={busy || !availableProjects.length}
-            onClick={() => changeTab("cross")}
-          >
-            其他项目
-          </button>
-          {tab === "cross" && (
-            <FileBrowserLocationField
-              label="来源项目"
-              value={location.projectId || ""}
-              disabled={busy}
-              loading={projectsLoading}
-              error={projectError}
-              onRetry={() => refresh((value) => value + 1)}
-              options={availableProjects.map((project) => ({
-                value: project.id,
-                label: project.title,
-              }))}
-              onChange={(value) => navigate({ projectId: value })}
-            />
-          )}
-        </div>
-      )}
-      <div className="file-browser-filters">
-        <label>
-          <Search aria-hidden />
-          <input
-            aria-label="搜索文件或文件夹"
-            placeholder="搜索文件或文件夹"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-        <CustomSelect
-          ariaLabel="文件类型"
-          className="browser-filter-select"
-          value={kind}
-          onChange={setKind}
-          options={[
-            { value: "all", label: "全部类型" },
-            ...Object.entries(kindNames).map(([value, label]) => ({
-              value,
-              label,
-            })),
-          ]}
-        />
-        <CustomSelect
-          ariaLabel="文件排序"
-          className="browser-filter-select"
-          value={sort}
-          onChange={setSort}
-          options={[
-            { value: "updated", label: "最近更新" },
-            { value: "name", label: "按名称" },
-            { value: "size", label: "按大小" },
-          ]}
-        />
-        <div className="file-view-toggle" role="group" aria-label="文件视图">
-          {(
-            [
-              ["grid", Grid2X2, "卡片视图"],
-              ["list", List, "列表视图"],
-            ] as const
-          ).map(([value, Icon, label]) => (
-            <button
-              type="button"
-              key={value}
-              aria-label={label}
-              aria-pressed={view === value}
-              className={view === value ? "active" : ""}
-              onClick={() => {
-                setView(value);
-                try {
-                  localStorage.setItem(`${adapter.id}:file-view`, value);
-                } catch {
-                  /* Storage may be unavailable. */
-                }
-              }}
-            >
-              <Icon aria-hidden />
-            </button>
-          ))}
-        </div>
-      </div>
-    </>
+    <FileBrowserToolbar
+      {...{
+        adapter,
+        picker,
+        compact,
+        data,
+        openFolder,
+        location,
+        busy,
+        projectsLoading,
+        projectError,
+        refresh,
+        projects,
+        navigate,
+        onProjectChange,
+        loading,
+        files,
+        writable,
+        input,
+        startEdit,
+        downloadFolder,
+        zip,
+        directory,
+        projectId,
+        availableProjects,
+        tab,
+        changeTab,
+        query,
+        setQuery,
+        kind,
+        setKind,
+        sort,
+        setSort,
+        view,
+        setView,
+      }}
+    />
   );
-  function itemCard(item: FileBrowserItem) {
-    const selectedItem = selected.includes(item.key);
-    return (
-      <article
-        key={item.key}
-        data-file-key={item.key}
-        className={`${item.type === "folder" ? "file-folder-item" : "file-asset-item"}${selectedItem ? " is-selected" : ""}`}
-      >
-        <button
-          type="button"
-          className="file-item-main"
-          aria-label={
-            item.type === "folder"
-              ? `打开文件夹 ${item.name}`
-              : `${picker ? "选择" : "预览"} ${item.name}`
-          }
-          aria-pressed={
-            picker && item.type === "file" ? selectedItem : undefined
-          }
-          disabled={busy || disabled}
-          onClick={() =>
-            item.type === "folder"
-              ? openFolder(item)
-              : picker
-                ? setSelected((keys) =>
-                    multiple
-                      ? keys.includes(item.key)
-                        ? keys.filter((key) => key !== item.key)
-                        : [...keys, item.key]
-                      : [item.key],
-                  )
-                : setPreview(item)
-          }
-        >
-          <Thumbnail item={item} />
-          <span className="file-item-copy">
-            <strong title={item.name}>{item.name}</strong>
-            <span className="file-item-tags">
-              <small>
-                {item.type === "folder" ? "文件夹" : kindNames[item.kind]}
-              </small>
-              {item.type === "file" && (
-                <small>
-                  {item.name.includes(".")
-                    ? item.name.split(".").pop()?.toUpperCase()
-                    : item.mimeType.split("/").pop()}
-                </small>
-              )}
-            </span>
-            {item.type === "file" && (
-              <span className="file-item-size">{sizeLabel(item.size)}</span>
-            )}
-          </span>
-          {selectedItem && (
-            <span className="browser-selection-check">
-              <Check size={14} />
-            </span>
-          )}
-        </button>
-        <div className="file-item-footer">
-          <small>
-            {item.updatedAt
-              ? new Date(item.updatedAt).toLocaleDateString("zh-CN")
-              : ""}
-          </small>
-          {item.type === "file" && <small>{sizeLabel(item.size)}</small>}
-        </div>
-        <Menu label={`${item.name} 的更多操作`}>
-          {item.type === "file" && (
-            <>
-              <button role="menuitem" onClick={() => setPreview(item)}>
-                <Eye size={15} />
-                预览
-              </button>
-              <a role="menuitem" href={item.contentUrl} download={item.name}>
-                <Download size={15} />
-                下载
-              </a>
-            </>
-          )}
-          {item.type === "folder" && (
-            <button role="menuitem" onClick={() => openFolder(item)}>
-              <Folder size={15} />
-              打开文件夹
-            </button>
-          )}
-          {writable && !picker && (
-            <>
-              {item.canRename && adapter.rename && (
-                <button
-                  role="menuitem"
-                  disabled={busy}
-                  onClick={() => startEdit("rename", item)}
-                >
-                  <Pencil size={15} />
-                  重命名
-                </button>
-              )}
-              {item.canMove && adapter.move && (
-                <button
-                  role="menuitem"
-                  disabled={busy}
-                  onClick={() => startEdit("move", item)}
-                >
-                  <FolderInput size={15} />
-                  移动到…
-                </button>
-              )}
-              {item.canRemove && adapter.remove && (
-                <button
-                  role="menuitem"
-                  className="danger"
-                  disabled={busy}
-                  onClick={() => startEdit("remove", item)}
-                >
-                  <Trash2 size={15} />
-                  {item.attachment
-                    ? "从项目移除"
-                    : item.type === "folder"
-                      ? "删除空文件夹"
-                      : item.source === "core"
-                        ? "从文件管理移除"
-                        : "移除文件"}
-                </button>
-              )}
-            </>
-          )}
-        </Menu>
-      </article>
-    );
-  }
+  const itemCard = (item: FileBrowserItem) => (
+    <FileBrowserItemCard
+      key={item.key}
+      {...{
+        item,
+        adapter,
+        selected,
+        picker,
+        multiple,
+        writable,
+        busy,
+        disabled,
+        openFolder,
+        setSelected,
+        setPreview,
+        startEdit,
+      }}
+    />
+  );
   const excludedFolders = (item: FileBrowserItem) => {
     if (!editor?.item || item.source !== editor.item.source) return true;
     const seen = new Set<string>();

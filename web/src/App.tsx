@@ -192,7 +192,7 @@ export function App() {
         ) : page === "integrations" ? (
           <IntegrationCenterPage
             kind={
-              (["tool-apis", "mcp", "skills", "external-connections"].includes(
+              (["tool-apis", "mcp", "skills", "external-connections", ...(coreProduct() ? ["application-plugin"] : [])].includes(
                 new URLSearchParams(path.split("?")[1]).get("kind") || "",
               )
                 ? new URLSearchParams(path.split("?")[1]).get("kind")

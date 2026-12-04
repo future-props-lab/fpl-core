@@ -29,7 +29,8 @@
     "./native-tools": {
       "types": "./lib/native-tools.d.ts",
       "import": "./lib/native-tools.js"
-    }
+    },
+    "./dsh-runtime": "./lib/dsh-runtime.js"
   },
   "files": [
     "lib",

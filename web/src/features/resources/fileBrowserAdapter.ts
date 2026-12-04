@@ -1,9 +1,11 @@
+import { importRecovery } from "./importRecovery";
 import type {
   FileBrowserAdapter,
   FileBrowserItem,
   FileBrowserLocation,
   FileBrowserPage,
   FileBrowserProject,
+  FileBrowserScope,
   FileRequest,
   NativeProjectFiles,
 } from "./fileBrowserTypes";
@@ -108,6 +110,8 @@ export async function browserJson<T>(
   return response.json();
 }
 export function createFileBrowserAdapter(options: {
+  scope?: FileBrowserScope;
+  resolveMedia?: FileBrowserAdapter["resolveMedia"];
   id: string;
   request: FileRequest;
   projects: (signal?: AbortSignal) => Promise<FileBrowserProject[]>;
@@ -411,23 +415,14 @@ export function createFileBrowserAdapter(options: {
     signature: string,
     signal: AbortSignal,
   ) {
-    const key = `${options.id}:core-file-import:${location.folderId || "root"}:${signature}`;
-    let requestId: string = crypto.randomUUID();
-    try {
-      requestId = sessionStorage.getItem(key) || requestId;
-      sessionStorage.setItem(key, requestId);
-    } catch {
-      /* Import receipts remain server-owned. */
-    }
+    const { requestId, complete } = importRecovery(
+      options.scope,
+      options.id,
+      location.folderId,
+      signature,
+    );
     body.set("request_id", requestId);
     if (location.folderId) body.set("parent_id", location.folderId);
-    const complete = () => {
-      try {
-        sessionStorage.removeItem(key);
-      } catch {
-        /* Storage may be unavailable. */
-      }
-    };
     try {
       await json(path, { method: "POST", body, signal });
       complete();
@@ -449,7 +444,9 @@ export function createFileBrowserAdapter(options: {
     }
   }
   const adapter: FileBrowserAdapter = {
+    forScope: (scope) => createFileBrowserAdapter({ ...options, scope }),
     id: options.id,
+    resolveMedia: options.resolveMedia,
     request,
     projects: options.projects,
     browse,
@@ -618,9 +615,22 @@ export async function referencedBrowserFiles(
   projectId: string,
   signal?: AbortSignal,
 ): Promise<FileBrowserItem[]> {
-  const ids = new Set(
+  return referencedBrowserFileIds(
+    request,
     documents.flatMap((document) => [...documentAssetIds(document)]),
+    projectId,
+    signal,
   );
+}
+
+/** Provider-normalized references: the shared layer does not interpret application documents. */
+export async function referencedBrowserFileIds(
+  request: FileRequest,
+  assetIds: Iterable<string>,
+  projectId: string,
+  signal?: AbortSignal,
+): Promise<FileBrowserItem[]> {
+  const ids = new Set(assetIds);
   const items: FileBrowserItem[] = [];
   // Bounded concurrency prevents a large notebook from opening hundreds of reads.
   const pending = [...ids];

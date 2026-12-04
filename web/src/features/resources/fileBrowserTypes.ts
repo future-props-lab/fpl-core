@@ -37,8 +37,16 @@ export type FileBrowserPage = {
   breadcrumbs: FileBrowserItem[];
   warnings?: string[];
 };
+export type FileBrowserScope = { accountId: string; serviceOrigin: string };
 export type FileBrowserAdapter = {
+  forScope?: (scope: FileBrowserScope) => FileBrowserAdapter;
   id: string;
+  /** Optional provider-owned URL lease for authenticated media or streaming playback. */
+  resolveMedia?: (
+    item: FileBrowserItem,
+    purpose: "thumbnail" | "preview",
+    signal: AbortSignal,
+  ) => Promise<{ url: string; dispose?: () => void }>;
   request: FileRequest;
   projects: (signal?: AbortSignal) => Promise<FileBrowserProject[]>;
   browse: (

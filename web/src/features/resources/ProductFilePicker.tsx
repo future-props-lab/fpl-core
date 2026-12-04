@@ -7,12 +7,14 @@ export {
   browserJson,
   documentAssetIds,
   referencedBrowserFiles,
+  referencedBrowserFileIds,
 } from "./fileBrowserAdapter";
 export { SharedFileBrowser } from "./FileBrowser";
 export type { SharedFileBrowserProps } from "./FileBrowser";
 export { readBrowserFile } from "./fileBrowserTypes";
 export type {
   FileBrowserAdapter,
+  FileBrowserScope,
   FileBrowserItem,
   FileBrowserLocation,
   FileBrowserPage,

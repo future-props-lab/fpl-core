@@ -11,12 +11,31 @@
     "./files": {
       "types": "./files.d.ts",
       "import": "./dist/files.js"
-    }
+    },
+    "./shell": {
+      "types": "./shell.d.ts",
+      "import": "./dist/shell.js"
+    },
+    "./assistant-model": {
+      "types": "./types/assistant/index.d.ts",
+      "import": "./dist/assistant-model.js"
+    },
+    "./shell.css": "./shell.css",
+    "./assistant-ui": {
+      "types": "./assistant-ui.d.ts",
+      "import": "./dist/assistant-ui.js"
+    },
+    "./assistant-styles/*": "./styles/assistant/*"
   },
   "files": [
     "dist",
     "index.d.ts",
-    "files.d.ts"
+    "files.d.ts",
+    "shell.d.ts",
+    "types",
+    "shell.css",
+    "assistant-ui.d.ts",
+    "styles"
   ],
   "peerDependencies": {
     "react": "^19",

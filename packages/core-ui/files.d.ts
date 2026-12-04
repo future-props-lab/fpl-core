@@ -38,8 +38,16 @@ export type FileBrowserPage = {
   breadcrumbs: FileBrowserItem[];
   warnings?: string[];
 };
+export type FileBrowserScope = { accountId: string; serviceOrigin: string };
 export type FileBrowserAdapter = {
+  forScope?: (scope: FileBrowserScope) => FileBrowserAdapter;
   id: string;
+  /** Optional provider-owned URL lease for authenticated media or streaming playback. */
+  resolveMedia?: (
+    item: FileBrowserItem,
+    purpose: "thumbnail" | "preview",
+    signal: AbortSignal,
+  ) => Promise<{ url: string; dispose?: () => void }>;
   request: FileRequest;
   projects: (signal?: AbortSignal) => Promise<FileBrowserProject[]>;
   browse: (
@@ -90,6 +98,8 @@ export type NativeProjectFiles = {
 };
 
 export function createFileBrowserAdapter(options: {
+  scope?: FileBrowserScope;
+  resolveMedia?: FileBrowserAdapter["resolveMedia"];
   id: string;
   request: FileRequest;
   projects: (signal?: AbortSignal) => Promise<FileBrowserProject[]>;
@@ -135,6 +145,7 @@ export function readBrowserFile(
 ): Promise<File>;
 export type SharedFileBrowserProps = {
   adapter: FileBrowserAdapter;
+  scopeKey?: string;
   projectId?: string;
   onProjectChange?: (id: string) => void;
   writable?: boolean;
@@ -152,3 +163,10 @@ export type SharedFileBrowserProps = {
   initialSource?: "library" | "project" | "cross";
 };
 export function SharedFileBrowser(props: SharedFileBrowserProps): ReactElement;
+
+export function referencedBrowserFileIds(
+  request: FileRequest,
+  assetIds: Iterable<string>,
+  projectId: string,
+  signal?: AbortSignal,
+): Promise<FileBrowserItem[]>;
