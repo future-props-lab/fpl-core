@@ -53,48 +53,62 @@ func (r Records) action(ctx context.Context, q query, conversation, id string) (
 	return rows[0], nil
 }
 
-// Propose stores the exact Python-compatible approval fingerprint. It does
-// not call a tool, claim a worker lease, or activate a related native job.
-func (r Records) Propose(ctx context.Context, conversation string, body json.RawMessage) (out json.RawMessage, err error) {
+type preparedAction struct {
+	input      actionInput
+	args       json.RawMessage
+	digest, id string
+}
+
+func prepareAction(body json.RawMessage) (preparedAction, error) {
 	b, err := input[actionInput]("ActionIn", body)
 	if err != nil {
-		return nil, err
+		return preparedAction{}, err
 	}
 	if b.Arguments == nil {
-		return nil, invalidInput()
+		return preparedAction{}, invalidInput()
 	}
 	digest, err := argumentsHash(b.Arguments)
 	if err != nil {
-		return nil, err
+		return preparedAction{}, err
 	}
 	args, err := json.Marshal(b.Arguments)
 	if err != nil {
-		return nil, err
+		return preparedAction{}, err
 	}
 	id, err := uuid()
 	if err != nil {
+		return preparedAction{}, err
+	}
+	return preparedAction{input: b, args: args, digest: digest, id: id}, nil
+}
+func (r Records) propose(ctx context.Context, tx *sql.Tx, conversation string, prepared preparedAction) (json.RawMessage, error) {
+	b := prepared.input
+	if _, err := r.get(ctx, tx, conversation); err != nil {
 		return nil, err
 	}
-	err = sqlite.Transaction(ctx, r.store.db, func(tx *sql.Tx) error {
-		if _, err := r.get(ctx, tx, conversation); err != nil {
-			return err
+	if b.RunID != nil && *b.RunID != "" {
+		var n int
+		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM amadeus_runs WHERE id=? AND conversation_id=? AND owner_user_id=? AND user_id=? AND status='running' AND mode='agent'", *b.RunID, conversation, r.owner, r.user).Scan(&n); err != nil {
+			return nil, err
 		}
-		if b.RunID != nil && *b.RunID != "" {
-			var n int
-			if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM amadeus_runs WHERE id=? AND conversation_id=? AND owner_user_id=? AND user_id=? AND status='running' AND mode='agent'", *b.RunID, conversation, r.owner, r.user).Scan(&n); err != nil {
-				return err
-			}
-			if n != 1 {
-				return fault.New(409, "run_not_active", "运行不存在或已经结束")
-			}
+		if n != 1 {
+			return nil, fault.New(409, "run_not_active", "运行不存在或已经结束")
 		}
-		now := r.store.timestamp()
-		if _, err := tx.ExecContext(ctx, "INSERT INTO amadeus_actions(id,conversation_id,owner_user_id,user_id,tool_name,arguments_json,arguments_sha256,status,result_json,run_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'pending',NULL,?,?,?)", id, conversation, r.owner, r.user, b.ToolName, string(args), digest, b.RunID, now, now); err != nil {
-			return err
-		}
-		out, err = r.action(ctx, tx, conversation, id)
-		return err
-	})
+	}
+	now := r.store.timestamp()
+	if _, err := tx.ExecContext(ctx, "INSERT INTO amadeus_actions(id,conversation_id,owner_user_id,user_id,tool_name,arguments_json,arguments_sha256,status,result_json,run_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'pending',NULL,?,?,?)", prepared.id, conversation, r.owner, r.user, b.ToolName, string(prepared.args), prepared.digest, b.RunID, now, now); err != nil {
+		return nil, err
+	}
+	return r.action(ctx, tx, conversation, prepared.id)
+}
+
+// Propose stores the Python-compatible approval fingerprint without executing it.
+func (r Records) Propose(ctx context.Context, conversation string, body json.RawMessage) (out json.RawMessage, err error) {
+	prepared, err := prepareAction(body)
+	if err != nil {
+		return nil, err
+	}
+	err = sqlite.Transaction(ctx, r.store.db, func(tx *sql.Tx) error { out, err = r.propose(ctx, tx, conversation, prepared); return err })
 	return out, err
 }
 func (r Records) Decide(ctx context.Context, conversation, id string, body json.RawMessage) (out json.RawMessage, err error) {
@@ -187,11 +201,10 @@ func (r Records) Answer(ctx context.Context, conversation, id string, body json.
 		if n != 1 {
 			return fault.New(409, "question_conflict", "提问已经回答")
 		}
-		rows, err := recordRows(ctx, tx, "SELECT id,run_id,tool_call_id,prompt,options_json AS options,allow_text,status,answer_json AS answer,CAST(created_at AS TEXT) AS created_at,CAST(updated_at AS TEXT) AS updated_at FROM amadeus_questions WHERE id=? AND conversation_id=? AND owner_user_id=? AND user_id=?", map[string]bool{"options": true, "answer": true}, id, conversation, r.owner, r.user)
+		out, err = r.question(ctx, tx, conversation, id)
 		if err != nil {
 			return err
 		}
-		out = rows[0]
 		return nil
 	})
 	return out, err

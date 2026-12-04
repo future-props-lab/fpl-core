@@ -209,25 +209,15 @@ func (o OwnedRun) Finish(ctx context.Context, status string, message *string) (p
 	return o.records.Run(ctx, o.conversation, o.id)
 }
 func (r Records) settleOwnedRun(ctx context.Context, tx *sql.Tx, id, status string, message *string) error {
-	var partial string
-	var response sql.NullString
-	if err := tx.QueryRowContext(ctx, "SELECT partial_text,response_message_id FROM amadeus_runs WHERE id=? AND owner_user_id=? AND user_id=?", id, r.owner, r.user).Scan(&partial, &response); err != nil {
-		return err
-	}
 	stamp := r.store.timestamp()
-	if err := closeOwnedInstructions(ctx, tx, id); err != nil {
+	response, err := r.saveOwnedPartial(ctx, tx, id, status, stamp)
+	if err != nil {
 		return err
 	}
-	if partial != "" && !response.Valid {
-		mid, err := uuid()
-		if err != nil {
-			return err
-		}
-		if _, err = tx.ExecContext(ctx, "INSERT INTO amadeus_messages(id,conversation_id,owner_user_id,role,content,references_json,run_id,status,pinned,created_at) SELECT ?,conversation_id,owner_user_id,'assistant',?,'[]',id,?,0,? FROM amadeus_runs WHERE id=?", mid, partial, status, stamp, id); err != nil {
-			return err
-		}
-		response = sql.NullString{String: mid, Valid: true}
+	if err = closeOwnedInstructions(ctx, tx, id); err != nil {
+		return err
 	}
+
 	if _, err := tx.ExecContext(ctx, "UPDATE amadeus_runs SET status=?,active_owner_key=NULL,error_message=?,response_message_id=?,finished_at=?,updated_at=? WHERE id=?", status, message, response, stamp, stamp, id); err != nil {
 		return err
 	}
@@ -241,7 +231,7 @@ func (r Records) settleOwnedRun(ctx context.Context, tx *sql.Tx, id, status stri
 	if _, err := tx.ExecContext(ctx, "UPDATE amadeus_actions SET status='unknown',result_json=?,updated_at=? WHERE run_id=? AND status='running'", `{"message":"运行中断；请核实外部操作实际状态"}`, stamp, id); err != nil {
 		return err
 	}
-	_, err := tx.ExecContext(ctx, "UPDATE amadeus_go_run_ownership SET retired_at=? WHERE run_id=?", stamp, id)
+	_, err = tx.ExecContext(ctx, "UPDATE amadeus_go_run_ownership SET retired_at=? WHERE run_id=?", stamp, id)
 	return err
 }
 
