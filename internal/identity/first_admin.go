@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -57,19 +58,16 @@ func (s *Store) firstAdminPending(ctx context.Context, tx *sql.Tx) (Account, str
 	if completed.Valid {
 		return Account{}, "", false, nil
 	}
-	a, err := account(tx.QueryRowContext(ctx, "SELECT "+publicColumns+" FROM users WHERE id=? AND status='active' AND go_local_owner=1", owner))
-	if err != nil {
-		return a, "", false, fault.New(409, "bootstrap_unavailable", "首账号状态与新实例不匹配，请显式恢复")
-	}
-	if a.Role != "admin" || a.Username != "local-owner" || a.Revision != 0 {
-		return a, "", false, fault.New(409, "bootstrap_unavailable", "初始化账号已改变，不能重新引导管理员")
-	}
+	var a Account
 	var users int
 	if err = tx.QueryRowContext(ctx, "SELECT count(*) FROM users").Scan(&users); err != nil {
 		return a, "", false, err
 	}
-	if users != 1 {
-		return a, "", false, fault.New(409, "bootstrap_unavailable", "已有账号，不能重新引导首管理员")
+	if users == 0 {
+		return a, "", false, fault.New(409, "bootstrap_unavailable", "原初始化账号缺失，请显式恢复")
+	}
+	if users > 1 {
+		return a, "", false, fault.New(409, "bootstrap_existing_identity", "已有账号，不能重新引导首管理员")
 	}
 	// Any usable identity authority or imported snapshot makes this an existing
 	// installation. A new proof must never adopt those users, grants or data.
@@ -79,14 +77,25 @@ func (s *Store) firstAdminPending(ctx context.Context, tx *sql.Tx) (Account, str
 			return a, "", false, err
 		}
 		if n != 0 {
-			return a, "", false, fault.New(409, "bootstrap_unavailable", "实例已有身份或业务授权，不能重新创建管理员")
+			return a, "", false, fault.New(409, "bootstrap_existing_identity", "实例已有身份或业务授权，不能重新创建管理员")
 		}
+	}
+	a, err = account(tx.QueryRowContext(ctx, "SELECT "+publicColumns+" FROM users WHERE id=? AND status='active' AND go_local_owner=1", owner))
+	if err != nil {
+		return a, "", false, fault.New(409, "bootstrap_unavailable", "首账号状态与新实例不匹配，请显式恢复")
+	}
+	if a.Role != "admin" || a.Username != "local-owner" || a.Revision != 0 {
+		return a, "", false, fault.New(409, "bootstrap_existing_identity", "初始化账号已改变，不能重新引导管理员")
 	}
 	return a, hash, true, nil
 }
 func (s *Store) NeedsFirstAdmin(ctx context.Context) (bool, error) {
 	var pending bool
 	err := sqlite.Transaction(ctx, s.db, func(tx *sql.Tx) error { _, _, p, err := s.firstAdminPending(ctx, tx); pending = p; return err })
+	var public *fault.Error
+	if errors.As(err, &public) && public.Code == "bootstrap_existing_identity" {
+		return false, nil
+	}
 	return pending, err
 }
 

@@ -85,3 +85,30 @@ func TestFirstAdminHTTPDefaultsToExplicitProofAndPasswordLogin(t *testing.T) {
 		t.Fatal("first-account route stayed active", w.Code, w.Body.String())
 	}
 }
+
+func TestBootstrapStatusHTTPForExistingAccountsDoesNotHideStorageFailure(t *testing.T) {
+	ctx := context.Background()
+	i, _ := identityFixture(t)
+	i.AllowLocalSession = false
+	i.BootstrapUnused = func(context.Context, identity.Account) error { return nil }
+	i.BootstrapPrepare = func(context.Context, identity.Account) error { return nil }
+	mux := http.NewServeMux()
+	i.Install(mux)
+	handler := Boundary(i.Origin, mux)
+	if _, err := i.Store.Create(ctx, "existing-admin", "Existing admin", "synthetic-existing-password", "admin", ""); err != nil {
+		t.Fatal(err)
+	}
+	w := request(t, handler, "GET", "/v1/auth/bootstrap", "", nil, "")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"needs_setup":false`) {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	w = request(t, handler, "POST", "/v1/auth/bootstrap", `{"token":"synthetic-known-long-proof-format","username":"takeover","password":"synthetic-new-password"}`, nil, i.Origin)
+	if w.Code != 409 {
+		t.Fatal("read status enabled re-bootstrap", w.Code, w.Body.String())
+	}
+	i.Store.Close()
+	w = request(t, handler, "GET", "/v1/auth/bootstrap", "", nil, "")
+	if w.Code < 500 {
+		t.Fatal("broken store reported existing account success", w.Code)
+	}
+}

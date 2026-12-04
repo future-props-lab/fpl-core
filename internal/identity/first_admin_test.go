@@ -140,3 +140,42 @@ func TestFirstAdminAuditFailureDoesNotPublishUserSession(t *testing.T) {
 		t.Fatal("proof was consumed by failed audit", err)
 	}
 }
+
+func TestFirstAdminStatusRecognizesExistingIdentityWithoutAllowingBootstrap(t *testing.T) {
+	ctx := context.Background()
+	for _, kind := range []string{"other-account", "existing-session"} {
+		t.Run(kind, func(t *testing.T) {
+			s, root := testStore(t)
+			proof, _, err := s.FirstAdminProof(ctx, root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if kind == "other-account" {
+				_, err = s.Create(ctx, "existing-user", "Existing user", "synthetic-user-password", "user", "")
+			} else {
+				owner, e := s.LocalOwner(ctx)
+				if e != nil {
+					t.Fatal(e)
+				}
+				_, err = s.Issue(ctx, owner.ID, "core", time.Hour)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if needed, err := s.NeedsFirstAdmin(ctx); err != nil || needed {
+				t.Fatal("existing login branch did not become readable status", needed, err)
+			}
+			if _, _, err = s.FirstAdminProof(ctx, root); err == nil {
+				t.Fatal("CLI disclosed proof for used identity")
+			}
+			if _, err = s.BootstrapFirstAdmin(ctx, FirstAdminRequest{Token: proof, Username: "takeover", Password: "synthetic-first-password"}, "test", nil, nil); err == nil {
+				t.Fatal("status projection enabled takeover")
+			}
+		})
+	}
+	s, _ := testStore(t)
+	s.Close()
+	if _, err := s.NeedsFirstAdmin(ctx); err == nil {
+		t.Fatal("unreadable database became existing-user success")
+	}
+}
