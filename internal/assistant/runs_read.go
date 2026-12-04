@@ -100,8 +100,8 @@ func (r Records) run(ctx context.Context, q query, conversation, id string) (out
 		return out, err
 	}
 	out.Instructions, err = recordRows(ctx, q, `SELECT i.request_id,m.id AS message_id,m.content AS text,m.references_json AS "references",i.status,i.sequence,CAST(i.created_at AS TEXT) AS created_at FROM amadeus_run_instructions i JOIN amadeus_messages m ON m.id=i.message_id WHERE i.run_id=? AND i.owner_user_id=? AND m.owner_user_id=? AND m.conversation_id=? ORDER BY i.sequence`, map[string]bool{"references": true}, id, r.owner, r.owner, conversation)
-	// Receiving new instructions requires a live native runner capability, not
-	// merely an old input_ready_at timestamp imported from another process.
-	out.CanReceive = false
+	if err == nil {
+		out.CanReceive, err = r.canReceive(ctx, q, conversation, id)
+	}
 	return out, err
 }

@@ -85,6 +85,8 @@ func (r Records) Invoke(ctx context.Context, method string, q protocol.Assistant
 		return r.History(ctx, q.ConversationID)
 	case "assistant.run":
 		return r.Run(ctx, q.ConversationID, q.RunID)
+	case "assistant.instruction":
+		return r.AddInstruction(ctx, q.ConversationID, q.RunID, q.Input)
 	case "assistant.propose":
 		return r.Propose(ctx, q.ConversationID, q.Input)
 	case "assistant.decide":

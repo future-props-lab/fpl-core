@@ -45,7 +45,7 @@ func (b Business) installAssistant(mux *http.ServeMux) {
 				return err
 			}
 			records = records.WithAuthorization(b.assistantHTTPAuthorizer(r, t))
-			if route.Method == "assistant.fork" {
+			if route.Method == "assistant.fork" || route.Method == "assistant.instruction" {
 				s, err := b.Identity.Current(r, false)
 				if err != nil {
 					return err

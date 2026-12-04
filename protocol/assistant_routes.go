@@ -20,6 +20,7 @@ func AssistantRoutes() []struct {
 		{"PUT /v1/amadeus/conversations/{conversation_id}/files/{kind}/{name}", "assistant.file-write", true},
 		{"GET /v1/amadeus/conversations/{conversation_id}/runs", "assistant.history", false},
 		{"GET /v1/amadeus/conversations/{conversation_id}/runs/{run_id}", "assistant.run", false},
+		{"POST /v1/amadeus/conversations/{conversation_id}/runs/{run_id}/instructions", "assistant.instruction", true},
 		{"POST /v1/amadeus/conversations/{conversation_id}/messages", "assistant.message", true},
 		{"PUT /v1/amadeus/conversations/{conversation_id}/messages/{message_id}/pin", "assistant.pin", true},
 		{"POST /v1/amadeus/conversations/{conversation_id}/messages/{message_id}/fork", "assistant.fork", true},

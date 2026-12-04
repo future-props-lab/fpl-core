@@ -20,6 +20,9 @@ type Store struct {
 	now   func() time.Time
 	root  string
 	files [64]sync.Mutex
+	// Readiness is process-local. A restored input_ready_at is never authority
+	// to feed an imported or restarted native process.
+	inputReady sync.Map
 }
 
 func Create(ctx context.Context, root string) (*Store, error) {

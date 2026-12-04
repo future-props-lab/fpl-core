@@ -131,6 +131,9 @@ func (o OwnedRun) pause(ctx context.Context, tx *sql.Tx, status string) error {
 		return err
 	}
 	_, err = tx.ExecContext(ctx, "UPDATE amadeus_go_run_ownership SET retired_at=? WHERE run_id=?", stamp, o.id)
+	if err == nil {
+		r.store.inputReady.Delete(o.id)
+	}
 	return err
 }
 

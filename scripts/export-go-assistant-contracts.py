@@ -96,5 +96,20 @@ for value in [{}, {"中文": [None, True, 1, 1.0, -0.0, 1e-7], "a": "<tag>\n"}, 
     fingerprints.append({"input": value, "expected": namespace["action_arguments_sha256"](value)})
 (target / "testdata/python-approval-fingerprints.json").write_text(json.dumps(fingerprints, ensure_ascii=False, indent=2) + "\n")
 manifest["backend/studio/apps/amadeus/storage/conversations.py"] = hashlib.sha256(fingerprint_source.read_bytes()).hexdigest()
+instruction_source = args.source.resolve() / "backend/studio/apps/amadeus/storage/instructions.py"
+checksum = next(node for node in ast.parse(instruction_source.read_text()).body if isinstance(node, ast.FunctionDef) and node.name == "checksum")
+instruction_namespace = {"hashlib": hashlib}
+exec(compile(ast.Module([checksum], type_ignores=[]), str(instruction_source), "exec"), instruction_namespace)
+instruction_cases = []
+for value in [
+    {"request_id": "unicode", "expected_revision": 0, "text": "补充 中文\n原样内容"},
+    {"request_id": "attachment", "expected_revision": 3, "text": "", "references": [{"id": "file:中文.txt", "application": "app", "name": "中文.txt", "source": "imports"}]},
+    {"request_id": "element", "expected_revision": 9, "text": "<tag>正文", "references": [{"id": "selection", "application": "app", "name": "页面", "thumbnail": "data:image/png;base64,synthetic", "target": {"project_resource": "presentation", "project_id": "project", "element_kind": "slide_element", "element_id": "element", "parent_id": "slide"}}]},
+]:
+    serialized = models["InstructionCreate"].model_validate(value).model_dump(mode="json", exclude={"expected_revision", "request_id"})
+    digest = instruction_namespace["checksum"](json.dumps(serialized, ensure_ascii=False, sort_keys=True))
+    instruction_cases.append({"input": value, "expected": digest})
+(target / "testdata/python-instruction-fingerprints.json").write_text(json.dumps(instruction_cases, ensure_ascii=False, indent=2) + "\n")
+manifest["backend/studio/apps/amadeus/storage/instructions.py"] = hashlib.sha256(instruction_source.read_bytes()).hexdigest()
 (target / "contract-manifest.json").write_text(json.dumps({"source": "python-baseline-2026-12-03", "files": manifest}, indent=2) + "\n")
 print(json.dumps({"definitions": len(definitions), "cases": len(cases), "databases_opened": 0}))

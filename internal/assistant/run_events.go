@@ -152,7 +152,7 @@ func (o OwnedRun) Append(ctx context.Context, raw json.RawMessage) (out json.Raw
 }
 
 func (o OwnedRun) MarkCancelling(ctx context.Context) error {
-	return sqlite.Transaction(ctx, o.records.store.db, func(tx *sql.Tx) error {
+	err := sqlite.Transaction(ctx, o.records.store.db, func(tx *sql.Tx) error {
 		status, retired, err := o.owned(ctx, tx)
 		if err != nil {
 			return err
@@ -169,6 +169,10 @@ func (o OwnedRun) MarkCancelling(ctx context.Context) error {
 		_, err = tx.ExecContext(ctx, "UPDATE amadeus_runs SET status='cancelling',updated_at=? WHERE id=?", o.records.store.timestamp(), o.id)
 		return err
 	})
+	if err == nil {
+		o.records.store.inputReady.Delete(o.id)
+	}
+	return err
 }
 
 func closeOwnedInstructions(ctx context.Context, tx *sql.Tx, id string) error {
@@ -206,6 +210,7 @@ func (o OwnedRun) Finish(ctx context.Context, status string, message *string) (p
 	if err != nil {
 		return protocol.AssistantRunDetail{}, err
 	}
+	o.records.store.inputReady.Delete(o.id)
 	return o.records.Run(ctx, o.conversation, o.id)
 }
 func (r Records) settleOwnedRun(ctx context.Context, tx *sql.Tx, id, status string, message *string) error {

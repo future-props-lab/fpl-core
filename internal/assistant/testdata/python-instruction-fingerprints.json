@@ -1,0 +1,49 @@
+[
+  {
+    "input": {
+      "request_id": "unicode",
+      "expected_revision": 0,
+      "text": "补充 中文\n原样内容"
+    },
+    "expected": "cbf499c05949cb11ca5e1fc5d932f21fc887072ef96c1c36c89dec32f7aee2b3"
+  },
+  {
+    "input": {
+      "request_id": "attachment",
+      "expected_revision": 3,
+      "text": "",
+      "references": [
+        {
+          "id": "file:中文.txt",
+          "application": "app",
+          "name": "中文.txt",
+          "source": "imports"
+        }
+      ]
+    },
+    "expected": "49e88a641c6db91378cad1b52b93de6564ad6400f62560aecf08eeda06eeae9a"
+  },
+  {
+    "input": {
+      "request_id": "element",
+      "expected_revision": 9,
+      "text": "<tag>正文",
+      "references": [
+        {
+          "id": "selection",
+          "application": "app",
+          "name": "页面",
+          "thumbnail": "data:image/png;base64,synthetic",
+          "target": {
+            "project_resource": "presentation",
+            "project_id": "project",
+            "element_kind": "slide_element",
+            "element_id": "element",
+            "parent_id": "slide"
+          }
+        }
+      ]
+    },
+    "expected": "b9812035fd43512bc2d04df18ba92c4cf3f3f2ee635a7aef0678fd39fcc70788"
+  }
+]
