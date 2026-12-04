@@ -74,6 +74,10 @@ export async function nativeSetup(
 ) {
   await verifyNativeProgram(directory, native.manifest);
   const options = nativeLaunch(directory, native);
+  // Provider initialization publishes the root atomically; the Host prepares
+  // only its parent, leaving the business root absent until provider approval.
+  if (action === "init" || action === "connect-core")
+    await mkdir(dirname(options.dataRoot), { recursive: true, mode: 0o700 });
   try {
     return await runProgram(
       options.executable,

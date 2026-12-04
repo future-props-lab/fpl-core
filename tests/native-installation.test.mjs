@@ -46,7 +46,7 @@ import {createHash} from 'node:crypto';
 import {dirname,join} from 'node:path';
 const base=${JSON.stringify(base)},id=${JSON.stringify(id)},action=process.argv[2],args=process.argv.slice(3),root=args[args.indexOf('--data-root')+1];
 appendFileSync(join(base,'calls'),JSON.stringify({action,args})+'\\n');
-if(action==='init'||action==='connect-core'){mkdirSync(root,{recursive:true});writeFileSync(join(root,'initialized'),'yes');}
+if(action==='init'||action==='connect-core'){if(!existsSync(dirname(root)))process.exit(3);mkdirSync(root,{recursive:true});writeFileSync(join(root,'initialized'),'yes');}
 if(!existsSync(join(root,'initialized')))process.exit(2);
 if(action==='connect-core'){const grant=JSON.parse(readFileSync(args[args.indexOf('--authorization-file')+1],'utf8'));console.log(JSON.stringify({status:'ready',application:id,account_id:grant.account_id,origin:'http://127.0.0.1:19398'}));process.exit(0);}
 if(action==='bootstrap-link'){console.log(JSON.stringify({needs_setup:true,url:'http://127.0.0.1:19398/setup/first-admin#bootstrap_token=synthetic-one-time-proof-0123456789'}));process.exit(0);}
