@@ -23,3 +23,9 @@ func (c *Client) FileLibraryEntry(ctx context.Context, session, id string) (prot
 	err := c.call(ctx, session, "file-library.entry", map[string]string{"id": id}, &out)
 	return out, err
 }
+
+func (c *Client) FileLibraryContent(ctx context.Context, session, id string) (protocol.LibraryContent, error) {
+	var out protocol.LibraryContent
+	err := c.call(ctx, session, "file-library.content", map[string]string{"id": id}, &out)
+	return out, err
+}

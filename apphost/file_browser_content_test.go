@@ -17,14 +17,17 @@ type contentTestAuthority struct {
 	revision                            int64
 }
 
-func (a *contentTestAuthority) FileLibraryEntry(_ context.Context, token, id string) (protocol.LibraryEntry, error) {
+func (a *contentTestAuthority) FileLibraryContent(_ context.Context, token, id string) (protocol.LibraryContent, error) {
 	if token != "synthetic-token" || id != "owned" {
-		return protocol.LibraryEntry{}, fmt.Errorf("wrong resource scope")
+		return protocol.LibraryContent{}, fmt.Errorf("wrong resource scope")
 	}
-	return protocol.LibraryEntry{Resource: protocol.Resource{ID: id, Name: "note.txt", MIMEType: "text/plain", ByteSize: 11}, Revision: a.revision}, nil
+	original := protocol.Resource{ID: id, Name: "original.txt", MIMEType: "text/plain", ByteSize: 11}
+	entry := protocol.LibraryEntry{Resource: original, Revision: a.revision}
+	entry.Name = "renamed.txt"
+	return protocol.LibraryContent{Entry: entry, Original: original}, nil
 }
 func (a *contentTestAuthority) CopyResource(_ context.Context, token string, expected protocol.Resource, maximum int64, out io.Writer) error {
-	if token != "synthetic-token" || expected.ID != "owned" || maximum != 256<<20 {
+	if token != "synthetic-token" || expected.ID != "owned" || expected.Name != "original.txt" || maximum != 256<<20 {
 		return fmt.Errorf("wrong resource scope")
 	}
 	if _, err := io.WriteString(out, "native body"); err != nil {

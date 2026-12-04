@@ -97,7 +97,7 @@ func readOnlyRPC(method string) bool {
 		return true
 	}
 	switch method {
-	case "file-library.entry", "resource-library.imports", "integrations.catalog", "integrations.validation-attempts", "file-library.page", "file-library.folders", "model.catalog", "model.categories":
+	case "file-library.content", "file-library.entry", "resource-library.imports", "integrations.catalog", "integrations.validation-attempts", "file-library.page", "file-library.folders", "model.catalog", "model.categories":
 		return true
 	case "transcription.source", "task.find", "resource.find", "model.transcription-parameters", "model.options", "model.reference", "model.resolve-reference", "task.get", "task.events", "resource.chunk", "resource.read", "resource.upload.status":
 		return true

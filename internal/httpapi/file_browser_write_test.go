@@ -25,6 +25,24 @@ func TestLibraryWritesHTTPAndSDKEnforceOwnerCSRFAndRevisions(t *testing.T) {
 	if err := json.Unmarshal(created.Body.Bytes(), &folder); err != nil || folder.ID == "" {
 		t.Fatal(err)
 	}
+	put := request(t, handler, "POST", "/v1/rpc", `{"method":"resource.put","params":{"name":"original.txt","mime_type":"text/plain","data_base64":"bmF0aXZl"}}`, &owner, b.Identity.Origin)
+	if put.Code != 200 {
+		t.Fatal(put.Code, put.Body.String())
+	}
+	var resource protocol.Resource
+	if err := json.Unmarshal(put.Body.Bytes(), &resource); err != nil {
+		t.Fatal(err)
+	}
+	renamed := request(t, handler, "PATCH", "/v1/file-library/entries/"+resource.ID, `{"expected_revision":1,"name":"Renamed display.txt"}`, &owner, b.Identity.Origin)
+	if renamed.Code != 200 {
+		t.Fatal(renamed.Code, renamed.Body.String())
+	}
+	query, _ := json.Marshal(map[string]any{"method": "file-library.content", "params": map[string]string{"id": resource.ID}})
+	content := request(t, handler, "POST", "/v1/rpc", string(query), &owner, b.Identity.Origin)
+	var source protocol.LibraryContent
+	if err := json.Unmarshal(content.Body.Bytes(), &source); err != nil || content.Code != 200 || source.Entry.Name != "Renamed display.txt" || source.Original.Name != "original.txt" || source.Original.SHA256 != source.Entry.SHA256 {
+		t.Fatal("display mutated immutable receipt", content.Code, content.Body.String(), err)
+	}
 	otherAccount, err := b.Identity.Store.CreatePrepared(ctx, "other", "Other", "synthetic-password-123", "user", "", b.Tenants.Prepare)
 	if err != nil {
 		t.Fatal(err)

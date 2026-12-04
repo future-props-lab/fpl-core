@@ -50,6 +50,19 @@ func fileBrowserRPC(ctx context.Context, t *tenants.Tenant, r rpcRequest) (any, 
 		}
 		out, err := (filebrowser.WriteService{Repository: t.Store}).Mutate(ctx, m)
 		return out, true, err
+	case "file-library.content":
+		q, err := rpcParams[struct {
+			ID string `json:"id"`
+		}](r.Params)
+		if err != nil {
+			return nil, true, err
+		}
+		entry, err := (filebrowser.Service{Repository: t.Store}).Entry(ctx, q.ID)
+		if err != nil {
+			return nil, true, err
+		}
+		original, err := t.Store.Resource(ctx, q.ID)
+		return protocol.LibraryContent{Entry: entry, Original: original}, true, err
 	case "file-library.entry":
 		q, err := rpcParams[struct {
 			ID string `json:"id"`
