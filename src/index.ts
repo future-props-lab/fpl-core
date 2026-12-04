@@ -45,7 +45,7 @@ export const Config: Schema<Config> = Schema.object({
   runtimeRoot: Schema.string().description("高级：托管运行环境目录；不影响现有数据位置"),
   manageService: Schema.boolean()
     .default(true)
-    .description("随插件开关启动和正常停止独立服务"),
+    .description("请求时按需启动服务；停用插件只断开连接"),
   serviceDirectory: Schema.string().description(
     "独立 Core 服务安装目录；留空使用本机安装包登记",
   ),
