@@ -145,6 +145,7 @@ CREATE TABLE integration_transfer_receipts (
 	created_at DATETIME NOT NULL, 
 	PRIMARY KEY (id)
 );
+INSERT INTO "integration_transfer_receipts" VALUES('resource-library:synthetic','{"id": "synthetic", "source_id": "removed-source", "repository": "example/synthetic", "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "resource_id": "synthetic.skill", "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "created_at": "2026-01-02T03:04:05.123456+00:00", "resources": [{"key": "skill", "resource_id": "synthetic.skill", "targets": ["\u89c6\u89c9\u521b\u4f5c\u5de5\u574a", "\u89c6\u9891\u526a\u8f91\u5de5\u574a", "\u6f14\u793a\u5de5\u574a", "\u601d\u7eea\u5de5\u574a"], "version": "1.0.0", "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "skills", "name": "Synthetic skill", "integration_id": "skill", "enabled": false}]}','2026-01-02 03:04:05.123456');
 CREATE INDEX ix_integration_tool_apis_owner_user_id ON integration_tool_apis (owner_user_id);
 CREATE INDEX ix_integration_mcp_servers_owner_user_id ON integration_mcp_servers (owner_user_id);
 CREATE INDEX ix_integration_mcp_tools_server_id ON integration_mcp_tools (server_id);

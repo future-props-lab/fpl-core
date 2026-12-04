@@ -30,6 +30,10 @@ func TestIntegrationCatalogReadsCanonicalPersistedRecordsWithoutSecrets(t *testi
 	if _, err := db.ExecContext(ctx, string(fixture)); err != nil {
 		t.Fatal(err)
 	}
+	imports, err := s.ResourceImports(ctx)
+	if err != nil || len(imports) != 1 || imports[0].SourceID != "removed-source" || len(imports[0].Resources) != 1 || imports[0].Resources[0].IntegrationID != "skill" || len(imports[0].Resources[0].Targets) != 4 {
+		t.Fatalf("preserved receipt: %+v %v", imports, err)
+	}
 	service := integrationsui.Service{Repository: s}
 	for _, row := range []struct{ kind, want string }{{"tool-apis", "Synthetic tool"}, {"mcp", "Synthetic MCP"}, {"skills", "Synthetic skill"}} {
 		raw, err := service.Catalog(ctx, row.kind)

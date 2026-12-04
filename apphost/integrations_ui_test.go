@@ -3,6 +3,7 @@ package apphost
 import (
 	"context"
 	"encoding/json"
+	"github.com/future-props-lab/fpl-core/protocol"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -65,8 +66,23 @@ func TestIntegrationsPageAliasesUseAudienceAndRejectLateRevocation(t *testing.T)
 	if w := call("/v1/integrations/validation-attempts?offset=-1", true); w.Code != 422 {
 		t.Fatal(w.Code)
 	}
+	for _, path := range []string{"/v1/resource-library/imports", "/v1/core/resource-library/imports"} {
+		if w := call(path, true); w.Code != 200 || !strings.Contains(w.Body.String(), "owned-receipt") {
+			t.Fatal(w.Code, w.Body.String())
+		}
+	}
 	a.revokeOnRead = true
 	if w := call("/v1/integrations/mcp", true); w.Code != 401 || strings.Contains(w.Body.String(), "owned-integration") {
 		t.Fatal("late revoked read", w.Code, w.Body.String())
 	}
+}
+
+func (a *integrationsTestAuthority) ResourceImports(_ context.Context, token string) ([]protocol.ResourceImportReceipt, error) {
+	if token != "synthetic-token" {
+		panic("wrong audience session")
+	}
+	if a.revokeOnRead {
+		a.revoked = true
+	}
+	return []protocol.ResourceImportReceipt{{ID: "owned-receipt", Resources: []protocol.ResourceImportAssociation{}}}, nil
 }

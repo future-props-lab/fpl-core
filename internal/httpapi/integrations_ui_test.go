@@ -13,6 +13,12 @@ import (
 func TestIntegrationUnknownReceiptsHTTPAndSDKStayWithinOwner(t *testing.T) {
 	b, handler, owner := businessFixture(t)
 	ctx := context.Background()
+	if w := request(t, handler, "GET", "/v1/resource-library/imports", "", nil, ""); w.Code != 401 {
+		t.Fatal(w.Code)
+	}
+	if w := request(t, handler, "GET", "/v1/resource-library/imports", "", &owner, ""); w.Code != 200 || !strings.Contains(w.Body.String(), `"items":[]`) {
+		t.Fatal(w.Code, w.Body.String())
+	}
 	tenant, err := b.Tenants.Open(ctx, owner.Account)
 	if err != nil {
 		t.Fatal(err)

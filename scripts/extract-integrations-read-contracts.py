@@ -45,6 +45,10 @@ async def legacy_checksum():
                 IntegrationCheck,
             )
 
+            from dsh_core_worker.integrations.storage.transfer_receipts import (
+                TransferReceipt,
+            )
+
             stamp = datetime(2026, 1, 2, 3, 4, 5, 123456, timezone.utc)
             common = dict(
                 owner_user_id="local-owner", created_at=stamp, updated_at=stamp
@@ -122,6 +126,39 @@ async def legacy_checksum():
                             created_at=stamp,
                         ),
                     ]
+                )
+                session.add(
+                    TransferReceipt(
+                        id="resource-library:synthetic",
+                        created_at=stamp,
+                        result={
+                            "id": "synthetic",
+                            "source_id": "removed-source",
+                            "repository": "example/synthetic",
+                            "revision": "a" * 40,
+                            "resource_id": "synthetic.skill",
+                            "digest": "b" * 64,
+                            "created_at": stamp.isoformat(),
+                            "resources": [
+                                {
+                                    "key": "skill",
+                                    "resource_id": "synthetic.skill",
+                                    "targets": [
+                                        "视觉创作工坊",
+                                        "视频剪辑工坊",
+                                        "演示工坊",
+                                        "思绪工坊",
+                                    ],
+                                    "version": "1.0.0",
+                                    "digest": "b" * 64,
+                                    "kind": "skills",
+                                    "name": "Synthetic skill",
+                                    "integration_id": "skill",
+                                    "enabled": False,
+                                }
+                            ],
+                        },
+                    )
                 )
                 await session.commit()
         finally:
