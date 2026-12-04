@@ -31,7 +31,7 @@ func (h *Host) installFileBrowserContent(mux *http.ServeMux) {
 			return err
 		}
 		entry := source.Entry
-		if entry.ID != source.Original.ID || entry.SHA256 != source.Original.SHA256 || entry.ByteSize != source.Original.ByteSize || entry.MIMEType != source.Original.MIMEType || entry.ApplicationID != source.Original.ApplicationID {
+		if !source.MatchesOriginal() {
 			return fault.New(503, "resource_receipt_mismatch", "文件展示信息与原件回执不匹配")
 		}
 		// Keep large video downloads out of Go heap; no unverified partial body is sent.
