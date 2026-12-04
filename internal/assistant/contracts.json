@@ -1915,6 +1915,56 @@
       ],
       "title": "FileWriteIn",
       "type": "object"
+    },
+    "ImageGenerationEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "item_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Item Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "started",
+            "completed",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GeneratedImage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "message": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message"
+        }
+      },
+      "required": [
+        "item_id",
+        "status"
+      ],
+      "title": "ImageGenerationEvent",
+      "type": "object"
     }
   }
 }

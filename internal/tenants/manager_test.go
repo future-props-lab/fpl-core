@@ -61,6 +61,26 @@ func TestAccountStorageIsolationAndRestart(t *testing.T) {
 	if err != nil || string(cfg.Value) != "null" {
 		t.Fatal("account data leaked", err)
 	}
+	records, err := tenant.Assistant.Records(a.ID, a.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conversation, err := records.Create(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owned, runDetail, err := records.AdmitOwnedRun(ctx, conversation.ID, json.RawMessage(`{"agent_id":"codex"}`), strings.Repeat("a", 64), tenant.AssistantBoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = owned.Append(ctx, json.RawMessage(`{"kind":"assistant_delta","payload":{"text":"重启前已保存"},"idempotency_key":"first"}`)); err != nil {
+		t.Fatal(err)
+	}
+	var run struct {
+		ID string `json:"id"`
+	}
+	json.Unmarshal(runDetail.Run, &run)
+	previousBoot := tenant.AssistantBoot
 	if err := m.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -72,6 +92,17 @@ func TestAccountStorageIsolationAndRestart(t *testing.T) {
 	tenant, err = m.Open(ctx, a)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if tenant.AssistantBoot == "" || tenant.AssistantBoot == previousBoot {
+		t.Fatal("restart reused assistant process ownership")
+	}
+	records, err = tenant.Assistant.Records(a.ID, a.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runDetail, err = records.Run(ctx, conversation.ID, run.ID)
+	if err != nil || !strings.Contains(string(runDetail.Run), `"status":"interrupted"`) || !strings.Contains(string(runDetail.Run), "重启前已保存") {
+		t.Fatal("account startup lost or replayed owned run", string(runDetail.Run), err)
 	}
 	cfg, err = tenant.Store.Config(ctx, "private", json.RawMessage(`null`))
 	if err != nil || string(cfg.Value) != `{"value":"account-only"}` {

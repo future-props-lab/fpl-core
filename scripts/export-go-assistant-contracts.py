@@ -39,11 +39,12 @@ def declarations(relative, classes=None, names=None, extra=None):
     return namespace
 
 catalog = declarations("agent_runtime/catalog.py", {"TurnOptions", "TokenUsage"}, {"ReasoningEffort", "OptionId"})
-images = declarations("amadeus/images.py", {"GeneratedImage"})
+images = declarations("amadeus/images.py", {"GeneratedImage", "ImageGenerationEvent"})
 values = declarations("amadeus/conversations.py", extra={key: catalog[key] for key in ("TurnOptions", "TokenUsage")} | {"GeneratedImage": images["GeneratedImage"]})
 from pydantic import BaseModel
 
 models = {key: value for key, value in values.items() if isinstance(value, type) and issubclass(value, BaseModel) and value is not BaseModel}
+models["ImageGenerationEvent"] = images["ImageGenerationEvent"]
 definitions = {}
 for name, model in models.items():
     model.model_rebuild(_types_namespace=values)

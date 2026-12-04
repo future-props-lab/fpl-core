@@ -3,6 +3,7 @@ package tenants
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -34,16 +35,18 @@ type intent struct {
 	MigrationSource string `json:"migration_source_sha256,omitempty"`
 }
 type Tenant struct {
-	AccountID string
-	Assistant *assistant.Store
-	Store     *taskstore.Store
-	Resources *resources.Library
-	Cipher    *secrets.Cipher
-	Catalog   catalog.Catalog
-	Execution *execution.Broker
+	AccountID     string
+	AssistantBoot string
+	Assistant     *assistant.Store
+	Store         *taskstore.Store
+	Resources     *resources.Library
+	Cipher        *secrets.Cipher
+	Catalog       catalog.Catalog
+	Execution     *execution.Broker
 }
 type Manager struct {
 	root                string
+	boot                string
 	mu                  sync.Mutex
 	opened              map[string]*Tenant
 	closed              bool
@@ -63,7 +66,7 @@ func New(root string) (*Manager, error) {
 			return nil, err
 		}
 	}
-	return &Manager{root: canonical, opened: map[string]*Tenant{}}, nil
+	return &Manager{root: canonical, boot: rand.Text(), opened: map[string]*Tenant{}}, nil
 }
 
 // InitializeProfile is used only for explicit initialization or migration.
@@ -283,7 +286,12 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 		store.Close()
 		return nil, err
 	}
-	t := &Tenant{AccountID: a.ID, Assistant: chats, Store: store, Resources: library, Cipher: cipher, Catalog: catalog.Catalog{Store: store, Cipher: cipher}}
+	if err := chats.RecoverOwnedRuns(ctx, m.boot); err != nil {
+		chats.Close()
+		store.Close()
+		return nil, err
+	}
+	t := &Tenant{AccountID: a.ID, AssistantBoot: m.boot, Assistant: chats, Store: store, Resources: library, Cipher: cipher, Catalog: catalog.Catalog{Store: store, Cipher: cipher}}
 	t.Execution = execution.New(store, t.Catalog, execution.NewHTTPDriver(t.Catalog, library))
 	if m.Authorize != nil {
 		t.Execution.Authorize = func(ctx context.Context, application string) error { return m.Authorize(ctx, a.ID, application) }

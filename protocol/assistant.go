@@ -21,6 +21,21 @@ type AssistantWorkFile struct {
 	Bytes  int64  `json:"bytes"`
 	SHA256 string `json:"sha256"`
 }
+type AssistantRunInput struct {
+	AgentID              string               `json:"agent_id"`
+	AgentModel           string               `json:"agent_model"`
+	ModelID              string               `json:"model_id"`
+	Mode                 string               `json:"mode"`
+	SourceRunID          *string              `json:"source_run_id"`
+	Context              []json.RawMessage    `json:"context"`
+	References           []AssistantReference `json:"references"`
+	Capabilities         []string             `json:"capabilities"`
+	ReasoningEffort      *string              `json:"reasoning_effort"`
+	ModelVariant         *string              `json:"model_variant"`
+	HarnessEffort        *string              `json:"harness_effort"`
+	ServiceTier          *string              `json:"service_tier"`
+	CodexImageGeneration bool                 `json:"codex_image_generation"`
+}
 type Conversation struct {
 	ID           string  `json:"id"`
 	ExecutorKind string  `json:"executor_kind"`

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -150,6 +151,11 @@ func TestCleanupDoesNotDeleteReintroducedConversation(t *testing.T) {
 	}
 }
 func TestAssistantCleanupSchemaRequiresExplicitUpgradeAndPreservesSourcePrefix(t *testing.T) {
+	for _, prefix := range []int{len(SourceMigrations()), len(Migrations()) - 1} {
+		t.Run(fmt.Sprintf("prefix-%d", prefix), func(t *testing.T) { testAssistantUpgradePrefix(t, prefix) })
+	}
+}
+func testAssistantUpgradePrefix(t *testing.T, prefix int) {
 	ctx := context.Background()
 	root, _ := filepath.EvalSymlinks(t.TempDir())
 	os.Chmod(root, 0700)
@@ -157,7 +163,7 @@ func TestAssistantCleanupSchemaRequiresExplicitUpgradeAndPreservesSourcePrefix(t
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = sqlite.Apply(ctx, db, "amadeus", SourceMigrations()); err != nil {
+	if err = sqlite.Apply(ctx, db, "amadeus", Migrations()[:prefix]); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = db.ExecContext(ctx, `INSERT INTO amadeus_conversations VALUES('source-conversation','account-a','account-a','code-agent',NULL,'Retained source title',NULL,0,'2026-12-05 00:00:00','2026-12-05 00:00:00')`); err != nil {
