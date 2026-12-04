@@ -21,6 +21,12 @@ func (o OwnedRun) requireRunning(ctx context.Context, q query) error {
 	return nil
 }
 
+// CheckRunning lets an owned tool adapter recheck the same private lease before
+// reads or effects. It cannot reconstruct ownership from a public run ID.
+func (o OwnedRun) CheckRunning(ctx context.Context) error {
+	return o.requireRunning(ctx, o.records.store.db)
+}
+
 // Propose keeps the pending action and waiting transition in one transaction.
 // It never executes the proposed effect or revives an existing native job.
 func (o OwnedRun) Propose(ctx context.Context, name string, arguments json.RawMessage) (out json.RawMessage, err error) {

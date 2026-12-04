@@ -8,6 +8,9 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"path/filepath"
+	"time"
 
 	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-kit/fault"
@@ -132,11 +135,37 @@ func (r Records) AdmitOwnedRun(ctx context.Context, conversation string, raw jso
 		out, e = r.run(ctx, tx, conversation, id)
 		return e
 	})
-	if err != nil {
-		return owned, out, err
-	}
 	owned = OwnedRun{records: r, id: id, conversation: conversation, boot: boot, token: token}
+	if err != nil {
+		if confirmed, ok := owned.reconcileAdmission(ctx, err); ok {
+			return owned, confirmed, nil
+		}
+		return OwnedRun{}, protocol.AssistantRunDetail{}, err
+	}
 	return owned, out, nil
+}
+
+// A lost COMMIT acknowledgement is not permission to submit again. Confirm
+// ownership through an independent connection: the original connection could
+// still see its own uncommitted transaction after a driver failure.
+func (o OwnedRun) reconcileAdmission(ctx context.Context, cause error) (protocol.AssistantRunDetail, bool) {
+	var uncertain *sqlite.CommitError
+	if !errors.As(cause, &uncertain) {
+		return protocol.AssistantRunDetail{}, false
+	}
+	readCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+	defer cancel()
+	db, err := sqlite.Open(readCtx, filepath.Join(o.records.store.root, "amadeus.sqlite3"), false)
+	if err != nil {
+		return protocol.AssistantRunDetail{}, false
+	}
+	defer db.Close()
+	status, retired, err := o.owned(readCtx, db)
+	if err != nil || retired || status != "running" {
+		return protocol.AssistantRunDetail{}, false
+	}
+	detail, err := o.records.run(readCtx, db, o.conversation, o.id)
+	return detail, err == nil
 }
 
 func (r Records) validateContinuation(ctx context.Context, q query, conversation, source, mode string) error {
