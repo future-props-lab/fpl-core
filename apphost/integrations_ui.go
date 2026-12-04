@@ -16,6 +16,7 @@ type integrationsUIAuthority interface {
 
 func (h *Host) installIntegrationsUI(mux *http.ServeMux) {
 	h.installIntegrationConfiguration(mux)
+	h.installSkillReads(mux)
 	for _, prefix := range []string{"/v1/core/integrations/", "/v1/integrations/"} {
 		for _, kind := range []string{"tool-apis", "mcp", "skills"} {
 			mux.HandleFunc("GET "+prefix+kind, endpoint(func(w http.ResponseWriter, r *http.Request) error {
