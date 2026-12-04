@@ -98,7 +98,6 @@ export class NativeGoService {
       state.instance.length > 200 ||
       typeof state.boot_id !== "string" ||
       typeof state.version !== "string" ||
-      !state.version ||
       typeof state.running !== "boolean" ||
       typeof state.ready !== "boolean" ||
       !Number.isSafeInteger(state.pid) ||
@@ -110,6 +109,7 @@ export class NativeGoService {
     if (state.running) {
       if (
         state.pid <= 0 ||
+        !state.version ||
         !state.boot_id ||
         new URL(state.origin).origin !== new URL(this.endpoint).origin ||
         state.origin !== new URL(this.endpoint).origin

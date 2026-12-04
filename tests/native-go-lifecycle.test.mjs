@@ -64,3 +64,8 @@ test('manager registers lazily, disable detaches, explicit stop after re-registr
  await assert.rejects(manager.providerCommand(f.options.id,['connect-core']),e=>e.code==='native_contract_unavailable');
  await replacement.dispose();await manager.dispose();
 });
+test('a never-started provider may report an empty stopped version, but running versions remain required',async t=>{
+ const f=await fixture(t);await f.override({version:''});const service=new LocalService(f.options);
+ assert.equal((await service.nativeStatus()).running,false);
+ await assert.rejects(service.start(),e=>e.code==='native_control_invalid');
+});
