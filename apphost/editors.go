@@ -50,9 +50,12 @@ type EditorBarrier struct {
 	root, token string
 	state       editorState
 	inflight    int
-	coordinate  func(context.Context, string, string) (protocol.LifecycleReceipt, error)
-	settle      func(context.Context) ([]protocol.LifecycleBlocker, error)
-	flush       func(string, string) bool
+	// Closed IDs are sealed for this server boot. An HTTP request from the old
+	// boot cannot survive restart; a new client lifecycle uses a new lease ID.
+	closed     map[string]string
+	coordinate func(context.Context, string, string) (protocol.LifecycleReceipt, error)
+	settle     func(context.Context) ([]protocol.LifecycleBlocker, error)
+	flush      func(string, string) bool
 }
 
 func initializeEditors(root string) error {
@@ -85,7 +88,7 @@ func openEditors(root string, coordinate func(context.Context, string, string) (
 	default:
 		return nil, fmt.Errorf("保存屏障阶段无效")
 	}
-	return &EditorBarrier{root: root, token: control.Token, state: state, coordinate: coordinate}, nil
+	return &EditorBarrier{root: root, token: control.Token, state: state, coordinate: coordinate, closed: map[string]string{}}, nil
 }
 
 // Configure is called by the provider before serving. Only the provider knows
@@ -116,20 +119,38 @@ func (b *EditorBarrier) copy() editorState {
 	next.Blocked = append([]protocol.LifecycleBlocker{}, b.state.Blocked...)
 	return next
 }
-func (b *EditorBarrier) session(owner string, input editorInput) (EditorSummary, error) {
+func (b *EditorBarrier) session(ctx context.Context, owner string, input editorInput) (EditorSummary, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return EditorSummary{}, err
+	}
 	if len(input.ID) < 16 || len(input.ID) > 100 || utf8.RuneCountInString(input.Error) > 300 {
 		return EditorSummary{}, fault.New(422, "editor_session_invalid", "编辑会话或保存回执无效")
+	}
+	if previous, ok := b.closed[input.ID]; ok {
+		if previous != owner {
+			return EditorSummary{}, fault.New(403, "editor_owner_mismatch", "编辑会话不属于当前账号")
+		}
+		if input.Close {
+			return b.summary(), nil
+		}
+		return EditorSummary{}, fault.New(409, "editor_session_closed", "此编辑会话已经关闭，请为新窗口登记新的会话")
 	}
 	next := b.copy()
 	row, exists := next.Sessions[input.ID]
 	if !exists {
+		if len(next.Sessions)+len(b.closed) >= 10000 {
+			return EditorSummary{}, fault.New(409, "editor_sessions_full", "本次运行的编辑会话过多，请完成保存后正常重启")
+		}
+		// Close may arrive before its first in-flight registration. It must
+		// seal that ID without manufacturing a new editor or a save claim.
+		if input.Close {
+			b.closed[input.ID] = owner
+			return b.summary(), nil
+		}
 		if b.paused() {
 			return EditorSummary{}, fault.New(409, "application_stopping", "应用正在停止，暂不接受新编辑会话")
-		}
-		if len(next.Sessions) >= 10000 {
-			return EditorSummary{}, fault.New(409, "editor_sessions_full", "编辑会话过多，请先关闭已保存窗口")
 		}
 		row.Owner = owner
 	}
@@ -157,6 +178,9 @@ func (b *EditorBarrier) session(owner string, input editorInput) (EditorSummary,
 	}
 	if err := b.persist(next); err != nil {
 		return EditorSummary{}, err
+	}
+	if input.Close && !b.paused() {
+		b.closed[input.ID] = owner
 	}
 	return b.summary(), nil
 }
@@ -319,7 +343,7 @@ func (h *Host) installEditors(mux *http.ServeMux) {
 		if err != nil {
 			return err
 		}
-		out, err := b.session(p.Account.ID, input)
+		out, err := b.session(r.Context(), p.Account.ID, input)
 		if err != nil {
 			return err
 		}

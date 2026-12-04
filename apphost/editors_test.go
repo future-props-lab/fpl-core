@@ -34,24 +34,24 @@ func TestEditorBarrierRequiresEveryDurableSaveAndKeepsDisconnectedWindows(t *tes
 	ctx := context.Background()
 	first, second := "isolated-editor-window-one", "isolated-editor-window-two"
 	for _, id := range []string{first, second} {
-		if _, err := b.session("owner", editorInput{ID: id}); err != nil {
+		if _, err := b.session(context.Background(), "owner", editorInput{ID: id}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := b.session("other", editorInput{ID: first}); err == nil {
+	if _, err := b.session(context.Background(), "other", editorInput{ID: first}); err == nil {
 		t.Fatal("editor owner changed")
 	}
 	if _, err := b.command(ctx, "begin", "operation"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := b.session("owner", editorInput{ID: "new-editor-during-stop"}); err == nil {
+	if _, err := b.session(context.Background(), "owner", editorInput{ID: "new-editor-during-stop"}); err == nil {
 		t.Fatal("new window admitted during stop")
 	}
 	saved := true
-	if _, err := b.session("owner", editorInput{ID: first, Operation: "operation", Saved: &saved}); err != nil {
+	if _, err := b.session(context.Background(), "owner", editorInput{ID: first, Operation: "operation", Saved: &saved}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := b.session("owner", editorInput{ID: second, Operation: "wrong", Saved: &saved, Close: true}); err != nil {
+	if _, err := b.session(context.Background(), "owner", editorInput{ID: second, Operation: "wrong", Saved: &saved, Close: true}); err != nil {
 		t.Fatal(err)
 	}
 	result, err := b.command(ctx, "finish", "operation")
@@ -68,7 +68,7 @@ func TestEditorBarrierRequiresEveryDurableSaveAndKeepsDisconnectedWindows(t *tes
 	if err != nil || result.Phase == "ready" || len(result.Blocked) != 1 {
 		t.Fatal("restart discarded unsaved window", result, err)
 	}
-	if _, err := b.session("owner", editorInput{ID: second, Operation: "operation", Saved: &saved}); err != nil {
+	if _, err := b.session(context.Background(), "owner", editorInput{ID: second, Operation: "operation", Saved: &saved}); err != nil {
 		t.Fatal(err)
 	}
 	result, err = b.command(ctx, "finish", "operation")
@@ -89,7 +89,7 @@ func TestEditorBarrierFlushIsOwnerBoundAndCannotRaceInFlightWrite(t *testing.T) 
 	b, _ := editorFixture(t)
 	ctx := context.Background()
 	id := "isolated-editor-window-one"
-	if _, err := b.session("owner", editorInput{ID: id}); err != nil {
+	if _, err := b.session(context.Background(), "owner", editorInput{ID: id}); err != nil {
 		t.Fatal(err)
 	}
 	p := Principal{Account: protocol.Account{ID: "owner"}}
@@ -102,7 +102,7 @@ func TestEditorBarrierFlushIsOwnerBoundAndCannotRaceInFlightWrite(t *testing.T) 
 		t.Fatal(err)
 	}
 	saved := true
-	b.session("owner", editorInput{ID: id, Operation: "stop", Saved: &saved})
+	b.session(context.Background(), "owner", editorInput{ID: id, Operation: "stop", Saved: &saved})
 	state, err := b.command(ctx, "finish", "stop")
 	if err != nil || state.Phase == "ready" || len(state.Blocked) != 1 || state.Blocked[0].Kind != "writes_inflight" {
 		t.Fatal("inflight write ignored", state, err)

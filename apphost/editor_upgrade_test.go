@@ -30,7 +30,7 @@ func TestExplicitEditorUpgradeNeverReplacesEstablishedLeasesOrSecrets(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = b.session("account", editorInput{ID: "retained-editor-window"}); err != nil {
+	if _, err = b.session(context.Background(), "account", editorInput{ID: "retained-editor-window"}); err != nil {
 		t.Fatal(err)
 	}
 	before, err := privatefile.Read(filepath.Join(root, "hub-control.json"), 4096)

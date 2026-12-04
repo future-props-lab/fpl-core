@@ -13,7 +13,7 @@ func TestControlledStopWaitsForSaveAndResumesOnlyCompletedLeases(t *testing.T) {
 	b, root := editorFixture(t)
 	ctx := context.Background()
 	window := "isolated-stop-editor-window"
-	if _, err := b.session("owner", editorInput{ID: window}); err != nil {
+	if _, err := b.session(context.Background(), "owner", editorInput{ID: window}); err != nil {
 		t.Fatal(err)
 	}
 	short, cancel := context.WithTimeout(ctx, 20*time.Millisecond)
@@ -48,7 +48,7 @@ func TestControlledStopWaitsForSaveAndResumesOnlyCompletedLeases(t *testing.T) {
 		time.Sleep(time.Millisecond)
 	}
 	saved := true
-	if _, err = b.session("owner", editorInput{ID: window, Operation: "saved-stop", Saved: &saved}); err != nil {
+	if _, err = b.session(context.Background(), "owner", editorInput{ID: window, Operation: "saved-stop", Saved: &saved}); err != nil {
 		t.Fatal(err)
 	}
 	if err = <-finished; err != nil {
