@@ -1,0 +1,9 @@
+# Shared conversation attachments
+
+`useConversationAttachments` owns one window's attachment import, file list, preview and browser download state. It uses the Core assistant's public file/record DTOs and routes. It imports no application source or storage implementation.
+
+The application injects its authenticated request adapter, canonical owner identity, selection state and model-preference callback. Requests retain app-owned session, CSRF, build and editor-save headers. `captureSelection` and `selectionSignal` belong to the application's conversation controller; every late response checks that captured selection before changing references or inspector state. Identity/conversation changes clear the file UI and cancel list/preview reads. Closing an inspector cancels its own request. The request adapter is stable during a window lifetime; changing services starts a new document/controller scope.
+
+The application keeps conversation adoption, account permissions, draft/reference ownership and the decision whether a run is busy. A file import without a selected conversation creates one through the injected adapter and preserves the application's model selection. Imports remain sequential with the shared reference limit; size failures retain successful earlier files and report remaining failures. No model or executor is started by this hook.
+
+Four applications keep thin request/selection adapters. Public-consumer regressions cover a late receipt after selection changes, creating one conversation for multiple draft attachments, and closing a preview while its response is pending. Workspace browser acceptance covers actual Go imports, Chinese names, complete >1MiB binary hashes, pinning, forks and deletion for every app. Forks retain source work files in the source conversation, as defined by the provider.
