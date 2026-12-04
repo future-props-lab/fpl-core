@@ -1,0 +1,89 @@
+{
+  "models": [
+    {
+      "byte_limit": 10485760,
+      "id": "model-asr",
+      "label": "Synthetic · ASR",
+      "connection_id": "p-synthetic",
+      "provider_id": "p-synthetic",
+      "provider_name": "Synthetic",
+      "model": "whisper-1",
+      "capabilities": [
+        "speech_recognition"
+      ]
+    }
+  ],
+  "transcription": {
+    "items": [
+      {
+        "id": "model-asr",
+        "provider_id": "p-synthetic",
+        "provider_name": "Synthetic",
+        "provider_kind": "openai",
+        "slug": "whisper-1",
+        "label": "ASR",
+        "description": "Synthetic fixture",
+        "max_input_bytes": 10485760,
+        "parameter_capabilities": {
+          "language_mode": "select",
+          "language_options": [
+            {
+              "value": "auto",
+              "label": "自动识别"
+            },
+            {
+              "value": "zh",
+              "label": "中文"
+            },
+            {
+              "value": "en",
+              "label": "English"
+            },
+            {
+              "value": "ja",
+              "label": "日本語"
+            },
+            {
+              "value": "ko",
+              "label": "한국어"
+            }
+          ],
+          "target_language_options": [],
+          "supports_word_timestamps": false,
+          "supports_text_edit": false,
+          "supports_speaker_diarization": false,
+          "supports_max_speakers": false,
+          "supports_punctuation": false,
+          "supports_hotwords": false,
+          "supports_abbreviations": false,
+          "defaults": {
+            "language": "auto",
+            "target_language": null,
+            "enable_word_timestamps": false,
+            "enable_text_edit": false,
+            "enable_speaker_diarization": false,
+            "max_speakers": null,
+            "enable_punctuation": false,
+            "hotwords": null,
+            "abbreviations": false
+          }
+        }
+      }
+    ],
+    "max_input_bytes": 10485760,
+    "accepted_extensions": [
+      ".wav",
+      ".mp3",
+      ".m4a",
+      ".ogg",
+      ".flac"
+    ],
+    "accepted_mime_types": [
+      "audio/wav",
+      "audio/mpeg",
+      "audio/mp4",
+      "audio/ogg",
+      "audio/flac"
+    ]
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "source_sha256": {
+    "python/fpl_galgame/runtime/files/signed_payloads.py": "fdd14f197f4a4d4d9fb3bdf1f3aff603467f26d3b993598e2a08a62accdb55b6",
+    "python/fpl_galgame/media/clients/archive_transfer.py": "1b5d9a008f0c5993dbcf765a717a947e66d694548a4e54f7021de6d6c53c65b6",
+    "python/fpl_galgame/contracts/galgame_workshop/galgame_snapshot.py": "6175340039e011650306d84db81b8645eea6ed4e5ece30237aeb7db042f2b775"
+  },
+  "descriptors": [
+    {
+      "value": {
+        "filename": "Generated.wav",
+        "mime_type": "audio/wav",
+        "byte_size": 9007199254740993,
+        "content_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "display_name": "Synthetic"
+      },
+      "fingerprint": "7fb8fcb926bd35c08f3061170960437fc5198e7cd657b795be98248e4fe62222"
+    },
+    {
+      "value": {
+        "filename": "生成 原件.json",
+        "mime_type": "application/json",
+        "byte_size": 9007199254740993,
+        "content_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "display_name": "中文 🧭"
+      },
+      "fingerprint": "83e1c7fb0a1be92b60afb1039f7476b8f1ceb9c4da2610b376f93eaa60ef60b6"
+    },
+    {
+      "value": {
+        "filename": "Straße.json",
+        "mime_type": "application/json",
+        "byte_size": 9007199254740993,
+        "content_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "display_name": "Quote \" \\"
+      },
+      "fingerprint": "199ecda3519e2edc07ff66504f9df48d722ee6349f4afcfa45db7b00a8b06652"
+    }
+  ],
+  "manifests": [
+    {
+      "value": {
+        "project_id": "12345678-1234-4234-8234-123456789abc",
+        "files": [],
+        "story_ordinals": []
+      },
+      "fingerprint": "df1ab486022da50de8c8603155d48565fb87e725e98f16b17856552e450d9b4e"
+    },
+    {
+      "value": {
+        "project_id": "12345678-1234-4234-8234-123456789abc",
+        "files": [],
+        "story_ordinals": []
+      },
+      "fingerprint": "df1ab486022da50de8c8603155d48565fb87e725e98f16b17856552e450d9b4e"
+    },
+    {
+      "value": {
+        "project_id": "12345678-1234-4234-8234-123456789abc",
+        "files": [
+          {
+            "ordinal": 0,
+            "descriptor_sha256": "7fb8fcb926bd35c08f3061170960437fc5198e7cd657b795be98248e4fe62222"
+          }
+        ],
+        "story_ordinals": []
+      },
+      "fingerprint": "2c0864e1088adbda8fb76eb981f3b5d408050a9df9bd700433a6e77633109c68"
+    },
+    {
+      "value": {
+        "project_id": "12345678-1234-4234-8234-123456789abc",
+        "files": [
+          {
+            "ordinal": 0,
+            "descriptor_sha256": "7fb8fcb926bd35c08f3061170960437fc5198e7cd657b795be98248e4fe62222"
+          }
+        ],
+        "story_ordinals": [
+          0
+        ]
+      },
+      "fingerprint": "7d38b5aee70300890567fad8c5c1729556a19bd2ed42b174f858ea76cab4f98d"
+    },
+    {
+      "value": {
+        "project_id": "12345678-1234-4234-8234-123456789abc",
+        "files": [
+          {
+            "ordinal": 0,
+            "descriptor_sha256": "7fb8fcb926bd35c08f3061170960437fc5198e7cd657b795be98248e4fe62222"
+          },
+          {
+            "ordinal": 1,
+            "descriptor_sha256": "83e1c7fb0a1be92b60afb1039f7476b8f1ceb9c4da2610b376f93eaa60ef60b6"
+          },
+          {
+            "ordinal": 2,
+            "descriptor_sha256": "199ecda3519e2edc07ff66504f9df48d722ee6349f4afcfa45db7b00a8b06652"
+          }
+        ],
+        "story_ordinals": []
+      },
+      "fingerprint": "52fc0244498ee57bdecd468ddbe413cf203d4e1a4287ce6f521fac73ca1bb954"
+    },
+    {
+      "value": {
+        "project_id": "12345678-1234-4234-8234-123456789abc",
+        "files": [
+          {
+            "ordinal": 0,
+            "descriptor_sha256": "7fb8fcb926bd35c08f3061170960437fc5198e7cd657b795be98248e4fe62222"
+          },
+          {
+            "ordinal": 1,
+            "descriptor_sha256": "83e1c7fb0a1be92b60afb1039f7476b8f1ceb9c4da2610b376f93eaa60ef60b6"
+          },
+          {
+            "ordinal": 2,
+            "descriptor_sha256": "199ecda3519e2edc07ff66504f9df48d722ee6349f4afcfa45db7b00a8b06652"
+          }
+        ],
+        "story_ordinals": [
+          0,
+          1,
+          2
+        ]
+      },
+      "fingerprint": "9a8e0c715c82eeab584ffe813d5d90d51b9112e36be2b7ee1e3fa3f83876e3cd"
+    }
+  ]
+}

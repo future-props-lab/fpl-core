@@ -1,0 +1,284 @@
+package apphost
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/future-props-lab/fpl-core/client"
+	"github.com/future-props-lab/fpl-kit/jsonio"
+	"github.com/future-props-lab/fpl-kit/lifecycle"
+	"github.com/future-props-lab/fpl-kit/privatefile"
+)
+
+type IdentityConfig struct {
+	Origin       string            `json:"origin"`
+	ID           string            `json:"id"`
+	Token        string            `json:"token"`
+	OwnerAliases map[string]string `json:"owner_aliases,omitempty"`
+}
+type serviceOwner struct {
+	Schema      int    `json:"schema_version"`
+	Application string `json:"application_id"`
+	Runtime     string `json:"runtime"`
+	Instance    string `json:"instance"`
+}
+type accessRecord struct {
+	Schema        int    `json:"schema_version"`
+	SessionSecret string `json:"session_secret"`
+}
+type Runtime struct {
+	Root   string
+	Origin string
+	Core   *client.Client
+}
+type Definition struct {
+	ApplicationID string
+	Version       string
+	Port          int
+	Initialize    func(context.Context, string) error
+	// Open must check every required store and never initialize missing business data.
+	Open func(context.Context, Runtime) (http.Handler, func() error, error)
+}
+
+func readIdentity(path, application string) (IdentityConfig, error) {
+	var value IdentityConfig
+	data, err := privatefile.Read(path, 16384)
+	if err != nil {
+		return value, fmt.Errorf("应用与 Core 的原始配对配置不可用")
+	}
+	if err := json.Unmarshal(data, &value); err != nil || value.ID != application {
+		return value, fmt.Errorf("Core 配对配置不属于本应用")
+	}
+	c, err := client.New(value.Origin, value.ID, value.Token)
+	if err != nil {
+		return value, err
+	}
+	c.CloseIdleConnections()
+	return value, nil
+}
+func (d Definition) initialize(ctx context.Context, root, identityFile string) error {
+	identity, err := readIdentity(identityFile, d.ApplicationID)
+	if err != nil {
+		return err
+	}
+	if _, err := os.Lstat(root); err == nil {
+		return fmt.Errorf("初始化目标已存在，禁止覆盖")
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	parent := filepath.Dir(root)
+	stage, err := os.MkdirTemp(parent, ".fpl-app-init-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(stage)
+	stage, err = filepath.EvalSymlinks(stage)
+	if err != nil {
+		return err
+	}
+	secret := make([]byte, 48)
+	if _, err := rand.Read(secret); err != nil {
+		return err
+	}
+	if err := privatefile.JSON(filepath.Join(stage, "go-access.json"), accessRecord{1, base64.RawURLEncoding.EncodeToString(secret)}); err != nil {
+		return err
+	}
+	if err := privatefile.JSON(filepath.Join(stage, "identity.json"), identity); err != nil {
+		return err
+	}
+	if err := d.Initialize(ctx, stage); err != nil {
+		return err
+	}
+	if err := privatefile.JSON(filepath.Join(stage, "go-owner.json"), serviceOwner{1, d.ApplicationID, "go", rand.Text()}); err != nil {
+		return err
+	}
+	if _, err := os.Lstat(root); err == nil {
+		return fmt.Errorf("初始化目标已由另一操作创建")
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	if err := os.Rename(stage, root); err != nil {
+		return err
+	}
+	parentDir, err := os.Open(parent)
+	if err != nil {
+		return err
+	}
+	defer parentDir.Close()
+	return parentDir.Sync()
+}
+func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (result error) {
+	if _, err := privatefile.CheckRoot(root); err != nil {
+		return err
+	}
+	if _, err := os.Lstat(filepath.Join(root, ".storage-paused")); err == nil {
+		return fmt.Errorf("应用存储仍处于停写状态")
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	lock, err := lifecycle.Acquire(root)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	var owner serviceOwner
+	raw, err := privatefile.Read(filepath.Join(root, "go-owner.json"), 4096)
+	if err != nil {
+		return fmt.Errorf("Go 应用存储归属记录不可用")
+	}
+	if err := json.Unmarshal(raw, &owner); err != nil || owner.Schema != 1 || owner.Application != d.ApplicationID || owner.Runtime != "go" || owner.Instance == "" {
+		return fmt.Errorf("应用存储归属或版本不匹配")
+	}
+	identity, err := readIdentity(filepath.Join(root, "identity.json"), d.ApplicationID)
+	if err != nil {
+		return err
+	}
+	var access accessRecord
+	raw, err = privatefile.Read(filepath.Join(root, "go-access.json"), 4096)
+	if err != nil {
+		return fmt.Errorf("原应用会话密钥不可用；没有生成替代密钥")
+	}
+	if err := json.Unmarshal(raw, &access); err != nil || access.Schema != 1 || len(access.SessionSecret) < 32 {
+		return fmt.Errorf("原应用会话密钥不可用")
+	}
+	core, err := client.New(identity.Origin, identity.ID, identity.Token)
+	if err != nil {
+		return err
+	}
+	defer core.CloseIdleConnections()
+	listener, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", port))
+	if err != nil {
+		return err
+	}
+	defer listener.Close()
+	origin := "http://" + listener.Addr().String()
+	host, err := New(Config{Origin: origin, CoreOrigin: identity.Origin, Core: core, SessionSecret: []byte(access.SessionSecret), OwnerAliases: identity.OwnerAliases})
+	if err != nil {
+		return err
+	}
+	api, closeBusiness, err := d.Open(ctx, Runtime{Root: root, Origin: origin, Core: core})
+	if err != nil {
+		return err
+	}
+	if closeBusiness != nil {
+		defer func() { result = errors.Join(result, closeBusiness()) }()
+	}
+	if api == nil {
+		return fmt.Errorf("应用业务入口不可用")
+	}
+	mux := http.NewServeMux()
+	for _, path := range []string{"GET /ready", "GET /health"} {
+		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
+			probe, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+			defer cancel()
+			_, err := core.Health(probe)
+			status := 200
+			if err != nil {
+				status = 503
+			}
+			jsonio.Write(w, status, map[string]any{"ready": err == nil, "core_connected": err == nil, "service": d.ApplicationID, "runtime": "go", "version": d.Version, "instance": owner.Instance})
+		})
+	}
+	if webRoot != "" {
+		static, err := staticHandler(webRoot)
+		if err != nil {
+			return err
+		}
+		mux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasPrefix(r.URL.Path, "/v1/") || strings.HasPrefix(r.URL.Path, "/__") {
+				api.ServeHTTP(w, r)
+				return
+			}
+			static.ServeHTTP(w, r)
+		}))
+	} else {
+		mux.Handle("/", api)
+	}
+	fmt.Println("FPL Go application:", origin)
+	return lifecycle.Serve(ctx, listener, host.Handler(mux))
+}
+func staticHandler(root string) (http.Handler, error) {
+	absolute, err := filepath.Abs(root)
+	if err != nil {
+		return nil, err
+	}
+	canonical, err := filepath.EvalSymlinks(absolute)
+	if err != nil {
+		return nil, err
+	}
+	index := filepath.Join(canonical, "index.html")
+	info, err := os.Lstat(index)
+	if err != nil || !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("已打包页面不可用")
+	}
+	files := http.FileServer(http.Dir(canonical))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "GET" && r.Method != "HEAD" {
+			w.WriteHeader(405)
+			return
+		}
+		candidate := filepath.Join(canonical, filepath.FromSlash(r.URL.Path))
+		if rel, err := filepath.Rel(canonical, candidate); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			http.NotFound(w, r)
+			return
+		}
+		if info, err := os.Lstat(candidate); err == nil && info.Mode().IsRegular() {
+			resolved, err := filepath.EvalSymlinks(candidate)
+			if err == nil && resolved == candidate {
+				files.ServeHTTP(w, r)
+				return
+			}
+		}
+		http.ServeFile(w, r, index)
+	}), nil
+}
+
+// Run supplies the shared native CLI; application code provides its own stores and routes.
+func Run(ctx context.Context, args []string, d Definition) error {
+	if d.ApplicationID == "" || d.Initialize == nil || d.Open == nil {
+		return fmt.Errorf("应用声明不完整")
+	}
+	if len(args) < 1 {
+		return fmt.Errorf("用法: init|serve --data-root <目录> [--identity-file <Core 配对文件>] [--port <端口>] [--web-root <页面目录>]")
+	}
+	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
+	root := fs.String("data-root", "", "显式应用数据目录")
+	identity := fs.String("identity-file", "", "显式 Core 应用配对文件，仅初始化时使用")
+	port := fs.Int("port", d.Port, "本机监听端口")
+	web := fs.String("web-root", "", "已构建页面目录")
+	if err := fs.Parse(args[1:]); err != nil {
+		return err
+	}
+	if *root == "" || fs.NArg() != 0 || *port < 0 || *port > 65535 {
+		return fmt.Errorf("需要明确的数据目录和有效端口，不能包含额外位置参数")
+	}
+	absolute, err := filepath.Abs(*root)
+	if err != nil {
+		return err
+	}
+	switch args[0] {
+	case "init":
+		if *identity == "" {
+			return fmt.Errorf("初始化需要显式 Core 配对文件")
+		}
+		return d.initialize(ctx, absolute, *identity)
+	case "serve":
+		if *identity != "" {
+			return fmt.Errorf("服务启动不能替换已有的 Core 身份配置")
+		}
+		return d.serve(ctx, absolute, *web, *port)
+	default:
+		return fmt.Errorf("未知应用操作")
+	}
+}

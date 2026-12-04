@@ -1,0 +1,75 @@
+[
+  {
+    "request": {
+      "request_id": "request-1",
+      "application_id": "bridge:notes",
+      "session_id": "session-1",
+      "kind": "model",
+      "capability": "chat",
+      "connection_id": "example",
+      "model": "chat",
+      "prompt": "中文 <&>   字符和字面量 \\u2028",
+      "messages": [],
+      "parameters": {},
+      "resource_ids": [],
+      "tools": []
+    },
+    "canonical": "{\"application_id\":\"bridge:notes\",\"capability\":\"chat\",\"connection_id\":\"example\",\"kind\":\"model\",\"messages\":[],\"model\":\"chat\",\"parameters\":{},\"prompt\":\"中文 <&>   字符和字面量 \\\\u2028\",\"request_id\":\"request-1\",\"resource_ids\":[],\"session_id\":\"session-1\",\"tools\":[]}",
+    "sha256": "5995deac15a0a3c98023499ba2dea75c8be3c5ba4b1b3f1206e19aeac283d479"
+  },
+  {
+    "request": {
+      "request_id": "request-1",
+      "application_id": "bridge:notes",
+      "session_id": "session-1",
+      "kind": "model",
+      "capability": "chat",
+      "connection_id": "example",
+      "model": "chat",
+      "prompt": "中文 <&>   字符和字面量 \\u2028",
+      "messages": [],
+      "parameters": {
+        "float": 1.0,
+        "minus_zero": -0.0,
+        "large_float": 1000000000000000.0,
+        "scientific": 1e+16,
+        "small": 1e-05,
+        "boundary": 0.0001
+      },
+      "resource_ids": [],
+      "tools": []
+    },
+    "canonical": "{\"application_id\":\"bridge:notes\",\"capability\":\"chat\",\"connection_id\":\"example\",\"kind\":\"model\",\"messages\":[],\"model\":\"chat\",\"parameters\":{\"boundary\":0.0001,\"float\":1.0,\"large_float\":1000000000000000.0,\"minus_zero\":-0.0,\"scientific\":1e+16,\"small\":1e-05},\"prompt\":\"中文 <&>   字符和字面量 \\\\u2028\",\"request_id\":\"request-1\",\"resource_ids\":[],\"session_id\":\"session-1\",\"tools\":[]}",
+    "sha256": "1d4060972a157f410fddcfc3bcd2137bd7eef602da29810e24ba4d2e1ea461b4"
+  },
+  {
+    "request": {
+      "request_id": "request-1",
+      "application_id": "bridge:notes",
+      "session_id": "session-1",
+      "kind": "model",
+      "capability": "chat",
+      "connection_id": "example",
+      "model": "chat",
+      "prompt": "中文 <&>   字符和字面量 \\u2028",
+      "messages": [],
+      "parameters": {
+        "nested": {
+          "z": [
+            true,
+            null,
+            "中文",
+            123456789012345678901234567890
+          ],
+          "a": {
+            "x": 1.2345678901234567
+          }
+        }
+      },
+      "resource_ids": [],
+      "tools": []
+    },
+    "canonical": "{\"application_id\":\"bridge:notes\",\"capability\":\"chat\",\"connection_id\":\"example\",\"kind\":\"model\",\"messages\":[],\"model\":\"chat\",\"parameters\":{\"nested\":{\"a\":{\"x\":1.2345678901234567},\"z\":[true,null,\"中文\",123456789012345678901234567890]}},\"prompt\":\"中文 <&>   字符和字面量 \\\\u2028\",\"request_id\":\"request-1\",\"resource_ids\":[],\"session_id\":\"session-1\",\"tools\":[]}",
+    "sha256": "6524bf2a541579156435fc6280bf0ac8c9c80ea1fb735f32b6f20a83e4d17467"
+  }
+]

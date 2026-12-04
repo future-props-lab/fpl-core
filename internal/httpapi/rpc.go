@@ -1,0 +1,310 @@
+package httpapi
+
+import (
+	"bytes"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+
+	"github.com/future-props-lab/fpl-core/internal/tenants"
+	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-kit/jsonio"
+)
+
+type rpcRequest struct {
+	Method string          `json:"method"`
+	Params json.RawMessage `json:"params"`
+}
+
+func rpcParams[T any](raw json.RawMessage) (T, error) {
+	var result T
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.DisallowUnknownFields()
+	d.UseNumber()
+	if err := d.Decode(&result); err != nil {
+		return result, fault.New(422, "validation", "请求字段不符合接口要求")
+	}
+	var trailing any
+	if err := d.Decode(&trailing); err != io.EOF {
+		return result, fault.New(422, "validation", "需要单个请求对象")
+	}
+	return result, nil
+}
+func (b Business) installRPC(mux *http.ServeMux) {
+	mux.HandleFunc("POST /v1/rpc", handle(func(w http.ResponseWriter, r *http.Request) error {
+		body, err := jsonio.Decode[rpcRequest](w, r, 24<<20)
+		if err != nil {
+			return err
+		}
+		t, err := b.tenantAccess(r, !readOnlyRPC(body.Method))
+		if err != nil {
+			return err
+		}
+		result, err := invoke(r.Context(), t, "core", body)
+		if err != nil {
+			return err
+		}
+		jsonio.Write(w, 200, result)
+		return nil
+	}))
+	mux.HandleFunc("POST /v1/applications/{application}/rpc", handle(func(w http.ResponseWriter, r *http.Request) error {
+		application := r.PathValue("application")
+		if err := b.Identity.applicationCredential(r, application); err != nil {
+			return err
+		}
+		body, err := jsonio.Decode[struct {
+			Session string `json:"session"`
+			rpcRequest
+		}](w, r, 24<<20)
+		if err != nil {
+			return err
+		}
+		session, err := b.Identity.Store.Session(r.Context(), body.Session, application)
+		if err != nil {
+			return err
+		}
+		allowed, err := b.Identity.Store.HasGrant(r.Context(), session.AccountID, application)
+		if err != nil {
+			return err
+		}
+		if !allowed {
+			return fault.New(403, "forbidden", "应用授权已撤销")
+		}
+		a, err := b.Identity.Store.Account(r.Context(), session.AccountID)
+		if err != nil {
+			return err
+		}
+		t, err := b.Tenants.Open(r.Context(), a)
+		if err != nil {
+			return err
+		}
+		result, err := invoke(r.Context(), t, application, body.rpcRequest)
+		if err != nil {
+			return err
+		}
+		jsonio.Write(w, 200, result)
+		return nil
+	}))
+}
+
+func readOnlyRPC(method string) bool {
+	switch method {
+	case "transcription.source", "task.find", "resource.find", "model.transcription-parameters", "model.options", "model.reference", "model.resolve-reference", "task.get", "task.events", "resource.chunk", "resource.read", "resource.upload.status":
+		return true
+	default:
+		return false
+	}
+}
+
+func invoke(ctx context.Context, t *tenants.Tenant, application string, r rpcRequest) (any, error) {
+	if r.Method == "transcription.source" {
+		body, err := rpcParams[struct {
+			ID string `json:"id"`
+		}](r.Params)
+		if err != nil {
+			return nil, err
+		}
+		return transcriptionSource(ctx, t, application, body.ID)
+	}
+	if r.Method == "task.find" {
+		body, err := rpcParams[struct {
+			Session string `json:"session_id"`
+			Request string `json:"request_id"`
+		}](r.Params)
+		if err != nil {
+			return nil, err
+		}
+		v, err := t.Store.Find(ctx, application, body.Session, body.Request)
+		var absent *fault.Error
+		if errors.As(err, &absent) && absent.Status == 404 {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		return v.Public(), nil
+	}
+	if r.Method == "resource.find" {
+		body, err := rpcParams[struct {
+			Name  string `json:"name"`
+			MIME  string `json:"mime_type"`
+			SHA   string `json:"sha256"`
+			Bytes int64  `json:"byte_size"`
+		}](r.Params)
+		if err != nil {
+			return nil, err
+		}
+		return t.Store.FindResource(ctx, application, body.Name, body.MIME, body.SHA, body.Bytes)
+	}
+	if r.Method == "model.transcription-parameters" {
+		body, err := rpcParams[protocol.TranscriptionParameterRequest](r.Params)
+		if err != nil {
+			return nil, err
+		}
+		return t.Catalog.TranscriptionParameters(ctx, body)
+	}
+	if r.Method == "model.options" {
+		if _, err := rpcParams[struct{}](r.Params); err != nil {
+			return nil, err
+		}
+		return t.Catalog.Options(ctx)
+	}
+	if r.Method == "model.reference" {
+		body, err := rpcParams[struct {
+			ID string `json:"id"`
+		}](r.Params)
+		if err != nil {
+			return nil, err
+		}
+		return t.Catalog.ModelReference(ctx, body.ID)
+	}
+	if r.Method == "model.resolve-reference" {
+		body, err := rpcParams[protocol.ModelReference](r.Params)
+		if err != nil {
+			return nil, err
+		}
+		return t.Catalog.ResolveModelReference(ctx, body)
+	}
+	if r.Method == "task.submit" {
+		body, err := rpcParams[protocol.Execution](r.Params)
+		if err != nil {
+			return nil, err
+		}
+		body.ApplicationID = application
+		if application == "core" {
+			body.Tools = nil
+		}
+		v, err := t.Execution.Submit(ctx, body)
+		return v.Public(), err
+	}
+	if r.Method == "task.get" || r.Method == "task.events" || r.Method == "task.cancel" {
+		body, err := rpcParams[struct {
+			ID    string `json:"id"`
+			After int64  `json:"after,omitempty"`
+		}](r.Params)
+		if err != nil {
+			return nil, err
+		}
+		v, err := t.Store.Task(ctx, body.ID)
+		if err != nil {
+			return nil, err
+		}
+		if application != "core" && v.Request.ApplicationID != application {
+			return nil, fault.New(404, "not_found", "任务不存在")
+		}
+		if r.Method == "task.events" {
+			if body.After < 0 {
+				return nil, fault.New(422, "validation", "事件游标无效")
+			}
+			return t.Store.Events(ctx, body.ID, body.After)
+		}
+		if r.Method == "task.cancel" {
+			v, err = t.Execution.Cancel(ctx, body.ID)
+		}
+		return v.Public(), err
+	}
+	if r.Method == "resource.put" {
+		body, err := rpcParams[struct {
+			Name        string `json:"name"`
+			MIME        string `json:"mime_type"`
+			Data        string `json:"data_base64"`
+			Application string `json:"application_id,omitempty"`
+		}](r.Params)
+		if err != nil {
+			return nil, err
+		}
+		data, err := base64.StdEncoding.Strict().DecodeString(body.Data)
+		if err != nil {
+			return nil, fault.New(422, "validation", "文件编码无效")
+		}
+		if len(data) > 16<<20 {
+			return nil, fault.New(413, "resource_too_large", "单次上传超过 16 MB")
+		}
+		return t.Resources.Put(ctx, bytes.NewReader(data), body.Name, body.MIME, application, "")
+	}
+	if r.Method == "resource.chunk" || r.Method == "resource.read" {
+		body, err := rpcParams[struct {
+			ID     string `json:"id"`
+			Offset int64  `json:"offset,omitempty"`
+			Limit  *int64 `json:"limit,omitempty"`
+		}](r.Params)
+		if err != nil {
+			return nil, err
+		}
+		limit := int64(1 << 20)
+		if body.Limit != nil {
+			limit = *body.Limit
+		}
+		if limit < 1 || limit > 1<<20 {
+			return nil, fault.New(422, "validation", "读取分段大小无效")
+		}
+		if r.Method == "resource.chunk" {
+			return t.Resources.Chunk(ctx, body.ID, body.Offset, int(limit))
+		}
+		f, info, err := t.Resources.Content(ctx, body.ID)
+		if err != nil {
+			return nil, err
+		}
+		defer f.Close()
+		if info.ByteSize > 16<<20 {
+			return nil, fault.New(413, "resource_too_large", "请使用分段读取接口")
+		}
+		data, err := io.ReadAll(io.LimitReader(f, 16<<20+1))
+		if err != nil {
+			return nil, err
+		}
+		return struct {
+			protocol.Resource
+			Data string `json:"data_base64"`
+		}{info, base64.StdEncoding.EncodeToString(data)}, nil
+	}
+	if r.Method == "resource.upload.begin" {
+		body, err := rpcParams[struct {
+			Name        string `json:"name"`
+			MIME        string `json:"mime_type"`
+			Bytes       int64  `json:"byte_size"`
+			Application string `json:"application_id,omitempty"`
+		}](r.Params)
+		if err != nil {
+			return nil, err
+		}
+		return t.Resources.Begin(ctx, body.Name, body.MIME, application, body.Bytes)
+	}
+	if r.Method == "resource.upload.append" {
+		body, err := rpcParams[struct {
+			ID     string `json:"id"`
+			Offset int64  `json:"offset"`
+			Data   string `json:"data_base64"`
+		}](r.Params)
+		if err != nil {
+			return nil, err
+		}
+		data, err := base64.StdEncoding.Strict().DecodeString(body.Data)
+		if err != nil {
+			return nil, fault.New(422, "validation", "文件编码无效")
+		}
+		return t.Resources.Append(ctx, body.ID, application, body.Offset, data)
+	}
+	if r.Method == "resource.upload.status" || r.Method == "resource.upload.finish" || r.Method == "resource.upload.abort" {
+		body, err := rpcParams[struct {
+			ID string `json:"id"`
+		}](r.Params)
+		if err != nil {
+			return nil, err
+		}
+		switch r.Method {
+		case "resource.upload.status":
+			return t.Resources.UploadStatus(ctx, body.ID, application)
+		case "resource.upload.finish":
+			return t.Resources.Finish(ctx, body.ID, application)
+		default:
+			aborted, err := t.Resources.Abort(ctx, body.ID, application)
+			return map[string]bool{"aborted": aborted}, err
+		}
+	}
+	return nil, fault.New(403, "forbidden", "操作未开放")
+}

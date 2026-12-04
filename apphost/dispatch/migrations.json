@@ -1,0 +1,10 @@
+[
+  {
+    "id": "core-dispatch-v1",
+    "sql": "CREATE TABLE dispatch (id TEXT PRIMARY KEY, owner TEXT NOT NULL, fingerprint TEXT NOT NULL, status TEXT NOT NULL, task_id TEXT, result TEXT);"
+  },
+  {
+    "id": "core-integration-intents-v2",
+    "sql": "CREATE TABLE integration_intent (id TEXT PRIMARY KEY,owner TEXT NOT NULL,actor TEXT NOT NULL);"
+  }
+]
