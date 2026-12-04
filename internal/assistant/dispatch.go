@@ -35,6 +35,11 @@ func input[T any](name string, raw json.RawMessage) (out T, err error) {
 // Invoke exposes only explicit record operations. Caller identity is fixed by
 // Records and cannot be changed by an application payload or a stored context.
 func (r Records) Invoke(ctx context.Context, method string, q protocol.AssistantRequest) (any, error) {
+	if strings.HasPrefix(method, "assistant.") && !protocol.AssistantRead(method) {
+		if err := r.authorizeMutation(ctx); err != nil {
+			return nil, err
+		}
+	}
 	switch method {
 	case "assistant.conversations":
 		items, err := r.List(ctx)
@@ -43,6 +48,11 @@ func (r Records) Invoke(ctx context.Context, method string, q protocol.Assistant
 		return r.Create(ctx)
 	case "assistant.detail":
 		return r.Detail(ctx, q.ConversationID)
+	case "assistant.delete":
+		if err := r.Delete(ctx, q.ConversationID, q.ExpectedRevision); err != nil {
+			return nil, err
+		}
+		return map[string]bool{"deleted": true}, nil
 	case "assistant.active":
 		return r.Active(ctx)
 	case "assistant.history":

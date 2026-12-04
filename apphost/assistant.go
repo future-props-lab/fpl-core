@@ -26,6 +26,12 @@ func (h *Host) installAssistant(mux *http.ServeMux) {
 				return fault.New(503, "core_assistant_unavailable", "Core 助手记录接口未连接")
 			}
 			q := protocol.AssistantRequest{ConversationID: r.PathValue("conversation_id"), RunID: r.PathValue("run_id"), MessageID: r.PathValue("message_id"), ActionID: r.PathValue("action_id"), QuestionID: r.PathValue("question_id")}
+			if route.Method == "assistant.delete" {
+				q.ExpectedRevision, err = protocol.ParseAssistantRevision(r.URL.Query()["expected_revision"])
+				if err != nil {
+					return err
+				}
+			}
 			if route.Body {
 				q.Input, err = jsonio.Decode[json.RawMessage](w, r, 9<<20)
 				if err != nil {

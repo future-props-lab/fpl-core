@@ -8,17 +8,23 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/future-props-lab/fpl-kit/privatefile"
 	"github.com/future-props-lab/fpl-kit/sqlite"
 )
 
 // Store owns a separate database with the original Amadeus schema ledger.
 // It never reuses Core's model-test conversation configs or recovers jobs on read.
 type Store struct {
-	db  *sql.DB
-	now func() time.Time
+	db   *sql.DB
+	now  func() time.Time
+	root string
 }
 
 func Create(ctx context.Context, root string) (*Store, error) {
+	root, err := privatefile.CheckRoot(root)
+	if err != nil {
+		return nil, err
+	}
 	db, err := sqlite.Create(ctx, filepath.Join(root, "amadeus.sqlite3"))
 	if err != nil {
 		return nil, err
@@ -27,9 +33,13 @@ func Create(ctx context.Context, root string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	return &Store{db: db, now: time.Now}, nil
+	return &Store{db: db, now: time.Now, root: root}, nil
 }
 func Open(ctx context.Context, root string) (*Store, error) {
+	root, err := privatefile.CheckRoot(root)
+	if err != nil {
+		return nil, err
+	}
 	db, err := sqlite.Open(ctx, filepath.Join(root, "amadeus.sqlite3"), false)
 	if err != nil {
 		return nil, err
@@ -38,7 +48,7 @@ func Open(ctx context.Context, root string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("助手数据版本不匹配，须显式升级或迁入: %w", err)
 	}
-	return &Store{db: db, now: time.Now}, nil
+	return &Store{db: db, now: time.Now, root: root}, nil
 }
 func (s *Store) Close() error { return s.db.Close() }
 func (s *Store) RequireEmpty(ctx context.Context) error {
@@ -50,6 +60,13 @@ func (s *Store) RequireEmpty(ctx context.Context) error {
 		if n != 0 {
 			return fmt.Errorf("目标 Core 已有助手记录，禁止覆盖迁入")
 		}
+	}
+	var pending int
+	if err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM amadeus_go_workspace_deletions").Scan(&pending); err != nil {
+		return err
+	}
+	if pending != 0 {
+		return fmt.Errorf("目标Core已有助手删除回执，禁止覆盖迁入")
 	}
 	return nil
 }

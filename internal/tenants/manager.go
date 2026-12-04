@@ -278,6 +278,11 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 		store.Close()
 		return nil, err
 	}
+	if err := chats.RecoverWorkspaceDeletions(ctx); err != nil {
+		chats.Close()
+		store.Close()
+		return nil, err
+	}
 	t := &Tenant{AccountID: a.ID, Assistant: chats, Store: store, Resources: library, Cipher: cipher, Catalog: catalog.Catalog{Store: store, Cipher: cipher}}
 	t.Execution = execution.New(store, t.Catalog, execution.NewHTTPDriver(t.Catalog, library))
 	if m.Authorize != nil {

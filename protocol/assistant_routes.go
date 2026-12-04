@@ -15,6 +15,7 @@ func AssistantRoutes() []struct {
 		{"GET /v1/amadeus/runs/active", "assistant.active", false},
 		{"GET /v1/amadeus/conversations/{conversation_id}", "assistant.detail", false},
 		{"PATCH /v1/amadeus/conversations/{conversation_id}", "assistant.patch", true},
+		{"DELETE /v1/amadeus/conversations/{conversation_id}", "assistant.delete", false},
 		{"GET /v1/amadeus/conversations/{conversation_id}/runs", "assistant.history", false},
 		{"GET /v1/amadeus/conversations/{conversation_id}/runs/{run_id}", "assistant.run", false},
 		{"POST /v1/amadeus/conversations/{conversation_id}/messages", "assistant.message", true},

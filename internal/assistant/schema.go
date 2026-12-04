@@ -14,14 +14,16 @@ import (
 //go:embed source-schema.json
 var schema []byte
 
-// Migrations preserves the original service sequence and exact SQL. The Core
-// component has its own ledger namespace and does not share model-test chats.
-func Migrations() []sqlite.Migration {
+// SourceMigrations preserves the original service sequence and exact SQL.
+func SourceMigrations() []sqlite.Migration {
 	var out []sqlite.Migration
 	if err := json.Unmarshal(schema, &out); err != nil {
 		panic(err)
 	}
 	return out
+}
+func Migrations() []sqlite.Migration {
+	return append(SourceMigrations(), sqlite.Migration{ID: "amadeus-go-workspace-deletions-v1", SQL: `CREATE TABLE amadeus_go_workspace_deletions(conversation_id TEXT PRIMARY KEY,owner_user_id TEXT NOT NULL,user_id TEXT NOT NULL,deleted_revision INTEGER NOT NULL,status TEXT NOT NULL CHECK(status IN ('pending','complete')),created_at TEXT NOT NULL,updated_at TEXT NOT NULL);`})
 }
 func Initialize(ctx context.Context, db *sql.DB) error {
 	return sqlite.Apply(ctx, db, "amadeus", Migrations())

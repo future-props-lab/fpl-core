@@ -15,13 +15,27 @@ import (
 type Records struct {
 	store       *Store
 	owner, user string
+	authorize   func(context.Context) error
 }
 
 func (s *Store) Records(owner, user string) (Records, error) {
 	if owner == "" || user == "" {
 		return Records{}, fault.New(401, "unauthorized", "助手账号归属缺失")
 	}
-	return Records{s, owner, user}, nil
+	return Records{store: s, owner: owner, user: user}, nil
+}
+
+// WithAuthorization binds a fresh authenticated request check. It is supplied
+// by Core's HTTP/RPC adapter, never decoded from operation arguments.
+func (r Records) WithAuthorization(check func(context.Context) error) Records {
+	r.authorize = check
+	return r
+}
+func (r Records) authorizeMutation(ctx context.Context) error {
+	if r.authorize != nil {
+		return r.authorize(ctx)
+	}
+	return ctx.Err()
 }
 
 type query interface {

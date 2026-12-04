@@ -59,7 +59,11 @@ func (b Business) installRPC(mux *http.ServeMux) {
 			jsonio.Write(w, 200, out)
 			return nil
 		}
-		result, err := invoke(r.Context(), t, "core", body)
+		ctx := r.Context()
+		if strings.HasPrefix(body.Method, "assistant.") {
+			ctx = withAssistantAuthorization(ctx, b.assistantHTTPAuthorizer(r, t))
+		}
+		result, err := invoke(ctx, t, "core", body)
 		if err != nil {
 			return err
 		}
@@ -104,7 +108,27 @@ func (b Business) installRPC(mux *http.ServeMux) {
 			jsonio.Write(w, 200, out)
 			return nil
 		}
-		result, err := invoke(r.Context(), t, application, body.rpcRequest)
+		ctx := r.Context()
+		if strings.HasPrefix(body.Method, "assistant.") {
+			ctx = withAssistantAuthorization(ctx, func(ctx context.Context) error {
+				current, err := b.Identity.Store.Session(ctx, body.Session, application)
+				if err != nil {
+					return err
+				}
+				if current.AccountID != t.AccountID {
+					return fault.New(403, "forbidden", "助手账号已改变")
+				}
+				allowed, err := b.Identity.Store.HasGrant(ctx, current.AccountID, application)
+				if err != nil {
+					return err
+				}
+				if !allowed {
+					return fault.New(403, "forbidden", "应用授权已撤销")
+				}
+				return nil
+			})
+		}
+		result, err := invoke(ctx, t, application, body.rpcRequest)
 		if err != nil {
 			return err
 		}

@@ -71,6 +71,17 @@ func TestAssistantHostUsesAudienceCSRFAndFreshAuthorization(t *testing.T) {
 	if w := call("PATCH", path+"/conversation", `{"expected_revision":0,"title":"Saved"}`, true, true); w.Code != 200 || a.method != "assistant.patch" || a.q.ConversationID != "conversation" || !strings.Contains(string(a.q.Input), "Saved") {
 		t.Fatal(w.Code)
 	}
+	for _, query := range []string{"", "?expected_revision=-1", "?expected_revision=0&expected_revision=1", "?expected_revision=bad"} {
+		if w := call("DELETE", path+"/conversation"+query, "", true, true); w.Code != 422 {
+			t.Fatal("invalid deletion query", query, w.Code)
+		}
+	}
+	if w := call("DELETE", path+"/conversation?expected_revision=1", "", true, false); w.Code != 403 {
+		t.Fatal("delete bypassed browser CSRF", w.Code)
+	}
+	if w := call("DELETE", path+"/conversation?expected_revision=1", "", true, true); w.Code != 200 || a.method != "assistant.delete" || a.q.ExpectedRevision == nil || *a.q.ExpectedRevision != 1 {
+		t.Fatal("delete revision not forwarded", w.Code)
+	}
 	a.lateRevoke = true
 	if w := call("GET", path, "", true, false); w.Code != 401 || strings.Contains(w.Body.String(), "account-owned-conversation") {
 		t.Fatal("late revoked read", w.Code, w.Body.String())
