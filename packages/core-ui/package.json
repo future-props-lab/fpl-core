@@ -25,7 +25,11 @@
       "types": "./assistant-ui.d.ts",
       "import": "./dist/assistant-ui.js"
     },
-    "./assistant-styles/*": "./styles/assistant/*"
+    "./assistant-styles/*": "./styles/assistant/*",
+    "./lifecycle": {
+      "types": "./lifecycle.d.ts",
+      "import": "./dist/lifecycle.js"
+    }
   },
   "files": [
     "dist",
@@ -35,7 +39,8 @@
     "types",
     "shell.css",
     "assistant-ui.d.ts",
-    "styles"
+    "styles",
+    "lifecycle.d.ts"
   ],
   "peerDependencies": {
     "react": "^19",

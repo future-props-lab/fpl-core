@@ -1,0 +1,25 @@
+export type EditorSave = (signal: AbortSignal) => Promise<unknown>;
+
+/** One registry belongs to one application/account scope, never a module singleton. */
+export class EditorSaveRegistry {
+  private participants = new Map<symbol, EditorSave>();
+  register(save: EditorSave) {
+    const id = Symbol();
+    this.participants.set(id, save);
+    return () => {
+      this.participants.delete(id);
+    };
+  }
+  async flush(signal: AbortSignal) {
+    const completed = new Set<symbol>();
+    for (;;) {
+      signal.throwIfAborted();
+      const next = [...this.participants].find(([id]) => !completed.has(id));
+      if (!next) return;
+      const [id, save] = next;
+      await save(signal);
+      signal.throwIfAborted();
+      completed.add(id);
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { useEditorSave } from "../../shared/lifecycle";
 import { useFileBrowserQueries } from "./useFileBrowserQueries";
 import { FileBrowserLocationField } from "./FileBrowserLocationField";
 import { FileBrowserToolbar } from "./FileBrowserToolbar";
@@ -115,6 +116,10 @@ function FileBrowserSession({
   const locked = useRef(false),
     transfer = useRef<AbortController | null>(null),
     mounted = useRef(true);
+  useEditorSave(async () => {
+    if (locked.current) throw new Error("文件仍在传输或处理中，请完成后重试。");
+  });
+
   const input = useRef<HTMLInputElement>(null),
     zip = useRef<HTMLInputElement>(null),
     directory = useRef<HTMLInputElement>(null);

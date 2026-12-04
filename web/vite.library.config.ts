@@ -15,10 +15,15 @@ export default mergeConfig(base, defineConfig({
     execFileSync(process.execPath,[resolve(import.meta.dirname,'../scripts/build-assistant-ui-types.mjs')],{stdio:'inherit'});
     execFileSync(process.execPath,[resolve(import.meta.dirname,'node_modules/typescript/bin/tsc'),
       '--skipLibCheck','--declaration','--emitDeclarationOnly','--moduleResolution','bundler',
+      '--module','esnext','--target','es2022','--lib','es2022,dom,dom.iterable','--jsx','react-jsx',
+      '--allowImportingTsExtensions','--rootDir','src','--outDir','../packages/core-ui/types/lifecycle',
+      'src/shared/lifecycle/index.ts'],{cwd:import.meta.dirname,stdio:'inherit'});
+    execFileSync(process.execPath,[resolve(import.meta.dirname,'node_modules/typescript/bin/tsc'),
+      '--skipLibCheck','--declaration','--emitDeclarationOnly','--moduleResolution','bundler',
       '--module','esnext','--target','es2022','--outDir','../packages/core-ui/types/assistant',
       'src/features/assistant/model/index.ts'],{cwd:import.meta.dirname,stdio:'inherit'});
   }}],
   build: {outDir: '../packages/core-ui/dist', emptyOutDir: true,
-    lib: {entry: {index: resolve(import.meta.dirname, 'src/embedded.tsx'), files: resolve(import.meta.dirname, 'src/features/resources/ProductFilePicker.tsx'), shell: resolve(import.meta.dirname, 'src/shared/shell/index.ts'), 'assistant-model': resolve(import.meta.dirname, 'src/features/assistant/model/index.ts'), 'assistant-ui': resolve(import.meta.dirname, 'src/features/assistant/ui/index.ts')}, formats: ['es'], cssFileName: 'index', fileName: (_format, entryName) => entryName + '.js'},
+    lib: {entry: {index: resolve(import.meta.dirname, 'src/embedded.tsx'), files: resolve(import.meta.dirname, 'src/features/resources/ProductFilePicker.tsx'), shell: resolve(import.meta.dirname, 'src/shared/shell/index.ts'), lifecycle: resolve(import.meta.dirname, 'src/shared/lifecycle/index.ts'), 'assistant-model': resolve(import.meta.dirname, 'src/features/assistant/model/index.ts'), 'assistant-ui': resolve(import.meta.dirname, 'src/features/assistant/ui/index.ts')}, formats: ['es'], cssFileName: 'index', fileName: (_format, entryName) => entryName + '.js'},
     rollupOptions: {external: ['react','react-dom','react/jsx-runtime','@tanstack/react-query']}}
 }));
