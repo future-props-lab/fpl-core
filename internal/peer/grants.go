@@ -81,6 +81,9 @@ func (i Issuer) Issue(ctx context.Context, r Request) (Receipt, error) {
 		if err != nil {
 			return Receipt{}, err
 		}
+		if parent.Purpose != "" {
+			return Receipt{}, fault.New(403, "forbidden", "专用读取授权不能派生交接授权")
+		}
 		if parent.Target != r.ApplicationID || parent.Actor.UserID != r.Actor.UserID || parent.Depth >= 4 {
 			return Receipt{}, fault.New(403, "forbidden", "交接授权链无效")
 		}
@@ -146,6 +149,10 @@ func (i Issuer) Verify(ctx context.Context, target, token string) (Grant, identi
 	}
 	if g.Target != target {
 		return g, identity.Account{}, fault.New(403, "forbidden", "交接目标不一致")
+	}
+	if g.Purpose != "" {
+		a, err := i.verifyAssistantProject(ctx, g)
+		return g, a, err
 	}
 	authority := g.AuthoritySource
 	if authority == "" {

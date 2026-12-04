@@ -6,6 +6,7 @@ import (
 
 	"encoding/json"
 	"github.com/future-props-lab/fpl-core/internal/assistant"
+	"github.com/future-props-lab/fpl-core/internal/identity"
 	"github.com/future-props-lab/fpl-core/internal/tenants"
 	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-kit/fault"
@@ -43,6 +44,13 @@ func (b Business) installAssistant(mux *http.ServeMux) {
 				return err
 			}
 			records = records.WithAuthorization(b.assistantHTTPAuthorizer(r, t))
+			if route.Method == "assistant.fork" {
+				s, err := b.Identity.Current(r, false)
+				if err != nil {
+					return err
+				}
+				records = records.WithProjectReader(b.assistantProjectReader(s))
+			}
 			out, err := records.Invoke(r.Context(), route.Method, q)
 			if err != nil {
 				return err
@@ -66,10 +74,23 @@ func assistantRPC(ctx context.Context, t *tenants.Tenant, r rpcRequest) (any, er
 	} else if !protocol.AssistantRead(r.Method) {
 		return nil, fault.New(503, "assistant_authorization_unavailable", "助手写入身份端口未连接")
 	}
+	if read, ok := ctx.Value(assistantProjectReaderKey{}).(func(context.Context, string, string) (bool, error)); ok {
+		records = records.WithProjectReader(read)
+	}
 	return records.Invoke(ctx, r.Method, q)
 }
 
 type assistantAuthorizationKey struct{}
+type assistantProjectReaderKey struct{}
+
+func (b Business) assistantProjectReader(s identity.Session) func(context.Context, string, string) (bool, error) {
+	return func(ctx context.Context, resource, id string) (bool, error) {
+		if b.Identity.Peers == nil {
+			return false, fault.New(503, "project_reader_unavailable", "项目引用核验端口未连接")
+		}
+		return b.Identity.Peers.ReadAssistantProject(ctx, s, resource, id)
+	}
+}
 
 func withAssistantAuthorization(ctx context.Context, check func(context.Context) error) context.Context {
 	return context.WithValue(ctx, assistantAuthorizationKey{}, check)

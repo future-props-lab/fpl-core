@@ -19,6 +19,7 @@ import (
 // GET route; the shared host never guesses application storage or write policy.
 type ReadOperation struct {
 	ID, Resource, Path, Summary string
+	Project                     bool
 	RequiredQuery               []string
 	Query                       []string
 }
@@ -42,7 +43,7 @@ var operationParameter = regexp.MustCompile(`\{([a-zA-Z_][a-zA-Z0-9_]*)\}`)
 
 // InstallAssistantOperations validates the provider's finite read allowlist
 // against its installed router before publishing metadata or accepting calls.
-func InstallAssistantOperations(mux *http.ServeMux, operations []ReadOperation) error {
+func InstallAssistantOperations(mux *http.ServeMux, operations []ReadOperation, peers ...*PeerRoutes) error {
 	if len(operations) == 0 {
 		return fmt.Errorf("助手读取目录必须包含实际提供方能力")
 	}
@@ -86,6 +87,9 @@ func InstallAssistantOperations(mux *http.ServeMux, operations []ReadOperation) 
 		op.RequiredQuery = slices.Clone(op.RequiredQuery)
 		registered[op.ID] = op
 		catalog = append(catalog, OperationDescriptor{ID: op.ID, Resource: op.Resource, Method: "GET", Path: op.Path, Summary: op.Summary, Parameters: parameters, RequestSchema: map[string]any{}})
+	}
+	if err := installAssistantProjectReads(mux, registered, peers); err != nil {
+		return err
 	}
 	mux.HandleFunc("GET /v1/amadeus/operations", endpoint(func(w http.ResponseWriter, r *http.Request) error {
 		p, err := operationPrincipal(r)

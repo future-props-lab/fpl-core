@@ -48,6 +48,14 @@ func (r Records) Invoke(ctx context.Context, method string, q protocol.Assistant
 		return r.Create(ctx)
 	case "assistant.detail":
 		return r.Detail(ctx, q.ConversationID)
+	case "assistant.fork":
+		b, err := input[struct {
+			RequestID string `json:"request_id"`
+		}]("MessageForkIn", q.Input)
+		if err != nil {
+			return nil, err
+		}
+		return r.Fork(ctx, q.ConversationID, q.MessageID, b.RequestID)
 	case "assistant.delete":
 		if err := r.Delete(ctx, q.ConversationID, q.ExpectedRevision); err != nil {
 			return nil, err

@@ -20,6 +20,7 @@ func AssistantRoutes() []struct {
 		{"GET /v1/amadeus/conversations/{conversation_id}/runs/{run_id}", "assistant.run", false},
 		{"POST /v1/amadeus/conversations/{conversation_id}/messages", "assistant.message", true},
 		{"PUT /v1/amadeus/conversations/{conversation_id}/messages/{message_id}/pin", "assistant.pin", true},
+		{"POST /v1/amadeus/conversations/{conversation_id}/messages/{message_id}/fork", "assistant.fork", true},
 		{"POST /v1/amadeus/conversations/{conversation_id}/actions", "assistant.propose", true},
 		{"POST /v1/amadeus/conversations/{conversation_id}/actions/{action_id}/decision", "assistant.decide", true},
 		{"POST /v1/amadeus/conversations/{conversation_id}/questions/{question_id}/answer", "assistant.answer", true},

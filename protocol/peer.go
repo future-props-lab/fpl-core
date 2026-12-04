@@ -19,6 +19,7 @@ type PeerGrantRequest struct {
 	ParentGrant   *string              `json:"parent_grant"`
 }
 type PeerGrant struct {
+	Purpose         string               `json:"purpose,omitempty"`
 	Source          string               `json:"source"`
 	Target          string               `json:"target"`
 	TargetService   string               `json:"target_service"`

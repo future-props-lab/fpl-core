@@ -82,6 +82,9 @@ func TestAssistantHostUsesAudienceCSRFAndFreshAuthorization(t *testing.T) {
 	if w := call("DELETE", path+"/conversation?expected_revision=1", "", true, true); w.Code != 200 || a.method != "assistant.delete" || a.q.ExpectedRevision == nil || *a.q.ExpectedRevision != 1 {
 		t.Fatal("delete revision not forwarded", w.Code)
 	}
+	if w := call("POST", path+"/conversation/messages/message/fork", `{"request_id":"f761c03b-f9ce-4544-9948-9ccfa969a707"}`, true, true); w.Code != 200 || a.method != "assistant.fork" || a.q.ConversationID != "conversation" || a.q.MessageID != "message" {
+		t.Fatal("fork identity not forwarded", w.Code, w.Body.String())
+	}
 	a.lateRevoke = true
 	if w := call("GET", path, "", true, false); w.Code != 401 || strings.Contains(w.Body.String(), "account-owned-conversation") {
 		t.Fatal("late revoked read", w.Code, w.Body.String())

@@ -16,6 +16,7 @@ type Records struct {
 	store       *Store
 	owner, user string
 	authorize   func(context.Context) error
+	projectRead func(context.Context, string, string) (bool, error)
 }
 
 func (s *Store) Records(owner, user string) (Records, error) {
@@ -29,6 +30,13 @@ func (s *Store) Records(owner, user string) (Records, error) {
 // by Core's HTTP/RPC adapter, never decoded from operation arguments.
 func (r Records) WithAuthorization(check func(context.Context) error) Records {
 	r.authorize = check
+	return r
+}
+
+// WithProjectReader uses the business provider's current ownership rules. The
+// callback is an authenticated adapter port, never a list supplied in a fork.
+func (r Records) WithProjectReader(read func(context.Context, string, string) (bool, error)) Records {
+	r.projectRead = read
 	return r
 }
 func (r Records) authorizeMutation(ctx context.Context) error {

@@ -62,6 +62,13 @@ func (b Business) installRPC(mux *http.ServeMux) {
 		ctx := r.Context()
 		if strings.HasPrefix(body.Method, "assistant.") {
 			ctx = withAssistantAuthorization(ctx, b.assistantHTTPAuthorizer(r, t))
+			if body.Method == "assistant.fork" {
+				s, err := b.Identity.Current(r, false)
+				if err != nil {
+					return err
+				}
+				ctx = context.WithValue(ctx, assistantProjectReaderKey{}, b.assistantProjectReader(s))
+			}
 		}
 		result, err := invoke(ctx, t, "core", body)
 		if err != nil {
@@ -110,6 +117,9 @@ func (b Business) installRPC(mux *http.ServeMux) {
 		}
 		ctx := r.Context()
 		if strings.HasPrefix(body.Method, "assistant.") {
+			if body.Method == "assistant.fork" {
+				ctx = context.WithValue(ctx, assistantProjectReaderKey{}, b.assistantProjectReader(session))
+			}
 			ctx = withAssistantAuthorization(ctx, func(ctx context.Context) error {
 				current, err := b.Identity.Store.Session(ctx, body.Session, application)
 				if err != nil {
