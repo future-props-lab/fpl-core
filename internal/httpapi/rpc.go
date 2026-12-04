@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/future-props-lab/fpl-core/internal/tenants"
 	"github.com/future-props-lab/fpl-core/protocol"
@@ -92,6 +93,9 @@ func (b Business) installRPC(mux *http.ServeMux) {
 }
 
 func readOnlyRPC(method string) bool {
+	if protocol.AssistantRead(method) {
+		return true
+	}
 	switch method {
 	case "file-library.entry", "resource-library.imports", "integrations.catalog", "integrations.validation-attempts", "file-library.page", "file-library.folders", "model.catalog", "model.categories":
 		return true
@@ -103,6 +107,9 @@ func readOnlyRPC(method string) bool {
 }
 
 func invoke(ctx context.Context, t *tenants.Tenant, application string, r rpcRequest) (any, error) {
+	if strings.HasPrefix(r.Method, "assistant.") {
+		return assistantRPC(ctx, t, r)
+	}
 	if r.Method == "resource-library.imports" {
 		if _, err := rpcParams[struct{}](r.Params); err != nil {
 			return nil, err

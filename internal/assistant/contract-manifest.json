@@ -1,0 +1,8 @@
+{
+  "source": "python-baseline-2026-12-03",
+  "files": {
+    "backend/studio/contracts/agent_runtime/catalog.py": "b347ce16652f25f690125a3fe37781a82d06f51ee9513cc0d2c3202986c6959a",
+    "backend/studio/contracts/amadeus/images.py": "dcb60019b345a4d5cc3bdc213aaa3e4019320e1ff65d0536e3a4c46e424c81b5",
+    "backend/studio/contracts/amadeus/conversations.py": "c21f8d4cbce2311a0ff516b4cf437fdcf96fd0d9dd95a3ed06fe518e7bbb1f79"
+  }
+}

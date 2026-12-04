@@ -1,0 +1,12 @@
+{
+  "source": "python-baseline-2026-12-03",
+  "authority": "independent amadeus service; code literals only",
+  "files": {
+    "backend/studio/apps/amadeus/storage/migrations/versions/v0001.py": "94ab16e98929504dd0f8a46201bbfc37e2f64f1f62d54d141b5ced8483d83d7d",
+    "backend/studio/apps/amadeus/storage/migrations/versions/v0002.py": "97d2b56df485333ed400a3067682c5f209e36311a62b65c3e7d48e2ff3acc573",
+    "backend/studio/apps/amadeus/storage/migrations/versions/v0003.py": "86616038b02d039c48f63664e352b5cf41451d53ee46868652516a6b3d1493c9",
+    "backend/studio/apps/amadeus/storage/migrations/versions/v0004.py": "3037e91e90f4b64223222f6fa2b37c33ac4ed6c8c5de826d2c65a6873fc2bdb6",
+    "backend/studio/apps/amadeus/storage/migrations/versions/v0005.py": "fc71be9b0274225dfc7461f40524598146bdf0ba6ac2b15ba32e2b85fb622f4c",
+    "backend/studio/apps/amadeus/storage/migrations/registry.py": "5b43f33fe2b5de068197878dbe7ad5213ce39bdd0cc7d8d08ec1c6f57be38925"
+  }
+}

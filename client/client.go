@@ -24,9 +24,12 @@ type Client struct {
 	http                            *http.Client
 }
 type Error struct {
-	Code   string `json:"code"`
-	Detail string `json:"detail"`
-	Status int    `json:"-"`
+	Code             string          `json:"code"`
+	Detail           string          `json:"detail"`
+	Status           int             `json:"-"`
+	Current          json.RawMessage `json:"current,omitempty"`
+	ExpectedRevision *int64          `json:"expected_revision,omitempty"`
+	CurrentRevision  *int64          `json:"current_revision,omitempty"`
 }
 
 func (e *Error) Error() string {
@@ -38,7 +41,7 @@ func (e *Error) Unwrap() error {
 	if e.Status < 400 || e.Status > 599 {
 		return nil
 	}
-	return fault.New(e.Status, e.Code, e.Detail)
+	return &fault.Error{Status: e.Status, Code: e.Code, Detail: e.Detail, Current: e.Current, ExpectedRevision: e.ExpectedRevision, CurrentRevision: e.CurrentRevision}
 }
 
 var applicationPattern = regexp.MustCompile(`^[a-z0-9-]{3,80}$`)

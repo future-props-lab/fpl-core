@@ -1,0 +1,82 @@
+[
+  {
+    "name": "Reference",
+    "input": {
+      "id": "ref",
+      "application": "app",
+      "name": "引用"
+    },
+    "expected": {
+      "id": "ref",
+      "window_id": null,
+      "application": "app",
+      "name": "引用",
+      "value": "",
+      "source": "",
+      "thumbnail": null,
+      "target": null
+    }
+  },
+  {
+    "name": "MessageIn",
+    "input": {
+      "expected_revision": 0,
+      "role": "user",
+      "content": "正文"
+    },
+    "expected": {
+      "expected_revision": 0,
+      "role": "user",
+      "content": "正文",
+      "references": []
+    }
+  },
+  {
+    "name": "ConversationPatchIn",
+    "input": {
+      "expected_revision": 1
+    },
+    "expected": {
+      "expected_revision": 1,
+      "title": null,
+      "model_id": null
+    }
+  },
+  {
+    "name": "MessageOut",
+    "input": {
+      "id": "message",
+      "role": "user",
+      "content": "正文",
+      "references": [
+        {
+          "id": "ref",
+          "application": "app",
+          "name": "引用"
+        }
+      ],
+      "created_at": "2026-12-05T00:00:00"
+    },
+    "expected": {
+      "id": "message",
+      "role": "user",
+      "content": "正文",
+      "references": [
+        {
+          "id": "ref",
+          "window_id": null,
+          "application": "app",
+          "name": "引用",
+          "value": "",
+          "source": "",
+          "thumbnail": null,
+          "target": null
+        }
+      ],
+      "run_id": null,
+      "status": "completed",
+      "pinned": false,
+      "created_at": "2026-12-05T00:00:00"
+    }
+  }
+]

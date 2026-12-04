@@ -1,0 +1,65 @@
+package assistant
+
+import (
+	"context"
+	"crypto/rand"
+	"database/sql"
+	"fmt"
+	"path/filepath"
+	"time"
+
+	"github.com/future-props-lab/fpl-kit/sqlite"
+)
+
+// Store owns a separate database with the original Amadeus schema ledger.
+// It never reuses Core's model-test conversation configs or recovers jobs on read.
+type Store struct {
+	db  *sql.DB
+	now func() time.Time
+}
+
+func Create(ctx context.Context, root string) (*Store, error) {
+	db, err := sqlite.Create(ctx, filepath.Join(root, "amadeus.sqlite3"))
+	if err != nil {
+		return nil, err
+	}
+	if err := Initialize(ctx, db); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return &Store{db: db, now: time.Now}, nil
+}
+func Open(ctx context.Context, root string) (*Store, error) {
+	db, err := sqlite.Open(ctx, filepath.Join(root, "amadeus.sqlite3"), false)
+	if err != nil {
+		return nil, err
+	}
+	if err := Check(ctx, db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("助手数据版本不匹配，须显式升级或迁入: %w", err)
+	}
+	return &Store{db: db, now: time.Now}, nil
+}
+func (s *Store) Close() error { return s.db.Close() }
+func (s *Store) RequireEmpty(ctx context.Context) error {
+	for _, name := range []string{"conversations", "runs", "messages", "actions", "questions", "run_events", "native_jobs", "import_receipts", "fork_receipts", "run_instructions"} {
+		var n int
+		if err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM amadeus_"+name).Scan(&n); err != nil {
+			return err
+		}
+		if n != 0 {
+			return fmt.Errorf("目标 Core 已有助手记录，禁止覆盖迁入")
+		}
+	}
+	return nil
+}
+func uuid() (string, error) {
+	var v [16]byte
+	if _, err := rand.Read(v[:]); err != nil {
+		return "", err
+	}
+	v[6] = v[6]&15 | 64
+	v[8] = v[8]&63 | 128
+	return fmt.Sprintf("%x-%x-%x-%x-%x", v[:4], v[4:6], v[6:8], v[8:10], v[10:]), nil
+}
+func (s *Store) timestamp() string { return s.now().UTC().Format("2006-01-02 15:04:05.000000") }

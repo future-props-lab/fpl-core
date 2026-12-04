@@ -150,6 +150,27 @@ func upgrade(ctx context.Context, root string) error {
 		return err
 	}
 	defer accounts.Close()
+	if err := upgradeIdentityCredentials(ctx, root, accounts); err != nil {
+		return err
+	}
+	profiles, err := tenants.New(root)
+	if err != nil {
+		return err
+	}
+	defer profiles.Close()
+	items, err := accounts.Accounts(ctx)
+	if err != nil {
+		return err
+	}
+	for _, a := range items {
+		if err := profiles.Upgrade(ctx, a); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func upgradeIdentityCredentials(ctx context.Context, root string, accounts *identity.Store) error {
 	directory := filepath.Join(root, "identity", "credentials")
 	if _, err := os.Lstat(directory); os.IsNotExist(err) {
 		if _, err := accounts.VerifyCredentials(ctx, nil); err != nil {

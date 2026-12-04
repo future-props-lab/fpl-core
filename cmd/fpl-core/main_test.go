@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/future-props-lab/fpl-core/internal/assistant"
 	"github.com/future-props-lab/fpl-core/internal/identity"
 	"github.com/future-props-lab/fpl-kit/lifecycle"
 )
@@ -104,5 +105,51 @@ func TestExplicitUpgradeCompletesEmptyCredentialDirectoryButNeverReplacesBadKey(
 	data, err := os.ReadFile(key)
 	if err != nil || string(data) != "synthetic-invalid-existing-key" {
 		t.Fatal("existing key modified", err)
+	}
+}
+
+func TestUpgradeAddsAssistantOnlyThroughExplicitMaintenance(t *testing.T) {
+	ctx := context.Background()
+	parent, _ := filepath.EvalSymlinks(t.TempDir())
+	root := filepath.Join(parent, "core")
+	if err := initialize(ctx, root); err != nil {
+		t.Fatal(err)
+	}
+	// This isolated profile models a previous Go build, never the frozen data.
+	directory := filepath.Join(root, "amadeus")
+	if err := os.RemoveAll(directory); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := assistant.Open(ctx, directory); err == nil {
+		t.Fatal("opening silently manufactured missing assistant")
+	}
+	if _, err := os.Stat(directory); !os.IsNotExist(err) {
+		t.Fatal("opening modified missing storage")
+	}
+	// Exercise the formerly early-returning credential recovery branch too.
+	if err := os.Remove(filepath.Join(root, "identity", "credentials", "secret.key")); err != nil {
+		t.Fatal(err)
+	}
+	if err := upgrade(ctx, root); err != nil {
+		t.Fatal(err)
+	}
+	s, err := assistant.Open(ctx, directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	r, err := s.Records("synthetic-account", "synthetic-account")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = r.Create(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := upgrade(ctx, root); err != nil {
+		t.Fatal(err)
+	}
+	items, err := r.List(ctx)
+	if err != nil || len(items) != 1 {
+		t.Fatal("upgrade lost existing assistant", items, err)
 	}
 }

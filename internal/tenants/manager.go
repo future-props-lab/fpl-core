@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"sync"
 
+	"github.com/future-props-lab/fpl-core/internal/assistant"
 	"github.com/future-props-lab/fpl-core/internal/catalog"
 	"github.com/future-props-lab/fpl-core/internal/execution"
 	"github.com/future-props-lab/fpl-core/internal/resources"
@@ -32,6 +33,8 @@ type intent struct {
 	MigrationSource string `json:"migration_source_sha256,omitempty"`
 }
 type Tenant struct {
+	AccountID string
+	Assistant *assistant.Store
 	Store     *taskstore.Store
 	Resources *resources.Library
 	Cipher    *secrets.Cipher
@@ -89,6 +92,16 @@ func InitializeProfile(ctx context.Context, root, accountID string) error {
 	if err := store.Close(); err != nil {
 		return err
 	}
+	if err := os.Mkdir(filepath.Join(root, "amadeus"), 0700); err != nil {
+		return err
+	}
+	chats, err := assistant.Create(ctx, filepath.Join(root, "amadeus"))
+	if err != nil {
+		return err
+	}
+	if err = chats.Close(); err != nil {
+		return err
+	}
 	return privatefile.JSON(filepath.Join(root, "profile.json"), profile{1, accountID})
 }
 func (m *Manager) location(a protocol.Account) string {
@@ -125,7 +138,15 @@ func (m *Manager) RequireUnused(ctx context.Context, a protocol.Account) error {
 		return err
 	}
 	defer store.Close()
-	return store.RequireEmpty(ctx)
+	if err := store.RequireEmpty(ctx); err != nil {
+		return err
+	}
+	chats, err := assistant.Open(ctx, filepath.Join(m.location(a), "amadeus"))
+	if err != nil {
+		return err
+	}
+	defer chats.Close()
+	return chats.RequireEmpty(ctx)
 }
 
 // PrepareMigration only reuses a private profile prepared for this exact
@@ -241,7 +262,12 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 			return nil, err
 		}
 	}
-	t := &Tenant{Store: store, Resources: library, Cipher: cipher, Catalog: catalog.Catalog{Store: store, Cipher: cipher}}
+	chats, err := assistant.Open(ctx, filepath.Join(root, "amadeus"))
+	if err != nil {
+		store.Close()
+		return nil, err
+	}
+	t := &Tenant{AccountID: a.ID, Assistant: chats, Store: store, Resources: library, Cipher: cipher, Catalog: catalog.Catalog{Store: store, Cipher: cipher}}
 	t.Execution = execution.New(store, t.Catalog, execution.NewHTTPDriver(t.Catalog, library))
 	if m.Authorize != nil {
 		t.Execution.Authorize = func(ctx context.Context, application string) error { return m.Authorize(ctx, a.ID, application) }
@@ -251,6 +277,7 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 	}
 	if err := t.Execution.ResumeNativeQueue(ctx); err != nil {
 		t.Execution.Close()
+		chats.Close()
 		store.Close()
 		return nil, err
 	}
@@ -283,7 +310,7 @@ func (m *Manager) Close() error {
 	m.closed = true
 	var result error
 	for _, t := range m.opened {
-		result = errors.Join(result, t.Execution.Close(), t.Store.Close())
+		result = errors.Join(result, t.Execution.Close(), t.Assistant.Close(), t.Store.Close())
 	}
 	m.opened = map[string]*Tenant{}
 	return result

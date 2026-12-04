@@ -1,0 +1,1920 @@
+{
+  "$defs": {
+    "TurnOptions": {
+      "properties": {
+        "reasoning_effort": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "minimal",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reasoning Effort"
+        },
+        "model_variant": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.+-]{0,79}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Variant"
+        },
+        "harness_effort": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.+-]{0,79}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Harness Effort"
+        },
+        "service_tier": {
+          "anyOf": [
+            {
+              "const": "fast",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Service Tier"
+        }
+      },
+      "title": "TurnOptions",
+      "type": "object",
+      "x-fpl-extra": "ignore"
+    },
+    "TokenUsage": {
+      "additionalProperties": false,
+      "properties": {
+        "input_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Tokens"
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Tokens"
+        },
+        "cached_input_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cached Input Tokens"
+        },
+        "cache_write_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cache Write Tokens"
+        },
+        "reasoning_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reasoning Tokens"
+        },
+        "total_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total Tokens"
+        },
+        "context_used": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Context Used"
+        },
+        "context_limit": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Context Limit"
+        }
+      },
+      "title": "TokenUsage",
+      "type": "object"
+    },
+    "GeneratedImage": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "outputs",
+          "default": "outputs",
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 100,
+          "pattern": "^codex-[a-f0-9-]{36}-[a-f0-9]{20}\\.(png|jpg|webp)$",
+          "title": "Name",
+          "type": "string"
+        },
+        "bytes": {
+          "exclusiveMinimum": 0,
+          "maximum": 52428800,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "mime_type": {
+          "enum": [
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ],
+          "title": "Mime Type",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "bytes",
+        "sha256",
+        "mime_type",
+        "width",
+        "height"
+      ],
+      "title": "GeneratedImage",
+      "type": "object"
+    },
+    "ElementTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "project_resource": {
+          "enum": [
+            "visual",
+            "video",
+            "presentation",
+            "thought",
+            "galgame",
+            "motion_compositor",
+            "annotation",
+            "director",
+            "interview"
+          ],
+          "title": "Project Resource",
+          "type": "string"
+        },
+        "project_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Project Id",
+          "type": "string"
+        },
+        "element_kind": {
+          "enum": [
+            "node",
+            "clip",
+            "slide",
+            "slide_element",
+            "note",
+            "story_block",
+            "layer",
+            "segment",
+            "entity",
+            "material"
+          ],
+          "title": "Element Kind",
+          "type": "string"
+        },
+        "element_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Element Id",
+          "type": "string"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Id"
+        },
+        "unsaved": {
+          "default": false,
+          "title": "Unsaved",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "project_resource",
+        "project_id",
+        "element_kind",
+        "element_id"
+      ],
+      "title": "ElementTarget",
+      "type": "object"
+    },
+    "Reference": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 120,
+          "title": "Id",
+          "type": "string"
+        },
+        "window_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Window Id"
+        },
+        "application": {
+          "maxLength": 120,
+          "title": "Application",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Value",
+          "type": "string"
+        },
+        "source": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Source",
+          "type": "string"
+        },
+        "thumbnail": {
+          "anyOf": [
+            {
+              "maxLength": 400000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Thumbnail"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ElementTarget"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "application",
+        "name"
+      ],
+      "title": "Reference",
+      "type": "object"
+    },
+    "ConversationOut": {
+      "properties": {
+        "executor_kind": {
+          "default": "legacy-pi",
+          "title": "Executor Kind",
+          "type": "string"
+        },
+        "agent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agent Id"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model Id"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?$",
+          "x-fpl-naive-utc": true
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?$",
+          "x-fpl-naive-utc": true
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "model_id",
+        "revision",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "ConversationOut",
+      "type": "object",
+      "x-fpl-extra": "ignore"
+    },
+    "ConversationProjectSummary": {
+      "properties": {
+        "resource": {
+          "title": "Resource",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "resource",
+        "id",
+        "title"
+      ],
+      "title": "ConversationProjectSummary",
+      "type": "object",
+      "x-fpl-extra": "ignore"
+    },
+    "ConversationListItemOut": {
+      "properties": {
+        "executor_kind": {
+          "default": "legacy-pi",
+          "title": "Executor Kind",
+          "type": "string"
+        },
+        "agent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agent Id"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model Id"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?$",
+          "x-fpl-naive-utc": true
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?$",
+          "x-fpl-naive-utc": true
+        },
+        "projects": {
+          "items": {
+            "$ref": "#/$defs/ConversationProjectSummary"
+          },
+          "title": "Projects",
+          "type": "array",
+          "default": []
+        },
+        "latest_run_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Latest Run Status"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "model_id",
+        "revision",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "ConversationListItemOut",
+      "type": "object",
+      "x-fpl-extra": "ignore"
+    },
+    "ConversationListOut": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ConversationListItemOut"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "ConversationListOut",
+      "type": "object",
+      "x-fpl-extra": "ignore"
+    },
+    "ConversationRevisionConflictOut": {
+      "properties": {
+        "type": {
+          "const": "about:blank",
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "status": {
+          "const": 409,
+          "title": "Status",
+          "type": "integer"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "instance": {
+          "title": "Instance",
+          "type": "string"
+        },
+        "code": {
+          "const": "revision_conflict",
+          "title": "Code",
+          "type": "string"
+        },
+        "expected_revision": {
+          "title": "Expected Revision",
+          "type": "integer"
+        },
+        "current_revision": {
+          "title": "Current Revision",
+          "type": "integer"
+        },
+        "current": {
+          "$ref": "#/$defs/ConversationOut"
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "status",
+        "detail",
+        "instance",
+        "code",
+        "expected_revision",
+        "current_revision",
+        "current"
+      ],
+      "title": "ConversationRevisionConflictOut",
+      "type": "object",
+      "x-fpl-extra": "ignore"
+    },
+    "ConversationPatchIn": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_revision": {
+          "minimum": 0,
+          "title": "Expected Revision",
+          "type": "integer"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Id"
+        }
+      },
+      "required": [
+        "expected_revision"
+      ],
+      "title": "ConversationPatchIn",
+      "type": "object"
+    },
+    "MessageOut": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "user",
+            "assistant",
+            "tool"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "references": {
+          "items": {
+            "$ref": "#/$defs/Reference"
+          },
+          "title": "References",
+          "type": "array"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "status": {
+          "default": "completed",
+          "title": "Status",
+          "type": "string"
+        },
+        "pinned": {
+          "default": false,
+          "title": "Pinned",
+          "type": "boolean"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?$",
+          "x-fpl-naive-utc": true
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "content",
+        "references",
+        "created_at"
+      ],
+      "title": "MessageOut",
+      "type": "object",
+      "x-fpl-extra": "ignore"
+    },
+    "MessagePinIn": {
+      "additionalProperties": false,
+      "properties": {
+        "pinned": {
+          "title": "Pinned",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "pinned"
+      ],
+      "title": "MessagePinIn",
+      "type": "object"
+    },
+    "MessageForkIn": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "format": "uuid",
+          "title": "Request Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id"
+      ],
+      "title": "MessageForkIn",
+      "type": "object"
+    },
+    "ActionOut": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "tool_name": {
+          "title": "Tool Name",
+          "type": "string"
+        },
+        "arguments": {
+          "additionalProperties": true,
+          "title": "Arguments",
+          "type": "object"
+        },
+        "arguments_sha256": {
+          "title": "Arguments Sha256",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Result"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?$",
+          "x-fpl-naive-utc": true
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?$",
+          "x-fpl-naive-utc": true
+        }
+      },
+      "required": [
+        "id",
+        "tool_name",
+        "arguments",
+        "arguments_sha256",
+        "status",
+        "result",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "ActionOut",
+      "type": "object",
+      "x-fpl-extra": "ignore"
+    },
+    "QuestionOut": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "prompt": {
+          "title": "Prompt",
+          "type": "string"
+        },
+        "options": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "allow_text": {
+          "title": "Allow Text",
+          "type": "boolean"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "answer": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Answer"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?$",
+          "x-fpl-naive-utc": true
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?$",
+          "x-fpl-naive-utc": true
+        }
+      },
+      "required": [
+        "id",
+        "run_id",
+        "tool_call_id",
+        "prompt",
+        "options",
+        "allow_text",
+        "status",
+        "answer",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "QuestionOut",
+      "type": "object",
+      "x-fpl-extra": "ignore"
+    },
+    "ConversationDetailOut": {
+      "properties": {
+        "conversation": {
+          "$ref": "#/$defs/ConversationOut"
+        },
+        "messages": {
+          "items": {
+            "$ref": "#/$defs/MessageOut"
+          },
+          "title": "Messages",
+          "type": "array"
+        },
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/ActionOut"
+          },
+          "title": "Actions",
+          "type": "array",
+          "default": []
+        },
+        "questions": {
+          "items": {
+            "$ref": "#/$defs/QuestionOut"
+          },
+          "title": "Questions",
+          "type": "array",
+          "default": []
+        }
+      },
+      "required": [
+        "conversation",
+        "messages"
+      ],
+      "title": "ConversationDetailOut",
+      "type": "object",
+      "x-fpl-extra": "ignore"
+    },
+    "MessageIn": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_revision": {
+          "minimum": 0,
+          "title": "Expected Revision",
+          "type": "integer"
+        },
+        "role": {
+          "enum": [
+            "user",
+            "assistant",
+            "tool"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "content": {
+          "maxLength": 100000,
+          "minLength": 1,
+          "title": "Content",
+          "type": "string"
+        },
+        "references": {
+          "items": {
+            "$ref": "#/$defs/Reference"
+          },
+          "maxItems": 20,
+          "title": "References",
+          "type": "array",
+          "default": []
+        }
+      },
+      "required": [
+        "expected_revision",
+        "role",
+        "content"
+      ],
+      "title": "MessageIn",
+      "type": "object"
+    },
+    "ActionIn": {
+      "additionalProperties": false,
+      "properties": {
+        "tool_name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Tool Name",
+          "type": "string"
+        },
+        "arguments": {
+          "additionalProperties": true,
+          "title": "Arguments",
+          "type": "object",
+          "default": {}
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        }
+      },
+      "required": [
+        "tool_name"
+      ],
+      "title": "ActionIn",
+      "type": "object"
+    },
+    "ActionDecisionIn": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments_sha256": {
+          "maxLength": 64,
+          "minLength": 64,
+          "title": "Arguments Sha256",
+          "type": "string"
+        },
+        "approve": {
+          "title": "Approve",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "arguments_sha256",
+        "approve"
+      ],
+      "title": "ActionDecisionIn",
+      "type": "object"
+    },
+    "ModelTurnIn": {
+      "additionalProperties": false,
+      "properties": {
+        "model_id": {
+          "title": "Model Id",
+          "type": "string"
+        },
+        "system": {
+          "maxLength": 100000,
+          "title": "System",
+          "type": "string"
+        },
+        "messages": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "maxItems": 200,
+          "minItems": 1,
+          "title": "Messages",
+          "type": "array"
+        },
+        "tools": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "maxItems": 100,
+          "title": "Tools",
+          "type": "array",
+          "default": []
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "subagent_id": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Subagent Id"
+        }
+      },
+      "required": [
+        "model_id",
+        "system",
+        "messages"
+      ],
+      "title": "ModelTurnIn",
+      "type": "object"
+    },
+    "RunCreateIn": {
+      "additionalProperties": false,
+      "properties": {
+        "reasoning_effort": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "minimal",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reasoning Effort"
+        },
+        "model_variant": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.+-]{0,79}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Variant"
+        },
+        "harness_effort": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.+-]{0,79}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Harness Effort"
+        },
+        "service_tier": {
+          "anyOf": [
+            {
+              "const": "fast",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Service Tier"
+        },
+        "codex_image_generation": {
+          "default": true,
+          "title": "Codex Image Generation",
+          "type": "boolean"
+        },
+        "agent_id": {
+          "enum": [
+            "codex",
+            "claude-code",
+            "opencode",
+            "dsh",
+            "pi"
+          ],
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "agent_model": {
+          "default": "",
+          "maxLength": 160,
+          "title": "Agent Model",
+          "type": "string"
+        },
+        "model_id": {
+          "default": "code-agent",
+          "maxLength": 160,
+          "title": "Model Id",
+          "type": "string"
+        },
+        "mode": {
+          "default": "agent",
+          "enum": [
+            "agent",
+            "plan"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "source_run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Run Id"
+        },
+        "context": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "maxItems": 32,
+          "title": "Context",
+          "type": "array",
+          "default": []
+        },
+        "references": {
+          "items": {
+            "$ref": "#/$defs/Reference"
+          },
+          "maxItems": 20,
+          "title": "References",
+          "type": "array",
+          "default": []
+        },
+        "capabilities": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Capabilities",
+          "type": "array",
+          "default": []
+        }
+      },
+      "required": [
+        "agent_id"
+      ],
+      "title": "RunCreateIn",
+      "type": "object"
+    },
+    "RunEventIn": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "assistant_delta",
+            "assistant_message",
+            "reasoning_summary",
+            "image_generation",
+            "run_usage",
+            "tool_call",
+            "tool_result",
+            "status",
+            "error",
+            "question",
+            "subagent_start",
+            "subagent_finish"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "payload": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object",
+          "default": {}
+        },
+        "idempotency_key": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Idempotency Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "idempotency_key"
+      ],
+      "title": "RunEventIn",
+      "type": "object"
+    },
+    "RunFinishIn": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "completed",
+            "failed",
+            "cancelled",
+            "interrupted"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "error_message": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Message"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "RunFinishIn",
+      "type": "object"
+    },
+    "RunEventOut": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sequence": {
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "payload": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+        },
+        "idempotency_key": {
+          "title": "Idempotency Key",
+          "type": "string"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?$",
+          "x-fpl-naive-utc": true
+        }
+      },
+      "required": [
+        "id",
+        "run_id",
+        "sequence",
+        "kind",
+        "payload",
+        "idempotency_key",
+        "created_at"
+      ],
+      "title": "RunEventOut",
+      "type": "object",
+      "x-fpl-extra": "ignore"
+    },
+    "RunOut": {
+      "properties": {
+        "reasoning_effort": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "minimal",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max",
+                "ultra"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reasoning Effort"
+        },
+        "model_variant": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.+-]{0,79}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Variant"
+        },
+        "harness_effort": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.+-]{0,79}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Harness Effort"
+        },
+        "service_tier": {
+          "anyOf": [
+            {
+              "const": "fast",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Service Tier"
+        },
+        "codex_image_generation": {
+          "default": true,
+          "title": "Codex Image Generation",
+          "type": "boolean"
+        },
+        "generated_images": {
+          "items": {
+            "$ref": "#/$defs/GeneratedImage"
+          },
+          "title": "Generated Images",
+          "type": "array",
+          "default": []
+        },
+        "agent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agent Id"
+        },
+        "agent_model": {
+          "default": "",
+          "title": "Agent Model",
+          "type": "string"
+        },
+        "usage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenUsage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "execution_config": {
+          "additionalProperties": true,
+          "title": "Execution Config",
+          "type": "object",
+          "default": {}
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "conversation_id": {
+          "title": "Conversation Id",
+          "type": "string"
+        },
+        "model_id": {
+          "title": "Model Id",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "agent",
+            "plan"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "source_run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Run Id"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "context": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Context",
+          "type": "array"
+        },
+        "references": {
+          "items": {
+            "$ref": "#/$defs/Reference"
+          },
+          "title": "References",
+          "type": "array"
+        },
+        "capabilities": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Capabilities",
+          "type": "array"
+        },
+        "partial_text": {
+          "title": "Partial Text",
+          "type": "string"
+        },
+        "heartbeat_at": {
+          "title": "Heartbeat At",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?$",
+          "x-fpl-naive-utc": true
+        },
+        "error_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error Message"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?$",
+          "x-fpl-naive-utc": true
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?$",
+          "x-fpl-naive-utc": true
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?$",
+              "x-fpl-naive-utc": true
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Finished At"
+        }
+      },
+      "required": [
+        "id",
+        "conversation_id",
+        "model_id",
+        "mode",
+        "source_run_id",
+        "status",
+        "context",
+        "references",
+        "capabilities",
+        "partial_text",
+        "heartbeat_at",
+        "error_message",
+        "created_at",
+        "updated_at",
+        "finished_at"
+      ],
+      "title": "RunOut",
+      "type": "object",
+      "x-fpl-extra": "ignore"
+    },
+    "InstructionCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "expected_revision": {
+          "minimum": 0,
+          "title": "Expected Revision",
+          "type": "integer"
+        },
+        "text": {
+          "maxLength": 90000,
+          "title": "Text",
+          "type": "string"
+        },
+        "references": {
+          "items": {
+            "$ref": "#/$defs/Reference"
+          },
+          "maxItems": 20,
+          "title": "References",
+          "type": "array",
+          "default": []
+        }
+      },
+      "required": [
+        "request_id",
+        "expected_revision",
+        "text"
+      ],
+      "title": "InstructionCreate",
+      "type": "object"
+    },
+    "InstructionOut": {
+      "properties": {
+        "request_id": {
+          "title": "Request Id",
+          "type": "string"
+        },
+        "message_id": {
+          "title": "Message Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "references": {
+          "items": {
+            "$ref": "#/$defs/Reference"
+          },
+          "title": "References",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "sending",
+            "accepted",
+            "rejected",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "sequence": {
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?$",
+          "x-fpl-naive-utc": true
+        }
+      },
+      "required": [
+        "request_id",
+        "message_id",
+        "text",
+        "references",
+        "status",
+        "sequence",
+        "created_at"
+      ],
+      "title": "InstructionOut",
+      "type": "object",
+      "x-fpl-extra": "ignore"
+    },
+    "RunDetailOut": {
+      "properties": {
+        "run": {
+          "$ref": "#/$defs/RunOut"
+        },
+        "events": {
+          "items": {
+            "$ref": "#/$defs/RunEventOut"
+          },
+          "title": "Events",
+          "type": "array"
+        },
+        "instructions": {
+          "items": {
+            "$ref": "#/$defs/InstructionOut"
+          },
+          "title": "Instructions",
+          "type": "array",
+          "default": []
+        },
+        "can_receive": {
+          "default": false,
+          "title": "Can Receive",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "run",
+        "events"
+      ],
+      "title": "RunDetailOut",
+      "type": "object",
+      "x-fpl-extra": "ignore"
+    },
+    "QuestionIn": {
+      "additionalProperties": false,
+      "properties": {
+        "tool_call_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "prompt": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Prompt",
+          "type": "string"
+        },
+        "options": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5,
+          "title": "Options",
+          "type": "array",
+          "default": []
+        },
+        "allow_text": {
+          "default": true,
+          "title": "Allow Text",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "tool_call_id",
+        "prompt"
+      ],
+      "title": "QuestionIn",
+      "type": "object"
+    },
+    "QuestionAnswerIn": {
+      "additionalProperties": false,
+      "properties": {
+        "answer": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Answer",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "answer"
+      ],
+      "title": "QuestionAnswerIn",
+      "type": "object"
+    },
+    "ModelTurnOut": {
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "tool_calls": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Tool Calls",
+          "type": "array"
+        },
+        "usage": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Usage",
+          "type": "object"
+        }
+      },
+      "required": [
+        "text",
+        "tool_calls",
+        "usage"
+      ],
+      "title": "ModelTurnOut",
+      "type": "object",
+      "x-fpl-extra": "ignore"
+    },
+    "FileOut": {
+      "properties": {
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "bytes": {
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "bytes",
+        "sha256"
+      ],
+      "title": "FileOut",
+      "type": "object",
+      "x-fpl-extra": "ignore"
+    },
+    "FileListOut": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/FileOut"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "FileListOut",
+      "type": "object",
+      "x-fpl-extra": "ignore"
+    },
+    "FileWriteIn": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "maxLength": 100000,
+          "title": "Content",
+          "type": "string"
+        },
+        "expected_sha256": {
+          "default": "",
+          "maxLength": 64,
+          "title": "Expected Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "content"
+      ],
+      "title": "FileWriteIn",
+      "type": "object"
+    }
+  }
+}
