@@ -63,6 +63,23 @@ func TestRealAdapterDisabledDoesNotLaunchCLIAndReadyUsesOnlyControlCommands(t *t
 	if len(lines) != 3 || lines[0] != `["--version"]` || lines[1] != `["auth", "status"]` || lines[2] != `["--help"]` {
 		t.Fatal(string(commands))
 	}
+	if err = r.save(c); err != nil {
+		t.Fatal(err)
+	}
+	effort := "max"
+	connection, err := r.ResolveDialogue(ctx, DialogueSelection{AgentID: "claude-code", Model: "claude-opus-4-6[1m]", ReasoningEffort: &effort}, func(context.Context) error { return nil })
+	if err != nil || len(connection.Signature()) != 64 {
+		t.Fatal("actual adapter connection resolution", err)
+	}
+	commands, err = os.ReadFile(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range strings.Split(strings.TrimSpace(string(commands)), "\n") {
+		if line != `["--version"]` && line != `["auth", "status"]` && line != `["--help"]` {
+			t.Fatal("resolution invoked generation", line)
+		}
+	}
 }
 func TestRealAdapterCancellationReapsOwnedCLI(t *testing.T) {
 	p := agentEngine(t)

@@ -90,7 +90,7 @@ func (p ProcessProbe) Catalog(ctx context.Context, settings map[string]json.RawM
 			out.Items[i].HarnessEfforts = []protocol.AgentNamedOption{}
 		}
 		for j, model := range item.Models {
-			if !modelID.MatchString(model.ID) || utf8.RuneCountInString(model.Label) > 160 || len(model.Variants) > 100 {
+			if utf8.RuneCountInString(model.ID) > 160 || utf8.RuneCountInString(model.Label) > 160 || len(model.Variants) > 100 {
 				return protocol.CodeAgentCatalog{}, unavailableError()
 			}
 			if model.ReasoningEfforts == nil {
