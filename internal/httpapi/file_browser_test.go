@@ -75,6 +75,16 @@ func TestFileLibraryHTTPAndApplicationSDKReadRealOwnerResources(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	metadata, _ := json.Marshal(map[string]any{"folders": []any{}, "entries": map[string]any{resource.ID: map[string]any{"metadata": map[string]any{"core_library_hidden": true}}}})
+	if _, err := tenant.Store.SaveConfig(ctx, "file_browser_metadata_v1", metadata, 0); err != nil {
+		t.Fatal(err)
+	}
+	if w := request(t, handler, "GET", contentPath, "", &owner, ""); w.Code != 404 || strings.Contains(w.Body.String(), "native") {
+		t.Fatal("library-removed content", w.Code, w.Body.String())
+	}
+	if _, err := tenant.Store.Resource(ctx, resource.ID); err != nil {
+		t.Fatal("removal destroyed original", err)
+	}
 	hidden, _ := json.Marshal([]string{resource.ID})
 	if _, err := tenant.Store.SaveConfig(ctx, "hidden_resources", hidden, 0); err != nil {
 		t.Fatal(err)

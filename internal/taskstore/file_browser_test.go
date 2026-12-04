@@ -61,6 +61,16 @@ func TestFileBrowserReadsCheckedLegacyHierarchyAndRejectsDrift(t *testing.T) {
 	if err != nil || len(entries) != 1 || entries[0].Name != "renamed.png" || entries[0].Revision != 4 || entries[0].FolderID == nil {
 		t.Fatalf("entry facts %+v %v", entries, err)
 	}
+	if _, err := db.ExecContext(ctx, `UPDATE library_entries SET metadata='{"core_library_revision":5,"core_library_hidden":true}' WHERE resource_id='r'`); err != nil {
+		t.Fatal(err)
+	}
+	entries, err = s.FileBrowserEntries(ctx)
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("legacy removed file resurfaced: %+v %v", entries, err)
+	}
+	if _, err := s.Resource(ctx, "r"); err != nil {
+		t.Fatal("original resource was removed", err)
+	}
 	if _, err := db.ExecContext(ctx, `UPDATE _fpl_service_schema SET checksum='drift'`); err != nil {
 		t.Fatal(err)
 	}

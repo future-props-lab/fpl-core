@@ -187,6 +187,15 @@ func (s *Store) FileBrowserEntries(ctx context.Context) ([]protocol.LibraryEntry
 				entry.Name = name
 			}
 		}
+		if flag := entry.Metadata["core_library_hidden"]; flag != nil {
+			hidden, ok := flag.(bool)
+			if !ok {
+				return nil, fmt.Errorf("文件隐藏标记无效")
+			}
+			if hidden {
+				continue
+			}
+		}
 		out = append(out, entry)
 	}
 	return out, rows.Err()
