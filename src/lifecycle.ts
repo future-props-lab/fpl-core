@@ -1,3 +1,4 @@
+import {NativeGoService, type NativeGoOptions, type NativeGoState} from "./native-go-service.js";
 /** Local process control delegates to each installed service's public launcher. */
 import { execFile } from "node:child_process";
 import {
@@ -27,6 +28,8 @@ function serial(key: string, action: () => Promise<void>) {
 }
 export interface LocalServiceOptions {
   id: string;
+  /** Explicit initialized Go provider; never inferred from a Python installation. */
+  nativeGo?: NativeGoOptions;
   endpoint: string;
   serviceDirectory?: string;
   installation: URL;
@@ -45,6 +48,7 @@ interface Installation {
   port: number;
 }
 export class LocalService {
+  private native?: NativeGoService;
   private starting?: Promise<void>;
   private stopping?: Promise<void>;
   private stopRequested = false;
@@ -69,6 +73,10 @@ export class LocalService {
         throw new Error(
           "自动启停仅支持本机 127.0.0.1 HTTP 服务；其他连接请关闭 manageService",
         );
+    }
+    if (options.nativeGo) {
+      if (options.serviceDirectory || options.stateRoot || options.lockPython) throw new Error('Go 配置不能混用旧服务目录或 Python 状态配置。');
+      this.native = new NativeGoService(options.id, this.endpoint.href, options.nativeGo);
     }
     this.key = options.id + ":" + this.endpoint.origin;
   }
@@ -193,7 +201,15 @@ export class LocalService {
       );
     }
   }
+  async nativeStatus(): Promise<NativeGoState | undefined> {
+    return this.native?.command('status');
+  }
+  async resume() {
+    if (!this.native) throw new Error('此提供方未选择原生 Go 控制合同。');
+    await serial(this.key, async () => { await this.native!.command('resume'); });
+  }
   start() {
+    if (this.native && this.options.manageService !== false) return serial(this.key, async () => { await this.native!.command('start'); });
     if (this.options.manageService === false) return Promise.resolve();
     return (this.starting ??= serial(this.key, async () => {
       if (this.stopRequested) return;
@@ -204,6 +220,7 @@ export class LocalService {
     }));
   }
   stop(lockPython?: string) {
+    if (this.native && this.options.manageService !== false) return serial(this.key, async () => { await this.native!.command('stop'); });
     if (lockPython) this.options.lockPython = lockPython;
     if (this.options.manageService === false) return Promise.resolve();
     this.stopRequested = true;

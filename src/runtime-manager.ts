@@ -14,6 +14,7 @@ export type SetupPhase = "missing" | "installing" | "awaiting_authorization" | "
 export interface RuntimeStatus {
   id: string; name: string; phase: SetupPhase; step: string; endpoint: string;
   installed: boolean; version?: string; error?: { code: string; message: string };
+  control?: "native-go";
   ffmpeg: boolean; mode: "managed" | "external";
 }
 interface Record { directory: string; sha256: string; version: string; account?: string; python?: string }
@@ -36,7 +37,22 @@ export class ManagedService {
     try { await this.local.start(); this.manager.started(this.id); }
     catch (e) { this.manager.failed(this.id, e); throw e; }
   }
-  async stop(lockPython?: string) { await this.local?.stop(lockPython); this.local = undefined; this.manager.stopped(this.id); }
+  async nativeStatus() {
+    const options = await this.manager.launchOptions(this.id);
+    if (!options.nativeGo) return undefined;
+    this.local ||= new LocalService(options);
+    return this.local.nativeStatus();
+  }
+  async resume() {
+    const options = await this.manager.launchOptions(this.id);
+    if (!options.nativeGo) throw new SetupError('native_control_required', '此提供方没有选择 Go 控制合同。');
+    this.local ||= new LocalService(options);
+    await this.local.resume();
+  }
+  async stop(lockPython?: string) {
+    if (!this.local && this.manager.isNative(this.id)) this.local = new LocalService(await this.manager.launchOptions(this.id));
+    await this.local?.stop(lockPython); this.local = undefined; this.manager.stopped(this.id);
+  }
   async dispose() { await this.manager.unregister(this.id); }
 }
 export class RuntimeManager {
@@ -95,15 +111,23 @@ export class RuntimeManager {
       return formalDirectory(process.env.DSH_FPL_DATA_ROOT || join(homedir(), "Library/Application Support/DSH-FPL"));
     }
   }
+  has(id: string) { return this.entries.has(id); }
+  isNative(id: string) { return !!this.entry(id).options.nativeGo; }
   async configuration(id: string) {
-    const entry = this.entry(id), record = await this.record(id);
+    const entry = this.entry(id);
+    if (entry.options.nativeGo) {
+      const stateRoot = formalDirectory(entry.options.nativeGo.dataRoot);
+      return {directory: dirname(formalDirectory(entry.options.nativeGo.executable)), stateRoot,
+        credentialFile: id === 'core' ? undefined : join(stateRoot, 'plugin.json')};
+    }
+    const record = await this.record(id);
     if (!record || entry.options.serviceDirectory || entry.options.manageService === false) return undefined;
     const base = await this.dataRoot(), stateRoot = id === "core" ? join(base, "core") : join(base, "workshops", id);
     return { directory: record.directory, stateRoot, lockPython: record.python, credentialFile: id === "core" ? undefined : join(stateRoot, "plugin.json") };
   }
   async launchOptions(id: string): Promise<LocalServiceOptions> {
     const entry = this.entry(id);
-    if (entry.options.manageService === false || entry.options.serviceDirectory) return entry.options;
+    if (entry.options.manageService === false || entry.options.serviceDirectory || entry.options.nativeGo) return entry.options;
     const current = await this.configuration(id);
     if (current) return { ...entry.options, serviceDirectory: current.directory, stateRoot: current.stateRoot, lockPython: current.lockPython };
     // Continue accepting old locally generated path descriptors without publishing new ones.
@@ -128,6 +152,17 @@ export class RuntimeManager {
     let ffmpeg = false;
     try { await runProgram("ffmpeg", ["-version"], process.cwd()); await runProgram("ffprobe", ["-version"], process.cwd()); ffmpeg = true; } catch {}
     return Promise.all([...this.entries].map(async ([id, e]) => {
+      if (e.options.nativeGo) {
+        try {
+          const state = await e.handle.nativeStatus();
+          return {id, name:e.name, phase:state?.running ? (state.ready ? 'external' : 'failed') : 'stopped',
+            step:state?.running ? (state.ready ? '原生实例已就绪' : '原生实例尚未就绪') : '原生实例已停止',
+            endpoint:e.options.endpoint, installed:true, control:'native-go', version:state?.version, ffmpeg, mode:'external'} as RuntimeStatus;
+        } catch (error) {
+          this.failed(id, error);
+          return {id,name:e.name,phase:'failed',step:e.step,endpoint:e.options.endpoint,installed:true,control:'native-go',error:e.error,ffmpeg,mode:'external'} as RuntimeStatus;
+        }
+      }
       let record: Record | undefined, version: string | undefined;
       try { record = await this.record(id); version = (await this.manifest(id)).version; }
       catch (error: any) { if (error.code !== "ENOENT" && !(error instanceof SetupError && error.code === "payload_missing")) this.failed(id, error); }
@@ -249,8 +284,10 @@ export class RuntimeManager {
   async wait(id: string) { await this.entry(id).pending; }
   async start(id: string) { await this.entry(id).handle.start(); }
   async stop(id: string) { await this.entry(id).handle.stop(); }
+  async resume(id: string) { await this.entry(id).handle.resume(); }
   async providerCommand(id: string, args: string[]) {
     const options = await this.launchOptions(id);
+    if (options.nativeGo) throw new SetupError('native_contract_unavailable', '此旧控制操作尚无 Go 公开合同，不会改用 Python 或新建替代数据。');
     let directory = options.serviceDirectory;
     if (!directory) {
       const legacy = JSON.parse(await readFile(options.installation, "utf8"));

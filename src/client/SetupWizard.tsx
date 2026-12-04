@@ -51,12 +51,13 @@ export function SetupWizard({ api }: { api: Api }) {
           {row.mode === "managed" && <>
             <button disabled={!!busy || row.phase === "installing"} onClick={() => void action("setup.install", row.id)}>{row.installed ? "检查 / 修复环境" : "安装运行环境"}</button>
             {row.phase === "installing" && <button disabled={!!busy} onClick={() => void action("setup.cancel", row.id)}>取消安装</button>}
-            {row.installed && row.phase !== "installing" && <>
-              <button disabled={!!busy} onClick={() => void action("setup.start", row.id)}>启动</button>
-              <button disabled={!!busy} onClick={() => void action("setup.stop", row.id)}>停止</button>
-            </>}
           </>}
-          {row.id !== "core" && row.installed && <label><input type="checkbox" checked={selected.includes(row.id)} onChange={e => setSelected(previous => e.target.checked ? [...previous, row.id] : previous.filter(id => id !== row.id))} /> 加入本次授权</label>}
+          {row.installed && row.phase !== "installing" && (row.mode === "managed" || row.control === "native-go") && <>
+            <button disabled={!!busy} onClick={() => void action("setup.start", row.id)}>启动</button>
+            <button disabled={!!busy} onClick={() => void action("setup.stop", row.id)}>停止</button>
+            {row.control === "native-go" && <button disabled={!!busy} onClick={() => void action("setup.resume", row.id)}>恢复运行</button>}
+          </>}
+          {row.id !== "core" && row.installed && row.control !== "native-go" && <label><input type="checkbox" checked={selected.includes(row.id)} onChange={e => setSelected(previous => e.target.checked ? [...previous, row.id] : previous.filter(id => id !== row.id))} /> 加入本次授权</label>}
         </div>
         {!row.ffmpeg && <p>未检测到 FFmpeg / ffprobe。使用 Homebrew 时可运行 <code>brew install ffmpeg</code>，或按 <a href="https://ffmpeg.org/download.html" target="_blank" rel="noreferrer">FFmpeg 官方说明</a> 安装。完成后会自动重新检查。</p>}
         <details><summary>连接信息</summary><p>{row.endpoint} · {row.version || "外部版本"}</p></details>

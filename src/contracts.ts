@@ -166,7 +166,7 @@ export const methods = [
   "credential.set",
   "integrations.copies",
   "integrations.enable",
-  "setup.status", "setup.install", "setup.cancel", "setup.start", "setup.stop", "setup.open",
+  "setup.status", "setup.install", "setup.cancel", "setup.start", "setup.stop", "setup.resume", "setup.open",
   "setup.authorize.begin", "setup.authorize.finish",
 ] as const;
 export interface RpcRequest {

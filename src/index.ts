@@ -38,10 +38,16 @@ export interface Config {
   endpoint?: string;
   credential?: string;
   serviceDirectory?: string;
+  goExecutable?: string;
+  goDataRoot?: string;
+  goWebRoot?: string;
   manageService?: boolean;
   runtimeRoot?: string;
 }
 export const Config: Schema<Config> = Schema.object({
+  goExecutable: Schema.string().description('高级：明确选择已安装 Go Core 可执行文件'),
+  goDataRoot: Schema.string().description('对应的既有 Go 数据根；启动不初始化或迁移'),
+  goWebRoot: Schema.string().description('可选的 Go 页面构建目录'),
   runtimeRoot: Schema.string().description("高级：托管运行环境目录；不影响现有数据位置"),
   manageService: Schema.boolean()
     .default(true)
@@ -333,7 +339,7 @@ export class DshCore extends TypertRemoteService implements CoreApi {
   ): Promise<T> {
     await this.initialization;
     // Keep registration/setup available without starting a process until a real Core request.
-    if (!this.connection?.connected) await this.runtime.start("core");
+    if (!this.connection?.connected && this.runtime.has("core")) await this.runtime.start("core");
     await this.connection!.ready(signal);
     await this.synchronized;
     return this.connection!.request<T>(method, params, signal);
@@ -508,6 +514,7 @@ export class DshCore extends TypertRemoteService implements CoreApi {
           case "setup.install": await this.runtime.install(id); break;
           case "setup.cancel": this.runtime.cancel(id); break;
           case "setup.start": await this.runtime.start(id); break;
+          case "setup.resume": await this.runtime.resume(id); break;
           case "setup.stop":
             if (id === "core") await this.stopLocalServices();
             await this.runtime.stop(id); break;
@@ -726,6 +733,9 @@ export async function* apply(ctx: Context, config: Config = {}) {
     endpoint: config.endpoint || "http://127.0.0.1:9310",
     installation: new URL("./service-installation.json", import.meta.url),
     serviceDirectory: config.serviceDirectory,
+    nativeGo: config.goExecutable || config.goDataRoot || config.goWebRoot ? {
+      executable: config.goExecutable || '', dataRoot: config.goDataRoot || '', webRoot: config.goWebRoot,
+    } : undefined,
     manageService: config.manageService,
     manifest: new URL("./runtime/service.json", import.meta.url),
   });
