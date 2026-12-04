@@ -9,6 +9,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/identity"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/internal/tenants"
+	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-kit/fault"
 	"github.com/future-props-lab/fpl-kit/jsonio"
 )
@@ -122,22 +123,11 @@ func (b Business) installCatalog(mux *http.ServeMux) {
 		if err != nil {
 			return err
 		}
-		body, err := jsonio.Decode[struct {
-			Defaults map[string]string `json:"default_model_ids"`
-			Expected *int64            `json:"expected_revision"`
-		}](w, r, 2<<20)
+		body, err := jsonio.Decode[protocol.CatalogDefaults](w, r, 2<<20)
 		if err != nil {
 			return err
 		}
-		if body.Expected == nil || *body.Expected < 0 || body.Defaults == nil {
-			return fault.New(422, "validation", "需要默认模型与目录修订版本")
-		}
-		d, _, err := t.Catalog.Saved(r.Context())
-		if err != nil {
-			return err
-		}
-		d.Defaults = body.Defaults
-		v, err := t.Catalog.Save(r.Context(), d, *body.Expected, "", nil)
+		v, err := t.Catalog.SetDefaults(r.Context(), body.Defaults, body.Expected)
 		if err != nil {
 			return err
 		}

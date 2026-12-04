@@ -199,6 +199,7 @@ func endpoint(next func(http.ResponseWriter, *http.Request) error) http.HandlerF
 	}
 }
 func (h *Host) install(mux *http.ServeMux) {
+	h.installCoreUI(mux)
 	mux.HandleFunc("POST /v1/app/login", endpoint(func(w http.ResponseWriter, r *http.Request) error {
 		if r.Header.Get("Origin") != h.cfg.Origin {
 			return fault.New(403, "invalid_origin", "请求来源无效")

@@ -93,6 +93,8 @@ func (b Business) installRPC(mux *http.ServeMux) {
 
 func readOnlyRPC(method string) bool {
 	switch method {
+	case "model.catalog", "model.categories":
+		return true
 	case "transcription.source", "task.find", "resource.find", "model.transcription-parameters", "model.options", "model.reference", "model.resolve-reference", "task.get", "task.events", "resource.chunk", "resource.read", "resource.upload.status":
 		return true
 	default:
@@ -101,6 +103,9 @@ func readOnlyRPC(method string) bool {
 }
 
 func invoke(ctx context.Context, t *tenants.Tenant, application string, r rpcRequest) (any, error) {
+	if r.Method == "model.catalog" || r.Method == "model.categories" || r.Method == "model.catalog.mutate" || r.Method == "model.catalog.defaults" {
+		return catalogRPC(ctx, t, r)
+	}
 	if r.Method == "transcription.source" {
 		body, err := rpcParams[struct {
 			ID string `json:"id"`
