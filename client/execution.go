@@ -69,11 +69,7 @@ func (c *Client) TaskEvents(ctx context.Context, session, id string, after int64
 	return result, err
 }
 
-type UploadProgress struct {
-	ID        string `json:"id"`
-	Offset    int64  `json:"offset"`
-	Completed bool   `json:"completed,omitempty"`
-}
+type UploadProgress = protocol.UploadProgress
 type ResourceChunk struct {
 	protocol.Resource
 	Offset     int64  `json:"offset"`
