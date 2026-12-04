@@ -29,7 +29,7 @@ func (r Records) Patch(ctx context.Context, id string, b protocol.ConversationPa
 			return conflict(c, *b.ExpectedRevision)
 		}
 		if b.Title != nil {
-			c.Title = strings.TrimSpace(*b.Title)
+			c.Title = strip(*b.Title)
 		}
 		if b.ModelID != nil {
 			c.ModelID = b.ModelID

@@ -25,7 +25,7 @@ func (b Business) installAssistant(mux *http.ServeMux) {
 			if err != nil {
 				return err
 			}
-			q := protocol.AssistantRequest{ConversationID: r.PathValue("conversation_id"), RunID: r.PathValue("run_id"), MessageID: r.PathValue("message_id")}
+			q := protocol.AssistantRequest{ConversationID: r.PathValue("conversation_id"), RunID: r.PathValue("run_id"), MessageID: r.PathValue("message_id"), ActionID: r.PathValue("action_id"), QuestionID: r.PathValue("question_id")}
 			if route.Body {
 				q.Input, err = jsonio.Decode[json.RawMessage](w, r, 9<<20)
 				if err != nil {

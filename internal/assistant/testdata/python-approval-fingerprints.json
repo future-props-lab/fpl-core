@@ -1,0 +1,30 @@
+[
+  {
+    "input": {},
+    "expected": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+  },
+  {
+    "input": {
+      "中文": [
+        null,
+        true,
+        1,
+        1.0,
+        -0.0,
+        1e-07
+      ],
+      "a": "<tag>\n"
+    },
+    "expected": "ee1665329ca002dc614b7d294ba948bcc7030cf4c6fbddb42c9a8fd2684f03e4"
+  },
+  {
+    "input": {
+      "large": 9007199254740993,
+      "nested": {
+        "z": 2,
+        "a": 1
+      }
+    },
+    "expected": "62494d6f7c2270426f5633c3692198ddf0d68ddfa6edd4aca7e3cd3026305252"
+  }
+]

@@ -122,4 +122,28 @@ func TestAssistantBrowserAndPublicSDKPreserveAccountStateAndConflict(t *testing.
 	if _, err = sdks[1].Assistant(ctx, sessions[1], "assistant.detail", protocol.AssistantRequest{ConversationID: c.ID}); err != nil {
 		t.Fatal("unrelated app grant lost", err)
 	}
+	q = protocol.AssistantRequest{ConversationID: c.ID, Input: json.RawMessage(`{"tool_name":"edit","arguments":{"内容":"已核对"}}`)}
+	raw, err = sdks[1].Assistant(ctx, sessions[1], "assistant.propose", q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var action struct {
+		ID     string `json:"id"`
+		Digest string `json:"arguments_sha256"`
+	}
+	if err = json.Unmarshal(raw, &action); err != nil || action.ID == "" || len(action.Digest) != 64 {
+		t.Fatal(string(raw), err)
+	}
+	q.ActionID = action.ID
+	q.Input = json.RawMessage(`{"approve":true,"arguments_sha256":"` + action.Digest + `"}`)
+	if _, err = sdks[1].Assistant(ctx, sessions[1], "assistant.decide", q); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = sdks[1].Assistant(ctx, sessions[1], "assistant.decide", q); err == nil {
+		t.Fatal("approval executed twice")
+	}
+	raw, err = sdks[1].Assistant(ctx, sessions[1], "assistant.detail", protocol.AssistantRequest{ConversationID: c.ID})
+	if err != nil || !strings.Contains(string(raw), `"status":"approved"`) {
+		t.Fatal(string(raw), err)
+	}
 }

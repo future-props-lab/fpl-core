@@ -8,6 +8,8 @@ type AssistantRequest struct {
 	ConversationID string          `json:"conversation_id,omitempty"`
 	RunID          string          `json:"run_id,omitempty"`
 	MessageID      string          `json:"message_id,omitempty"`
+	ActionID       string          `json:"action_id,omitempty"`
+	QuestionID     string          `json:"question_id,omitempty"`
 	Input          json.RawMessage `json:"input,omitempty"`
 }
 type Conversation struct {

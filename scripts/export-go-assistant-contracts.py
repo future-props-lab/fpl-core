@@ -86,4 +86,14 @@ for name, value in [
     cases.append({"name": name, "input": value, "expected": model.model_validate(value).model_dump(mode="json")})
 (target / "testdata").mkdir(exist_ok=True)
 (target / "testdata/python-contracts.json").write_text(json.dumps(cases, ensure_ascii=False, indent=2) + "\n")
+fingerprint_source = args.source.resolve() / "backend/studio/apps/amadeus/storage/conversations.py"
+function = next(node for node in ast.parse(fingerprint_source.read_text()).body if isinstance(node, ast.FunctionDef) and node.name == "action_arguments_sha256")
+namespace = {"hashlib": hashlib, "json": json}
+exec(compile(ast.Module([function], type_ignores=[]), str(fingerprint_source), "exec"), namespace)
+fingerprints = []
+for value in [{}, {"中文": [None, True, 1, 1.0, -0.0, 1e-7], "a": "<tag>\n"}, {"large": 9007199254740993, "nested": {"z": 2, "a": 1}}]:
+    fingerprints.append({"input": value, "expected": namespace["action_arguments_sha256"](value)})
+(target / "testdata/python-approval-fingerprints.json").write_text(json.dumps(fingerprints, ensure_ascii=False, indent=2) + "\n")
+manifest["backend/studio/apps/amadeus/storage/conversations.py"] = hashlib.sha256(fingerprint_source.read_bytes()).hexdigest()
+(target / "contract-manifest.json").write_text(json.dumps({"source": "python-baseline-2026-12-03", "files": manifest}, indent=2) + "\n")
 print(json.dumps({"definitions": len(definitions), "cases": len(cases), "databases_opened": 0}))

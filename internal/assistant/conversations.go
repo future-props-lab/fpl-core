@@ -109,7 +109,7 @@ func (r Records) List(ctx context.Context) ([]protocol.ConversationSummary, erro
 				continue
 			}
 			title, _ := v["title"].(string)
-			title = strings.TrimSpace(title)
+			title = strip(title)
 			if title == "" {
 				title = id
 			}

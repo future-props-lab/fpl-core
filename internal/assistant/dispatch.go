@@ -49,6 +49,12 @@ func (r Records) Invoke(ctx context.Context, method string, q protocol.Assistant
 		return r.History(ctx, q.ConversationID)
 	case "assistant.run":
 		return r.Run(ctx, q.ConversationID, q.RunID)
+	case "assistant.propose":
+		return r.Propose(ctx, q.ConversationID, q.Input)
+	case "assistant.decide":
+		return r.Decide(ctx, q.ConversationID, q.ActionID, q.Input)
+	case "assistant.answer":
+		return r.Answer(ctx, q.ConversationID, q.QuestionID, q.Input)
 	case "assistant.patch":
 		b, err := input[protocol.ConversationPatch]("ConversationPatchIn", q.Input)
 		if err != nil {
