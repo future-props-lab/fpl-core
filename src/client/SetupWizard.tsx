@@ -18,11 +18,12 @@ export function SetupWizard({ api }: { api: Api }) {
     catch (error) { setError((error as Error).message); }
     finally { setBusy(""); }
   };
-  const open = async (method: string) => {
+  const open = async (method: string, application?: {id:string;url:string}) => {
     const popup = window.open("about:blank", "_blank");
     setBusy("authorization"); setError("");
     try {
-      const value = await api(method, { ids: selected });
+      const receipt = await api(method, application ? {id:application.id} : { ids: selected });
+      const value = application || receipt;
       if (!popup) throw new Error("浏览器阻止了新窗口，请允许后重新点击。");
       popup.opener = null; popup.location.href = value.url;
       if (method === "setup.authorize.begin") setAuthorization(true);
@@ -41,7 +42,7 @@ export function SetupWizard({ api }: { api: Api }) {
   return <section aria-label="FPL 安装向导" style={{ margin: "20px 0", border: "1px solid currentColor", borderRadius: 12, padding: 16 }}>
     <h3>安装与连接</h3>
     <p>先安装 Core，再安装需要的工坊。打开 Core 看板确认账号，然后选择工坊授权。</p>
-    <p>原生包分别准备 Go 程序、页面和所需的专业引擎；引擎可能联网准备固定 Python 与隔离依赖。已有安装保留数据，服务停止须先完成提供方保存屏障。</p>
+    <p>安装会准备应用所需的运行环境，可能需要联网。更新环境前先保存打开的编辑窗口，已有数据保留在所属应用的数据目录。</p>
     <div style={{ display: "grid", gap: 12 }}>
       {services.map(row => <article key={row.id} data-service={row.id} style={{ borderTop: "1px solid currentColor", paddingTop: 12 }}>
         <strong>{row.name}</strong> <span role="status"> · {labels[row.phase]}</span>
@@ -56,6 +57,7 @@ export function SetupWizard({ api }: { api: Api }) {
             <button disabled={!!busy} onClick={() => void action("setup.start", row.id)}>启动</button>
             <button disabled={!!busy} onClick={() => void action("setup.stop", row.id)}>停止</button>
             {row.control === "native-go" && <button disabled={!!busy} onClick={() => void action("setup.resume", row.id)}>恢复运行</button>}
+            {row.control === "native-go" && row.id !== "core" && row.authorized && <button disabled={!!busy} onClick={()=>void open("setup.start",{id:row.id,url:new URL("/apps/"+row.id.replace(/^dsh-/,""),row.endpoint).href})}>打开应用</button>}
           </>}
           {row.id !== "core" && row.installed && (row.control !== "native-go" || row.mode === "managed") && <label><input type="checkbox" checked={selected.includes(row.id)} onChange={e => setSelected(previous => e.target.checked ? [...previous, row.id] : previous.filter(id => id !== row.id))} /> 授权服务连接</label>}
         </div>
@@ -68,7 +70,7 @@ export function SetupWizard({ api }: { api: Api }) {
       <button disabled={!!busy} onClick={() => void open("setup.authorize.begin")}>授权当前 DSH 与所选工坊</button>
       {authorization && <button disabled={!!busy} onClick={() => void finish()}>已在 Core 批准，完成连接</button>}
     </div>
-    {connectedApplications.length > 0 && <section aria-label="应用服务连接结果"><h4>服务已连接</h4><p>进入各应用，通过 Core 登录后，另行确认本应用的 DSH 插件授权。</p>{connectedApplications.map(app=><p key={app.id}><a href={app.url} target="_blank" rel="noreferrer">打开 {app.id.replace(/^dsh-/,"")}</a>{app.dsh_authorization === "pending" && " · DSH 待授权"}</p>)}</section>}
+    {connectedApplications.length > 0 && <section aria-label="应用服务连接结果"><h4>服务已连接</h4><p>进入各应用，通过 Core 登录后，另行确认本应用的 DSH 插件授权。</p>{connectedApplications.map(app=><p key={app.id}><button disabled={!!busy} onClick={()=>void open("setup.start",app)}>打开 {app.id.replace(/^dsh-/,"")}</button>{app.dsh_authorization === "pending" && " · DSH 待授权"}</p>)}</section>}
     {error && <p role="alert">{error}</p>}
   </section>;
 }
