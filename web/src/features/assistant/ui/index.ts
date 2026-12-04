@@ -24,3 +24,4 @@ export * from "./ConversationHistoryRow";
 export * from "./SplitResizeHandle";
 export * from "./AssistantWindow";
 export type * from "./windowPorts";
+export * from "./AvatarPlaceholder";

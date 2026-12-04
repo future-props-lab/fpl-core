@@ -444,3 +444,5 @@ html[data-theme="dark"] #root {
   background: var(--amadeus-accent);
   color: #21140f;
 }
+
+.amadeus-avatar-placeholder { padding: 20%; color: var(--muted); }
