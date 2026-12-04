@@ -1,3 +1,4 @@
+import { useEditorSave } from "@shared/lifecycle";
 import { ConfirmDialog } from "@shared/ui/ConfirmDialog";
 import { useNavigationProtection } from "@shared/ui/navigationGuards";
 import { useIntegrationInteraction } from "./interaction";
@@ -34,6 +35,15 @@ export function IntegrationModal({
   const deferredNavigation = useRef<(() => void) | null>(null);
   const state = useRef({ dirty, pending, onClose });
   state.current = { dirty, pending, onClose };
+  // Configuration can contain incomplete fields or credentials. A service stop
+  // must not silently acknowledge this draft or submit it on the user's behalf.
+  useEditorSave(async (signal) => {
+    signal.throwIfAborted();
+    if (state.current.pending)
+      throw new Error("集成配置正在保存，请等待完成后再停止应用。");
+    if (state.current.dirty)
+      throw new Error("集成配置有未保存修改，请先恢复运行并保存或取消草稿。");
+  }, protect);
   const requestClose = () => {
     if (state.current.pending) return;
     if (protect && state.current.dirty)

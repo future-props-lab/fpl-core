@@ -1,6 +1,6 @@
 import type { FileBrowserAdapter } from "../features/resources/fileBrowserTypes";
 /** Product-provided platform configuration; standalone defaults are preserved. */
-export type CorePlatform = {apiPrefix: string; routePrefix: string; csrfCookie: string; brandAsset?: string; assetPrefix?: string; localBrand?: boolean; product?: {name: string; projectsUrl: string; fileBrowser?: FileBrowserAdapter}};
+export type CorePlatform = {apiPrefix: string; routePrefix: string; csrfCookie: string; brandAsset?: string; assetPrefix?: string; localBrand?: boolean; product?: {name: string; projectsUrl: string; application?: string; fileBrowser?: FileBrowserAdapter}};
 let configuration: CorePlatform | undefined;
 export function configureCorePlatform(value: CorePlatform) { configuration = value; }
 export function corePath() {

@@ -10,6 +10,7 @@ import { apiErrorMessage } from "@platform/api/errors";
 import { coreProduct } from "@platform/embedded";
 import { LoadingState } from "@shared/ui/LoadingState";
 import { App } from "./App";
+import { CoreWindowSession } from "./platform/CoreWindowSession";
 import {
   HomeExtension,
   type CoreWorkspaceProps,
@@ -70,7 +71,7 @@ export function CoreWorkspace({ home }: CoreWorkspaceProps = {}) {
     </section></main>
   );
   if (!identity) return <LoadingState label="正在打开公共能力设置…" variant="page" />;
-  return (
+  const content = (
     <QueryClientProvider client={client}>
       <CoreOwnerAccess
         profile={identity.account}
@@ -94,6 +95,7 @@ export function CoreWorkspace({ home }: CoreWorkspaceProps = {}) {
       </CoreOwnerAccess>
     </QueryClientProvider>
   );
+  return <CoreWindowSession owner={identity.account.id}>{content}</CoreWindowSession>;
 }
 
 export { WorkshopHomeFrame } from "./features/home/WorkshopHomeFrame";

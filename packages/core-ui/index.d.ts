@@ -8,6 +8,8 @@ export type CorePlatform = {
   assetPrefix?: string;
   localBrand?: boolean;
   product?: {
+    /** Exact provider ID used to register this independent settings window. */
+    application?: string;
     name: string;
     projectsUrl: string;
     fileBrowser?: FileBrowserAdapter;

@@ -10,3 +10,7 @@
 - A newly connected window that first observes a pending stop refuses acknowledgement until an explicit resume has allowed recovery. Stale/aborted scopes may finish transport I/O but cannot acknowledge a save.
 
 Run `node --test tests/editor-session.test.mjs` for controller/port/registry races. Public React consumption, StrictMode and two-application isolation are exercised by the workspace consumer tests; native CLI + browser acceptance must additionally prove real document writes and restart persistence.
+
+The embedded Core settings page has its own HTML/React entry, separate from an application's business entry. Products declare their exact provider ID in `CorePlatform.product.application`; `CoreWorkspace` mounts one `CoreWindowSession` after authenticating the canonical account. The request port retains that product's CSRF/build headers and unprefixed app-editor routes. Do not assume the business entry's Provider wraps a separate document. Standalone Core and older products without that declaration retain their existing behavior.
+
+Protected integration modals register with the same registry. Dirty or pending configuration blocks acknowledgement without submitting incomplete fields or credentials automatically. The user explicitly resumes the app, then saves or cancels the draft before stopping. Clean configuration and read-only tool dialogs do not block the barrier. Actual four-app acceptance covers draft refusal, retained input, resume, real configuration persistence and clean native stop.
