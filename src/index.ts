@@ -372,7 +372,8 @@ export class DshCore extends TypertRemoteService implements CoreApi {
     this.applications.set(application.id, saved);
     this.synchronized = this.synchronized.then(async () => {
       await this.initialization;
-      if (this.connection?.connected) await this.publish(saved);
+      if (this.applications.get(application.id) === saved && this.connection?.connected)
+        await this.publish(saved);
     });
     this.synchronized.catch(() => {});
     return () => {
@@ -381,12 +382,15 @@ export class DshCore extends TypertRemoteService implements CoreApi {
       for (const [id, adapter] of this.integrationAdapters)
         if (adapter.application_id === application.id)
           this.integrationAdapters.delete(id);
-      if (this.connection?.connected)
-        void this.publishIntegrationAdapters().catch(() => {});
-      if (this.connection?.connected)
-        void this.connection
-          .request("application.unregister", { id: application.id })
-          .catch(() => {});
+      // Removal shares the publication queue. JSON-RPC handlers may run in
+      // parallel, so a fire-and-forget old removal can erase its replacement.
+      this.synchronized = this.synchronized.then(async () => {
+        await this.initialization;
+        if (!this.connection?.connected || this.applications.has(application.id)) return;
+        await this.publishIntegrationAdapters();
+        await this.connection.request("application.unregister", { id: application.id });
+      });
+      this.synchronized.catch(() => {});
     };
   }
   capabilities() {
