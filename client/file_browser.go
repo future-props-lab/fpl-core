@@ -17,3 +17,9 @@ func (c *Client) FileLibraryFolders(ctx context.Context, session string) ([]prot
 	err := c.call(ctx, session, "file-library.folders", struct{}{}, &out)
 	return out.Items, err
 }
+
+func (c *Client) FileLibraryEntry(ctx context.Context, session, id string) (protocol.LibraryEntry, error) {
+	var out protocol.LibraryEntry
+	err := c.call(ctx, session, "file-library.entry", map[string]string{"id": id}, &out)
+	return out, err
+}

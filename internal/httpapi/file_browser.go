@@ -10,6 +10,7 @@ import (
 )
 
 func (b Business) installFileBrowser(mux *http.ServeMux) {
+	b.installFileBrowserContent(mux)
 	mux.HandleFunc("GET /v1/file-library", handle(func(w http.ResponseWriter, r *http.Request) error {
 		q, err := protocol.ParseLibraryQuery(r.URL.Query())
 		if err != nil {
@@ -41,6 +42,15 @@ func (b Business) installFileBrowser(mux *http.ServeMux) {
 }
 func fileBrowserRPC(ctx context.Context, t *tenants.Tenant, r rpcRequest) (any, bool, error) {
 	switch r.Method {
+	case "file-library.entry":
+		q, err := rpcParams[struct {
+			ID string `json:"id"`
+		}](r.Params)
+		if err != nil {
+			return nil, true, err
+		}
+		out, err := (filebrowser.Service{Repository: t.Store}).Entry(ctx, q.ID)
+		return out, true, err
 	case "file-library.page":
 		q, err := rpcParams[protocol.LibraryQuery](r.Params)
 		if err != nil {

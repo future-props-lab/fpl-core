@@ -2,7 +2,9 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"github.com/future-props-lab/fpl-core/internal/identity"
+	"github.com/future-props-lab/fpl-core/protocol"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -17,6 +19,14 @@ func TestFileLibraryHTTPAndApplicationSDKReadRealOwnerResources(t *testing.T) {
 	if created.Code != 200 {
 		t.Fatal(created.Code, created.Body.String())
 	}
+	var resource protocol.Resource
+	if err := json.Unmarshal(created.Body.Bytes(), &resource); err != nil || resource.ID == "" {
+		t.Fatal("resource identity", err)
+	}
+	contentPath := "/v1/file-library/entries/" + resource.ID + "/content"
+	if w := request(t, handler, "GET", contentPath, "", &owner, ""); w.Code != 200 || w.Body.String() != "native" || w.Header().Get("Content-Type") != "application/octet-stream" {
+		t.Fatal(w.Code, w.Body.String())
+	}
 	if w := request(t, handler, "GET", "/v1/file-library?kind=text&limit=1", "", &owner, ""); w.Code != 200 || !strings.Contains(w.Body.String(), "Owned native note.txt") {
 		t.Fatal(w.Code, w.Body.String())
 	}
@@ -30,6 +40,9 @@ func TestFileLibraryHTTPAndApplicationSDKReadRealOwnerResources(t *testing.T) {
 	}
 	if w := request(t, handler, "GET", "/v1/file-library", "", &other, ""); w.Code != 200 || strings.Contains(w.Body.String(), "Owned native note.txt") {
 		t.Fatal("cross-account facts", w.Code, w.Body.String())
+	}
+	if w := request(t, handler, "GET", contentPath, "", &other, ""); w.Code != 404 || strings.Contains(w.Body.String(), "native") {
+		t.Fatal("foreign content", w.Code, w.Body.String())
 	}
 	app, err := b.Identity.Store.Register(ctx, identity.Application{ID: "dsh-thought-workshop", Origin: "http://127.0.0.1:33333", Callback: "/apps/auth/callback"}, "")
 	if err != nil {
@@ -57,5 +70,16 @@ func TestFileLibraryHTTPAndApplicationSDKReadRealOwnerResources(t *testing.T) {
 	}
 	if w := call(); w.Code != http.StatusUnauthorized || strings.Contains(w.Body.String(), "Owned native note.txt") {
 		t.Fatal("revoked SDK access", w.Code, w.Body.String())
+	}
+	tenant, err := b.Tenants.Open(ctx, owner.Account)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hidden, _ := json.Marshal([]string{resource.ID})
+	if _, err := tenant.Store.SaveConfig(ctx, "hidden_resources", hidden, 0); err != nil {
+		t.Fatal(err)
+	}
+	if w := request(t, handler, "GET", contentPath, "", &owner, ""); w.Code != 404 || strings.Contains(w.Body.String(), "native") {
+		t.Fatal("hidden content", w.Code, w.Body.String())
 	}
 }

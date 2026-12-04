@@ -93,7 +93,7 @@ func (b Business) installRPC(mux *http.ServeMux) {
 
 func readOnlyRPC(method string) bool {
 	switch method {
-	case "resource-library.imports", "integrations.catalog", "integrations.validation-attempts", "file-library.page", "file-library.folders", "model.catalog", "model.categories":
+	case "file-library.entry", "resource-library.imports", "integrations.catalog", "integrations.validation-attempts", "file-library.page", "file-library.folders", "model.catalog", "model.categories":
 		return true
 	case "transcription.source", "task.find", "resource.find", "model.transcription-parameters", "model.options", "model.reference", "model.resolve-reference", "task.get", "task.events", "resource.chunk", "resource.read", "resource.upload.status":
 		return true
