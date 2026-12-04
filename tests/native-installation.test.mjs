@@ -122,6 +122,8 @@ test("native application installation remains program-only until its provider co
   assert.equal((await f.manager.status())[0].phase, "awaiting_authorization");
   await assert.rejects(stat(record.native.dataRoot), { code: "ENOENT" });
   assert.deepEqual(await f.calls(), []);
+  await f.handle.stop();
+  assert.deepEqual(await f.calls(), []);
   await assert.rejects(
     f.handle.start(),
     (e) => e.code === "setup_authorization_required",

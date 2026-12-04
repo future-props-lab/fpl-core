@@ -57,7 +57,7 @@ export function SetupWizard({ api }: { api: Api }) {
             <button disabled={!!busy} onClick={() => void action("setup.stop", row.id)}>停止</button>
             {row.control === "native-go" && <button disabled={!!busy} onClick={() => void action("setup.resume", row.id)}>恢复运行</button>}
           </>}
-          {row.id !== "core" && row.installed && row.mode === "managed" && <label><input type="checkbox" checked={selected.includes(row.id)} onChange={e => setSelected(previous => e.target.checked ? [...previous, row.id] : previous.filter(id => id !== row.id))} /> 授权服务连接</label>}
+          {row.id !== "core" && row.installed && (row.control !== "native-go" || row.mode === "managed") && <label><input type="checkbox" checked={selected.includes(row.id)} onChange={e => setSelected(previous => e.target.checked ? [...previous, row.id] : previous.filter(id => id !== row.id))} /> 授权服务连接</label>}
         </div>
         {!row.ffmpeg && <p>未检测到 FFmpeg / ffprobe。使用 Homebrew 时可运行 <code>brew install ffmpeg</code>，或按 <a href="https://ffmpeg.org/download.html" target="_blank" rel="noreferrer">FFmpeg 官方说明</a> 安装。完成后会自动重新检查。</p>}
         <details><summary>连接信息</summary><p>{row.endpoint} · {row.version || "外部版本"}</p></details>

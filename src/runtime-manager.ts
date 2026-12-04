@@ -52,7 +52,10 @@ export class ManagedService {
     await this.local.resume();
   }
   async stop(lockPython?: string) {
-    if (!this.local && await this.manager.isNative(this.id)) this.local = new LocalService(await this.manager.launchOptions(this.id));
+    if (!this.local && await this.manager.isNative(this.id)) {
+      try { this.local = new LocalService(await this.manager.launchOptions(this.id)); }
+      catch(error) { if(error instanceof SetupError && error.code === "setup_authorization_required") return; throw error; }
+    }
     await this.local?.stop(lockPython); this.local = undefined; this.manager.stopped(this.id);
   }
   async dispose() { await this.manager.unregister(this.id); }
