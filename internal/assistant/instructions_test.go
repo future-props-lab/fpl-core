@@ -305,3 +305,31 @@ func TestInstructionReadinessExpiryAndAtomicRollback(t *testing.T) {
 		t.Fatal("dispatch not atomic", detail, err)
 	}
 }
+
+func TestInstructionReplayDoesNotDependOnReferencesStillExisting(t *testing.T) {
+	_, r, _ := fixture(t)
+	ctx := context.Background()
+	c, _ := r.Create(ctx)
+	o := admit(t, r, c, "boot")
+	o.ClaimInstruction(ctx, true)
+	reads := 0
+	current := true
+	r = r.WithProjectReader(func(context.Context, string, string) (bool, error) { reads++; return current, nil })
+	ref := protocol.AssistantReference{ID: "selection", Application: "app", Name: "saved", Target: &protocol.AssistantTarget{ProjectResource: "presentation", ProjectID: "project", ElementKind: "slide", ElementID: "slide"}}
+	body := instructionBody("known", "saved input", 0, []protocol.AssistantReference{ref})
+	if _, err := r.AddInstruction(ctx, c.ID, o.id, body); err != nil {
+		t.Fatal(err)
+	}
+	current = false
+	if _, err := r.AddInstruction(ctx, c.ID, o.id, body); err != nil || reads != 1 {
+		t.Fatal("known receipt depended on a vanished reference", reads, err)
+	}
+	_, err := r.AddInstruction(ctx, c.ID, o.id, instructionBody("known", "changed", 0, []protocol.AssistantReference{ref}))
+	requireCode(t, err, "instruction_conflict")
+	if reads != 1 {
+		t.Fatal("conflicting request performed resource reads", reads)
+	}
+	if _, err = r.WithAuthorization(func(context.Context) error { return fmt.Errorf("synthetic account revoked") }).AddInstruction(ctx, c.ID, o.id, body); err == nil {
+		t.Fatal("receipt bypassed current identity")
+	}
+}

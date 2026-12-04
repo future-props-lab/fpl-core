@@ -61,6 +61,22 @@ func (r Records) instruction(ctx context.Context, q query, conversation, run, re
 	return rows[0], nil
 }
 
+func (r Records) instructionReplay(ctx context.Context, q query, conversation, run, request, digest string) (json.RawMessage, bool, error) {
+	var existing string
+	err := q.QueryRowContext(ctx, `SELECT i.body_sha256 FROM amadeus_run_instructions i JOIN amadeus_runs r ON r.id=i.run_id WHERE i.run_id=? AND i.request_id=? AND i.owner_user_id=? AND r.conversation_id=? AND r.owner_user_id=? AND r.user_id=?`, run, request, r.owner, conversation, r.owner, r.user).Scan(&existing)
+	if err == sql.ErrNoRows {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	if existing != digest {
+		return nil, true, fault.New(409, "instruction_conflict", "请求标识已用于其他消息")
+	}
+	out, err := r.instruction(ctx, q, conversation, run, request)
+	return out, true, err
+}
+
 func (r Records) validateInstructionReferences(ctx context.Context, conversation string, refs []protocol.AssistantReference) error {
 	if err := validateReferences(refs); err != nil {
 		return err
@@ -115,7 +131,7 @@ func (r Records) AddInstruction(ctx context.Context, conversation, run string, r
 	if _, err = r.Run(ctx, conversation, run); err != nil {
 		return nil, err
 	}
-	if err = r.validateInstructionReferences(ctx, conversation, b.References); err != nil {
+	if err = validateReferences(b.References); err != nil {
 		return nil, err
 	}
 	// Keep normalized Reference defaults, including nulls, in the original
@@ -130,6 +146,18 @@ func (r Records) AddInstruction(ctx context.Context, conversation, run string, r
 		return nil, err
 	}
 	digest := textDigest(string(canonical))
+	// Reconcile a known request without re-reading resources that may since
+	// have been removed or revoked. Its original body still has to match, and
+	// the current account/session must still be authorized to read the receipt.
+	if prior, replayed, replayErr := r.instructionReplay(ctx, r.store.db, conversation, run, b.Request, digest); replayed || replayErr != nil {
+		if err = r.authorizeMutation(ctx); err != nil {
+			return nil, err
+		}
+		return prior, replayErr
+	}
+	if err = r.validateInstructionReferences(ctx, conversation, b.References); err != nil {
+		return nil, err
+	}
 	var promptRefs []map[string]json.RawMessage
 	if err = json.Unmarshal(values["references"], &promptRefs); err != nil {
 		return nil, err
@@ -153,16 +181,8 @@ func (r Records) AddInstruction(ctx context.Context, conversation, run string, r
 		if e != nil {
 			return e
 		}
-		var existing string
-		e = tx.QueryRowContext(ctx, `SELECT i.body_sha256 FROM amadeus_run_instructions i JOIN amadeus_runs r ON r.id=i.run_id WHERE i.run_id=? AND i.request_id=? AND i.owner_user_id=? AND r.conversation_id=? AND r.owner_user_id=? AND r.user_id=?`, run, b.Request, r.owner, conversation, r.owner, r.user).Scan(&existing)
-		if e == nil {
-			if existing != digest {
-				return fault.New(409, "instruction_conflict", "请求标识已用于其他消息")
-			}
-			out, e = r.instruction(ctx, tx, conversation, run, b.Request)
-			return e
-		}
-		if e != sql.ErrNoRows {
+		if prior, replayed, e := r.instructionReplay(ctx, tx, conversation, run, b.Request, digest); replayed || e != nil {
+			out = prior
 			return e
 		}
 		ready, e := r.canReceive(ctx, tx, conversation, run)
