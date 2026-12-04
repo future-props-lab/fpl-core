@@ -74,6 +74,9 @@ func ArchiveImport(ctx context.Context, requestID string, parentID *string, sour
 	if size < 0 || size > ImportMaxBytes {
 		return b, fault.New(413, "import_capacity", "ZIP 不能超过 256 MiB")
 	}
+	if err := boundedImportDirectory(source, size); err != nil {
+		return b, err
+	}
 	digest := sha256.New()
 	if _, err := io.Copy(digest, &importReader{ctx: ctx, in: io.NewSectionReader(source, 0, size)}); err != nil {
 		return b, err
