@@ -171,6 +171,8 @@ func TestDialogueOptionsUseCurrentModelMetadataAndAgentBoundary(t *testing.T) {
 	}{
 		{DialogueSelection{AgentID: "codex", Model: "selected", ReasoningEffort: ptr("high"), ServiceTier: ptr("fast")}, true},
 		{DialogueSelection{AgentID: "codex", Model: "selected", ReasoningEffort: ptr("ultra")}, false},
+		{DialogueSelection{AgentID: "opencode", Model: "selected", ReasoningEffort: ptr("high")}, false},
+		{DialogueSelection{AgentID: "dsh", Model: "selected", ReasoningEffort: ptr("high")}, false},
 		{DialogueSelection{AgentID: "codex", Model: "default", ReasoningEffort: ptr("high")}, false},
 		{DialogueSelection{AgentID: "opencode", Model: "selected", ModelVariant: ptr("variant")}, true},
 		{DialogueSelection{AgentID: "codex", Model: "selected", ModelVariant: ptr("variant")}, false},

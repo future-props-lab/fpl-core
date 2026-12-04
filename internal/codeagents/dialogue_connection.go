@@ -101,7 +101,7 @@ func validateDialogueOptions(choice DialogueSelection, item protocol.CodeAgent) 
 		}
 	}
 	if choice.ReasoningEffort != nil {
-		if !concrete || model == nil || !slices.Contains(model.ReasoningEfforts, *choice.ReasoningEffort) {
+		if !slices.Contains([]string{"codex", "claude-code", "pi"}, choice.AgentID) || !concrete || model == nil || !slices.Contains(model.ReasoningEfforts, *choice.ReasoningEffort) {
 			return fault.New(422, "reasoning_unavailable", "所选 Agent 或模型不支持此推理强度")
 		}
 	}

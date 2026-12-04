@@ -111,5 +111,35 @@ for value in [
     instruction_cases.append({"input": value, "expected": digest})
 (target / "testdata/python-instruction-fingerprints.json").write_text(json.dumps(instruction_cases, ensure_ascii=False, indent=2) + "\n")
 manifest["backend/studio/apps/amadeus/storage/instructions.py"] = hashlib.sha256(instruction_source.read_bytes()).hexdigest()
+tools_source = source / "amadeus/tools.py"
+tool_nodes = [node for node in ast.parse(tools_source.read_text()).body if isinstance(node, ast.FunctionDef) and node.name == "definition" or isinstance(node, ast.Assign) and any(isinstance(name, ast.Name) and name.id in {"TOOLS", "SCHEMAS"} for name in node.targets)]
+tool_values = {}
+exec(compile(ast.Module(tool_nodes, type_ignores=[]), str(tools_source), "exec"), tool_values)
+(target / "tool-contracts.json").write_text(json.dumps({"$defs": tool_values["SCHEMAS"]}, ensure_ascii=False, indent=2) + "\n")
+(target / "tool-descriptors.json").write_text(json.dumps(tool_values["TOOLS"], ensure_ascii=False, indent=2) + "\n")
+manifest["backend/studio/contracts/amadeus/tools.py"] = hashlib.sha256(tools_source.read_bytes()).hexdigest()
+prompt_source = args.source.resolve() / "backend/studio/apps/amadeus/rules/dialogue_prompt.py"
+prompt_nodes = [node for node in ast.parse(prompt_source.read_text()).body if isinstance(node, ast.FunctionDef) and node.name in {"dialogue_prompt", "dialogue_image_names"}]
+from pathlib import PurePosixPath
+prompt_values = {"json": json, "PurePosixPath": PurePosixPath, "IMAGE_ATTACHMENT_EXTENSIONS": values["IMAGE_ATTACHMENT_EXTENSIONS"]}
+exec(compile(ast.Module(prompt_nodes, type_ignores=[]), str(prompt_source), "exec"), prompt_values)
+from types import SimpleNamespace
+run = SimpleNamespace(agent_id="codex", mode="agent", codex_image_generation=False, execution_config={}, context=[], references=[], capabilities=[])
+policies = {}
+for image in [False, True]:
+    run.codex_image_generation = image
+    policies["image_enabled" if image else "image_disabled"] = prompt_values["dialogue_prompt"](run, {}).rsplit("\n", 1)[0]
+(target / "dialogue-policy.json").write_text(json.dumps(policies, ensure_ascii=False, indent=2) + "\n")
+prompt_cases = []
+for agent, mode, may_write in [("codex", "agent", True), ("codex", "plan", True), ("codex", "agent", False), ("claude-code", "agent", True)]:
+    reference_names = ["中文.PNG", "中文.PNG", ".amadeus-hidden.png", "../outside.png", "document.txt"]
+    value = {"id": "synthetic-run", "conversation_id": "synthetic-conversation", "agent_id": agent, "agent_model": "", "model_id": "code-agent", "mode": mode, "source_run_id": None, "status": "running", "partial_text": "", "heartbeat_at": "2026-12-05T00:00:00", "error_message": None, "created_at": "2026-12-05T00:00:00", "updated_at": "2026-12-05T00:00:00", "finished_at": None, "codex_image_generation": True, "execution_config": {"messages": [{"role": "user", "content": "历史正文"}], "actions": [], "questions": []}, "context": [{"userId": "synthetic-owner", "selection": {"private_selection": "omit"}, "path": "/apps/project", "unsaved": True}], "references": [{"id": "file:" + name, "application": "app", "name": name, "source": "imports"} for name in reference_names], "capabilities": ["skill:synthetic"]}
+    model = models["RunOut"].model_validate(value)
+    skills = {"synthetic": {"version": "1.0.0", "content": "仅作为资料"}}
+    prompt = prompt_values["dialogue_prompt"](model, skills, may_write=may_write)
+    policy, payload = prompt.rsplit("\n", 1)
+    prompt_cases.append({"run": model.model_dump(mode="json"), "skills": skills, "may_write": may_write, "policy": policy, "payload": json.loads(payload), "images": prompt_values["dialogue_image_names"](model) if agent == "codex" else [], "image_generation": agent == "codex" and mode == "agent" and may_write})
+(target / "testdata/python-dialogue-inputs.json").write_text(json.dumps(prompt_cases, ensure_ascii=False, indent=2) + "\n")
+manifest["backend/studio/apps/amadeus/rules/dialogue_prompt.py"] = hashlib.sha256(prompt_source.read_bytes()).hexdigest()
 (target / "contract-manifest.json").write_text(json.dumps({"source": "python-baseline-2026-12-03", "files": manifest}, indent=2) + "\n")
 print(json.dumps({"definitions": len(definitions), "cases": len(cases), "databases_opened": 0}))

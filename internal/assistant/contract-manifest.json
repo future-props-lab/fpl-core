@@ -5,6 +5,8 @@
     "backend/studio/contracts/amadeus/images.py": "dcb60019b345a4d5cc3bdc213aaa3e4019320e1ff65d0536e3a4c46e424c81b5",
     "backend/studio/contracts/amadeus/conversations.py": "c21f8d4cbce2311a0ff516b4cf437fdcf96fd0d9dd95a3ed06fe518e7bbb1f79",
     "backend/studio/apps/amadeus/storage/conversations.py": "ea218a9d4a7b78f60381d7f2a01537809394445c74a75010b93e5bc76e1b63f3",
-    "backend/studio/apps/amadeus/storage/instructions.py": "e89d4e04d0753216cabc3e89814f6d40beeae4c77372de77bb91b5b3dd9f1dba"
+    "backend/studio/apps/amadeus/storage/instructions.py": "e89d4e04d0753216cabc3e89814f6d40beeae4c77372de77bb91b5b3dd9f1dba",
+    "backend/studio/contracts/amadeus/tools.py": "bad5cff55ae33b43b43b9da7db0843382a138aa18dcbed90db7e1fa0812a7564",
+    "backend/studio/apps/amadeus/rules/dialogue_prompt.py": "0dc3b098802c54e1a5aa83c008309be5d83030cc3cc7aca6ea87b104d747d54e"
   }
 }
