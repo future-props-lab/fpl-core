@@ -166,6 +166,37 @@ func (p Principal) refreshPlugin(ctx context.Context) error {
 }
 
 func (h *Host) installPlugin(mux *http.ServeMux) {
+	mux.HandleFunc("GET /v1/app/plugin", endpoint(func(w http.ResponseWriter, r *http.Request) error {
+		p, err := h.authenticate(r)
+		if err != nil {
+			return err
+		}
+		if p.plugin != nil || h.cfg.Plugin == nil {
+			return fault.New(403, "plugin_approval_required", "需要本应用浏览器会话")
+		}
+		a := h.cfg.Plugin
+		a.mu.Lock()
+		record, err := a.read()
+		a.mu.Unlock()
+		if err != nil || record.Account != p.Account.ID {
+			jsonio.Write(w, 200, map[string]any{"connected": false, "application": a.application, "account_id": nil, "read_only": false, "expires": nil})
+			return nil
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+		s, err := h.cfg.Core.Introspect(ctx, record.Session)
+		if err != nil {
+			return upstream(err)
+		}
+		if !s.Account.Active || s.Account.ID != p.Account.ID || s.Expires <= time.Now().Unix() {
+			return fault.New(401, "plugin_identity_revoked", "插件账号授权已失效")
+		}
+		if _, err := a.current(record.Digest); err != nil {
+			return err
+		}
+		jsonio.Write(w, 200, map[string]any{"connected": true, "application": a.application, "account_id": record.Account, "read_only": record.ReadOnly, "expires": s.Expires})
+		return nil
+	}))
 	for _, method := range []string{"POST", "DELETE"} {
 		mux.HandleFunc(method+" /v1/app/plugin", endpoint(func(w http.ResponseWriter, r *http.Request) error {
 			p, err := h.authenticate(r)

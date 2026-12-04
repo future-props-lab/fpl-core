@@ -18,13 +18,14 @@ func TestApplicationReadinessPreservesPluginAndGoContracts(t *testing.T) {
 					return nil
 				}
 				return context.DeadlineExceeded
-			})
+			}, "dsh-plugin-pairing")
 			w := httptest.NewRecorder()
 			handler(w, httptest.NewRequest("GET", "http://127.0.0.1:19364/ready", nil))
 			var result struct {
 				Status, Application, Service, Runtime, Instance string
-				Ready                                           bool `json:"ready"`
-				Connected                                       bool `json:"core_connected"`
+				Ready                                           bool     `json:"ready"`
+				Connected                                       bool     `json:"core_connected"`
+				Capabilities                                    []string `json:"capabilities"`
 			}
 			if err := json.Unmarshal(w.Body.Bytes(), &result); err != nil {
 				t.Fatal(err)
@@ -34,6 +35,9 @@ func TestApplicationReadinessPreservesPluginAndGoContracts(t *testing.T) {
 			}
 			if ready && (w.Code != 200 || result.Status != "ready") {
 				t.Fatal("legacy plugin cannot recognize ready application")
+			}
+			if ready && (len(result.Capabilities) != 1 || result.Capabilities[0] != "dsh-plugin-pairing") || !ready && len(result.Capabilities) != 0 {
+				t.Fatal("capability readiness differs")
 			}
 			if !ready && (w.Code != 503 || result.Status == "ready") {
 				t.Fatal("Core outage reported as ready")

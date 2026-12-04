@@ -40,6 +40,7 @@ type Config struct {
 	// browser routes are never exposed by a peer grant.
 	PeerRoutes *PeerRoutes
 	Plugin     *PluginAccess
+	Editors    *EditorBarrier
 }
 type Host struct {
 	cfg    Config
@@ -191,6 +192,14 @@ func (h *Host) Handler(business http.Handler) http.Handler {
 			fault.WriteProblem(w, r, err)
 			return
 		}
+		if h.cfg.Editors != nil {
+			done, err := h.cfg.Editors.admit(p, r)
+			if err != nil {
+				fault.WriteProblem(w, r, err)
+				return
+			}
+			defer done()
+		}
 		business.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), principalKey{}, p)))
 	}))
 	guarded, err := httpguard.Boundary(h.cfg.Origin, mux)
@@ -207,6 +216,7 @@ func endpoint(next func(http.ResponseWriter, *http.Request) error) http.HandlerF
 	}
 }
 func (h *Host) install(mux *http.ServeMux) {
+	h.installEditors(mux)
 	h.installPlugin(mux)
 	h.installCoreUI(mux)
 	mux.HandleFunc("POST /v1/app/login", endpoint(func(w http.ResponseWriter, r *http.Request) error {

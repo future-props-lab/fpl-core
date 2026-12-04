@@ -54,6 +54,7 @@ func (b Business) tenantAccess(r *http.Request, writing bool) (*tenants.Tenant, 
 	return b.Tenants.Open(r.Context(), a)
 }
 func (b Business) Install(mux *http.ServeMux) {
+	b.installLifecycle(mux)
 	b.installCatalog(mux)
 	b.installResources(mux)
 	b.installTasks(mux)

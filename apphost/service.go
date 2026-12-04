@@ -38,15 +38,17 @@ type accessRecord struct {
 	SessionSecret string `json:"session_secret"`
 }
 type Runtime struct {
-	Root   string
-	Origin string
-	Core   *client.Client
-	Peers  *PeerRoutes
+	Root    string
+	Origin  string
+	Core    *client.Client
+	Peers   *PeerRoutes
+	Editors *EditorBarrier
 }
 type Definition struct {
 	ApplicationID string
 	Version       string
 	Port          int
+	Editors       bool
 	Initialize    func(context.Context, string) error
 	// Open must check every required store and never initialize missing business data.
 	Open func(context.Context, Runtime) (http.Handler, func() error, error)
@@ -100,6 +102,11 @@ func (d Definition) initialize(ctx context.Context, root, identityFile string) e
 	}
 	if err := d.Initialize(ctx, stage); err != nil {
 		return err
+	}
+	if d.Editors {
+		if err := initializeEditors(stage); err != nil {
+			return err
+		}
 	}
 	if err := privatefile.JSON(filepath.Join(stage, "go-owner.json"), serviceOwner{1, d.ApplicationID, "go", rand.Text()}); err != nil {
 		return err
@@ -169,11 +176,18 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (
 	if err != nil {
 		return err
 	}
-	host, err := New(Config{Origin: origin, CoreOrigin: identity.Origin, Core: core, SessionSecret: []byte(access.SessionSecret), OwnerAliases: identity.OwnerAliases, PeerRoutes: peers, Plugin: plug})
+	var editors *EditorBarrier
+	if d.Editors {
+		editors, err = openEditors(root, core.CoordinateApplication)
+		if err != nil {
+			return err
+		}
+	}
+	host, err := New(Config{Origin: origin, CoreOrigin: identity.Origin, Core: core, SessionSecret: []byte(access.SessionSecret), OwnerAliases: identity.OwnerAliases, PeerRoutes: peers, Plugin: plug, Editors: editors})
 	if err != nil {
 		return err
 	}
-	api, closeBusiness, err := d.Open(ctx, Runtime{Root: root, Origin: origin, Core: core, Peers: peers})
+	api, closeBusiness, err := d.Open(ctx, Runtime{Root: root, Origin: origin, Core: core, Peers: peers, Editors: editors})
 	if err != nil {
 		return err
 	}
@@ -184,8 +198,12 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (
 		return fmt.Errorf("应用业务入口不可用")
 	}
 	mux := http.NewServeMux()
+	capabilities := []string{"dsh-plugin-pairing"}
+	if d.Editors {
+		capabilities = append(capabilities, "editor-save-barrier")
+	}
 	for _, path := range []string{"GET /ready", "GET /health"} {
-		mux.HandleFunc(path, applicationHealth(d.ApplicationID, d.Version, owner.Instance, func(ctx context.Context) error { _, err := core.Health(ctx); return err }))
+		mux.HandleFunc(path, applicationHealth(d.ApplicationID, d.Version, owner.Instance, func(ctx context.Context) error { _, err := core.Health(ctx); return err }, capabilities...))
 	}
 	if webRoot != "" {
 		static, err := staticHandler(webRoot)
@@ -206,7 +224,7 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (
 	return lifecycle.Serve(ctx, listener, host.Handler(mux))
 }
 
-func applicationHealth(application, version, instance string, check func(context.Context) error) http.HandlerFunc {
+func applicationHealth(application, version, instance string, check func(context.Context) error, capabilities ...string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		probe, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 		defer cancel()
@@ -215,7 +233,11 @@ func applicationHealth(application, version, instance string, check func(context
 		if err != nil {
 			code, status = 503, "not_ready"
 		}
-		jsonio.Write(w, code, map[string]any{"status": status, "application": application, "ready": err == nil, "core_connected": err == nil, "service": application, "runtime": "go", "version": version, "instance": instance})
+		available := []string{}
+		if err == nil {
+			available = append(available, capabilities...)
+		}
+		jsonio.Write(w, code, map[string]any{"status": status, "application": application, "ready": err == nil, "core_connected": err == nil, "service": application, "runtime": "go", "version": version, "instance": instance, "capabilities": available})
 	}
 }
 func staticHandler(root string) (http.Handler, error) {

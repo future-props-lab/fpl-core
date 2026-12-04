@@ -118,6 +118,9 @@ func TestPluginApprovalScopesRotationAndFreshRevocation(t *testing.T) {
 		return config["token"]
 	}
 	token := readToken()
+	if w := call("GET", "/v1/app/plugin", "", "", true, false); w.Code != 200 || !strings.Contains(w.Body.String(), `"connected":true`) || strings.Contains(w.Body.String(), token) || strings.Contains(w.Body.String(), "independent-plugin-core-session") {
+		t.Fatal("pairing status leaked credentials", w.Code)
+	}
 	for _, path := range []string{"/v1/core/model-providers", "/v1/app/plugin", "/v1/auth/logout", "/v1/visual-workshop/projects"} {
 		if w := call("GET", path, "", token, false, false); w.Code != 403 {
 			t.Fatal("foreign or administrative plugin scope", path, w.Code)
@@ -151,6 +154,9 @@ func TestPluginApprovalScopesRotationAndFreshRevocation(t *testing.T) {
 	}
 	if err := captured.Refresh(context.Background()); err == nil {
 		t.Fatal("inflight write ignored local revocation")
+	}
+	if w := call("GET", "/v1/app/plugin", "", "", true, false); w.Code != 200 || !strings.Contains(w.Body.String(), `"connected":false`) {
+		t.Fatal("revoked pairing status differs", w.Code)
 	}
 	if w := call("GET", path, "", token, false, false); w.Code != 401 {
 		t.Fatal("revoked plugin token", w.Code)
