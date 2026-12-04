@@ -48,8 +48,11 @@ func (s *Store) ReauthenticateFrom(ctx context.Context, session Session, passwor
 
 // Reserve before hashing, so concurrent requests cannot bypass the limit.
 func (s *Store) reserveReauthentication(ctx context.Context, session Session) error {
+	return s.reservePasswordCheck(ctx, session, func(tx *sql.Tx) error { return s.freshGovernanceSession(ctx, tx, session, false) })
+}
+func (s *Store) reservePasswordCheck(ctx context.Context, session Session, authorize func(*sql.Tx) error) error {
 	return sqlite.Transaction(ctx, s.db, func(tx *sql.Tx) error {
-		if err := s.freshGovernanceSession(ctx, tx, session, false); err != nil {
+		if err := authorize(tx); err != nil {
 			return err
 		}
 		bucket := digest("reauth:" + session.AccountID)
@@ -79,14 +82,7 @@ func (s *Store) freshGovernanceSession(ctx context.Context, tx *sql.Tx, session 
 		return fault.New(403, "password_change_required", "请先修改密码")
 	}
 	if reauthenticated {
-		var confirmed int64
-		err := tx.QueryRowContext(ctx, "SELECT confirmed_at FROM identity_go_reauthentication WHERE session_digest=?", session.Digest).Scan(&confirmed)
-		if err == sql.ErrNoRows || (err == nil && (confirmed < s.now().Unix()-600 || confirmed > s.now().Unix())) {
-			return fault.New(403, "reauthentication_required", "请先重新验证密码")
-		}
-		if err != nil {
-			return err
-		}
+		return s.recentPasswordProof(ctx, tx, session.Digest)
 	}
 	return nil
 }

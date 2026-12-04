@@ -60,12 +60,14 @@ func Migrations() []sqlite.Migration {
 	result = append(result, sqlite.Migration{ID: "identity-reauthentication-v6", SQL: `CREATE TABLE identity_go_reauthentication(session_digest TEXT PRIMARY KEY REFERENCES account_session(digest) ON DELETE CASCADE,confirmed_at INTEGER NOT NULL);`})
 	result = append(result, sqlite.Migration{ID: "identity-invitations-v7", SQL: invitationsCompatibilitySQL})
 	result = append(result, sqlite.Migration{ID: "identity-bridges-v8", SQL: `CREATE TABLE identity_go_bridges(id TEXT PRIMARY KEY,account_id TEXT NOT NULL REFERENCES users(id),name TEXT NOT NULL,digest TEXT NOT NULL UNIQUE,application_id TEXT NOT NULL DEFAULT '',created_at INTEGER NOT NULL); CREATE INDEX identity_go_bridges_owner ON identity_go_bridges(account_id);`})
+	result = append(result, sqlite.Migration{ID: "identity-session-provenance-v9", SQL: `CREATE TABLE identity_go_session_kind(session_digest TEXT PRIMARY KEY REFERENCES account_session(digest) ON DELETE CASCADE,kind TEXT NOT NULL CHECK(kind IN ('browser','plugin','unclassified'))); INSERT INTO identity_go_session_kind SELECT digest,CASE WHEN audience='core' THEN 'browser' ELSE 'unclassified' END FROM account_session;`})
 	return result
 }
 
 type Account = protocol.Account
 
 type Session struct {
+	Kind               string `json:"kind"`
 	AccountID          string `json:"account_id"`
 	CSRF               string `json:"csrf"`
 	Expires            int64  `json:"expires"`
@@ -281,6 +283,9 @@ func (s *Store) issueTx(ctx context.Context, tx *sql.Tx, id, audience string, tt
 	if _, err := tx.ExecContext(ctx, "INSERT INTO account_session VALUES(?,?,?,?,?)", digest(t), id, csrf, s.now().Add(ttl).Unix(), audience); err != nil {
 		return Credentials{}, err
 	}
+	if _, err := tx.ExecContext(ctx, "INSERT INTO identity_go_session_kind(session_digest,kind) VALUES(?,'browser')", digest(t)); err != nil {
+		return Credentials{}, err
+	}
 	return Credentials{Token: t, CSRF: csrf, Account: a}, nil
 }
 
@@ -290,7 +295,7 @@ func (s *Store) Session(ctx context.Context, value, audience string) (Session, e
 	if value == "" || len(value) > 256 {
 		return r, fault.New(401, "unauthorized", "请先登录")
 	}
-	err := s.db.QueryRowContext(ctx, "SELECT s.account_id,s.csrf,s.expires,s.audience,a.platform_role,a.revision,a.must_change_password FROM account_session s JOIN users a ON a.id=s.account_id WHERE s.digest=? AND s.audience=? AND s.expires>? AND a.status='active'", digest(value), audience, s.now().Unix()).Scan(&r.AccountID, &r.CSRF, &r.Expires, &r.Audience, &r.Role, &r.Revision, &r.MustChangePassword)
+	err := s.db.QueryRowContext(ctx, "SELECT s.account_id,s.csrf,s.expires,s.audience,a.platform_role,a.revision,a.must_change_password,COALESCE(k.kind,'unclassified') FROM account_session s JOIN users a ON a.id=s.account_id LEFT JOIN identity_go_session_kind k ON k.session_digest=s.digest WHERE s.digest=? AND s.audience=? AND s.expires>? AND a.status='active'", digest(value), audience, s.now().Unix()).Scan(&r.AccountID, &r.CSRF, &r.Expires, &r.Audience, &r.Role, &r.Revision, &r.MustChangePassword, &r.Kind)
 	if err == sql.ErrNoRows {
 		return r, fault.New(401, "unauthorized", "请先登录")
 	}
