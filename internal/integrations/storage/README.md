@@ -1,0 +1,7 @@
+# Account-owned integration storage
+
+`source-schema.json` is generated directly from the ordered models in Core's original `Database.migrate`; its statement checksum is checked before initialization and matches the existing version-1 ledger. No source SQL or ledger is edited. The package opens only the authenticated Core account's integration directory, supplied by the provider's lifecycle assembly.
+
+`Create` requires an explicitly prepared private directory and exclusively creates a new database. `Open` requires the original private database and exact ledger; it never manufactures missing state. `InitializeAccount` is reserved for explicit account preparation or a stopped Go upgrade. It validates an existing directory in place, or builds a new directory fully and publishes it exclusively after closing the database. An existing empty directory, corrupt ledger, cancellation or existing SQLite file cannot become a blank replacement. `RequireEmpty` includes tool APIs, MCP, Skills, checks, external connections and transfer receipts before a caller considers importing source data.
+
+This foundation does not expose management writes or run external commands. CRUD, redacted secret handling, CAS, versioned Skill files and controlled validation/execution use separate services. Ordinary users retain the original `configuration.manage` permission for their own records; CodeAgent's separate administrator/password policy does not apply here.

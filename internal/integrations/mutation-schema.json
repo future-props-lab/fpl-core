@@ -1,0 +1,950 @@
+{
+  "$defs": {
+    "ToolApiCreateIn": {
+      "properties": {
+        "sensitive_result": {
+          "default": false,
+          "title": "Sensitive Result",
+          "type": "boolean"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Description",
+          "type": "string"
+        },
+        "method": {
+          "default": "GET",
+          "enum": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "url": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        },
+        "auth_kind": {
+          "default": "none",
+          "enum": [
+            "none",
+            "bearer",
+            "api_key"
+          ],
+          "title": "Auth Kind",
+          "type": "string"
+        },
+        "auth_header_name": {
+          "default": "",
+          "maxLength": 120,
+          "title": "Auth Header Name",
+          "type": "string"
+        },
+        "secret": {
+          "default": "",
+          "maxLength": 8192,
+          "title": "Secret",
+          "type": "string"
+        },
+        "clear_secret": {
+          "default": false,
+          "title": "Clear Secret",
+          "type": "boolean"
+        },
+        "parameters_schema": {
+          "additionalProperties": true,
+          "title": "Parameters Schema",
+          "type": "object",
+          "default": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "query_template": {
+          "additionalProperties": true,
+          "title": "Query Template",
+          "type": "object",
+          "default": {}
+        },
+        "body_template": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Body Template"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Tags",
+          "type": "array",
+          "default": []
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "url"
+      ],
+      "title": "ToolApiCreateIn",
+      "type": "object"
+    },
+    "ToolApiUpdateIn": {
+      "properties": {
+        "sensitive_result": {
+          "default": false,
+          "title": "Sensitive Result",
+          "type": "boolean"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Description",
+          "type": "string"
+        },
+        "method": {
+          "default": "GET",
+          "enum": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "url": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        },
+        "auth_kind": {
+          "default": "none",
+          "enum": [
+            "none",
+            "bearer",
+            "api_key"
+          ],
+          "title": "Auth Kind",
+          "type": "string"
+        },
+        "auth_header_name": {
+          "default": "",
+          "maxLength": 120,
+          "title": "Auth Header Name",
+          "type": "string"
+        },
+        "secret": {
+          "default": "",
+          "maxLength": 8192,
+          "title": "Secret",
+          "type": "string"
+        },
+        "clear_secret": {
+          "default": false,
+          "title": "Clear Secret",
+          "type": "boolean"
+        },
+        "parameters_schema": {
+          "additionalProperties": true,
+          "title": "Parameters Schema",
+          "type": "object",
+          "default": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "query_template": {
+          "additionalProperties": true,
+          "title": "Query Template",
+          "type": "object",
+          "default": {}
+        },
+        "body_template": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Body Template"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Tags",
+          "type": "array",
+          "default": []
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "expected_revision": {
+          "minimum": 0,
+          "title": "Expected Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "url",
+        "expected_revision"
+      ],
+      "title": "ToolApiUpdateIn",
+      "type": "object"
+    },
+    "ToolApiOut": {
+      "properties": {
+        "sensitive_result": {
+          "default": false,
+          "title": "Sensitive Result",
+          "type": "boolean"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "auth_kind": {
+          "title": "Auth Kind",
+          "type": "string"
+        },
+        "auth_header_name": {
+          "title": "Auth Header Name",
+          "type": "string"
+        },
+        "has_secret": {
+          "title": "Has Secret",
+          "type": "boolean"
+        },
+        "secret_hint": {
+          "title": "Secret Hint",
+          "type": "string"
+        },
+        "parameters_schema": {
+          "additionalProperties": true,
+          "title": "Parameters Schema",
+          "type": "object"
+        },
+        "query_template": {
+          "additionalProperties": true,
+          "title": "Query Template",
+          "type": "object"
+        },
+        "body_template": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Body Template"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "unchecked",
+            "healthy",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "status_message": {
+          "title": "Status Message",
+          "type": "string"
+        },
+        "last_checked_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Checked At"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "method",
+        "url",
+        "auth_kind",
+        "auth_header_name",
+        "has_secret",
+        "secret_hint",
+        "parameters_schema",
+        "query_template",
+        "body_template",
+        "tags",
+        "enabled",
+        "status",
+        "status_message",
+        "last_checked_at",
+        "revision",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "ToolApiOut",
+      "type": "object"
+    },
+    "ToolApiValidateIn": {
+      "properties": {
+        "input": {
+          "additionalProperties": true,
+          "title": "Input",
+          "type": "object",
+          "default": {}
+        }
+      },
+      "title": "ToolApiValidateIn",
+      "type": "object"
+    },
+    "McpCreateIn": {
+      "properties": {
+        "sensitive_result": {
+          "default": false,
+          "title": "Sensitive Result",
+          "type": "boolean"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Description",
+          "type": "string"
+        },
+        "transport": {
+          "default": "streamable_http",
+          "enum": [
+            "streamable_http",
+            "stdio"
+          ],
+          "title": "Transport",
+          "type": "string"
+        },
+        "url": {
+          "default": "",
+          "maxLength": 1024,
+          "title": "Url",
+          "type": "string"
+        },
+        "command": {
+          "default": "",
+          "maxLength": 1024,
+          "title": "Command",
+          "type": "string"
+        },
+        "arguments": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Arguments",
+          "type": "array",
+          "default": []
+        },
+        "bearer_token": {
+          "default": "",
+          "maxLength": 8192,
+          "title": "Bearer Token",
+          "type": "string"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "maxProperties": 40,
+          "title": "Headers",
+          "type": "object",
+          "default": {}
+        },
+        "clear_headers": {
+          "default": false,
+          "title": "Clear Headers",
+          "type": "boolean"
+        },
+        "cwd": {
+          "default": "",
+          "maxLength": 4096,
+          "title": "Cwd",
+          "type": "string"
+        },
+        "timeout_ms": {
+          "default": 30000,
+          "maximum": 120000,
+          "minimum": 1000,
+          "title": "Timeout Ms",
+          "type": "integer"
+        },
+        "clear_bearer_token": {
+          "default": false,
+          "title": "Clear Bearer Token",
+          "type": "boolean"
+        },
+        "environment": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Environment",
+          "type": "object",
+          "default": {}
+        },
+        "clear_environment": {
+          "default": false,
+          "title": "Clear Environment",
+          "type": "boolean"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Tags",
+          "type": "array",
+          "default": []
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "McpCreateIn",
+      "type": "object"
+    },
+    "McpUpdateIn": {
+      "properties": {
+        "sensitive_result": {
+          "default": false,
+          "title": "Sensitive Result",
+          "type": "boolean"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Description",
+          "type": "string"
+        },
+        "transport": {
+          "default": "streamable_http",
+          "enum": [
+            "streamable_http",
+            "stdio"
+          ],
+          "title": "Transport",
+          "type": "string"
+        },
+        "url": {
+          "default": "",
+          "maxLength": 1024,
+          "title": "Url",
+          "type": "string"
+        },
+        "command": {
+          "default": "",
+          "maxLength": 1024,
+          "title": "Command",
+          "type": "string"
+        },
+        "arguments": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Arguments",
+          "type": "array",
+          "default": []
+        },
+        "bearer_token": {
+          "default": "",
+          "maxLength": 8192,
+          "title": "Bearer Token",
+          "type": "string"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "maxProperties": 40,
+          "title": "Headers",
+          "type": "object",
+          "default": {}
+        },
+        "clear_headers": {
+          "default": false,
+          "title": "Clear Headers",
+          "type": "boolean"
+        },
+        "cwd": {
+          "default": "",
+          "maxLength": 4096,
+          "title": "Cwd",
+          "type": "string"
+        },
+        "timeout_ms": {
+          "default": 30000,
+          "maximum": 120000,
+          "minimum": 1000,
+          "title": "Timeout Ms",
+          "type": "integer"
+        },
+        "clear_bearer_token": {
+          "default": false,
+          "title": "Clear Bearer Token",
+          "type": "boolean"
+        },
+        "environment": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Environment",
+          "type": "object",
+          "default": {}
+        },
+        "clear_environment": {
+          "default": false,
+          "title": "Clear Environment",
+          "type": "boolean"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Tags",
+          "type": "array",
+          "default": []
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "expected_revision": {
+          "minimum": 0,
+          "title": "Expected Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "expected_revision"
+      ],
+      "title": "McpUpdateIn",
+      "type": "object"
+    },
+    "McpOut": {
+      "properties": {
+        "sensitive_result": {
+          "default": false,
+          "title": "Sensitive Result",
+          "type": "boolean"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "transport": {
+          "title": "Transport",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "command": {
+          "title": "Command",
+          "type": "string"
+        },
+        "arguments": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Arguments",
+          "type": "array"
+        },
+        "cwd": {
+          "default": "",
+          "title": "Cwd",
+          "type": "string"
+        },
+        "timeout_ms": {
+          "default": 30000,
+          "title": "Timeout Ms",
+          "type": "integer"
+        },
+        "header_keys": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Header Keys",
+          "type": "array",
+          "default": []
+        },
+        "has_bearer_token": {
+          "title": "Has Bearer Token",
+          "type": "boolean"
+        },
+        "bearer_hint": {
+          "title": "Bearer Hint",
+          "type": "string"
+        },
+        "environment_keys": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Environment Keys",
+          "type": "array"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "unchecked",
+            "healthy",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "status_message": {
+          "title": "Status Message",
+          "type": "string"
+        },
+        "server_name": {
+          "title": "Server Name",
+          "type": "string"
+        },
+        "server_version": {
+          "title": "Server Version",
+          "type": "string"
+        },
+        "protocol_version": {
+          "title": "Protocol Version",
+          "type": "string"
+        },
+        "tool_count": {
+          "title": "Tool Count",
+          "type": "integer"
+        },
+        "last_checked_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Checked At"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "transport",
+        "url",
+        "command",
+        "arguments",
+        "has_bearer_token",
+        "bearer_hint",
+        "environment_keys",
+        "tags",
+        "enabled",
+        "status",
+        "status_message",
+        "server_name",
+        "server_version",
+        "protocol_version",
+        "tool_count",
+        "last_checked_at",
+        "revision",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "McpOut",
+      "type": "object"
+    },
+    "McpToolOut": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "input_schema": {
+          "additionalProperties": true,
+          "title": "Input Schema",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "input_schema"
+      ],
+      "title": "McpToolOut",
+      "type": "object"
+    },
+    "SkillTagsIn": {
+      "properties": {
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Tags",
+          "type": "array",
+          "default": []
+        }
+      },
+      "title": "SkillTagsIn",
+      "type": "object"
+    },
+    "SkillUpdateIn": {
+      "properties": {
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Tags",
+          "type": "array",
+          "default": []
+        },
+        "expected_revision": {
+          "minimum": 0,
+          "title": "Expected Revision",
+          "type": "integer"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "default_version": {
+          "maxLength": 24,
+          "minLength": 2,
+          "pattern": "^v[1-9][0-9]*$",
+          "title": "Default Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_revision",
+        "enabled",
+        "default_version"
+      ],
+      "title": "SkillUpdateIn",
+      "type": "object"
+    },
+    "SkillOut": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "default_version": {
+          "title": "Default Version",
+          "type": "string"
+        },
+        "latest_version": {
+          "title": "Latest Version",
+          "type": "string"
+        },
+        "version_count": {
+          "title": "Version Count",
+          "type": "integer"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "unchecked",
+            "healthy",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "status_message": {
+          "title": "Status Message",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "integer"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "default_version",
+        "latest_version",
+        "version_count",
+        "tags",
+        "enabled",
+        "status",
+        "status_message",
+        "revision",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "SkillOut",
+      "type": "object"
+    }
+  }
+}
