@@ -80,7 +80,7 @@ test('interrupted Core imports reuse their durable receipt',async()=>{
   }
   throw Error('Unexpected request '+path);
  };
- const adapter=createFileBrowserAdapter({id:'test',request,projects:async()=>[],projectFiles:{browse:async()=>({items:[],breadcrumbs:[]})}});
+ const adapter=createFileBrowserAdapter({id:'test',scope:{accountId:'fixture-owner',serviceOrigin:'http://127.0.0.1:19398'},request,projects:async()=>[],projectFiles:{browse:async()=>({items:[],breadcrumbs:[]})}});
  const file=new File(['zip'],'same.zip');
  try {
   await assert.rejects(adapter.importArchive(file,{source:'core'},new AbortController().signal),/已完成部分不会重复/);

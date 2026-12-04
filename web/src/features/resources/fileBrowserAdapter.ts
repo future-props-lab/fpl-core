@@ -1,4 +1,4 @@
-import { importRecovery } from "./importRecovery";
+import { importRecovery } from "./importRecovery.ts";
 import type {
   FileBrowserAdapter,
   FileBrowserItem,
