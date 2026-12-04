@@ -19,3 +19,8 @@ export * from "./TranscriptViewport";
 export * from "./bottomFollowIntent";
 export * from "./ComposerActions";
 export * from "./ComposerModels";
+export * from "./ContextPanel";
+export * from "./ConversationHistoryRow";
+export * from "./SplitResizeHandle";
+export * from "./AssistantWindow";
+export type * from "./windowPorts";

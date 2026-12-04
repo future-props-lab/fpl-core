@@ -16,7 +16,7 @@ import type {
 import { QuestionCard } from "./QuestionCard";
 import { ToolActivity } from "./ToolActivity";
 import { RunSummary, ReasoningRow } from "./ActivityStatus";
-import { feedbackTitle, toolKey } from "./activityFormatting";
+import { feedbackTitle } from "./activityFormatting";
 export { ExecutionInspector, FileInspector } from "./ActivityInspectors";
 const messageTime = new Intl.DateTimeFormat("zh-CN", {
   dateStyle: "medium",
