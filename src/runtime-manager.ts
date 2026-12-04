@@ -7,17 +7,19 @@ import { randomUUID } from "node:crypto";
 import { LocalService, type LocalServiceOptions } from "./lifecycle.js";
 import { prepareUv, runProgram } from "./runtime-bootstrap.js";
 import { formalDirectory, installationLock, privateJson, readPrivateJson, serviceManifestSchema,
-  SetupError, unpackService, type ServiceManifest } from "./runtime-files.js";
+  SetupError, unpackService, type LegacyServiceManifest, type ServiceManifest } from "./runtime-files.js";
+import {nativeLaunch,nativeSetup,nativeStateRoot,installNativeManaged,verifyNativeProgram,type NativeInstallation} from "./native-installation.js";
+import type {NativeServiceManifest} from "./native-service-manifest.js";
 export type { ServiceManifest } from "./runtime-files.js";
 export interface ManagedServiceOptions extends LocalServiceOptions { manifest?: URL }
 export type SetupPhase = "missing" | "installing" | "awaiting_authorization" | "ready" | "stopped" | "failed" | "external";
 export interface RuntimeStatus {
   id: string; name: string; phase: SetupPhase; step: string; endpoint: string;
-  installed: boolean; version?: string; error?: { code: string; message: string };
+  installed: boolean; authorized?: boolean; version?: string; error?: { code: string; message: string };
   control?: "native-go";
   ffmpeg: boolean; mode: "managed" | "external";
 }
-interface Record { directory: string; sha256: string; version: string; account?: string; python?: string }
+interface Record { directory: string; sha256: string; version: string; account?: string; python?: string; native?:NativeInstallation }
 interface Entry { options: ManagedServiceOptions; name: string; handle: ManagedService;
   phase?: SetupPhase; step: string; error?: RuntimeStatus["error"]; pending?: Promise<void>; controller?: AbortController }
 export class ManagedService {
@@ -50,7 +52,7 @@ export class ManagedService {
     await this.local.resume();
   }
   async stop(lockPython?: string) {
-    if (!this.local && this.manager.isNative(this.id)) this.local = new LocalService(await this.manager.launchOptions(this.id));
+    if (!this.local && await this.manager.isNative(this.id)) this.local = new LocalService(await this.manager.launchOptions(this.id));
     await this.local?.stop(lockPython); this.local = undefined; this.manager.stopped(this.id);
   }
   async dispose() { await this.manager.unregister(this.id); }
@@ -84,6 +86,9 @@ export class RuntimeManager {
       const info = await lstat(value.directory);
       if (!info.isDirectory() || info.isSymbolicLink() || await realpath(value.directory) !== value.directory)
         throw new SetupError("installation_record", "服务安装目录已被替换");
+      if(value.native) {
+        if(value.native.runtime!=="go"||value.native.manifest.id!==id||value.native.manifest.sha256!==value.sha256||value.native.dataRoot!==nativeStateRoot(await this.dataRoot(),id))throw new SetupError("installation_record","原生安装登记与存储位置不匹配");
+      }
       return value;
     } catch (e: any) { if (e.code === "ENOENT") return undefined; throw e; }
   }
@@ -112,7 +117,7 @@ export class RuntimeManager {
     }
   }
   has(id: string) { return this.entries.has(id); }
-  isNative(id: string) { return !!this.entry(id).options.nativeGo; }
+  async isNative(id: string) { return !!this.entry(id).options.nativeGo || !!(await this.record(id))?.native; }
   async configuration(id: string) {
     const entry = this.entry(id);
     if (entry.options.nativeGo) {
@@ -122,6 +127,10 @@ export class RuntimeManager {
     }
     const record = await this.record(id);
     if (!record || entry.options.serviceDirectory || entry.options.manageService === false) return undefined;
+    if (record.native) {
+      await verifyNativeProgram(record.directory,record.native.manifest);
+      return {directory:record.directory,stateRoot:record.native.dataRoot,nativeGo:nativeLaunch(record.directory,record.native),credentialFile:id=== "core"?undefined:join(record.native.dataRoot,"plugin.json")};
+    }
     const base = await this.dataRoot(), stateRoot = id === "core" ? join(base, "core") : join(base, "workshops", id);
     return { directory: record.directory, stateRoot, lockPython: record.python, credentialFile: id === "core" ? undefined : join(stateRoot, "plugin.json") };
   }
@@ -129,6 +138,10 @@ export class RuntimeManager {
     const entry = this.entry(id);
     if (entry.options.manageService === false || entry.options.serviceDirectory || entry.options.nativeGo) return entry.options;
     const current = await this.configuration(id);
+    if (current?.nativeGo) {
+      if(id!=="core"&&!(await this.record(id))?.account)throw new SetupError("setup_authorization_required","程序已准备，请先在Core批准服务连接；DSH随后单独授权。");
+      return {...entry.options,nativeGo:current.nativeGo};
+    }
     if (current) return { ...entry.options, serviceDirectory: current.directory, stateRoot: current.stateRoot, lockPython: current.lockPython };
     // Continue accepting old locally generated path descriptors without publishing new ones.
     try {
@@ -166,6 +179,14 @@ export class RuntimeManager {
       let record: Record | undefined, version: string | undefined;
       try { record = await this.record(id); version = (await this.manifest(id)).version; }
       catch (error: any) { if (error.code !== "ENOENT" && !(error instanceof SetupError && error.code === "payload_missing")) this.failed(id, error); }
+      if (record?.native) {
+        const pending=!!e.pending;
+        if(id!=="core"&&!record.account)return {id,name:e.name,phase:e.phase||'awaiting_authorization',step:e.step||'服务待连接；DSH待授权',endpoint:e.options.endpoint,installed:true,authorized:false,version,ffmpeg,mode:'managed',control:'native-go'} as RuntimeStatus;
+        try {
+          const state=await e.handle.nativeStatus();
+          return {id,name:e.name,phase:e.phase||(state?.running?(state.ready?(record.account?'ready':'awaiting_authorization'):'failed'):'stopped'),step:pending?e.step:state?.running?'服务已启动；DSH需单独授权':'服务已停止',endpoint:e.options.endpoint,installed:true,authorized:!!record.account,version,ffmpeg,mode:'managed',control:'native-go',error:e.error} as RuntimeStatus;
+        } catch(error){this.failed(id,error);return {id,name:e.name,phase:'failed',step:e.step,endpoint:e.options.endpoint,installed:true,authorized:!!record.account,version,ffmpeg,mode:'managed',control:'native-go',error:e.error} as RuntimeStatus;}
+      }
       let ready = false;
       try { const r = await fetch(new URL("/ready", e.options.endpoint), { signal: AbortSignal.timeout(1000), redirect: "error" });
         const value = r.ok ? await r.json() : null;
@@ -173,7 +194,7 @@ export class RuntimeManager {
       } catch {}
       const external = !!e.options.serviceDirectory || e.options.manageService === false;
       const phase = e.phase || (external ? "external" : !record ? "missing" : !ready ? "stopped" : !record.account ? "awaiting_authorization" : "ready");
-      return { id, name: e.name, phase, step: e.step, endpoint: e.options.endpoint, installed: !!record || external,
+      return { id, name: e.name, phase, step: e.step, endpoint: e.options.endpoint, installed: !!record || external, authorized: !!record?.account || external,
         version, error: e.error, ffmpeg, mode: external ? "external" : "managed" };
     }));
   }
@@ -181,7 +202,7 @@ export class RuntimeManager {
     const entry = this.entry(id);
     if (entry.pending) return;
     if (this.closed) throw new SetupError("setup_disposed", "安装控制已关闭");
-    if (entry.options.serviceDirectory || entry.options.manageService === false)
+    if (entry.options.serviceDirectory || entry.options.manageService === false || entry.options.nativeGo)
       throw new SetupError("external_service", "外部服务模式使用原安装目录，不执行托管安装");
     const manifest = await this.manifest(id);
     if (!manifest.platforms.includes((process.platform + "-" + process.arch) as any))
@@ -189,11 +210,22 @@ export class RuntimeManager {
     entry.controller = new AbortController();
     const signal = entry.controller.signal;
     entry.phase = "installing"; entry.step = "校验服务资源"; entry.error = undefined;
-    entry.pending = this.installEntry(id, manifest, signal).catch(async error => {
+    entry.pending = (manifest.protocol===2?this.installNativeEntry(id,manifest,signal):this.installEntry(id, manifest, signal)).catch(async error => {
       this.failed(id, signal.aborted ? new SetupError("installation_cancelled", "安装已取消，可重新开始") : error);
     }).finally(() => { entry.pending = undefined; entry.controller = undefined; });
   }
-  private async installEntry(id: string, manifest: ServiceManifest, signal: AbortSignal) {
+  private async installNativeEntry(id:string,manifest:NativeServiceManifest,signal:AbortSignal) {
+    const entry=this.entry(id);
+    await mkdir(this.root,{recursive:true,mode:0o700});
+    const release=await installationLock(this.root,id);
+    try {
+      await installNativeManaged({root:this.root,source:entry.options.manifest!,base:await this.dataRoot(),manifest,endpoint:this.endpoint(id),previous:await this.record(id),signal,
+        step:value=>{entry.step=value;},stop:()=>entry.handle.stop(),start:()=>entry.handle.start(),
+        save:record=>privateJson(this.recordPath(id),record)});
+      entry.phase=undefined;entry.error=undefined;
+    } finally {await release();}
+  }
+  private async installEntry(id: string, manifest: LegacyServiceManifest, signal: AbortSignal) {
     const entry = this.entry(id);
     await mkdir(this.root, { recursive: true, mode: 0o700 });
     const release = await installationLock(this.root, id);
@@ -293,7 +325,9 @@ export class RuntimeManager {
       const legacy = JSON.parse(await readFile(options.installation, "utf8"));
       directory = formalDirectory(legacy.repository);
     }
-    const module = id === "core" ? "dsh_core_worker" : (await this.manifest(id)).module;
+    const manifest=await this.manifest(id);
+    if(manifest.protocol!==1)throw new SetupError("native_contract_unavailable","此旧控制操作没有原生合同。");
+    const module = id === "core" ? "dsh_core_worker" : manifest.module;
     const program = join(directory!, id === "core" ? ".runtime/worker-venv/bin/python" : ".runtime/venv/bin/python");
     return runProgram(program, ["-m", module + ".cli", ...args,
       ...(options.stateRoot ? [id === "core" ? "--root" : "--state-root", options.stateRoot] : []),
@@ -301,6 +335,16 @@ export class RuntimeManager {
       { PYTHONPATH: join(directory!, "python") });
   }
   async openDashboard() {
+    const record=await this.record("core");
+    if(record?.native) {
+      await this.start("core");
+      const result=JSON.parse((await nativeSetup(record.directory,record.native,"bootstrap-link")).stdout);
+      const origin=new URL(this.endpoint("core")).origin;
+      if(!result.needs_setup)return {url:origin+"/"};
+      const url=new URL(result.url);
+      if(url.origin!==origin||url.pathname!=="/setup/first-admin"||!url.hash.startsWith("#bootstrap_token="))throw new SetupError("native_setup_unconfirmed","提供方首账号地址无效");
+      return {url:url.href};
+    }
     const output = join(this.root, "tickets", randomUUID() + ".json");
     try {
       await this.providerCommand("core", ["dashboard", "--no-open", "--output", output]);
@@ -308,7 +352,25 @@ export class RuntimeManager {
     } finally { await rm(output, { force: true }); }
   }
   endpoint(id: string) { return this.entry(id).options.endpoint; }
+  async authorizationTarget(id:string) {
+    const record=await this.record(id);
+    if(!record?.native)await this.launchOptions(id);
+    return {id,origin:new URL(this.endpoint(id)).origin,expected_account:record?.account||null};
+  }
   async applyAuthorization(id: string, value: unknown) {
+    const record=await this.record(id);
+    if(record?.native) {
+      const input=join(this.root,"tickets",randomUUID()+".json");
+      try {
+        await privateJson(input,value);
+        const receipt=JSON.parse((await nativeSetup(record.directory,record.native,"connect-core",["--authorization-file",input])).stdout);
+        if(receipt.status!=="ready"||receipt.application!==id||receipt.account_id!==(value as any)?.account_id||receipt.origin!==new URL(this.endpoint(id)).origin)throw new SetupError("setup_receipt","提供方安装回执不匹配");
+        const options=nativeLaunch(record.directory,record.native);
+        const state=await new (await import("./native-go-service.js")).NativeGoService(id,this.endpoint(id),options).command("status");
+        await privateJson(this.recordPath(id),{...record,account:receipt.account_id,native:{...record.native,instance:state.instance}});
+      } finally {await rm(input,{force:true});}
+      return;
+    }
     const input = join(this.root, "tickets", randomUUID() + ".json");
     try {
       await privateJson(input, value);

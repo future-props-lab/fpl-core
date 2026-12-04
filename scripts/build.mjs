@@ -17,6 +17,7 @@ await build({
   entryPoints: [
     "src/index.ts",
     "src/lifecycle.ts",
+    "src/runtime-files.ts",
     "src/contracts.ts",
     "src/remote.ts",
     "src/connection.ts",

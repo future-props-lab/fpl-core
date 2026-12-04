@@ -19,9 +19,7 @@ export class SetupAuthorization {
       throw new SetupError("setup_applications", "请选择已安装的工坊");
     const ids = raw as string[];
     const applications = await Promise.all(ids.map(async id => {
-      await this.runtime.launchOptions(id);
-      const record = await this.runtime.record(id);
-      return { id, origin: new URL(this.runtime.endpoint(id)).origin, expected_account: record?.account || null };
+      return this.runtime.authorizationTarget(id);
     }));
     const verifier = randomBytes(48).toString("base64url");
     const current = await this.runtime.record("core");
@@ -47,6 +45,6 @@ export class SetupAuthorization {
     await this.saveBridge(result.bridge.token);
     await this.runtime.authorize("core", result.account_id);
     this.pending = undefined;
-    return { status: "ready", account_id: result.account_id };
+    return { status: "ready", account_id: result.account_id, applications: await Promise.all(pending.ids.map(async id=>({id,url:new URL("/apps/"+id.replace(/^dsh-/,""),this.runtime.endpoint(id)).href,service_connected:true,dsh_authorization:await this.runtime.isNative(id)?"pending":"provider-managed"}))) };
   }
 }
