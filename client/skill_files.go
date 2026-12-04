@@ -16,13 +16,19 @@ func (c *Client) ReadSkill(ctx context.Context, session string, q protocol.Skill
 	if err != nil {
 		return nil, err
 	}
-	if q.View == "media" {
+	if q.View == "media" || q.View == "archive" {
 		return nil, fmt.Errorf("图片使用独立字节端口")
 	}
 	return c.configurationRequest(ctx, session, "GET", path, nil)
 }
 func (c *Client) SkillMedia(ctx context.Context, session, id, version, relative string) (*http.Response, error) {
-	path, err := c.skillReadPath(protocol.SkillRead{ID: id, Version: version, Path: relative, View: "media"})
+	return c.skillBytes(ctx, session, protocol.SkillRead{ID: id, Version: version, Path: relative, View: "media"})
+}
+func (c *Client) SkillArchive(ctx context.Context, session, id, version string) (*http.Response, error) {
+	return c.skillBytes(ctx, session, protocol.SkillRead{ID: id, Version: version, View: "archive"})
+}
+func (c *Client) skillBytes(ctx context.Context, session string, q protocol.SkillRead) (*http.Response, error) {
+	path, err := c.skillReadPath(q)
 	if err != nil {
 		return nil, err
 	}
@@ -37,11 +43,11 @@ func (c *Client) SkillMedia(ctx context.Context, session, id, version, relative 
 	r.Header.Set("X-FPL-User-Session", session)
 	response, err := c.http.Do(r)
 	if err != nil {
-		return nil, fmt.Errorf("Core Skill 图片传输中断，未自动重试")
+		return nil, fmt.Errorf("Core Skill 文件传输中断，未自动重试")
 	}
 	if response.StatusCode != 200 {
 		defer response.Body.Close()
-		problem := Error{Status: response.StatusCode, Code: "core_error", Detail: "Core Skill 图片请求失败"}
+		problem := Error{Status: response.StatusCode, Code: "core_error", Detail: "Core Skill 文件请求失败"}
 		_ = json.NewDecoder(io.LimitReader(response.Body, 64<<10)).Decode(&problem)
 		return nil, &problem
 	}
@@ -66,6 +72,8 @@ func (c *Client) skillReadPath(q protocol.SkillRead) (string, error) {
 		return base + "/files", nil
 	case "markdown":
 		return base + "/skill-md", nil
+	case "archive":
+		return base + "/content", nil
 	case "text", "media":
 		suffix := "content"
 		if q.View == "media" {

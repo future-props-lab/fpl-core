@@ -21,6 +21,7 @@ type skillReadAuthority interface {
 }
 
 func (h *Host) installSkillReads(mux *http.ServeMux) {
+	h.installSkillArchive(mux)
 	for _, prefix := range []string{"/v1/integrations/skills", "/v1/core/integrations/skills"} {
 		for _, route := range []struct{ suffix, view string }{{"/versions", "versions"}, {"/versions/{version}", "version"}, {"/versions/{version}/files", "files"}, {"/versions/{version}/files/content", "text"}, {"/versions/{version}/skill-md", "markdown"}} {
 			mux.HandleFunc("GET "+prefix+"/{id}"+route.suffix, endpoint(func(w http.ResponseWriter, r *http.Request) error {
