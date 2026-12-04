@@ -1,5 +1,5 @@
 {
-  "authority": "Core maintained pure CLI transports plus frozen contract declarations",
+  "authority": "Core maintained pure CLI transports, frozen contracts and public task SDK",
   "files": [
     {
       "authority": "core",
@@ -245,6 +245,356 @@
       "source_sha256": "92e2a98b2860309628ce7a16aa4c223bacdb1b25b6796733bea60c386e268296",
       "output": "fpl_agent_engine/runtime/operation_errors.py",
       "output_sha256": "92e2a98b2860309628ce7a16aa4c223bacdb1b25b6796733bea60c386e268296"
+    },
+    {
+      "authority": "frozen",
+      "source": "host/agent_execution/cli/dialogue.py",
+      "source_sha256": "1851fe9690cebe96e4d04103eed839fd951e21ef4c88a15d89d8604d12aee501",
+      "output": "fpl_agent_engine/host/agent_execution/cli/dialogue.py",
+      "output_sha256": "d03be3fcc7c99d96757732c3e1855813f8a6fb5393e857dc42e5049d3edac378"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/__init__.py",
+      "source_sha256": "19edfcf74a4b45c166e76267e0efa14e43fbe1eb27668f6bc9340fffab3d4f10",
+      "output": "sdk/src/future_props_lab/__init__.py",
+      "output_sha256": "19edfcf74a4b45c166e76267e0efa14e43fbe1eb27668f6bc9340fffab3d4f10"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/builders.py",
+      "source_sha256": "9955b6b9261ea8037162b7a8aedff843b78ff07a7fee8f462123ae399e0bcfe3",
+      "output": "sdk/src/future_props_lab/builders.py",
+      "output_sha256": "9955b6b9261ea8037162b7a8aedff843b78ff07a7fee8f462123ae399e0bcfe3"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/canvas_example.py",
+      "source_sha256": "48dc65cd0cb1d4ab1b41d80f112368cb665ccd65a38e7d880e6fff313ed5f84d",
+      "output": "sdk/src/future_props_lab/canvas_example.py",
+      "output_sha256": "48dc65cd0cb1d4ab1b41d80f112368cb665ccd65a38e7d880e6fff313ed5f84d"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/cli.py",
+      "source_sha256": "3ae9fd8095e914930aa648ebfe73d941c63815b0eb201c1f863f57c9c009f16e",
+      "output": "sdk/src/future_props_lab/cli.py",
+      "output_sha256": "3ae9fd8095e914930aa648ebfe73d941c63815b0eb201c1f863f57c9c009f16e"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/client.py",
+      "source_sha256": "3a0b4a4666efa208cb66c6f08a6d883cf8023560f284ca4d8301d3c513d2c381",
+      "output": "sdk/src/future_props_lab/client.py",
+      "output_sha256": "3a0b4a4666efa208cb66c6f08a6d883cf8023560f284ca4d8301d3c513d2c381"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/encoding.py",
+      "source_sha256": "824226ab66995a4a74dfd5a2ab4203b10f4a9c490d4d3f8e62c0ceeea45e72f5",
+      "output": "sdk/src/future_props_lab/encoding.py",
+      "output_sha256": "824226ab66995a4a74dfd5a2ab4203b10f4a9c490d4d3f8e62c0ceeea45e72f5"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/errors.py",
+      "source_sha256": "4401bd2832b3c3f84c2b56ecf181b0de12eeb3478bb0c8320d401bc89217cd0a",
+      "output": "sdk/src/future_props_lab/errors.py",
+      "output_sha256": "4401bd2832b3c3f84c2b56ecf181b0de12eeb3478bb0c8320d401bc89217cd0a"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/examples.py",
+      "source_sha256": "043618e8e0476d5d372ef9b64aa69ded958d3ad5817c205fc68889cbc239d8b1",
+      "output": "sdk/src/future_props_lab/examples.py",
+      "output_sha256": "043618e8e0476d5d372ef9b64aa69ded958d3ad5817c205fc68889cbc239d8b1"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/__init__.py",
+      "source_sha256": "012ace890695d9d1a3b4480eed2453839d60eaa5093233f2f8806d05e4dc8ae9",
+      "output": "sdk/src/future_props_lab/generated/__init__.py",
+      "output_sha256": "012ace890695d9d1a3b4480eed2453839d60eaa5093233f2f8806d05e4dc8ae9"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/models.py",
+      "source_sha256": "d04d6f9a9eea9752ef99180768aa93d3b7a2e8f0ac25239bc7314f437c7d9f99",
+      "output": "sdk/src/future_props_lab/generated/models.py",
+      "output_sha256": "d04d6f9a9eea9752ef99180768aa93d3b7a2e8f0ac25239bc7314f437c7d9f99"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/__init__.py",
+      "source_sha256": "6600d84fd512fdeaf9177bf257f804fd9a7dd1a4db9f6b20e4fc5e38b25f60cf",
+      "output": "sdk/src/future_props_lab/generated/resources/__init__.py",
+      "output_sha256": "6600d84fd512fdeaf9177bf257f804fd9a7dd1a4db9f6b20e4fc5e38b25f60cf"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/accounts.py",
+      "source_sha256": "c519430281e86d92cc6e848e3a8e10c7cd18ec4d710ece86e0445c8a24adea60",
+      "output": "sdk/src/future_props_lab/generated/resources/accounts.py",
+      "output_sha256": "c519430281e86d92cc6e848e3a8e10c7cd18ec4d710ece86e0445c8a24adea60"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/admin.py",
+      "source_sha256": "732d19000b5fc4114c6a7951b07f19b1c924011df0aea4b69ca223f78f6d7132",
+      "output": "sdk/src/future_props_lab/generated/resources/admin.py",
+      "output_sha256": "732d19000b5fc4114c6a7951b07f19b1c924011df0aea4b69ca223f78f6d7132"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/amadeus.py",
+      "source_sha256": "c2c59c151903445998b477105b9ad2ff166bfce82fb615b25a5e7aba7e471c32",
+      "output": "sdk/src/future_props_lab/generated/resources/amadeus.py",
+      "output_sha256": "c2c59c151903445998b477105b9ad2ff166bfce82fb615b25a5e7aba7e471c32"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/annotation.py",
+      "source_sha256": "b073ba061a6d4cd2f07765352e9888a61b0f8ad8ab7871a64f7f3f5adaa37aee",
+      "output": "sdk/src/future_props_lab/generated/resources/annotation.py",
+      "output_sha256": "b073ba061a6d4cd2f07765352e9888a61b0f8ad8ab7871a64f7f3f5adaa37aee"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/automation.py",
+      "source_sha256": "986cdceac0de97b2041d566ef92afa5a0c7567215adc8b860588ac87d17d02b1",
+      "output": "sdk/src/future_props_lab/generated/resources/automation.py",
+      "output_sha256": "986cdceac0de97b2041d566ef92afa5a0c7567215adc8b860588ac87d17d02b1"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/code_agents.py",
+      "source_sha256": "9fac91fa328fc1c4ec14712b1bbc097c35382faf83bba42d2845692b1192fd75",
+      "output": "sdk/src/future_props_lab/generated/resources/code_agents.py",
+      "output_sha256": "9fac91fa328fc1c4ec14712b1bbc097c35382faf83bba42d2845692b1192fd75"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/creative_workshop.py",
+      "source_sha256": "a02f0c0a45ce03b284d2fe74b13c2f65048debdd3cc7ec4e2bdd2c9dd3f164a7",
+      "output": "sdk/src/future_props_lab/generated/resources/creative_workshop.py",
+      "output_sha256": "a02f0c0a45ce03b284d2fe74b13c2f65048debdd3cc7ec4e2bdd2c9dd3f164a7"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/demo.py",
+      "source_sha256": "3b8e238766206cebc4c6df0d93ea398c92820d61b5e19a757ac5f1cd3f487e36",
+      "output": "sdk/src/future_props_lab/generated/resources/demo.py",
+      "output_sha256": "3b8e238766206cebc4c6df0d93ea398c92820d61b5e19a757ac5f1cd3f487e36"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/demo_calls.py",
+      "source_sha256": "88b8a0c3a008cc566c79b3c862509b1f3ce46951e7244fd363a42fbf5e7dbda6",
+      "output": "sdk/src/future_props_lab/generated/resources/demo_calls.py",
+      "output_sha256": "88b8a0c3a008cc566c79b3c862509b1f3ce46951e7244fd363a42fbf5e7dbda6"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/director.py",
+      "source_sha256": "f2cdfd7c3a10dc775c92537d3b0e76c9ea3b9b4cd6a0f2081ffbe5ec616bd994",
+      "output": "sdk/src/future_props_lab/generated/resources/director.py",
+      "output_sha256": "f2cdfd7c3a10dc775c92537d3b0e76c9ea3b9b4cd6a0f2081ffbe5ec616bd994"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/files.py",
+      "source_sha256": "a45a37cb6d287462e7c137da27481f26c7f6f8df210076c8d0b06a63a6fb979b",
+      "output": "sdk/src/future_props_lab/generated/resources/files.py",
+      "output_sha256": "a45a37cb6d287462e7c137da27481f26c7f6f8df210076c8d0b06a63a6fb979b"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/galgame.py",
+      "source_sha256": "481728b9a9ac85b734fe8b81dd47d645f8402eb295d17657bc2c36ed938a761c",
+      "output": "sdk/src/future_props_lab/generated/resources/galgame.py",
+      "output_sha256": "481728b9a9ac85b734fe8b81dd47d645f8402eb295d17657bc2c36ed938a761c"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/generation.py",
+      "source_sha256": "0ff92e9a0f08979992a1587cf74ba0f74be6dfb9dcf4ab909407e0179c6ce089",
+      "output": "sdk/src/future_props_lab/generated/resources/generation.py",
+      "output_sha256": "0ff92e9a0f08979992a1587cf74ba0f74be6dfb9dcf4ab909407e0179c6ce089"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/governance.py",
+      "source_sha256": "781dc55f81c6f18a40eaeabbdf135ef0c804896c49ffa3d2d281c05ad9f01cab",
+      "output": "sdk/src/future_props_lab/generated/resources/governance.py",
+      "output_sha256": "781dc55f81c6f18a40eaeabbdf135ef0c804896c49ffa3d2d281c05ad9f01cab"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/inference.py",
+      "source_sha256": "a47891fc86572935b76c535db4f13f9a217a85c44212cca36dff6117b2476c6c",
+      "output": "sdk/src/future_props_lab/generated/resources/inference.py",
+      "output_sha256": "a47891fc86572935b76c535db4f13f9a217a85c44212cca36dff6117b2476c6c"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/integrations.py",
+      "source_sha256": "1be2d4f8651693cf6c5ef43f31edb7b2d7e2661e2ea8db5b84a4c18dadfa69e1",
+      "output": "sdk/src/future_props_lab/generated/resources/integrations.py",
+      "output_sha256": "1be2d4f8651693cf6c5ef43f31edb7b2d7e2661e2ea8db5b84a4c18dadfa69e1"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/logs.py",
+      "source_sha256": "4f5d350e78ee9d63c963cc6f34015e4ec00f365fdfb5fe796bac9b44844bc583",
+      "output": "sdk/src/future_props_lab/generated/resources/logs.py",
+      "output_sha256": "4f5d350e78ee9d63c963cc6f34015e4ec00f365fdfb5fe796bac9b44844bc583"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/models.py",
+      "source_sha256": "f642c15b21091a4208fe40b461156151c5dfbf401c853c7e0edb46dbcf87a6c2",
+      "output": "sdk/src/future_props_lab/generated/resources/models.py",
+      "output_sha256": "f642c15b21091a4208fe40b461156151c5dfbf401c853c7e0edb46dbcf87a6c2"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/presentation.py",
+      "source_sha256": "6fca782e28050244b51725fa3b6cd0c5aa4430ec12930d1386a28a63d28bf579",
+      "output": "sdk/src/future_props_lab/generated/resources/presentation.py",
+      "output_sha256": "6fca782e28050244b51725fa3b6cd0c5aa4430ec12930d1386a28a63d28bf579"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/spreadsheet.py",
+      "source_sha256": "ad7d3e4f03c166e54e5d36cd581dce4ad2b48fdd331fc5c08741605b0065dd7e",
+      "output": "sdk/src/future_props_lab/generated/resources/spreadsheet.py",
+      "output_sha256": "ad7d3e4f03c166e54e5d36cd581dce4ad2b48fdd331fc5c08741605b0065dd7e"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/system.py",
+      "source_sha256": "01ba376d32db63d7df97d81574c036558e5577a02d42325274d377607fa03da5",
+      "output": "sdk/src/future_props_lab/generated/resources/system.py",
+      "output_sha256": "01ba376d32db63d7df97d81574c036558e5577a02d42325274d377607fa03da5"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/templates.py",
+      "source_sha256": "4fc67e67965401a3ab3bf5781fbecbd4edbdf92032f72bef775c17b7447691cd",
+      "output": "sdk/src/future_props_lab/generated/resources/templates.py",
+      "output_sha256": "4fc67e67965401a3ab3bf5781fbecbd4edbdf92032f72bef775c17b7447691cd"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/testing.py",
+      "source_sha256": "3edafbf92904ad5a026e114ddcb4d04883d1e0e35ac151b971ff3518982f7627",
+      "output": "sdk/src/future_props_lab/generated/resources/testing.py",
+      "output_sha256": "3edafbf92904ad5a026e114ddcb4d04883d1e0e35ac151b971ff3518982f7627"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/thought.py",
+      "source_sha256": "4702143dfe293a5135aa542226c63852667f70bbaf85f105a0b76152bc39b222",
+      "output": "sdk/src/future_props_lab/generated/resources/thought.py",
+      "output_sha256": "4702143dfe293a5135aa542226c63852667f70bbaf85f105a0b76152bc39b222"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/tools.py",
+      "source_sha256": "a75d5b307ccaf5bab9d4ba13de476457199ae29f7a0c81fde8f1d0c3134280d7",
+      "output": "sdk/src/future_props_lab/generated/resources/tools.py",
+      "output_sha256": "a75d5b307ccaf5bab9d4ba13de476457199ae29f7a0c81fde8f1d0c3134280d7"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/video.py",
+      "source_sha256": "c087e3c57d7f70770fd357e1a7bce9220bdad87c6652b582890ba6f869f1b859",
+      "output": "sdk/src/future_props_lab/generated/resources/video.py",
+      "output_sha256": "c087e3c57d7f70770fd357e1a7bce9220bdad87c6652b582890ba6f869f1b859"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/video_enhancement.py",
+      "source_sha256": "6fd0390b2d93d4adddf771d09eeaf4bcd59174fcfe992aeff3ca65aa6050f9a9",
+      "output": "sdk/src/future_props_lab/generated/resources/video_enhancement.py",
+      "output_sha256": "6fd0390b2d93d4adddf771d09eeaf4bcd59174fcfe992aeff3ca65aa6050f9a9"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/generated/resources/visual.py",
+      "source_sha256": "d535ae9a1fc231ca06930ee2a6ca474a208743e7481a63bf538f268cfdacd178",
+      "output": "sdk/src/future_props_lab/generated/resources/visual.py",
+      "output_sha256": "d535ae9a1fc231ca06930ee2a6ca474a208743e7481a63bf538f268cfdacd178"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/mcp.py",
+      "source_sha256": "03e1c7fb8eca5671d7597593a2bd6e0d85bff5b8dcee17b0f1716db58837624c",
+      "output": "sdk/src/future_props_lab/mcp.py",
+      "output_sha256": "03e1c7fb8eca5671d7597593a2bd6e0d85bff5b8dcee17b0f1716db58837624c"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/pagination.py",
+      "source_sha256": "da2ff21a53659dc406948385a623477aef9ffefbf083a5c64722650fe30017c4",
+      "output": "sdk/src/future_props_lab/pagination.py",
+      "output_sha256": "da2ff21a53659dc406948385a623477aef9ffefbf083a5c64722650fe30017c4"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/py.typed",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "output": "sdk/src/future_props_lab/py.typed",
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/realtime.py",
+      "source_sha256": "e857f2d33a8901aff550ef433c567ab4a5e6880340ce3dac7c052ffcc317179c",
+      "output": "sdk/src/future_props_lab/realtime.py",
+      "output_sha256": "e857f2d33a8901aff550ef433c567ab4a5e6880340ce3dac7c052ffcc317179c"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/streams.py",
+      "source_sha256": "dbbacd309de5f02796c045dd55e0648ce0e51e83d7090f18dda668638e2633f6",
+      "output": "sdk/src/future_props_lab/streams.py",
+      "output_sha256": "dbbacd309de5f02796c045dd55e0648ce0e51e83d7090f18dda668638e2633f6"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/task.py",
+      "source_sha256": "011d6dbe6227faba684cffa6661aafc377302016420687b7a6a4f2c0cf5c55b6",
+      "output": "sdk/src/future_props_lab/task.py",
+      "output_sha256": "011d6dbe6227faba684cffa6661aafc377302016420687b7a6a4f2c0cf5c55b6"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/website.py",
+      "source_sha256": "8b0f4db1d98e13bdf62cfecfd3c3cdee3a34805df787d0a81efb5211bf2152ea",
+      "output": "sdk/src/future_props_lab/website.py",
+      "output_sha256": "8b0f4db1d98e13bdf62cfecfd3c3cdee3a34805df787d0a81efb5211bf2152ea"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/workshop_examples.py",
+      "source_sha256": "714418e55635ff0b90d935f5e1f1e0a8f2a9f37bbf66ddfd44efcd8845de8fd3",
+      "output": "sdk/src/future_props_lab/workshop_examples.py",
+      "output_sha256": "714418e55635ff0b90d935f5e1f1e0a8f2a9f37bbf66ddfd44efcd8845de8fd3"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/pyproject.toml",
+      "source_sha256": "bbd93fef51972b804a00e3543bd45791c160eed9d2a243ae5bf5fc517e8aa26b",
+      "output": "sdk/pyproject.toml",
+      "output_sha256": "bbd93fef51972b804a00e3543bd45791c160eed9d2a243ae5bf5fc517e8aa26b"
+    },
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/README.md",
+      "source_sha256": "c6c9f6f92cc64185ac3acdd5a4357bf7aab85775b3a17bd2a8d5d43c272a8e1a",
+      "output": "sdk/README.md",
+      "output_sha256": "c6c9f6f92cc64185ac3acdd5a4357bf7aab85775b3a17bd2a8d5d43c272a8e1a"
     }
   ],
   "databases_opened": 0

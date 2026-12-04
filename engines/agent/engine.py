@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+sys.dont_write_bytecode = True
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from pydantic import BaseModel,ConfigDict,Field
 from fpl_agent_engine.contracts.agent_runtime.catalog import CatalogOut
@@ -16,7 +17,7 @@ from fpl_agent_engine.contracts.agent_runtime.definitions import DEFINITIONS
 from fpl_agent_engine.host.agent_execution.cli.catalog import inspect_connection
 
 logging.disable(logging.CRITICAL)
-MAX_INPUT=256*1024
+MAX_INPUT=2*1024*1024
 MAX_OUTPUT=8*1024*1024
 
 class CatalogInput(BaseModel):
@@ -87,7 +88,10 @@ async def owned_catalog(body):
     loop=asyncio.get_running_loop();task=asyncio.current_task()
     loop.add_signal_handler(signal.SIGTERM,task.cancel)
     loop.add_signal_handler(signal.SIGINT,task.cancel)
-    try:return await catalog(body)
+    try:
+        if body.get("operation")=="catalog":return await catalog(body)
+        from dialogue import dialogue
+        return await dialogue(body)
     finally:
         asyncio.create_subprocess_exec=original
         # EOF reaches each supervisor even if this interpreter was killed.
@@ -105,6 +109,7 @@ def main():
     if len(raw)>MAX_INPUT:raise ValueError("input limit")
     body=json.loads(raw)
     if not isinstance(body,dict):raise ValueError("object required")
+    if body.get("operation")=="catalog" and len(raw)>256*1024:raise ValueError("catalog input limit")
     result=asyncio.run(owned_catalog(body))
     encoded=json.dumps({"schema_version":1,"result":result},ensure_ascii=False).encode()
     if len(encoded)>MAX_OUTPUT:raise ValueError("output limit")
