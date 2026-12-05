@@ -19,6 +19,7 @@ type Library struct {
 	Store          *assets.Store
 	MaxUploadBytes int64
 	Projects       ProjectLibrary
+	IdentityScope  assets.ProjectScope
 }
 
 func wrap(next func(http.ResponseWriter, *http.Request) error) http.HandlerFunc {
@@ -51,6 +52,7 @@ func ordinary(r *http.Request) error {
 	return nil
 }
 func (a Library) Install(mux *http.ServeMux) {
+	a.installContentIdentities(mux)
 	mux.HandleFunc("GET /v1/file-uploads/{request}", wrap(func(w http.ResponseWriter, r *http.Request) error {
 		id, err := owner(r, false)
 		if err != nil {
