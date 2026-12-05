@@ -55,6 +55,9 @@ type Definition struct {
 	Port          int
 	Editors       bool
 	Initialize    func(context.Context, string) error
+	// Upgrade is explicit stopped maintenance. It owns its lifecycle lock and
+	// must not initialize missing stores or run as part of serve.
+	Upgrade func(context.Context, string) error
 	// Open must check every required store and never initialize missing business data.
 	Open func(context.Context, Runtime) (http.Handler, func() error, error)
 }
@@ -162,6 +165,9 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (
 	}
 	if err := json.Unmarshal(raw, &owner); err != nil || owner.Schema != 1 || owner.Application != d.ApplicationID || owner.Runtime != "go" || owner.Instance == "" {
 		return fmt.Errorf("应用存储归属或版本不匹配")
+	}
+	if err := CheckBusinessUpgrade(root); err != nil {
+		return err
 	}
 	identity, err := readIdentity(filepath.Join(root, "identity.json"), d.ApplicationID)
 	if err != nil {
@@ -386,6 +392,11 @@ func Run(ctx context.Context, args []string, d Definition) error {
 		}
 		return d.serve(ctx, absolute, *web, *port)
 	case "upgrade":
+		if d.Upgrade != nil {
+			if err := d.Upgrade(ctx, absolute); err != nil {
+				return err
+			}
+		}
 		return d.upgrade(ctx, absolute)
 	case "start", "status", "stop", "resume":
 		return d.control(ctx, args[0], absolute, *web, *port)
