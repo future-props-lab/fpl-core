@@ -116,6 +116,23 @@ func TestModelHTTPPreservesOriginalSessionKindAndRevocationBeforeIO(t *testing.T
 			if err != nil {
 				t.Fatal(err)
 			}
+			if appToken != "" {
+				body, _ := json.Marshal(map[string]string{"application_id": audience, "session": session.Token})
+				r := httptest.NewRequest("POST", b.Identity.Origin+"/v1/identity/introspect", strings.NewReader(string(body)))
+				r.Header.Set("Authorization", "Bearer "+appToken)
+				r.Header.Set("Content-Type", "application/json")
+				w := httptest.NewRecorder()
+				handler.ServeHTTP(w, r)
+				var publicSession struct{ Kind, Audience string }
+				if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &publicSession) != nil || publicSession.Kind != verified.Kind || publicSession.Audience != audience {
+					t.Fatal("session provenance metadata", w.Code, w.Body.String())
+				}
+				// The pre-existing public session_id is an opaque identifier,
+				// never the bearer/CSRF used to exercise the session.
+				if strings.Contains(w.Body.String(), session.Token) || strings.Contains(w.Body.String(), session.CSRF) && session.CSRF != "" {
+					t.Fatal("session bearer or CSRF escaped")
+				}
+			}
 			expected, err := identity.ModelTaskCredential(verified)
 			if err != nil || private.CredentialID != expected {
 				t.Fatal("original audience/kind/digest not bound", err)

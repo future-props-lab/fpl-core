@@ -184,7 +184,7 @@ func (i Identity) installClients(mux *http.ServeMux) {
 		if err != nil {
 			return err
 		}
-		jsonio.Write(w, 200, map[string]any{"account": a, "session_id": identity.SessionID(b.Session), "expires": s.Expires})
+		jsonio.Write(w, 200, map[string]any{"account": a, "session_id": identity.SessionID(b.Session), "expires": s.Expires, "kind": s.Kind, "audience": s.Audience})
 		return nil
 	}))
 	mux.HandleFunc("POST /v1/identity/task-account", handle(func(w http.ResponseWriter, r *http.Request) error {

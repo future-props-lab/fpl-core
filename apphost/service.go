@@ -48,6 +48,7 @@ type Runtime struct {
 	Core    *client.Client
 	Peers   *PeerRoutes
 	Editors *EditorBarrier
+	Jobs    *BackgroundJobs
 }
 type Definition struct {
 	ApplicationID string
@@ -217,7 +218,7 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (
 	if err != nil {
 		return err
 	}
-	api, closeBusiness, err := d.Open(ctx, Runtime{Root: root, Origin: origin, Core: core, Peers: peers, Editors: editors})
+	api, closeBusiness, err := d.Open(ctx, Runtime{Root: root, Origin: origin, Core: core, Peers: peers, Editors: editors, Jobs: &BackgroundJobs{core: core, plugin: plug}})
 	if err != nil {
 		return err
 	}

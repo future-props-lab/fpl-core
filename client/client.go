@@ -114,9 +114,11 @@ type Credentials struct {
 	Account protocol.Account `json:"account"`
 }
 type Session struct {
-	Account protocol.Account `json:"account"`
-	ID      string           `json:"session_id"`
-	Expires int64            `json:"expires"`
+	Account  protocol.Account `json:"account"`
+	ID       string           `json:"session_id"`
+	Expires  int64            `json:"expires"`
+	Kind     string           `json:"kind"`
+	Audience string           `json:"audience"`
 }
 
 func (c *Client) Exchange(ctx context.Context, code string) (Credentials, error) {
