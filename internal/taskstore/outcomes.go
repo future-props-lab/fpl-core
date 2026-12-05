@@ -217,7 +217,7 @@ func (s *Store) applyOutcome(ctx context.Context, receipt outcomeReceipt) (task 
 		} else if outcome.Status == "completed" {
 			task.Error = &TaskError{Code: "stopped_result_retained", Message: "本地执行已停止；供应商确认结果已保留"}
 		} else if outcome.Status == "failed" {
-			task.Error = &TaskError{Code: "stopped_provider_rejected", Message: "本地执行已停止；供应商已明确拒绝请求"}
+			task.Error = &TaskError{Code: "stopped_provider_rejected", Message: "本地执行已停止；已收到失败回执，原错误与已有输出已保留"}
 		}
 		task.UpdatedAt = s.timestamp()
 		raw, err := jsonio.Bytes(task)
