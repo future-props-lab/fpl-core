@@ -148,12 +148,16 @@ func (m *Manager) execute(ctx context.Context, k key, task *job, owned assistant
 			message = problem.Detail
 			code = problem.Code
 		}
-		fields := map[string]any{}
+		// The executor may return a confirmed partial observation alongside an
+		// error. Preserve its JSON numbers and nested raw values; only the
+		// established error envelope fields are supplied by this manager.
+		fields := map[string]json.RawMessage{}
 		_ = json.Unmarshal(result, &fields)
 		if fields == nil {
-			fields = map[string]any{}
+			fields = map[string]json.RawMessage{}
 		}
-		fields["code"], fields["message"] = code, message
+		fields["code"], _ = json.Marshal(code)
+		fields["message"], _ = json.Marshal(message)
 		result, _ = json.Marshal(fields)
 	}
 	cleanup, cancel := context.WithTimeout(context.Background(), 5*time.Second)
