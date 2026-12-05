@@ -18,6 +18,7 @@ import (
 type Library struct {
 	Store          *assets.Store
 	MaxUploadBytes int64
+	Projects       ProjectLibrary
 }
 
 func wrap(next func(http.ResponseWriter, *http.Request) error) http.HandlerFunc {
@@ -119,23 +120,38 @@ func (a Library) Install(mux *http.ServeMux) {
 				return fault.New(422, "validation_error", "上传字段无效")
 			}
 		}
-		if r.FormValue("project_id") != "" {
-			return fault.New(409, "scope_mismatch", "项目素材需要通过所属项目入口管理")
-		}
 		file, header, err := r.FormFile("upload")
 		if err != nil {
 			return fault.New(422, "invalid_upload", "上传文件不可用")
 		}
 		defer file.Close()
-		data, err := io.ReadAll(io.LimitReader(file, maximum+1))
-		if err != nil {
-			return err
-		}
 		request := r.Header.Get("X-FPL-Operation-ID")
 		if request == "" {
 			request = uuid.NewString()
 		}
 		w.Header().Set("X-FPL-Operation-ID", request)
+		if project := r.FormValue("project_id"); project != "" {
+			if a.Projects == nil {
+				return projectUnavailable()
+			}
+			fresh, err := projectFresh(r)
+			if err != nil {
+				return err
+			}
+			out, err := a.Projects.UploadProject(r.Context(), id, project, ProjectUpload{RequestID: request, Filename: header.Filename, MIME: header.Header.Get("Content-Type"), DisplayName: r.FormValue("display_name"), FolderID: pointer(r.FormValue("folder_id")), Source: file, ByteSize: header.Size, MaxBytes: maximum}, fresh)
+			if err != nil {
+				return err
+			}
+			if err = fresh(r.Context()); err != nil {
+				return err
+			}
+			jsonio.Write(w, 200, out)
+			return nil
+		}
+		data, err := io.ReadAll(io.LimitReader(file, maximum+1))
+		if err != nil {
+			return err
+		}
 		out, err := a.Store.UploadLibrary(r.Context(), id, assets.Upload{RequestID: request, Filename: header.Filename, MIME: header.Header.Get("Content-Type"), DisplayName: r.FormValue("display_name"), FolderID: pointer(r.FormValue("folder_id")), Data: data, MaxBytes: maximum})
 		if err != nil {
 			return err
@@ -148,17 +164,41 @@ func (a Library) Install(mux *http.ServeMux) {
 		if err != nil {
 			return err
 		}
-		if err := ordinary(r); err != nil {
-			return err
-		}
 		include := false
 		if value := r.URL.Query().Get("include_svg"); value != "" {
-			include, err = strconv.ParseBool(value)
+			if r.URL.Query().Get("project_id") != "" {
+				include, err = projectBoolean(value)
+			} else {
+				include, err = strconv.ParseBool(value)
+			}
 			if err != nil {
 				return fault.New(422, "validation_error", "include_svg 必须为布尔值")
 			}
 		}
-		files, err := a.Store.Library(r.Context(), id, assets.LibraryQuery{FolderID: pointer(r.URL.Query().Get("folder_id")), Query: r.URL.Query().Get("query"), Kind: r.URL.Query().Get("media_kind"), Sort: r.URL.Query().Get("sort"), IncludeSVG: include})
+		query := assets.LibraryQuery{FolderID: pointer(r.URL.Query().Get("folder_id")), Query: r.URL.Query().Get("query"), Kind: r.URL.Query().Get("media_kind"), Sort: r.URL.Query().Get("sort"), IncludeSVG: include}
+		var files []assets.File
+		if project := r.URL.Query().Get("project_id"); project != "" {
+			if a.Projects == nil {
+				return projectUnavailable()
+			}
+			references := true
+			if value := r.URL.Query().Get("include_references"); value != "" {
+				references, err = projectBoolean(value)
+				if err != nil {
+					return fault.New(422, "validation_error", "include_references 必须为布尔值")
+				}
+			}
+			fresh, e := projectFresh(r)
+			if e != nil {
+				return e
+			}
+			files, err = a.Projects.ProjectFiles(r.Context(), id, project, query, references, fresh)
+			if err == nil {
+				err = fresh(r.Context())
+			}
+		} else {
+			files, err = a.Store.Library(r.Context(), id, query)
+		}
 		if err != nil {
 			return err
 		}
@@ -186,10 +226,22 @@ func (a Library) Install(mux *http.ServeMux) {
 		if err != nil {
 			return err
 		}
-		if err := ordinary(r); err != nil {
-			return err
+		var folders []assets.Folder
+		if project := r.URL.Query().Get("project_id"); project != "" {
+			if a.Projects == nil {
+				return projectUnavailable()
+			}
+			fresh, e := projectFresh(r)
+			if e != nil {
+				return e
+			}
+			folders, err = a.Projects.ProjectFolders(r.Context(), id, project, fresh)
+			if err == nil {
+				err = fresh(r.Context())
+			}
+		} else {
+			folders, err = a.Store.Folders(r.Context(), id)
 		}
-		folders, err := a.Store.Folders(r.Context(), id)
 		if err != nil {
 			return err
 		}
