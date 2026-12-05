@@ -1,0 +1,136 @@
+package taskstore
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-kit/sqlite"
+)
+
+// IntegrationReport is recovery evidence, never execution authority. It has no
+// nonce and cannot create a live handle or launch a driver after restart.
+type IntegrationReport struct {
+	Task   Task
+	Phase  string
+	Issued bool
+	Value  json.RawMessage
+}
+
+func (IntegrationReport) MarshalJSON() ([]byte, error) {
+	return nil, fmt.Errorf("私有集成恢复记录不能序列化")
+}
+
+// Observe stores only caller-redacted facts. It does not require a still-live
+// browser: revocation cannot make an already received outcome disappear.
+func (a *OwnedIntegration) Observe(ctx context.Context, report json.RawMessage) error {
+	if err := a.live(); err != nil {
+		return err
+	}
+	if len(report) > maxIntegrationReport || !json.Valid(report) {
+		return fault.New(422, "invalid_integration_report", "集成回执无效或超过限制")
+	}
+	// Keep the live evidence admission even if the database becomes unavailable.
+	// Settle can still use the shared filesystem outcome journal in that case.
+	a.observed.Store(true)
+	return sqlite.Transaction(ctx, a.store.db, func(tx *sql.Tx) error {
+		journal, revision, err := a.proof(ctx, tx)
+		if err != nil {
+			return err
+		}
+		current, err := taskFrom(tx.QueryRowContext(ctx, "SELECT value FROM tasks WHERE id=?", a.ID()))
+		if err != nil {
+			return err
+		}
+		if err = a.checkBinding(current); err != nil {
+			return err
+		}
+		if journal.Phase == "observed" {
+			prior, err := fingerprint(journal.Report)
+			if err != nil {
+				return err
+			}
+			incoming, err := fingerprint(report)
+			if err != nil {
+				return err
+			}
+			if prior == incoming {
+				return nil
+			}
+			return fault.New(409, "integration_report_conflict", "任务已保存其他实际回执")
+		}
+		if journal.Phase != "prepared" && journal.Phase != "issued" {
+			return fault.New(409, "integration_already_settled", "集成任务已结束")
+		}
+		journal.Phase, journal.Report = "observed", append(json.RawMessage(nil), report...)
+		return writeIntegrationAttempt(ctx, tx, a.ID(), journal, revision)
+	})
+}
+
+func (s *Store) IntegrationReport(ctx context.Context, id string) (out IntegrationReport, err error) {
+	journal, _, err := readIntegrationAttempt(ctx, s.db, id)
+	if err != nil {
+		return out, err
+	}
+	out.Task, err = s.Task(ctx, id)
+	if err != nil {
+		return out, err
+	}
+	actual, err := outcomeBinding(out.Task)
+	if err != nil {
+		return out, err
+	}
+	if actual != journal.Binding || ExecutionOwner(out.Task) != IntegrationOwner {
+		return out, fault.New(409, "task_owner_mismatch", "恢复记录与原任务不一致")
+	}
+	out.Phase, out.Issued, out.Value = journal.Phase, journal.Issued, journal.Report
+	return out, nil
+}
+
+// Settle reuses the shared acknowledgement journal, including its filesystem
+// fallback and cancellation/partial-result rules. Private wire previews are
+// removed only after the public outcome has been durably recorded.
+func (a *OwnedIntegration) Settle(ctx context.Context, outcome protocol.TaskOutcome) (Task, error) {
+	if err := a.live(); err != nil {
+		return Task{}, err
+	}
+	if !a.observed.Load() {
+		return Task{}, fault.New(409, "integration_report_required", "集成任务尚无实际回执")
+	}
+	_, _, err := a.proof(ctx, a.store.db)
+	if err != nil {
+		var problem *fault.Error
+		if errors.As(err, &problem) {
+			return Task{}, err
+		}
+	}
+	current, err := a.store.Task(ctx, a.ID())
+	if err != nil {
+		var problem *fault.Error
+		if errors.As(err, &problem) {
+			return Task{}, err
+		}
+	}
+	if err == nil {
+		if err = a.checkBinding(current); err != nil {
+			return Task{}, err
+		}
+	}
+	task, err := a.store.Settle(ctx, a.task, outcome)
+	if err != nil {
+		return task, err
+	}
+	err = sqlite.Transaction(ctx, a.store.db, func(tx *sql.Tx) error {
+		journal, revision, err := a.proof(ctx, tx)
+		if err != nil {
+			return err
+		}
+		journal.Phase, journal.Report = "settled", nil
+		return writeIntegrationAttempt(ctx, tx, a.ID(), journal, revision)
+	})
+	return task, err
+}

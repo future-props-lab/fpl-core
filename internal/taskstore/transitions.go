@@ -79,8 +79,16 @@ func (s *Store) transitionTx(ctx context.Context, tx *sql.Tx, id, expected strin
 	if err != nil {
 		return task, err
 	}
-	if _, err := tx.ExecContext(ctx, "UPDATE tasks SET status=?,value=? WHERE id=? AND status=?", task.Status, string(raw), id, expected); err != nil {
+	result, err := tx.ExecContext(ctx, "UPDATE tasks SET status=?,value=? WHERE id=? AND status=?", task.Status, string(raw), id, expected)
+	if err != nil {
 		return task, err
+	}
+	count, err := result.RowsAffected()
+	if err != nil {
+		return task, err
+	}
+	if count != 1 {
+		return task, fault.New(409, "task_write_unconfirmed", "任务状态写入未确认")
 	}
 	if previous != task.Status {
 		value, _ := json.Marshal(map[string]string{"status": task.Status})
