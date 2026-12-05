@@ -16,7 +16,7 @@ import (
 	"github.com/future-props-lab/fpl-kit/process"
 )
 
-type ProcessProbe struct{ Python, Script string }
+type ProcessProbe struct{ Python, Script, ToolDirectory string }
 
 func (p ProcessProbe) Available() bool {
 	if !filepath.IsAbs(p.Python) || !filepath.IsAbs(p.Script) {

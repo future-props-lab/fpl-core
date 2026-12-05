@@ -67,10 +67,16 @@ async def catalog(body):
 async def owned_catalog(body):
     original=asyncio.create_subprocess_exec
     children={}
+    status_fds=[]
     async def spawn(*command,**kwargs):
         read_fd,write_fd=os.pipe()
-        kwargs["pass_fds"]=(*kwargs.get("pass_fds",()),read_fd)
-        creating=asyncio.create_task(original(sys.executable,"-I",str(Path(__file__).with_name("supervisor.py")),str(read_fd),*command,**kwargs))
+        status_read=status_write=None
+        extra=[]
+        if body.get("operation")=="script":
+            status_read,status_write=os.pipe();status_fds.append(status_read)
+            extra=["--status-fd",str(status_write)]
+        kwargs["pass_fds"]=(*kwargs.get("pass_fds",()),read_fd,*([status_write] if status_write is not None else []))
+        creating=asyncio.create_task(original(sys.executable,"-I",str(Path(__file__).with_name("supervisor.py")),str(read_fd),*extra,*command,**kwargs))
         try:
             try:process=await asyncio.shield(creating)
             except asyncio.CancelledError:
@@ -78,18 +84,24 @@ async def owned_catalog(body):
                 children[process]=write_fd
                 raise
             children[process]=write_fd
+            if status_read is not None:process._fpl_status_fd=status_read
             return process
         except BaseException:
             if not creating.done() or creating.cancelled() or creating.exception() is not None:
                 os.close(write_fd)
             raise
-        finally:os.close(read_fd)
+        finally:
+            os.close(read_fd)
+            if status_write is not None:os.close(status_write)
     asyncio.create_subprocess_exec=spawn
     loop=asyncio.get_running_loop();task=asyncio.current_task()
     loop.add_signal_handler(signal.SIGTERM,task.cancel)
     loop.add_signal_handler(signal.SIGINT,task.cancel)
     try:
         if body.get("operation")=="catalog":return await catalog(body)
+        if body.get("operation")=="script":
+            from scripts import script
+            return await script(body)
         from dialogue import dialogue
         return await dialogue(body)
     finally:
@@ -103,6 +115,7 @@ async def owned_catalog(body):
                 try:os.killpg(child.pid,signal.SIGTERM)
                 except ProcessLookupError:pass
         await asyncio.gather(*(child.wait() for child in children),return_exceptions=True)
+        for fd in status_fds:os.close(fd)
 
 def main():
     raw=sys.stdin.buffer.read(MAX_INPUT+1)

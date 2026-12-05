@@ -308,7 +308,7 @@ func serve(ctx context.Context, root string, port int, options ...serveOptions) 
 		return err
 	}
 	defer lock.Close()
-	agents, err := codeagents.Open(root, stored.Record.Instance, codeagents.ProcessProbe{Python: os.Getenv("FPL_AGENT_ENGINE_PYTHON"), Script: os.Getenv("FPL_AGENT_ENGINE_SCRIPT")})
+	agents, err := codeagents.Open(root, stored.Record.Instance, codeagents.ProcessProbe{Python: os.Getenv("FPL_AGENT_ENGINE_PYTHON"), Script: os.Getenv("FPL_AGENT_ENGINE_SCRIPT"), ToolDirectory: os.Getenv("FPL_AGENT_ENGINE_TOOL_DIRECTORY")})
 	if err != nil {
 		return err
 	}

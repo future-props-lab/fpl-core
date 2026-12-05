@@ -1,0 +1,125 @@
+{
+  "$defs": {
+    "PythonScript": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "python",
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "sha256"
+      ],
+      "title": "PythonScript",
+      "type": "object"
+    },
+    "ShellScript": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "shell",
+          "title": "Kind",
+          "type": "string"
+        },
+        "command": {
+          "maxLength": 20000,
+          "minLength": 1,
+          "title": "Command",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "command",
+        "sha256"
+      ],
+      "title": "ShellScript",
+      "type": "object"
+    },
+    "ScriptScope": {
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "format": "uuid",
+          "title": "Conversation Id",
+          "type": "string"
+        },
+        "action_id": {
+          "format": "uuid",
+          "title": "Action Id",
+          "type": "string"
+        },
+        "script": {
+          "discriminator": {
+            "mapping": {
+              "python": "#/$defs/PythonScript",
+              "shell": "#/$defs/ShellScript"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PythonScript"
+            },
+            {
+              "$ref": "#/$defs/ShellScript"
+            }
+          ],
+          "title": "Script"
+        }
+      },
+      "required": [
+        "conversation_id",
+        "action_id",
+        "script"
+      ],
+      "title": "ScriptScope",
+      "type": "object"
+    },
+    "ScriptResult": {
+      "additionalProperties": false,
+      "properties": {
+        "exit_code": {
+          "title": "Exit Code",
+          "type": "integer"
+        },
+        "output": {
+          "maxLength": 1048576,
+          "title": "Output",
+          "type": "string"
+        },
+        "truncated": {
+          "title": "Truncated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "exit_code",
+        "output",
+        "truncated"
+      ],
+      "title": "ScriptResult",
+      "type": "object"
+    }
+  }
+}
