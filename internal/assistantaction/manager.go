@@ -25,12 +25,20 @@ type OperationExecutor interface {
 	Execute(context.Context, assistant.OwnedAction) (json.RawMessage, error)
 }
 
+// IntegrationExecutor projects the account-owned controller's actual outcome;
+// a failed/unknown remote invocation is not a completed approval effect.
+type IntegrationExecutor interface {
+	Available(context.Context, string) bool
+	Execute(context.Context, assistant.OwnedAction) (json.RawMessage, string, error)
+}
+
 type Scope struct {
 	AccountID, Conversation string
 	Authorize               func(context.Context) error
 	Claim                   func(context.Context, string, func(string) bool) (assistant.OwnedAction, json.RawMessage, error)
 	Scripts                 ScriptProcessor
 	Operations              OperationExecutor
+	Integrations            IntegrationExecutor
 }
 type key struct{ account, conversation, id string }
 type job struct {
@@ -101,6 +109,9 @@ func (m *Manager) begin(ctx context.Context, scope Scope, id string) (*job, erro
 		if name == "run_script" {
 			return scope.Scripts != nil && scope.Scripts.ScriptAvailable()
 		}
+		if integrationTool(name) {
+			return scope.Integrations != nil && scope.Integrations.Available(preparing, name)
+		}
 		return strings.HasPrefix(name, "fpl_operation:") && scope.Operations != nil && scope.Operations.Available(preparing, name)
 	})
 	stop()
@@ -114,7 +125,7 @@ func (m *Manager) begin(ctx context.Context, scope Scope, id string) (*job, erro
 	task := &job{cancel: cancel, done: make(chan struct{})}
 	k := key{scope.AccountID, scope.Conversation, id}
 	m.entries[k] = task
-	go m.execute(running, k, task, owned, scope.Scripts, scope.Operations)
+	go m.execute(running, k, task, owned, scope.Scripts, scope.Operations, scope.Integrations)
 	m.mu.Unlock()
 	return task, nil
 }
@@ -126,7 +137,7 @@ func wait(ctx context.Context, task *job) (json.RawMessage, error) {
 		return nil, ctx.Err()
 	}
 }
-func (m *Manager) execute(ctx context.Context, k key, task *job, owned assistant.OwnedAction, scripts ScriptProcessor, operations OperationExecutor) {
+func (m *Manager) execute(ctx context.Context, k key, task *job, owned assistant.OwnedAction, scripts ScriptProcessor, operations OperationExecutor, integrations IntegrationExecutor) {
 	defer m.release()
 	defer close(task.done)
 	defer task.cancel()
@@ -137,7 +148,7 @@ func (m *Manager) execute(ctx context.Context, k key, task *job, owned assistant
 		}
 		m.mu.Unlock()
 	}()
-	result, status, err := executeEffect(ctx, task, owned, scripts, operations)
+	result, status, err := executeEffect(ctx, task, owned, scripts, operations, integrations)
 	if err != nil {
 		status = "unknown"
 		message := "执行中断或结果待核实；不会自动重试"
@@ -206,7 +217,11 @@ func (m *Manager) Close() error {
 
 func (m *Manager) release() { <-m.slots; m.wg.Done() }
 
-func executeEffect(ctx context.Context, task *job, owned assistant.OwnedAction, scripts ScriptProcessor, operations OperationExecutor) (json.RawMessage, string, error) {
+func integrationTool(name string) bool {
+	return strings.HasPrefix(name, "tool_api:") || strings.HasPrefix(name, "mcp:")
+}
+
+func executeEffect(ctx context.Context, task *job, owned assistant.OwnedAction, scripts ScriptProcessor, operations OperationExecutor, integrations IntegrationExecutor) (json.RawMessage, string, error) {
 	if assistant.WorkFileAction(owned.ToolName()) {
 		result, err := owned.ExecuteWorkFile(ctx)
 		return result, "completed", err
@@ -214,6 +229,9 @@ func executeEffect(ctx context.Context, task *job, owned assistant.OwnedAction, 
 	if strings.HasPrefix(owned.ToolName(), "fpl_operation:") && operations != nil {
 		result, err := operations.Execute(ctx, owned)
 		return result, "completed", err
+	}
+	if integrationTool(owned.ToolName()) && integrations != nil {
+		return integrations.Execute(ctx, owned)
 	}
 	if owned.ToolName() != "run_script" || scripts == nil {
 		return nil, "failed", fault.New(503, "action_unavailable", "操作执行器未连接")
