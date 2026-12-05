@@ -42,7 +42,7 @@ func (b Business) assistantTurn(ctx context.Context, t *tenants.Tenant, s identi
 		return checked(pins.Read(ctx, q.SkillID, q.SkillVersion, q.RelativePath))
 	}
 	if method == "assistant.execute" || method == "assistant.action-cancel" {
-		scope, err := b.assistantActionScope(t, q.ConversationID, authorize)
+		scope, err := b.assistantActionScope(t, q.ConversationID, s, authorize)
 		if err != nil {
 			return nil, err
 		}

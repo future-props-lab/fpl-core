@@ -34,6 +34,11 @@ var operationParameter = regexp.MustCompile(`\{([a-zA-Z_][a-zA-Z0-9_]*)\}`)
 // InstallAssistantOperations validates the provider's finite read allowlist
 // against its installed router before publishing metadata or accepting calls.
 func InstallAssistantOperations(mux *http.ServeMux, operations []ReadOperation, peers ...*PeerRoutes) error {
+	return InstallAssistantCapabilities(mux, operations, nil, peers...)
+}
+
+// InstallAssistantCapabilities combines provider-owned reads and approved writes.
+func InstallAssistantCapabilities(mux *http.ServeMux, operations []ReadOperation, writes []WriteOperation, peers ...*PeerRoutes) error {
 	if len(operations) == 0 {
 		return fmt.Errorf("助手读取目录必须包含实际提供方能力")
 	}
@@ -78,6 +83,11 @@ func InstallAssistantOperations(mux *http.ServeMux, operations []ReadOperation, 
 		registered[op.ID] = op
 		catalog = append(catalog, OperationDescriptor{ID: op.ID, Resource: op.Resource, Method: "GET", Path: op.Path, Summary: op.Summary, Parameters: parameters, RequestSchema: readOperationSchema(op)})
 	}
+	writeCatalog, err := installAssistantWrites(mux, writes, registered, peers)
+	if err != nil {
+		return err
+	}
+	catalog = append(catalog, writeCatalog...)
 	if err := installAssistantProjectReads(mux, registered, peers); err != nil {
 		return err
 	}

@@ -20,11 +20,17 @@ type ScriptProcessor interface {
 	ScriptAvailable() bool
 	RunScript(context.Context, protocol.AssistantScriptPlan, func(context.Context, string) error, func(context.Context) error) (protocol.AssistantScriptResult, error)
 }
+type OperationExecutor interface {
+	Available(context.Context, string) bool
+	Execute(context.Context, assistant.OwnedAction) (json.RawMessage, error)
+}
+
 type Scope struct {
 	AccountID, Conversation string
 	Authorize               func(context.Context) error
 	Claim                   func(context.Context, string, func(string) bool) (assistant.OwnedAction, json.RawMessage, error)
 	Scripts                 ScriptProcessor
+	Operations              OperationExecutor
 }
 type key struct{ account, conversation, id string }
 type job struct {
@@ -84,7 +90,13 @@ func (m *Manager) begin(ctx context.Context, scope Scope, id string) (*job, erro
 	preparing, cancelPreparation := context.WithCancel(ctx)
 	stop := context.AfterFunc(m.ctx, cancelPreparation)
 	owned, _, err := scope.Claim(preparing, id, func(name string) bool {
-		return assistant.WorkFileAction(name) || name == "run_script" && scope.Scripts != nil && scope.Scripts.ScriptAvailable()
+		if assistant.WorkFileAction(name) {
+			return true
+		}
+		if name == "run_script" {
+			return scope.Scripts != nil && scope.Scripts.ScriptAvailable()
+		}
+		return strings.HasPrefix(name, "fpl_operation:") && scope.Operations != nil && scope.Operations.Available(preparing, name)
 	})
 	stop()
 	cancelPreparation()
@@ -97,7 +109,7 @@ func (m *Manager) begin(ctx context.Context, scope Scope, id string) (*job, erro
 	task := &job{cancel: cancel, done: make(chan struct{})}
 	k := key{scope.AccountID, scope.Conversation, id}
 	m.entries[k] = task
-	go m.execute(running, k, task, owned, scope.Scripts)
+	go m.execute(running, k, task, owned, scope.Scripts, scope.Operations)
 	m.mu.Unlock()
 	return task, nil
 }
@@ -109,7 +121,7 @@ func wait(ctx context.Context, task *job) (json.RawMessage, error) {
 		return nil, ctx.Err()
 	}
 }
-func (m *Manager) execute(ctx context.Context, k key, task *job, owned assistant.OwnedAction, scripts ScriptProcessor) {
+func (m *Manager) execute(ctx context.Context, k key, task *job, owned assistant.OwnedAction, scripts ScriptProcessor, operations OperationExecutor) {
 	defer m.release()
 	defer close(task.done)
 	defer task.cancel()
@@ -120,7 +132,7 @@ func (m *Manager) execute(ctx context.Context, k key, task *job, owned assistant
 		}
 		m.mu.Unlock()
 	}()
-	result, status, err := executeEffect(ctx, task, owned, scripts)
+	result, status, err := executeEffect(ctx, task, owned, scripts, operations)
 	if err != nil {
 		status = "unknown"
 		message := "执行中断或结果待核实；不会自动重试"
@@ -178,9 +190,13 @@ func (m *Manager) Close() error {
 
 func (m *Manager) release() { <-m.slots; m.wg.Done() }
 
-func executeEffect(ctx context.Context, task *job, owned assistant.OwnedAction, scripts ScriptProcessor) (json.RawMessage, string, error) {
+func executeEffect(ctx context.Context, task *job, owned assistant.OwnedAction, scripts ScriptProcessor, operations OperationExecutor) (json.RawMessage, string, error) {
 	if assistant.WorkFileAction(owned.ToolName()) {
 		result, err := owned.ExecuteWorkFile(ctx)
+		return result, "completed", err
+	}
+	if strings.HasPrefix(owned.ToolName(), "fpl_operation:") && operations != nil {
+		result, err := operations.Execute(ctx, owned)
 		return result, "completed", err
 	}
 	if owned.ToolName() != "run_script" || scripts == nil {

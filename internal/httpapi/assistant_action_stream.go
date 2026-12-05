@@ -41,7 +41,7 @@ func (b Business) assistantStreamScope(r *http.Request) (assistantaction.Scope, 
 	if err != nil {
 		return assistantaction.Scope{}, err
 	}
-	return b.assistantActionScope(tenant, r.PathValue("conversation_id"), authorize)
+	return b.assistantActionScope(tenant, r.PathValue("conversation_id"), session, authorize)
 }
 
 func (b Business) installAssistantActionStreams(mux *http.ServeMux) {

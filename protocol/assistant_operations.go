@@ -2,6 +2,9 @@ package protocol
 
 import "encoding/json"
 
+const AssistantOperationWritePurpose = "assistant.operation.write"
+const AssistantOperationWritePath = AssistantOperationsPath + "/execute"
+
 const AssistantOperationsPurpose = "assistant.operation.read"
 const AssistantOperationsPath = "/_internal/v1/amadeus/operations"
 const AssistantOperationReadPath = AssistantOperationsPath + "/read"
@@ -27,4 +30,11 @@ type AssistantOperationCall struct {
 type AssistantOperationResult struct {
 	Status int             `json:"status_code"`
 	Result json.RawMessage `json:"result"`
+}
+
+// AssistantOperationExecution has a provider receipt ID fixed by the owned action.
+type AssistantOperationExecution struct {
+	RequestID string          `json:"request_id"`
+	Operation string          `json:"operation"`
+	Arguments json.RawMessage `json:"arguments"`
 }

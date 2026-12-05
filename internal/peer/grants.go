@@ -155,6 +155,9 @@ func (i Issuer) Verify(ctx context.Context, target, token string) (Grant, identi
 		case protocol.AssistantProjectPurpose:
 			a, err := i.verifyAssistantProject(ctx, g)
 			return g, a, err
+		case protocol.AssistantOperationWritePurpose:
+			a, err := i.verifyAssistantWrite(ctx, g)
+			return g, a, err
 		case protocol.AssistantOperationsPurpose:
 			a, err := i.verifyAssistantOperation(ctx, g)
 			return g, a, err

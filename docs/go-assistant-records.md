@@ -125,7 +125,7 @@ Go 自有运行可通过 `SaveGeneratedImage` 保存经解码的 PNG/JPEG/WebP �
 
 ## 批准后的工作文件效果
 
-`POST .../actions/{action_id}/execute` / `.../cancel` 和应用 SDK 的 `assistant.execute` / `assistant.action-cancel` 使用原浏览器身份。当前声明 write_work_file（outputs）、write_script（scripts 文件保存）及 run_script（显式独立 Python 沙箱）。其他业务写操作、工具 API 与 MCP 执行器未接通时，明确返回 action_unavailable，保留 approved 而不领取或伪造成功。
+`POST .../actions/{action_id}/execute` / `.../cancel` 和应用 SDK 的 `assistant.execute` / `assistant.action-cancel` 使用原浏览器身份。当前声明 write_work_file（outputs）、write_script（scripts 文件保存）及 run_script（显式独立 Python 沙箱）。演示工坊另声明下述 create_project/put_project。其余业务写操作、工具 API 与 MCP 执行器未接通时，明确返回 action_unavailable，保留 approved 而不领取或伪造成功。
 
 新增第八段 `amadeus-go-action-ownership-v1`，保留原五段 SQL 与已有 Go 迁移。旧七段根须停服显式 upgrade；正常 Open 不迁移。只有服务内 OwnedAction 私有句柄能执行与结算，领取时重新计算原 Python 参数指纹、核对批准状态/原运行状态、写 running 与私有租约摘要，同事务提交。COMMIT 回执不明须经独立 SQLite 连接确认；未提交或已退役租约不能取得执行权。
 
@@ -143,3 +143,12 @@ Go 自有运行可通过 `SaveGeneratedImage` 保存经解码的 PNG/JPEG/WebP �
 脚本执行复用同一私有 action 领取与后台槽位。普通请求和流式请求都保留完整持久结果；断连仅停止输出等待，显式取消才取消自有执行。脚本非零退出或超限为 failed，取消或结果未确认为 unknown，并保留部分输出；两者都不能以相同 action 再执行。输出 DTO 仍按原生成 Schema 核对。
 
 实际独立 Python 引擎 + 普通账号 + Core HTTP/公开 SDK 已验证：批准脚本、实时首段输出时 action 仍 running、写入真实继续信号后完成、UTF-8 原件完整读取、取消后部分输出、插件拒绝和重复执行拒绝。主进程先退出但子进程持有 stdout 的回归也已通过；八模块完整 race 通过，0 模型。五个实际 Go 二进制已完成 77 项公开 CLI/API 检查，其中四应用均通过真实 SSO 身份批准脚本→原生 stream→持久 action 结果→UTF-8 原件→重复执行拒绝，测试服务正常停止。报告仍位于 `.local/go-native-acceptance/native-setup-report.json`，标明 working-tree 二进制摘要。第一次新用例的脚本未创建 outputs，实际回报 failed；按原脚本需自行创建目录的契约修正合成脚本后通过，失败报告保留。正式载荷覆盖另记录，不能把这些测试当作冻结业务迁入或默认版本切换。
+
+
+## 批准后的提供方业务写入
+
+提供方可通过 `InstallAssistantCapabilities` 同时声明原读取与有限 `WriteOperation`。声明必须对应已经安装的 POST/PUT/PATCH/DELETE 路由，附本应用的请求结构；Core 不维护各应用文稿规则。当前演示工坊只开放 `presentation.create_project` 与 `presentation.put_project`，保存继续要求实际 expected_revision。其他操作仍不可用，不因通用路由存在就宣告支持。
+
+`fpl_operation:<operation>` 批准记录在同一私有 action 执行器领取后，才可签发 `assistant.operation.write` 专用交接。授权绑定原浏览器账号/会话、目标提供方、固定内部路径及完整请求 SHA；请求 ID 固定为 action ID，通过 X-FPL-Operation-ID 进入提供方原事务回执。不公开接收 URL、HTTP 方法、actor 或任意请求头的写入入口，read 授权不能调用 write，专用授权也不能再委派。
+
+提供方在当前账号 Principal 下重入已登记业务处理器，既有 CAS、素材引用和业务/回执事务继续生效，发送前后重查授权。网络失败、5xx 或写入后撤销均保留 unknown，不以新编号重写；明确业务版本冲突为 failed。未连接或提供方未声明时保持 approved，不领取执行。已验证跨账号私有句柄拒绝、插件拒绝、修改授权字段/内容拒绝、真实本地 HTTP、迟撤销、丢响应只发一次、后台终态及不重放；相关四包及八模块完整 race 通过；既有 Core OpenAPI/类型重新生成无差异（独立锁定版本 CLI，未更改项目依赖）。五实际 Go 服务 83 项公开检查通过，含演示实际批准创建→数据库读回→批准保存→旧版本拒绝且正文保持→重复执行拒绝，测试服务正常停止，0 模型。

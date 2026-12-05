@@ -88,7 +88,7 @@ func (i Issuer) AssistantOperations(ctx context.Context, s identity.Session, res
 	}
 	seen := map[string]bool{}
 	for _, item := range out.Items {
-		if item.Resource != resource || !strings.HasPrefix(item.ID, resource+".") || seen[item.ID] || item.Method != "GET" || !strings.HasPrefix(item.Path, "/v1/") || len(item.RequestSchema) == 0 {
+		if item.Resource != resource || !strings.HasPrefix(item.ID, resource+".") || seen[item.ID] || !assistantCatalogMethod(item.Method) || !strings.HasPrefix(item.Path, "/v1/") || len(item.RequestSchema) == 0 {
 			return nil, fault.New(503, "operation_catalog_unavailable", "提供方未返回可用的读取契约")
 		}
 		seen[item.ID] = true
@@ -110,4 +110,12 @@ func (i Issuer) ReadAssistantOperation(ctx context.Context, s identity.Session, 
 		return result, fault.New(503, "operation_provider_unavailable", "提供方读取结果不符合契约")
 	}
 	return result, nil
+}
+
+func assistantCatalogMethod(method string) bool {
+	switch method {
+	case "GET", "POST", "PUT", "PATCH", "DELETE":
+		return true
+	}
+	return false
 }

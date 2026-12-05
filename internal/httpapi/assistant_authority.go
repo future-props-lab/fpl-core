@@ -30,11 +30,11 @@ func (b Business) assistantBrowser(ctx context.Context, t *tenants.Tenant, s ide
 	}
 	return records.WithAuthorization(authorize).WithProjectReader(b.assistantProjectReader(s)), authorize, nil
 }
-func (b Business) assistantActionScope(t *tenants.Tenant, conversation string, authorize func(context.Context) error) (assistantaction.Scope, error) {
+func (b Business) assistantActionScope(t *tenants.Tenant, conversation string, session identity.Session, authorize func(context.Context) error) (assistantaction.Scope, error) {
 	if b.Actions == nil {
 		return assistantaction.Scope{}, fault.New(503, "action_unavailable", "审批操作执行器未连接")
 	}
-	scope := assistantaction.Scope{AccountID: t.AccountID, Conversation: conversation, Authorize: authorize}
+	scope := assistantaction.Scope{AccountID: t.AccountID, Conversation: conversation, Authorize: authorize, Operations: assistantOperationEffects{business: b, session: session}}
 	if b.Agents != nil {
 		scope.Scripts = b.Agents.Scripts()
 	}
