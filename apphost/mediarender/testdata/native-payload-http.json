@@ -1,0 +1,1214 @@
+{
+  "passed": true,
+  "model_calls": 0,
+  "checks": [
+    {
+      "app": "presentation-workshop",
+      "case": "mp4-short",
+      "size": 128,
+      "derived_sha256": "cb6ca5ff0ac74a608651b0ef05fa377ea4b2aa9701e590e2155c2d6c34c0400a",
+      "pixels": {
+        "width": 128,
+        "height": 72,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mp4-short",
+      "size": 320,
+      "derived_sha256": "9fcf85da0145e607e225afddd5b1b6b20260980bfa624238425695bcd11d0815",
+      "pixels": {
+        "width": 320,
+        "height": 180,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mp4-short",
+      "size": 640,
+      "derived_sha256": "63e06313d4671d96fef873c794ea4438a8059d3c5590aa50b0338286a08dbd11",
+      "pixels": {
+        "width": 640,
+        "height": 360,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mp4-short",
+      "size": 1280,
+      "derived_sha256": "47b5ba9d0ea69097028f9f380e6ac99eb412559ba6a827b24189d7b2247cf87a",
+      "pixels": {
+        "width": 1280,
+        "height": 720,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mp4-long",
+      "size": 128,
+      "derived_sha256": "37fbf0520e8336fbe88507ab647f5bb95f25b1f73c60e8339f275e6c4fd0a1aa",
+      "pixels": {
+        "width": 128,
+        "height": 72,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mp4-long",
+      "size": 320,
+      "derived_sha256": "5ba3eb5f8952da1d5ee495e693a88a8957a682f9287b6b5827cde396aa645881",
+      "pixels": {
+        "width": 320,
+        "height": 180,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mp4-long",
+      "size": 640,
+      "derived_sha256": "9fba77f2acb746ca18238b5a256b32eaae70e0d70c6d365a80d59c1b531fceae",
+      "pixels": {
+        "width": 640,
+        "height": 360,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mp4-long",
+      "size": 1280,
+      "derived_sha256": "63ffcc5f72672c7c18a6cc332623bc70043be7694e44c9766dd23a74ae5f54a4",
+      "pixels": {
+        "width": 1280,
+        "height": 720,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mov-short",
+      "size": 128,
+      "derived_sha256": "cb6ca5ff0ac74a608651b0ef05fa377ea4b2aa9701e590e2155c2d6c34c0400a",
+      "pixels": {
+        "width": 128,
+        "height": 72,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mov-short",
+      "size": 320,
+      "derived_sha256": "9fcf85da0145e607e225afddd5b1b6b20260980bfa624238425695bcd11d0815",
+      "pixels": {
+        "width": 320,
+        "height": 180,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mov-short",
+      "size": 640,
+      "derived_sha256": "63e06313d4671d96fef873c794ea4438a8059d3c5590aa50b0338286a08dbd11",
+      "pixels": {
+        "width": 640,
+        "height": 360,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mov-short",
+      "size": 1280,
+      "derived_sha256": "47b5ba9d0ea69097028f9f380e6ac99eb412559ba6a827b24189d7b2247cf87a",
+      "pixels": {
+        "width": 1280,
+        "height": 720,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mov-long",
+      "size": 128,
+      "derived_sha256": "37fbf0520e8336fbe88507ab647f5bb95f25b1f73c60e8339f275e6c4fd0a1aa",
+      "pixels": {
+        "width": 128,
+        "height": 72,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mov-long",
+      "size": 320,
+      "derived_sha256": "5ba3eb5f8952da1d5ee495e693a88a8957a682f9287b6b5827cde396aa645881",
+      "pixels": {
+        "width": 320,
+        "height": 180,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mov-long",
+      "size": 640,
+      "derived_sha256": "9fba77f2acb746ca18238b5a256b32eaae70e0d70c6d365a80d59c1b531fceae",
+      "pixels": {
+        "width": 640,
+        "height": 360,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mov-long",
+      "size": 1280,
+      "derived_sha256": "63ffcc5f72672c7c18a6cc332623bc70043be7694e44c9766dd23a74ae5f54a4",
+      "pixels": {
+        "width": 1280,
+        "height": 720,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "webm-short",
+      "size": 128,
+      "derived_sha256": "cb6ca5ff0ac74a608651b0ef05fa377ea4b2aa9701e590e2155c2d6c34c0400a",
+      "pixels": {
+        "width": 128,
+        "height": 72,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "webm-short",
+      "size": 320,
+      "derived_sha256": "1838ec9bceca12b7b10af38de16a39ab8c5baaefa56cf9de01395629a589e200",
+      "pixels": {
+        "width": 320,
+        "height": 180,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "webm-short",
+      "size": 640,
+      "derived_sha256": "63e06313d4671d96fef873c794ea4438a8059d3c5590aa50b0338286a08dbd11",
+      "pixels": {
+        "width": 640,
+        "height": 360,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "webm-short",
+      "size": 1280,
+      "derived_sha256": "afebfa77f8042fae20abb5ebeea90df02b1e7cbc5384ef8b89253c96bfedc38d",
+      "pixels": {
+        "width": 1280,
+        "height": 720,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "webm-long",
+      "size": 128,
+      "derived_sha256": "37fbf0520e8336fbe88507ab647f5bb95f25b1f73c60e8339f275e6c4fd0a1aa",
+      "pixels": {
+        "width": 128,
+        "height": 72,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "webm-long",
+      "size": 320,
+      "derived_sha256": "5ba3eb5f8952da1d5ee495e693a88a8957a682f9287b6b5827cde396aa645881",
+      "pixels": {
+        "width": 320,
+        "height": 180,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "webm-long",
+      "size": 640,
+      "derived_sha256": "9fba77f2acb746ca18238b5a256b32eaae70e0d70c6d365a80d59c1b531fceae",
+      "pixels": {
+        "width": 640,
+        "height": 360,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "webm-long",
+      "size": 1280,
+      "derived_sha256": "63ffcc5f72672c7c18a6cc332623bc70043be7694e44c9766dd23a74ae5f54a4",
+      "pixels": {
+        "width": 1280,
+        "height": 720,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mkv-short",
+      "size": 128,
+      "derived_sha256": "cb6ca5ff0ac74a608651b0ef05fa377ea4b2aa9701e590e2155c2d6c34c0400a",
+      "pixels": {
+        "width": 128,
+        "height": 72,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mkv-short",
+      "size": 320,
+      "derived_sha256": "9fcf85da0145e607e225afddd5b1b6b20260980bfa624238425695bcd11d0815",
+      "pixels": {
+        "width": 320,
+        "height": 180,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mkv-short",
+      "size": 640,
+      "derived_sha256": "63e06313d4671d96fef873c794ea4438a8059d3c5590aa50b0338286a08dbd11",
+      "pixels": {
+        "width": 640,
+        "height": 360,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mkv-short",
+      "size": 1280,
+      "derived_sha256": "47b5ba9d0ea69097028f9f380e6ac99eb412559ba6a827b24189d7b2247cf87a",
+      "pixels": {
+        "width": 1280,
+        "height": 720,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mkv-long",
+      "size": 128,
+      "derived_sha256": "37fbf0520e8336fbe88507ab647f5bb95f25b1f73c60e8339f275e6c4fd0a1aa",
+      "pixels": {
+        "width": 128,
+        "height": 72,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mkv-long",
+      "size": 320,
+      "derived_sha256": "5ba3eb5f8952da1d5ee495e693a88a8957a682f9287b6b5827cde396aa645881",
+      "pixels": {
+        "width": 320,
+        "height": 180,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mkv-long",
+      "size": 640,
+      "derived_sha256": "9fba77f2acb746ca18238b5a256b32eaae70e0d70c6d365a80d59c1b531fceae",
+      "pixels": {
+        "width": 640,
+        "height": 360,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "mkv-long",
+      "size": 1280,
+      "derived_sha256": "63ffcc5f72672c7c18a6cc332623bc70043be7694e44c9766dd23a74ae5f54a4",
+      "pixels": {
+        "width": 1280,
+        "height": 720,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "missing_verified_tool": 503
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mp4-short",
+      "size": 128,
+      "derived_sha256": "cb6ca5ff0ac74a608651b0ef05fa377ea4b2aa9701e590e2155c2d6c34c0400a",
+      "pixels": {
+        "width": 128,
+        "height": 72,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mp4-short",
+      "size": 320,
+      "derived_sha256": "9fcf85da0145e607e225afddd5b1b6b20260980bfa624238425695bcd11d0815",
+      "pixels": {
+        "width": 320,
+        "height": 180,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mp4-short",
+      "size": 640,
+      "derived_sha256": "63e06313d4671d96fef873c794ea4438a8059d3c5590aa50b0338286a08dbd11",
+      "pixels": {
+        "width": 640,
+        "height": 360,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mp4-short",
+      "size": 1280,
+      "derived_sha256": "47b5ba9d0ea69097028f9f380e6ac99eb412559ba6a827b24189d7b2247cf87a",
+      "pixels": {
+        "width": 1280,
+        "height": 720,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mp4-long",
+      "size": 128,
+      "derived_sha256": "37fbf0520e8336fbe88507ab647f5bb95f25b1f73c60e8339f275e6c4fd0a1aa",
+      "pixels": {
+        "width": 128,
+        "height": 72,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mp4-long",
+      "size": 320,
+      "derived_sha256": "5ba3eb5f8952da1d5ee495e693a88a8957a682f9287b6b5827cde396aa645881",
+      "pixels": {
+        "width": 320,
+        "height": 180,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mp4-long",
+      "size": 640,
+      "derived_sha256": "9fba77f2acb746ca18238b5a256b32eaae70e0d70c6d365a80d59c1b531fceae",
+      "pixels": {
+        "width": 640,
+        "height": 360,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mp4-long",
+      "size": 1280,
+      "derived_sha256": "63ffcc5f72672c7c18a6cc332623bc70043be7694e44c9766dd23a74ae5f54a4",
+      "pixels": {
+        "width": 1280,
+        "height": 720,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mov-short",
+      "size": 128,
+      "derived_sha256": "cb6ca5ff0ac74a608651b0ef05fa377ea4b2aa9701e590e2155c2d6c34c0400a",
+      "pixels": {
+        "width": 128,
+        "height": 72,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mov-short",
+      "size": 320,
+      "derived_sha256": "9fcf85da0145e607e225afddd5b1b6b20260980bfa624238425695bcd11d0815",
+      "pixels": {
+        "width": 320,
+        "height": 180,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mov-short",
+      "size": 640,
+      "derived_sha256": "63e06313d4671d96fef873c794ea4438a8059d3c5590aa50b0338286a08dbd11",
+      "pixels": {
+        "width": 640,
+        "height": 360,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mov-short",
+      "size": 1280,
+      "derived_sha256": "47b5ba9d0ea69097028f9f380e6ac99eb412559ba6a827b24189d7b2247cf87a",
+      "pixels": {
+        "width": 1280,
+        "height": 720,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mov-long",
+      "size": 128,
+      "derived_sha256": "37fbf0520e8336fbe88507ab647f5bb95f25b1f73c60e8339f275e6c4fd0a1aa",
+      "pixels": {
+        "width": 128,
+        "height": 72,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mov-long",
+      "size": 320,
+      "derived_sha256": "5ba3eb5f8952da1d5ee495e693a88a8957a682f9287b6b5827cde396aa645881",
+      "pixels": {
+        "width": 320,
+        "height": 180,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mov-long",
+      "size": 640,
+      "derived_sha256": "9fba77f2acb746ca18238b5a256b32eaae70e0d70c6d365a80d59c1b531fceae",
+      "pixels": {
+        "width": 640,
+        "height": 360,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mov-long",
+      "size": 1280,
+      "derived_sha256": "63ffcc5f72672c7c18a6cc332623bc70043be7694e44c9766dd23a74ae5f54a4",
+      "pixels": {
+        "width": 1280,
+        "height": 720,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "webm-short",
+      "size": 128,
+      "derived_sha256": "cb6ca5ff0ac74a608651b0ef05fa377ea4b2aa9701e590e2155c2d6c34c0400a",
+      "pixels": {
+        "width": 128,
+        "height": 72,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "webm-short",
+      "size": 320,
+      "derived_sha256": "1838ec9bceca12b7b10af38de16a39ab8c5baaefa56cf9de01395629a589e200",
+      "pixels": {
+        "width": 320,
+        "height": 180,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "webm-short",
+      "size": 640,
+      "derived_sha256": "63e06313d4671d96fef873c794ea4438a8059d3c5590aa50b0338286a08dbd11",
+      "pixels": {
+        "width": 640,
+        "height": 360,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "webm-short",
+      "size": 1280,
+      "derived_sha256": "afebfa77f8042fae20abb5ebeea90df02b1e7cbc5384ef8b89253c96bfedc38d",
+      "pixels": {
+        "width": 1280,
+        "height": 720,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "webm-long",
+      "size": 128,
+      "derived_sha256": "37fbf0520e8336fbe88507ab647f5bb95f25b1f73c60e8339f275e6c4fd0a1aa",
+      "pixels": {
+        "width": 128,
+        "height": 72,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "webm-long",
+      "size": 320,
+      "derived_sha256": "5ba3eb5f8952da1d5ee495e693a88a8957a682f9287b6b5827cde396aa645881",
+      "pixels": {
+        "width": 320,
+        "height": 180,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "webm-long",
+      "size": 640,
+      "derived_sha256": "9fba77f2acb746ca18238b5a256b32eaae70e0d70c6d365a80d59c1b531fceae",
+      "pixels": {
+        "width": 640,
+        "height": 360,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "webm-long",
+      "size": 1280,
+      "derived_sha256": "63ffcc5f72672c7c18a6cc332623bc70043be7694e44c9766dd23a74ae5f54a4",
+      "pixels": {
+        "width": 1280,
+        "height": 720,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mkv-short",
+      "size": 128,
+      "derived_sha256": "cb6ca5ff0ac74a608651b0ef05fa377ea4b2aa9701e590e2155c2d6c34c0400a",
+      "pixels": {
+        "width": 128,
+        "height": 72,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mkv-short",
+      "size": 320,
+      "derived_sha256": "9fcf85da0145e607e225afddd5b1b6b20260980bfa624238425695bcd11d0815",
+      "pixels": {
+        "width": 320,
+        "height": 180,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mkv-short",
+      "size": 640,
+      "derived_sha256": "63e06313d4671d96fef873c794ea4438a8059d3c5590aa50b0338286a08dbd11",
+      "pixels": {
+        "width": 640,
+        "height": 360,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mkv-short",
+      "size": 1280,
+      "derived_sha256": "47b5ba9d0ea69097028f9f380e6ac99eb412559ba6a827b24189d7b2247cf87a",
+      "pixels": {
+        "width": 1280,
+        "height": 720,
+        "pixel": [
+          253,
+          0,
+          1,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mkv-long",
+      "size": 128,
+      "derived_sha256": "37fbf0520e8336fbe88507ab647f5bb95f25b1f73c60e8339f275e6c4fd0a1aa",
+      "pixels": {
+        "width": 128,
+        "height": 72,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mkv-long",
+      "size": 320,
+      "derived_sha256": "5ba3eb5f8952da1d5ee495e693a88a8957a682f9287b6b5827cde396aa645881",
+      "pixels": {
+        "width": 320,
+        "height": 180,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mkv-long",
+      "size": 640,
+      "derived_sha256": "9fba77f2acb746ca18238b5a256b32eaae70e0d70c6d365a80d59c1b531fceae",
+      "pixels": {
+        "width": 640,
+        "height": 360,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "mkv-long",
+      "size": 1280,
+      "derived_sha256": "63ffcc5f72672c7c18a6cc332623bc70043be7694e44c9766dd23a74ae5f54a4",
+      "pixels": {
+        "width": 1280,
+        "height": 720,
+        "pixel": [
+          0,
+          0,
+          253,
+          255
+        ]
+      },
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "missing_verified_tool": 503
+    }
+  ],
+  "closures": {
+    "presentation-workshop": {
+      "files": 21,
+      "local_dependency_edges": 123,
+      "payload_sha256": "bcf72de4d9a887370965acf26331f6d1322142a253b51595f816b59520e7a520",
+      "code_signatures": true,
+      "exact_file_hashes": true,
+      "engine_kinds": [
+        "presentation",
+        "media"
+      ]
+    },
+    "thought-workshop": {
+      "files": 21,
+      "local_dependency_edges": 123,
+      "payload_sha256": "8a31c5ba31d3601a77a400b089c19c373e5faca67112044bece91def4780399e",
+      "code_signatures": true,
+      "exact_file_hashes": true,
+      "engine_kinds": [
+        "media"
+      ]
+    }
+  },
+  "source_revisions": {
+    "fpl-kit": "3dd9fcbf11a1af942d8f165da914f6ca2ebce635",
+    "fpl-core": "f9efb9a509984243ca39bfba49e7f9a42e40da0b",
+    "visual-workshop": "c3fc6fb36582ac915e91f868cf0fda33b7dd7704",
+    "video-editor": "3d6e02020b16205296de82dfc2d08a4c4b70898d",
+    "presentation-workshop": "5a27baf8f90987b58b44ce253d66cd9aa86bd5da",
+    "thought-workshop": "5b64e344e813402741c28b9373181bc97a23efca"
+  },
+  "formal_installation": false,
+  "production_bootstrap": false,
+  "fixture_development_local_session": true,
+  "cleanup": {
+    "thought-workshop": true,
+    "presentation-workshop": true,
+    "_core": true
+  },
+  "twp_run_id": "2026-12-05T13-15-39-593Z-0d739336",
+  "parent_run_id": "2026-12-05T13-14-49-383Z-070868b5",
+  "builder_revision": "d4b020ed2f4b5b4264ba36af3c07ff3075a2e267",
+  "runner_sha256": {
+    "prepare.mjs": "786387c7ea7220a55548766ce71007993057d23dae798b01a3641480b6a7d18c",
+    "control.mjs": "beda8913124457a4eb98f7c22d9f45ee4b9f207e0494973eb44f74fd26e6b73d",
+    "proof.py": "198c2fd1c1d36a2b178ad1ee056c43a196b46b081cc52ef35367405161e0000f",
+    "test_payload.py": "72aa2eb3537d2b18292fa807893eac88a30a02beab673bc265298efe4ad5427a"
+  }
+}
