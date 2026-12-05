@@ -16,6 +16,7 @@ import (
 	"syscall"
 
 	"github.com/future-props-lab/fpl-core/apphost"
+	"github.com/future-props-lab/fpl-core/internal/assistantaction"
 	"github.com/future-props-lab/fpl-core/internal/assistantturn"
 	"github.com/future-props-lab/fpl-core/internal/codeagents"
 	"github.com/future-props-lab/fpl-core/internal/httpapi"
@@ -382,7 +383,9 @@ func serve(ctx context.Context, root string, port int, options ...serveOptions) 
 	identityAPI.Install(mux)
 	turns := assistantturn.NewRuntime(agents)
 	defer turns.Close()
-	bridges := (httpapi.Business{Identity: identityAPI, Tenants: profiles, Agents: agents, Turns: turns}).Install(mux)
+	actions := assistantaction.New()
+	defer actions.Close()
+	bridges := (httpapi.Business{Identity: identityAPI, Tenants: profiles, Agents: agents, Turns: turns, Actions: actions}).Install(mux)
 	defer bridges.Close()
 	if config.WebRoot != "" {
 		web, err := apphost.WebHandler(config.WebRoot)

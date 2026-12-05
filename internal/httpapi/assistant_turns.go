@@ -6,6 +6,7 @@ import (
 	"sort"
 
 	"github.com/future-props-lab/fpl-core/internal/assistant"
+	"github.com/future-props-lab/fpl-core/internal/assistantaction"
 	"github.com/future-props-lab/fpl-core/internal/assistantturn"
 	"github.com/future-props-lab/fpl-core/internal/identity"
 	"github.com/future-props-lab/fpl-core/internal/peer"
@@ -15,7 +16,7 @@ import (
 )
 
 func assistantTurnMethod(method string) bool {
-	return method == "assistant.start" || method == "assistant.cancel" || method == "assistant.skill-load" || method == "assistant.skill-file"
+	return method == "assistant.start" || method == "assistant.cancel" || method == "assistant.skill-load" || method == "assistant.skill-file" || method == "assistant.execute" || method == "assistant.action-cancel"
 }
 
 // The background worker retains an opaque session digest, never the incoming
@@ -32,6 +33,16 @@ func (b Business) assistantTurn(ctx context.Context, t *tenants.Tenant, s identi
 	if err := authorize(ctx); err != nil {
 		return nil, err
 	}
+	checked := func(value any, err error) (any, error) {
+		if err != nil {
+			return nil, err
+		}
+		if err = authorize(ctx); err != nil {
+			return nil, err
+		}
+		return value, nil
+	}
+
 	records, err := assistantRecords(t)
 	if err != nil {
 		return nil, err
@@ -39,17 +50,30 @@ func (b Business) assistantTurn(ctx context.Context, t *tenants.Tenant, s identi
 	records = records.WithAuthorization(authorize).WithProjectReader(b.assistantProjectReader(s))
 	pins := conversationSkills{records: records, conversation: q.ConversationID, source: integrationSkills{store: t.Integrations, authorize: authorize}}
 	if method == "assistant.skill-load" {
-		return pins.Load(ctx, q.SkillID)
+		return checked(pins.Load(ctx, q.SkillID))
 	}
 	if method == "assistant.skill-file" {
-		return pins.Read(ctx, q.SkillID, q.SkillVersion, q.RelativePath)
+		return checked(pins.Read(ctx, q.SkillID, q.SkillVersion, q.RelativePath))
+	}
+	if method == "assistant.execute" || method == "assistant.action-cancel" {
+		if b.Actions == nil {
+			return nil, fault.New(503, "action_unavailable", "审批操作执行器未连接")
+		}
+		scope := assistantaction.Scope{AccountID: t.AccountID, Conversation: q.ConversationID, Authorize: authorize}
+		scope.Claim = func(ctx context.Context, id string, available func(string) bool) (assistant.OwnedAction, json.RawMessage, error) {
+			return b.Tenants.ClaimAssistantAction(ctx, t.AccountID, q.ConversationID, id, authorize, available)
+		}
+		if method == "assistant.action-cancel" {
+			return checked(b.Actions.Cancel(ctx, scope, q.ActionID))
+		}
+		return checked(b.Actions.Execute(ctx, scope, q.ActionID))
 	}
 	if b.Turns == nil {
 		return nil, fault.New(503, "assistant_executor_unavailable", "助手执行器未连接")
 	}
 
 	if method == "assistant.cancel" {
-		return b.Turns.Cancel(ctx, t.AccountID, q.ConversationID, q.RunID, records, authorize)
+		return checked(b.Turns.Cancel(ctx, t.AccountID, q.ConversationID, q.RunID, records, authorize))
 	}
 	scope := assistantturn.Scope{AccountID: t.AccountID, Conversation: q.ConversationID, Records: records, Authorize: authorize, MayWrite: true, Skills: pins, Operations: assistantOperations{business: b, session: s}}
 	if t.Integrations != nil {
@@ -58,7 +82,7 @@ func (b Business) assistantTurn(ctx context.Context, t *tenants.Tenant, s identi
 	scope.Admit = func(ctx context.Context, raw json.RawMessage, signature string) (assistant.OwnedRun, protocol.AssistantRunDetail, error) {
 		return b.Tenants.AdmitAssistant(ctx, t.AccountID, q.ConversationID, raw, signature, authorize)
 	}
-	return b.Turns.Start(ctx, scope, q.Input)
+	return checked(b.Turns.Start(ctx, scope, q.Input))
 }
 
 type assistantOperations struct {

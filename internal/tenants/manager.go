@@ -319,6 +319,11 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 		store.Close()
 		return nil, err
 	}
+	if err := chats.RecoverOwnedActions(ctx, m.boot); err != nil {
+		chats.Close()
+		store.Close()
+		return nil, err
+	}
 	t := &Tenant{AccountID: a.ID, AssistantBoot: m.boot, Assistant: chats, Integrations: integrations, Store: store, Resources: library, Cipher: cipher, Catalog: catalog.Catalog{Store: store, Cipher: cipher}}
 	t.Execution = execution.New(store, t.Catalog, execution.NewHTTPDriver(t.Catalog, library))
 	if m.Authorize != nil {

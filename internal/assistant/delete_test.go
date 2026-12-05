@@ -151,7 +151,7 @@ func TestCleanupDoesNotDeleteReintroducedConversation(t *testing.T) {
 	}
 }
 func TestAssistantCleanupSchemaRequiresExplicitUpgradeAndPreservesSourcePrefix(t *testing.T) {
-	for _, prefix := range []int{len(SourceMigrations()), len(Migrations()) - 1} {
+	for prefix := len(SourceMigrations()); prefix < len(Migrations()); prefix++ {
 		t.Run(fmt.Sprintf("prefix-%d", prefix), func(t *testing.T) { testAssistantUpgradePrefix(t, prefix) })
 	}
 }

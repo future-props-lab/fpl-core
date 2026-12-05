@@ -13,6 +13,7 @@ func (s *Store) ServiceBlockers(ctx context.Context) ([]protocol.LifecycleBlocke
 	for _, q := range []struct{ statement, kind string }{
 		{"SELECT id FROM amadeus_runs WHERE active_owner_key IS NOT NULL", "assistant_active_run"},
 		{"SELECT id FROM amadeus_native_jobs WHERE status IN ('queued','running')", "assistant_active_job"},
+		{"SELECT id FROM amadeus_actions WHERE status='running'", "assistant_active_action"},
 	} {
 		rows, err := s.db.QueryContext(ctx, q.statement)
 		if err != nil {

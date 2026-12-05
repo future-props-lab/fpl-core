@@ -55,6 +55,12 @@ func (r Records) Delete(ctx context.Context, id string, expected *int64) error {
 		if active != 0 {
 			return fault.New(409, "action_running", "请先停止正在执行的操作")
 		}
+		if err = tx.QueryRowContext(ctx, "SELECT count(*) FROM amadeus_actions WHERE conversation_id=? AND status='running'", id).Scan(&active); err != nil {
+			return err
+		}
+		if active != 0 {
+			return fault.New(409, "action_running", "请先停止正在执行的操作")
+		}
 		var receipts int
 		if err = tx.QueryRowContext(ctx, "SELECT count(*) FROM amadeus_go_workspace_deletions WHERE conversation_id=?", id).Scan(&receipts); err != nil {
 			return err

@@ -6,8 +6,8 @@ import (
 	"github.com/future-props-lab/fpl-kit/fault"
 )
 
-// BrowserActor is used only for narrowly scoped Core-issued assistant reads.
-// It does not extend the generic application peer issuer to Core sessions.
+// BrowserActor preserves original browser provenance for scoped assistant
+// operations. It does not extend the generic peer issuer to Core sessions.
 func (s *Store) BrowserActor(ctx context.Context, audience string, actor protocol.Actor) (Account, error) {
 	if err := actor.Validate(); err != nil {
 		return Account{}, err

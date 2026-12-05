@@ -73,6 +73,15 @@ func (s *Store) RequireEmpty(ctx context.Context) error {
 	if pending != 0 {
 		return fmt.Errorf("目标Core已有助手删除回执，禁止覆盖迁入")
 	}
+	for _, name := range []string{"amadeus_go_run_ownership", "amadeus_go_action_ownership"} {
+		var count int
+		if err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM "+name).Scan(&count); err != nil {
+			return err
+		}
+		if count != 0 {
+			return fmt.Errorf("目标Core已有助手归属回执，禁止覆盖迁入")
+		}
+	}
 	return nil
 }
 func uuid() (string, error) {

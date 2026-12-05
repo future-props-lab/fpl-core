@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/future-props-lab/fpl-core/internal/assistantaction"
 	"github.com/future-props-lab/fpl-core/internal/assistantturn"
 	"github.com/future-props-lab/fpl-core/internal/bridges"
 	"github.com/future-props-lab/fpl-core/internal/catalog"
@@ -23,6 +24,7 @@ type Business struct {
 	Tenants  *tenants.Manager
 	Agents   *codeagents.Runtime
 	Turns    *assistantturn.Manager
+	Actions  *assistantaction.Manager
 }
 
 func (b Business) tenant(r *http.Request) (*tenants.Tenant, error) {

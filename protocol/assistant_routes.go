@@ -30,6 +30,8 @@ func AssistantRoutes() []struct {
 		{"POST /v1/amadeus/conversations/{conversation_id}/messages/{message_id}/fork", "assistant.fork", true},
 		{"POST /v1/amadeus/conversations/{conversation_id}/actions", "assistant.propose", true},
 		{"POST /v1/amadeus/conversations/{conversation_id}/actions/{action_id}/decision", "assistant.decide", true},
+		{"POST /v1/amadeus/conversations/{conversation_id}/actions/{action_id}/execute", "assistant.execute", false},
+		{"POST /v1/amadeus/conversations/{conversation_id}/actions/{action_id}/cancel", "assistant.action-cancel", false},
 		{"POST /v1/amadeus/conversations/{conversation_id}/questions/{question_id}/answer", "assistant.answer", true},
 		{"POST /v1/amadeus/conversations/{conversation_id}/runs/{run_id}/pause-approval", "assistant.server-owned", false},
 		{"POST /v1/amadeus/conversations/{conversation_id}/runs/{run_id}/question", "assistant.server-owned", false},
