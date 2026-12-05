@@ -16,6 +16,7 @@ import (
 	"syscall"
 
 	"github.com/future-props-lab/fpl-core/apphost"
+	"github.com/future-props-lab/fpl-core/internal/assistantturn"
 	"github.com/future-props-lab/fpl-core/internal/codeagents"
 	"github.com/future-props-lab/fpl-core/internal/httpapi"
 	"github.com/future-props-lab/fpl-core/internal/identity"
@@ -379,7 +380,9 @@ func serve(ctx context.Context, root string, port int, options ...serveOptions) 
 	identityAPI.BootstrapPrepare = profiles.PrepareFirstAdmin
 	identityAPI.AllowLocalSession = config.DevelopmentLocalSession
 	identityAPI.Install(mux)
-	bridges := (httpapi.Business{Identity: identityAPI, Tenants: profiles, Agents: agents}).Install(mux)
+	turns := assistantturn.NewRuntime(agents)
+	defer turns.Close()
+	bridges := (httpapi.Business{Identity: identityAPI, Tenants: profiles, Agents: agents, Turns: turns}).Install(mux)
 	defer bridges.Close()
 	if config.WebRoot != "" {
 		web, err := apphost.WebHandler(config.WebRoot)

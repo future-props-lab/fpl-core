@@ -19,6 +19,8 @@ func AssistantRoutes() []struct {
 		{"GET /v1/amadeus/conversations/{conversation_id}/files", "assistant.file-list", false},
 		{"PUT /v1/amadeus/conversations/{conversation_id}/files/{kind}/{name}", "assistant.file-write", true},
 		{"GET /v1/amadeus/conversations/{conversation_id}/runs", "assistant.history", false},
+		{"POST /v1/amadeus/conversations/{conversation_id}/runs", "assistant.start", true},
+		{"POST /v1/amadeus/conversations/{conversation_id}/runs/{run_id}/cancel", "assistant.cancel", false},
 		{"GET /v1/amadeus/conversations/{conversation_id}/runs/{run_id}", "assistant.run", false},
 		{"POST /v1/amadeus/conversations/{conversation_id}/runs/{run_id}/instructions", "assistant.instruction", true},
 		{"POST /v1/amadeus/conversations/{conversation_id}/messages", "assistant.message", true},

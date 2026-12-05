@@ -40,6 +40,18 @@ func (b Business) installAssistant(mux *http.ServeMux) {
 					return err
 				}
 			}
+			if assistantTurnMethod(route.Method) {
+				s, err := b.Identity.Current(r, false)
+				if err != nil {
+					return err
+				}
+				out, err := b.assistantTurn(r.Context(), t, s, route.Method, q)
+				if err != nil {
+					return err
+				}
+				jsonio.Write(w, 200, out)
+				return nil
+			}
 			records, err := assistantRecords(t)
 			if err != nil {
 				return err

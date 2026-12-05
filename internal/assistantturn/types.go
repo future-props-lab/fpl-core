@@ -26,6 +26,23 @@ type Scope struct {
 	Records                 assistant.Records
 	Authorize               func(context.Context) error
 	Admit                   func(context.Context, json.RawMessage, string) (assistant.OwnedRun, protocol.AssistantRunDetail, error)
+	MayWrite                bool
+	Operations              OperationReader
+	Integrations            IntegrationReader
+	Skills                  SkillPins
+}
+
+type OperationReader interface {
+	Catalog(context.Context, string) ([]protocol.AssistantOperationDescriptor, error)
+	Read(context.Context, protocol.AssistantOperationCall) (protocol.AssistantOperationResult, error)
+}
+type IntegrationReader interface {
+	Record(context.Context, string, string) (map[string]any, error)
+	MCPTools(context.Context, string) ([]map[string]any, error)
+}
+type SkillPins interface {
+	Load(context.Context, string) (assistant.SkillSnapshot, error)
+	Read(context.Context, string, string, string) (json.RawMessage, error)
 }
 
 type Prepared struct {

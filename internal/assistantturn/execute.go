@@ -78,6 +78,11 @@ func (m *Manager) run(ctx context.Context, job *liveRun, scope Scope, input prot
 	if err != nil {
 		return codeagents.DialogueOutcome{}, err
 	}
+	if len(prepared.Skills) > 0 {
+		if err = job.owned.StoreSkillSnapshots(ctx, prepared.Skills); err != nil {
+			return codeagents.DialogueOutcome{}, err
+		}
+	}
 	snapshot, err := assistant.BuildDialogueSnapshot(detail.Run, prepared.Skills, prepared.MayWrite)
 	if err != nil {
 		return codeagents.DialogueOutcome{}, err
@@ -135,7 +140,7 @@ func (m *Manager) run(ctx context.Context, job *liveRun, scope Scope, input prot
 	}
 	if prepared.ImageReceipt != nil {
 		callbacks.ImageReceipt = func(ctx context.Context, id string) (json.RawMessage, error) {
-			if err := check(ctx); err != nil {
+			if err := scope.Authorize(ctx); err != nil {
 				return nil, err
 			}
 			return prepared.ImageReceipt(ctx, id)

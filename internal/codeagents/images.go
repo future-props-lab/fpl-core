@@ -20,6 +20,20 @@ import (
 
 const maxAgentImageBytes int64 = 50 << 20
 
+type ImageProcessor interface {
+	ImageAvailable() bool
+	InspectGeneratedImage(context.Context, io.Reader, int64) (protocol.AssistantImageMetadata, error)
+	PreviewImage(context.Context, io.Reader, int64) (protocol.AssistantImagePart, error)
+}
+
+func (r *Runtime) Images() ImageProcessor {
+	p, ok := r.probe.(ImageProcessor)
+	if !ok || !p.ImageAvailable() {
+		return nil
+	}
+	return p
+}
+
 type imageCount struct {
 	io.Reader
 	n int64

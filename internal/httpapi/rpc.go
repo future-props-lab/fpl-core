@@ -59,6 +59,22 @@ func (b Business) installRPC(mux *http.ServeMux) {
 			jsonio.Write(w, 200, out)
 			return nil
 		}
+		if assistantTurnMethod(body.Method) {
+			s, err := b.Identity.Current(r, false)
+			if err != nil {
+				return err
+			}
+			q, err := rpcParams[protocol.AssistantRequest](body.Params)
+			if err != nil {
+				return err
+			}
+			out, err := b.assistantTurn(r.Context(), t, s, body.Method, q)
+			if err != nil {
+				return err
+			}
+			jsonio.Write(w, 200, out)
+			return nil
+		}
 		ctx := r.Context()
 		if strings.HasPrefix(body.Method, "assistant.") {
 			ctx = withAssistantAuthorization(ctx, b.assistantHTTPAuthorizer(r, t))
@@ -109,6 +125,18 @@ func (b Business) installRPC(mux *http.ServeMux) {
 			return err
 		}
 		if out, handled, err := b.codeAgentsRPC(r.Context(), body.rpcRequest, session); handled {
+			if err != nil {
+				return err
+			}
+			jsonio.Write(w, 200, out)
+			return nil
+		}
+		if assistantTurnMethod(body.Method) {
+			q, err := rpcParams[protocol.AssistantRequest](body.Params)
+			if err != nil {
+				return err
+			}
+			out, err := b.assistantTurn(r.Context(), t, session, body.Method, q)
 			if err != nil {
 				return err
 			}
