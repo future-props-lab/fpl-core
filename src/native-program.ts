@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { sha256, SetupError, unpackService } from "./runtime-files.js";
 import { prepareUv, runProgram } from "./runtime-bootstrap.js";
+import { nativeProviderEnvironment } from "./native-go-service.js";
 import {
   recordNativeInstallFailure,
   type NativeInstallPhase,
@@ -103,6 +104,7 @@ export async function prepareNativeProgram(
       phase = "uv-prepare";
       const uv = await ports.prepareUv(root, signal);
       const tools = {
+        ...nativeProviderEnvironment(undefined),
         UV_CACHE_DIR: join(root, "cache", "uv"),
         UV_PYTHON_INSTALL_DIR: join(root, "tools", "python"),
         UV_PYTHON_BIN_DIR: join(root, "tools", "python-bin"),

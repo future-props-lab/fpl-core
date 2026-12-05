@@ -17,3 +17,16 @@ New native state is explicitly allocated under the configured storage root's `na
 Host approval connects services and a Core bridge. It does not create app user Bearers. The setup result offers application entries and reports DSH authorization pending. Users start/enter each app, complete Core SSO, then explicitly authorize that app's DSH card. Plugin detachment retains applications; explicit stop/resume uses the public Go CLI. Native uninstall and business-data migration remain separate provider contracts.
 
 The connector build, public consumer and boundary regressions cover native program-only preparation, explicit Core initialization, idempotent repair, per-app grant binding, retained roots, changed bytes, file/ancestor symlink rejection, media modes, native control validation, setup environment capture and legacy refusal. Synthetic CLI tests are labeled as such. Full packaged native installation in both actual DSH hosts is a separate workspace acceptance item; these unit checks do not declare it complete.
+
+
+Presentation can declare `kind: "presentation"`, only for
+`dsh-presentation-workshop`, with `engines/presentation/engine.py`, its independent
+`pyproject.toml`/`uv.lock` and complete committed codec package in the immutable
+inventory. The common locked installer prepares its own venv; native launch maps
+only those verified package locations to `FPL_PRESENTATION_ENGINE_PYTHON` and
+`FPL_PRESENTATION_ENGINE_SCRIPT`. Undeclared Host overrides remain masked for
+setup/control and dependency preparation, including a helper's later env merge.
+No Host PATH or archived Python application backend supplies a codec fallback.
+This declaration enables the existing Go transfer use case's specialist codec;
+it does not implement shared thumbnails/rendering or imply all presentation
+workflows and real business migration are complete.

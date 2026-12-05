@@ -12,6 +12,8 @@ const engineEnvironmentKeys = [
   "FPL_VIDEO_ENGINE_TOOL_DIRECTORY",
   "FPL_VIDEO_EXPORT_ENGINE_SCRIPT",
   "FPL_VIDEO_MEDIA_ENGINE_SCRIPT",
+  "FPL_PRESENTATION_ENGINE_PYTHON",
+  "FPL_PRESENTATION_ENGINE_SCRIPT",
   "FPL_AGENT_ENGINE_PYTHON",
   "FPL_AGENT_ENGINE_SCRIPT",
   "FPL_AGENT_ENGINE_TOOL_DIRECTORY",
@@ -21,9 +23,7 @@ export type NativeGoOptions = {
   dataRoot: string;
   webRoot?: string;
   instance?: string;
-  environment?: Partial<
-    Record<(typeof engineEnvironmentKeys)[number], string>
-  >;
+  environment?: Partial<Record<(typeof engineEnvironmentKeys)[number], string>>;
 };
 export type NativeGoState = {
   schema_version: 1;

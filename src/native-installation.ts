@@ -46,7 +46,11 @@ export function nativeLaunch(
   const environment: NonNullable<NativeGoOptions["environment"]> = {};
   for (const engine of manifest.engines) {
     const prefix =
-      engine.kind === "video" ? "FPL_VIDEO_ENGINE" : "FPL_AGENT_ENGINE";
+      engine.kind === "video"
+        ? "FPL_VIDEO_ENGINE"
+        : engine.kind === "presentation"
+          ? "FPL_PRESENTATION_ENGINE"
+          : "FPL_AGENT_ENGINE";
     environment[`${prefix}_PYTHON`] = join(
       directory,
       engine.directory,

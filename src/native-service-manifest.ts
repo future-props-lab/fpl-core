@@ -37,7 +37,7 @@ export const nativeServiceManifestSchema = z
       .array(
         z
           .object({
-            kind: z.enum(["video", "agent"]),
+            kind: z.enum(["video", "agent", "presentation"]),
             directory: relative,
             script: relative,
             export_script: z.literal("export_engine.py").optional(),
@@ -111,6 +111,9 @@ export const nativeServiceManifestSchema = z
       if (
         (engine.kind === "video" && value.id !== "dsh-video-editor") ||
         (engine.kind === "agent" && value.id !== "core") ||
+        (engine.kind === "presentation" &&
+          (value.id !== "dsh-presentation-workshop" ||
+            engine.script !== "engine.py")) ||
         engine.directory !== "engines/" + engine.kind ||
         !(engine.directory + "/" + engine.script in value.files) ||
         !(engine.directory + "/uv.lock" in value.files) ||
