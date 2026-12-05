@@ -341,8 +341,9 @@ func invoke(ctx context.Context, t *tenants.Tenant, application string, r rpcReq
 	}
 	if r.Method == "task.get" || r.Method == "task.events" || r.Method == "task.cancel" || r.Method == "task.resume" || r.Method == "task.reconcile" {
 		body, err := rpcParams[struct {
-			ID    string `json:"id"`
-			After int64  `json:"after,omitempty"`
+			ID         string `json:"id"`
+			After      int64  `json:"after,omitempty"`
+			QueuedOnly bool   `json:"queued_only,omitempty"`
 		}](r.Params)
 		if err != nil {
 			return nil, err
@@ -361,7 +362,11 @@ func invoke(ctx context.Context, t *tenants.Tenant, application string, r rpcReq
 			return t.Store.Events(ctx, body.ID, body.After)
 		}
 		if r.Method == "task.cancel" {
-			v, err = t.Execution.Cancel(ctx, body.ID)
+			if body.QueuedOnly {
+				v, err = t.Execution.CancelQueued(ctx, body.ID)
+			} else {
+				v, err = t.Execution.Cancel(ctx, body.ID)
+			}
 		}
 		if r.Method == "task.resume" || r.Method == "task.reconcile" {
 			v, err = t.Execution.Reconcile(ctx, body.ID)
