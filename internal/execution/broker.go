@@ -64,6 +64,9 @@ func (b *Broker) Submit(ctx context.Context, r protocol.Execution) (taskstore.Ta
 	// Compare the original request fingerprint before resolving defaults again.
 	prior, exists, err := b.Store.Replay(ctx, r)
 	if err != nil || exists {
+		if err == nil && exists && prior.Status == "queued" && taskstore.ExecutionOwner(prior) != taskstore.ModelOwner {
+			return prior, fault.New(409, "task_owner_mismatch", "原任务归属需要核对，没有作为模型任务重发")
+		}
 		if err == nil && exists {
 			b.mu.Lock()
 			b.scheduleLocked(prior)
@@ -76,11 +79,14 @@ func (b *Broker) Submit(ctx context.Context, r protocol.Execution) (taskstore.Ta
 	if err != nil {
 		return taskstore.Task{}, err
 	}
-	if err := b.Driver.Validate(r, connection); err != nil {
-		return taskstore.Task{}, err
-	}
 	raw, err := json.Marshal(connection)
 	if err != nil {
+		return taskstore.Task{}, err
+	}
+	if taskstore.ExecutionOwner(taskstore.Task{Request: r, Connection: raw, ExecutionProtocol: 2}) != taskstore.ModelOwner {
+		return taskstore.Task{}, fault.New(409, "task_owner_mismatch", "此连接不属于模型执行器")
+	}
+	if err = b.Driver.Validate(r, connection); err != nil {
 		return taskstore.Task{}, err
 	}
 	b.mu.Lock()
@@ -94,8 +100,14 @@ func (b *Broker) Submit(ctx context.Context, r protocol.Execution) (taskstore.Ta
 		}
 	}
 	t, created, err := b.Store.AdmitResolved(ctx, original, r, raw)
-	if err != nil || !created {
+	if err != nil {
 		return t, err
+	}
+	if taskstore.ExecutionOwner(t) != taskstore.ModelOwner {
+		return t, fault.New(409, "task_owner_mismatch", "任务由其他执行器持有，没有派发模型请求")
+	}
+	if !created {
+		return t, nil
 	}
 	b.scheduleLocked(t)
 	return t, nil
@@ -124,6 +136,9 @@ func (b *Broker) run(ctx context.Context, id string) {
 	if err != nil {
 		return
 	}
+	if taskstore.ExecutionOwner(pending) != taskstore.ModelOwner {
+		return
+	}
 	if err := b.authorizeCredential(ctx, pending.CredentialID); err != nil {
 		_, _ = b.Cancel(context.Background(), id)
 		return
@@ -135,7 +150,13 @@ func (b *Broker) run(ctx context.Context, id string) {
 		}
 	}
 
-	t, err := b.Store.Transition(context.Background(), id, "queued", func(t *taskstore.Task) error { t.Status = "running"; return nil })
+	t, err := b.Store.Transition(context.Background(), id, "queued", func(t *taskstore.Task) error {
+		if taskstore.ExecutionOwner(*t) != taskstore.ModelOwner {
+			return fault.New(409, "task_owner_mismatch", "任务不属于模型执行器")
+		}
+		t.Status = "running"
+		return nil
+	})
 	if err != nil {
 		return
 	}
@@ -198,8 +219,14 @@ func (b *Broker) Cancel(ctx context.Context, id string) (taskstore.Task, error) 
 	if err != nil || taskstore.Terminal(t.Status) {
 		return t, err
 	}
+	if t.Request.Kind == "integration" || t.ExecutionProtocol == 2 && taskstore.ExecutionOwner(t) != taskstore.ModelOwner {
+		return t, fault.New(409, "task_owner_mismatch", "此任务须由原集成或归属执行器取消，没有更改记录")
+	}
 	prior := t.Status
 	t, err = b.Store.Transition(ctx, id, prior, func(t *taskstore.Task) error {
+		if t.Request.Kind == "integration" || t.ExecutionProtocol == 2 && taskstore.ExecutionOwner(*t) != taskstore.ModelOwner {
+			return fault.New(409, "task_owner_mismatch", "任务不属于模型执行器")
+		}
 		t.Status = "cancelled"
 		if prior != "queued" {
 			t.Error = &taskstore.TaskError{Code: "remote_result_unconfirmed", Message: "本地执行已停止，请核对供应商结果；不会自动重新提交"}

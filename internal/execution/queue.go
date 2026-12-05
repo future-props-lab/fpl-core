@@ -9,7 +9,7 @@ import (
 )
 
 func (b *Broker) scheduleLocked(t taskstore.Task) {
-	if b.closing || b.quiescing || t.Status != "queued" || t.ExecutionProtocol != 2 || b.active[t.ID] != nil {
+	if b.closing || b.quiescing || t.Status != "queued" || taskstore.ExecutionOwner(t) != taskstore.ModelOwner || b.active[t.ID] != nil {
 		return
 	}
 	run, cancel := context.WithTimeout(context.Background(), time.Hour)
@@ -18,8 +18,8 @@ func (b *Broker) scheduleLocked(t taskstore.Task) {
 	go b.run(run, t.ID)
 }
 
-// ResumeNativeQueue claims only Go protocol-2 queued work, which cannot yet have issued a provider call.
-// Legacy, running, interrupted and recoverable records never enter this path.
+// ResumeNativeQueue claims only queued ModelOwner work, which cannot yet have issued a provider call.
+// Integrations, unknown owners, legacy and issued work never enter this path.
 func (b *Broker) ResumeNativeQueue(ctx context.Context) error {
 	rows, err := b.Store.Tasks(ctx, true)
 	if err != nil {
@@ -28,7 +28,7 @@ func (b *Broker) ResumeNativeQueue(ctx context.Context) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	for _, t := range rows {
-		if t.Status != "queued" || t.ExecutionProtocol != 2 {
+		if t.Status != "queued" || taskstore.ExecutionOwner(t) != taskstore.ModelOwner {
 			continue
 		}
 		cfg, err := b.Store.Config(ctx, "lifecycle:"+t.Request.ApplicationID, json.RawMessage(`{}`))
