@@ -6,20 +6,22 @@ import { createHash } from "node:crypto";
 import { isAbsolute, sep, dirname } from "node:path";
 import { promisify } from "node:util";
 const execute = promisify(execFile);
+const engineEnvironmentKeys = [
+  "FPL_VIDEO_ENGINE_PYTHON",
+  "FPL_VIDEO_ENGINE_SCRIPT",
+  "FPL_VIDEO_ENGINE_TOOL_DIRECTORY",
+  "FPL_VIDEO_EXPORT_ENGINE_SCRIPT",
+  "FPL_AGENT_ENGINE_PYTHON",
+  "FPL_AGENT_ENGINE_SCRIPT",
+  "FPL_AGENT_ENGINE_TOOL_DIRECTORY",
+] as const;
 export type NativeGoOptions = {
   executable: string;
   dataRoot: string;
   webRoot?: string;
   instance?: string;
   environment?: Partial<
-    Record<
-      | "FPL_VIDEO_ENGINE_PYTHON"
-      | "FPL_VIDEO_ENGINE_SCRIPT"
-      | "FPL_VIDEO_ENGINE_TOOL_DIRECTORY"
-      | "FPL_AGENT_ENGINE_PYTHON"
-      | "FPL_AGENT_ENGINE_SCRIPT",
-      string
-    >
+    Record<(typeof engineEnvironmentKeys)[number], string>
   >;
 };
 export type NativeGoState = {
@@ -135,11 +137,19 @@ export class NativeGoService {
       if (paths.webRoot) args.push("--web-root", paths.webRoot);
     }
     const environment: NodeJS.ProcessEnv = { ...process.env };
+    // A Host's development overrides are not deployment declarations. Remove
+    // this whole namespace, including unsupported/future engine keys, before
+    // applying the installer's explicit, payload-verified engine locations.
+    for (const key of Object.keys(environment)) {
+      if (
+        key.startsWith("FPL_") &&
+        /(?:^|_)(?:ENGINE|SCRIPT|TOOLS?|ENV(?:IRONMENT)?)(?:_|$)/.test(key)
+      )
+        delete environment[key];
+    }
     for (const [key, value] of Object.entries(this.options.environment || {})) {
       if (
-        !/^(FPL_VIDEO_ENGINE_(PYTHON|SCRIPT|TOOL_DIRECTORY)|FPL_AGENT_ENGINE_(PYTHON|SCRIPT))$/.test(
-          key,
-        ) ||
+        !engineEnvironmentKeys.some((allowed) => allowed === key) ||
         typeof value !== "string"
       )
         fail("原生引擎环境配置无效。");

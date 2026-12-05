@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {LocalService} from '../lib/lifecycle.js';
 import {RuntimeManager} from '../lib/runtime-manager.js';
-async function fixture(t) {
+async function fixture(t, environmentKeys = []) {
  const root=await realpath(await mkdtemp(join(tmpdir(),'fpl-native-cli-'))),data=join(root,'data'),binary=join(root,'provider');await mkdir(data);
  t.after(()=>rm(root,{recursive:true,force:true}));
  const options={id:'dsh-fixture',endpoint:'http://127.0.0.1:19398',nativeGo:{executable:binary,dataRoot:data},installation:pathToFileURL(join(root,'unused.json')),keepRunningOnDispose:true};
@@ -15,7 +15,7 @@ import {readFileSync,writeFileSync,appendFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 const base=${JSON.stringify(root)},action=process.argv[2],args=process.argv.slice(3);
-appendFileSync(join(base,'trace'),JSON.stringify({action,args})+'\\n');
+appendFileSync(join(base,'trace'),JSON.stringify({action,args,environment:Object.fromEntries(${JSON.stringify(environmentKeys)}.map(key=>[key,process.env[key]]))})+'\\n');
 let override={};try{override=JSON.parse(readFileSync(join(base,'override'),'utf8'));}catch{}
 let running=false;try{running=readFileSync(join(base,'running'),'utf8')==='true';}catch{}
 if(action==='start')running=true;
@@ -68,4 +68,66 @@ test('a never-started provider may report an empty stopped version, but running 
  const f=await fixture(t);await f.override({version:''});const service=new LocalService(f.options);
  assert.equal((await service.nativeStatus()).running,false);
  await assert.rejects(service.start(),e=>e.code==='native_control_invalid');
+});
+
+const providerEnvironmentKeys = [
+  'FPL_VIDEO_ENGINE_PYTHON',
+  'FPL_VIDEO_ENGINE_SCRIPT',
+  'FPL_VIDEO_ENGINE_TOOL_DIRECTORY',
+  'FPL_VIDEO_EXPORT_ENGINE_SCRIPT',
+  'FPL_AGENT_ENGINE_PYTHON',
+  'FPL_AGENT_ENGINE_SCRIPT',
+  'FPL_AGENT_ENGINE_TOOL_DIRECTORY',
+  'FPL_PRESENTATION_ENGINE_PYTHON',
+  'FPL_PRESENTATION_ENGINE_SCRIPT',
+  'FPL_FUTURE_ENGINE_OVERRIDE',
+  'FPL_TOOL_DIRECTORY',
+  'FPL_TOOLS_OVERRIDE',
+  'FPL_SCRIPT_OVERRIDE',
+  'FPL_ENV_OVERRIDE',
+  'FPL_ENVIRONMENT_OVERRIDE',
+];
+
+function hostEnvironment(t, values) {
+  const previous = new Map(Object.keys(values).map(key => [key, process.env[key]]));
+  Object.assign(process.env, values);
+  t.after(() => {
+    for (const [key, value] of previous) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+}
+
+test('undeclared Host engine overrides never reach provider control or startup',async t=>{
+  const preserved = ['PATH', 'LANG', 'FPL_NATIVE_TEST_SETTING'];
+  const f = await fixture(t, [...providerEnvironmentKeys, ...preserved]);
+  hostEnvironment(t, {
+    ...Object.fromEntries(providerEnvironmentKeys.map(key => [key, '/private/tmp/host-must-not-enable-'+key])),
+    LANG: 'C',
+    FPL_NATIVE_TEST_SETTING: 'synthetic-preserved',
+  });
+  const service = new LocalService(f.options);
+  await service.start();
+  await service.nativeStatus();
+  await service.resume();
+  await service.stop();
+  for (const call of await f.trace()) {
+    for (const key of providerEnvironmentKeys) assert.equal(call.environment[key], undefined, key+' inherited by '+call.action);
+    assert.equal(call.environment.PATH, process.env.PATH);
+    assert.equal(call.environment.LANG, 'C');
+    assert.equal(call.environment.FPL_NATIVE_TEST_SETTING, 'synthetic-preserved');
+  }
+});
+
+test('only explicit supported engine declarations replace sanitized Host values',async t=>{
+  const f = await fixture(t, providerEnvironmentKeys);
+  hostEnvironment(t, Object.fromEntries(providerEnvironmentKeys.map(key => [key, '/private/tmp/host-must-not-enable-'+key])));
+  const declared = Object.fromEntries(providerEnvironmentKeys.slice(0,7).map(key => [key, join(f.root,'declared-'+key)]));
+  const service = new LocalService({...f.options,nativeGo:{...f.options.nativeGo,environment:declared}});
+  await service.start();
+  assert.deepEqual((await f.trace())[0].environment, declared);
+  const invalid = new LocalService({...f.options,nativeGo:{...f.options.nativeGo,environment:{FPL_FUTURE_ENGINE_OVERRIDE:join(f.root,'not-supported')}}});
+  await assert.rejects(invalid.start(),error=>error.code==='native_control_invalid');
+  assert.equal((await f.trace()).length,1,'invalid declaration invoked a provider');
 });
