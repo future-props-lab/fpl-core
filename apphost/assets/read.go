@@ -42,6 +42,10 @@ func New(ctx context.Context, db *sql.DB, root string, policies ...PolicyDeclara
 	if err := Check(ctx, db); err != nil {
 		return nil, err
 	}
+	return newCheckedStore(db, root, policies...)
+}
+
+func newCheckedStore(db *sql.DB, root string, policies ...PolicyDeclaration) (*Store, error) {
 	canonical, err := privatefile.CheckRoot(root)
 	if err != nil {
 		return nil, err
