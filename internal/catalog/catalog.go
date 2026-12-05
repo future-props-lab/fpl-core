@@ -156,7 +156,7 @@ func (c Catalog) Save(ctx context.Context, d Document, expected int64, secretRef
 	}
 	for index := range d.Providers {
 		p := &d.Providers[index]
-		if !validID.MatchString(p.ID) || providerIDs[p.ID] || len(p.Models) > 500 || len(p.BaseURL) > 1024 {
+		if (!validID.MatchString(p.ID) && !canonicalLegacyProviderID(p.ID)) || providerIDs[p.ID] || len(p.Models) > 500 || len(p.BaseURL) > 1024 {
 			return View{}, fault.New(422, "validation", "连接标识重复、无效或模型数量超限")
 		}
 		providerIDs[p.ID] = true
