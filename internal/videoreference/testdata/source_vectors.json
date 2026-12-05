@@ -1,0 +1,311 @@
+{
+  "source_sha256": {
+    "python/dsh_core_worker/extracted/apps/model_service/providers/temporary_media.py": "5ab0fbd59a5dcd0c7e338e64e0b136c0c1508a23ae11bf27f36a4829d4c6af56",
+    "python/dsh_core_worker/extracted/runtime/http/outbound_urls.py": "21f6c436e4f3829dcbcbf14ca95f669d53ca8fd7d741f68bb9b28a488c9f2e05"
+  },
+  "result_vectors": [
+    {
+      "value": "https://upload.example/file",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": true,
+      "result": "https://upload.example/file"
+    },
+    {
+      "value": " https://UPLOAD.example/file\n",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": true,
+      "result": "https://UPLOAD.example/file"
+    },
+    {
+      "value": "https://upload.example:8443/file?token=private",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": true,
+      "result": "https://upload.example:8443/file?token=private"
+    },
+    {
+      "value": "https://upload.example/\u6587\u4ef6",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": true,
+      "result": "https://upload.example/\u6587\u4ef6"
+    },
+    {
+      "value": "https://other.example/file",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": false
+    },
+    {
+      "value": "http://upload.example/file",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": false
+    },
+    {
+      "value": "https://upload.example",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": false
+    },
+    {
+      "value": "https://upload.example/",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": false
+    },
+    {
+      "value": "https://upload.example/file#fragment",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": false
+    },
+    {
+      "value": "https://user:pass@upload.example/file",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": false
+    },
+    {
+      "value": "https://upload.example/a b",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": false
+    },
+    {
+      "value": "https://upload.example/a\tb",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": false
+    },
+    {
+      "value": "https://upload.example/a\nb",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": false
+    },
+    {
+      "value": "https://upload.example/a\u00a0b",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": false
+    },
+    {
+      "value": "https://upload.example/a\u2003b",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": false
+    },
+    {
+      "value": "\u001chttps://upload.example/file\u001e",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": true,
+      "result": "https://upload.example/file"
+    },
+    {
+      "value": "https://upload.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": false
+    },
+    {
+      "value": "https://upload.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": false
+    },
+    {
+      "value": "HTTPS://UPLOAD.EXAMPLE/file",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": true,
+      "result": "HTTPS://UPLOAD.EXAMPLE/file"
+    },
+    {
+      "value": "https://upload.example./file",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": false
+    },
+    {
+      "value": "{\"url\":\"https://upload.example/file\"}",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": false
+    },
+    {
+      "value": "\"https://upload.example/file\"",
+      "endpoint": "https://upload.example/api/upload",
+      "valid": false
+    },
+    {
+      "value": "https://localhost:9000/file",
+      "endpoint": "http://localhost:8000/upload",
+      "valid": true,
+      "result": "https://localhost:9000/file"
+    },
+    {
+      "value": "https://[::1]/file",
+      "endpoint": "http://[::1]:8080/upload",
+      "valid": true,
+      "result": "https://[::1]/file"
+    },
+    {
+      "value": "https://192.168.1.2/file",
+      "endpoint": "https://192.168.1.2/upload",
+      "valid": true,
+      "result": "https://192.168.1.2/file"
+    },
+    {
+      "value": "https://\u4e2d\u56fd.example/file",
+      "endpoint": "https://\u4e2d\u56fd.example/upload",
+      "valid": true,
+      "result": "https://\u4e2d\u56fd.example/file"
+    }
+  ],
+  "tempfile_vectors": [
+    {
+      "body": "{\"success\":true,\"files\":[{\"id\":\"A1b2\"}]}",
+      "valid": true,
+      "result": "https://tempfile.org/A1b2/download"
+    },
+    {
+      "body": "{\"success\":true,\"files\":[{\"id\":\"A1\",\"name\":\"extra metadata\"}],\"request\":\"extra\"}",
+      "valid": true,
+      "result": "https://tempfile.org/A1/download"
+    },
+    {
+      "body": "{\"success\":1,\"files\":[{\"id\":\"A1\"}]}",
+      "valid": false
+    },
+    {
+      "body": "{\"success\":false,\"files\":[{\"id\":\"A1\"}]}",
+      "valid": false
+    },
+    {
+      "body": "{\"success\":true,\"files\":[]}",
+      "valid": false
+    },
+    {
+      "body": "{\"success\":true,\"files\":[{\"id\":\"A1\"},{\"id\":\"B2\"}]}",
+      "valid": false
+    },
+    {
+      "body": "{\"success\":true,\"files\":[{\"id\":\"../private\"}]}",
+      "valid": false
+    },
+    {
+      "body": "{\"success\":true,\"files\":[{\"id\":\"A-1\"}]}",
+      "valid": false
+    },
+    {
+      "body": "{\"success\":true,\"files\":[{\"id\":\"\u4e2d\u6587\"}]}",
+      "valid": false
+    },
+    {
+      "body": "{\"success\":true,\"files\":[{\"id\":123}]}",
+      "valid": false
+    },
+    {
+      "body": "{\"success\":true,\"files\":[null]}",
+      "valid": false
+    },
+    {
+      "body": "{\"success\":true,\"files\":[{\"id\":\"\"}]}",
+      "valid": false
+    },
+    {
+      "body": "{\"success\":true,\"files\":[{\"id\":\"A1\"}]} trailing",
+      "valid": false
+    },
+    {
+      "body": "[]",
+      "valid": false
+    },
+    {
+      "body": "{}",
+      "valid": false
+    }
+  ],
+  "endpoint_vectors": [
+    {
+      "value": "https://upload.example/api",
+      "valid": true,
+      "result": "https://upload.example/api"
+    },
+    {
+      "value": " https://upload.example/api/ ",
+      "valid": true,
+      "result": "https://upload.example/api"
+    },
+    {
+      "value": "https://192.168.1.2/upload",
+      "valid": true,
+      "result": "https://192.168.1.2/upload"
+    },
+    {
+      "value": "https://localhost/upload",
+      "valid": true,
+      "result": "https://localhost/upload"
+    },
+    {
+      "value": "http://127.0.0.1:8080/upload",
+      "valid": true,
+      "result": "http://127.0.0.1:8080/upload"
+    },
+    {
+      "value": "http://127.0.0.2/upload",
+      "valid": true,
+      "result": "http://127.0.0.2/upload"
+    },
+    {
+      "value": "http://[::1]:8080/upload",
+      "valid": true,
+      "result": "http://[::1]:8080/upload"
+    },
+    {
+      "value": "http://localhost/upload",
+      "valid": true,
+      "result": "http://localhost/upload"
+    },
+    {
+      "value": "http://upload.example/upload",
+      "valid": false
+    },
+    {
+      "value": "http://127.1/upload",
+      "valid": false
+    },
+    {
+      "value": "https://user:secret@upload.example/upload",
+      "valid": false
+    },
+    {
+      "value": "file:///tmp/upload",
+      "valid": false
+    },
+    {
+      "value": "https:///missing",
+      "valid": false
+    },
+    {
+      "value": "https://upload.example/upload?key=private",
+      "valid": true,
+      "result": "https://upload.example/upload?key=private"
+    },
+    {
+      "value": "https://upload.example/upload#fragment",
+      "valid": true,
+      "result": "https://upload.example/upload#fragment"
+    },
+    {
+      "value": "https://tempfile.org/api/upload/local",
+      "valid": true,
+      "result": "https://tempfile.org/api/upload/local"
+    }
+  ],
+  "filename_vectors": [
+    {
+      "extension": ".png",
+      "result": "12345678123442349234123456789abc.png"
+    },
+    {
+      "extension": ".jpg",
+      "result": "12345678123442349234123456789abc.jpg"
+    },
+    {
+      "extension": ".webp",
+      "result": "12345678123442349234123456789abc.webp"
+    },
+    {
+      "extension": ".mp4",
+      "result": "12345678123442349234123456789abc.mp4"
+    },
+    {
+      "extension": ".webm",
+      "result": "12345678123442349234123456789abc.webm"
+    }
+  ]
+}
