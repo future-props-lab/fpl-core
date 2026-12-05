@@ -117,11 +117,10 @@ importers:
         version: 5.9.3
 
   packages/js/design/file-picker:
-    dependencies:
-      '@fpl/editor-session':
-        specifier: workspace:^
-        version: link:../editor-session
     devDependencies:
+      '@fpl/editor-session':
+        specifier: workspace:*
+        version: link:../editor-session
       vite:
         specifier: ^7.0.0
         version: 7.3.8(@types/node@24.19.2)
