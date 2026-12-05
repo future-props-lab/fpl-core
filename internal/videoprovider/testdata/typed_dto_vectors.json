@@ -1,0 +1,716 @@
+{
+  "python": "3.13.15",
+  "pydantic": "2.14.4",
+  "source_sha256": {
+    "python/dsh_core_worker/extracted/contracts/model_service/workflow_video.py": "a0120da5b9adeecf956dfc0df22a86d73f9dfbf058c91037f9b0ab2658d650ab",
+    "python/dsh_core_worker/extracted/contracts/model_service/generation_tasks.py": "fde987d005dfe6042b3a60c4f92d0b758d5d212ed7906f60c77c7184af4fcbdc",
+    "python/dsh_core_worker/extracted/contracts/model_service/schemas/video_capabilities.py": "1cacc53522497c8d3a8b8651ba2d56092eb86155f87d46b553dcf956d52f478a",
+    "python/dsh_core_worker/extracted/apps/model_service/providers/autodl_workflows.py": "1a47526648442eeef342dfad37b6cb3c49d195c0984b8e9e43e9b1431656a16a",
+    "python/dsh_core_worker/extracted/apps/model_service/providers/zealman_workflows.py": "c30836cb401e2b1fad906ae4abfc553a0f2babe796a32e921e08b08b3c2cf8b3",
+    "python/dsh_core_worker/extracted/apps/model_service/providers/seedance_parameters.py": "c7d547f9032b1346b91c895d86f992b3fd0b53d35b7c80290af751db1973bcc6",
+    "python/dsh_core_worker/extracted/apps/model_service/providers/volcengine_image.py": "217f4a0ae52200afe83f6d23471abd89c96dc81b472cdb4b585f67c05c2b503c",
+    "python/dsh_core_worker/extracted/apps/model_service/generation/visual_payload.py": "7a0fb6b43eb700e7034850afb8e1f78a92633dcb171498361f1cb7b2c565bc45"
+  },
+  "cases": [
+    {
+      "label": "auto-duration-5",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"seed\":42}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":null,\"height\":null,\"seed\":42,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"resolution\":\"768p竖\",\"prompt\":\"synthetic\",\"duration\":5,\"seed\":42}"
+    },
+    {
+      "label": "auto-duration-5.0",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5.0,\"workflow_parameters\":{\"seed\":42}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":null,\"height\":null,\"seed\":42,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"resolution\":\"768p竖\",\"prompt\":\"synthetic\",\"duration\":5,\"seed\":42}"
+    },
+    {
+      "label": "auto-duration-\"5\"",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":\"5\",\"workflow_parameters\":{\"seed\":42}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":null,\"height\":null,\"seed\":42,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"resolution\":\"768p竖\",\"prompt\":\"synthetic\",\"duration\":5,\"seed\":42}"
+    },
+    {
+      "label": "auto-duration-\"5.0\"",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":\"5.0\",\"workflow_parameters\":{\"seed\":42}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":null,\"height\":null,\"seed\":42,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"resolution\":\"768p竖\",\"prompt\":\"synthetic\",\"duration\":5,\"seed\":42}"
+    },
+    {
+      "label": "auto-duration-\"5e0\"",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":\"5e0\",\"workflow_parameters\":{\"seed\":42}}",
+      "dto_accepted": false,
+      "source_accepted": false,
+      "error_type": "ValidationError"
+    },
+    {
+      "label": "auto-duration-true",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":true,\"workflow_parameters\":{\"seed\":42}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":1,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":null,\"height\":null,\"seed\":42,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"resolution\":\"768p竖\",\"prompt\":\"synthetic\",\"duration\":1,\"seed\":42}"
+    },
+    {
+      "label": "auto-duration-false",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":false,\"workflow_parameters\":{\"seed\":42}}",
+      "dto_accepted": true,
+      "source_accepted": false,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":0,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":null,\"height\":null,\"seed\":42,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "error_type": "Validation"
+    },
+    {
+      "label": "auto-duration-5.5",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5.5,\"workflow_parameters\":{\"seed\":42}}",
+      "dto_accepted": false,
+      "source_accepted": false,
+      "error_type": "ValidationError"
+    },
+    {
+      "label": "auto-duration-null",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":null,\"workflow_parameters\":{\"seed\":42}}",
+      "dto_accepted": false,
+      "source_accepted": false,
+      "error_type": "ValidationError"
+    },
+    {
+      "label": "auto-seed-5",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"seed\":5}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":null,\"height\":null,\"seed\":5,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"resolution\":\"768p竖\",\"prompt\":\"synthetic\",\"duration\":5,\"seed\":5}"
+    },
+    {
+      "label": "auto-seed-5.0",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"seed\":5.0}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":null,\"height\":null,\"seed\":5,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"resolution\":\"768p竖\",\"prompt\":\"synthetic\",\"duration\":5,\"seed\":5}"
+    },
+    {
+      "label": "auto-seed-\"5\"",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"seed\":\"5\"}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":null,\"height\":null,\"seed\":5,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"resolution\":\"768p竖\",\"prompt\":\"synthetic\",\"duration\":5,\"seed\":5}"
+    },
+    {
+      "label": "auto-seed-\"5.0\"",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"seed\":\"5.0\"}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":null,\"height\":null,\"seed\":5,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"resolution\":\"768p竖\",\"prompt\":\"synthetic\",\"duration\":5,\"seed\":5}"
+    },
+    {
+      "label": "auto-seed-\"5e0\"",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"seed\":\"5e0\"}}",
+      "dto_accepted": false,
+      "source_accepted": false,
+      "error_type": "ValidationError"
+    },
+    {
+      "label": "auto-seed-true",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"seed\":true}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":null,\"height\":null,\"seed\":1,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"resolution\":\"768p竖\",\"prompt\":\"synthetic\",\"duration\":5,\"seed\":1}"
+    },
+    {
+      "label": "auto-seed-false",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"seed\":false}}",
+      "dto_accepted": true,
+      "source_accepted": false,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":null,\"height\":null,\"seed\":0,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "error_type": "Validation"
+    },
+    {
+      "label": "auto-seed-5.5",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"seed\":5.5}}",
+      "dto_accepted": false,
+      "source_accepted": false,
+      "error_type": "ValidationError"
+    },
+    {
+      "label": "auto-seed-null",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"seed\":null}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"minimax_h3_lightx2v_no_pic\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":null,\"height\":null,\"seed\":null,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"resolution\":\"768p竖\",\"prompt\":\"synthetic\",\"duration\":5,\"seed\":42}"
+    },
+    {
+      "label": "u06-width-1344",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"width\":1344,\"height\":768,\"seed\":42}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":1344,\"height\":768,\"seed\":42,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U06-9图3音频-V5\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"param_4\":1344,\"param_5\":768,\"seed\":42},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u06-width-1344.0",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"width\":1344.0,\"height\":768,\"seed\":42}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":1344,\"height\":768,\"seed\":42,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U06-9图3音频-V5\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"param_4\":1344,\"param_5\":768,\"seed\":42},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u06-width-\"1344\"",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"width\":\"1344\",\"height\":768,\"seed\":42}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":1344,\"height\":768,\"seed\":42,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U06-9图3音频-V5\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"param_4\":1344,\"param_5\":768,\"seed\":42},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u06-width-\"1344.0\"",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"width\":\"1344.0\",\"height\":768,\"seed\":42}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":1344,\"height\":768,\"seed\":42,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U06-9图3音频-V5\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"param_4\":1344,\"param_5\":768,\"seed\":42},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u06-width-\"1.344e3\"",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"width\":\"1.344e3\",\"height\":768,\"seed\":42}}",
+      "dto_accepted": false,
+      "source_accepted": false,
+      "error_type": "ValidationError"
+    },
+    {
+      "label": "u06-width-true",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"width\":true,\"height\":768,\"seed\":42}}",
+      "dto_accepted": false,
+      "source_accepted": false,
+      "error_type": "ValidationError"
+    },
+    {
+      "label": "u06-width-1344.5",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"width\":1344.5,\"height\":768,\"seed\":42}}",
+      "dto_accepted": false,
+      "source_accepted": false,
+      "error_type": "ValidationError"
+    },
+    {
+      "label": "u06-width-null",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"width\":null,\"height\":768,\"seed\":42}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":null,\"height\":768,\"seed\":42,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U06-9图3音频-V5\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"param_4\":1344,\"param_5\":768,\"seed\":42},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u06-seed-5",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"width\":1344,\"height\":768,\"seed\":5}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":1344,\"height\":768,\"seed\":5,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U06-9图3音频-V5\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"param_4\":1344,\"param_5\":768,\"seed\":5},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u06-seed-5.0",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"width\":1344,\"height\":768,\"seed\":5.0}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":1344,\"height\":768,\"seed\":5,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U06-9图3音频-V5\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"param_4\":1344,\"param_5\":768,\"seed\":5},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u06-seed-\"5\"",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"width\":1344,\"height\":768,\"seed\":\"5\"}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":1344,\"height\":768,\"seed\":5,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U06-9图3音频-V5\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"param_4\":1344,\"param_5\":768,\"seed\":5},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u06-seed-\"5.0\"",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"width\":1344,\"height\":768,\"seed\":\"5.0\"}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":1344,\"height\":768,\"seed\":5,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U06-9图3音频-V5\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"param_4\":1344,\"param_5\":768,\"seed\":5},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u06-seed-true",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"width\":1344,\"height\":768,\"seed\":true}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":1344,\"height\":768,\"seed\":1,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U06-9图3音频-V5\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"param_4\":1344,\"param_5\":768,\"seed\":1},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u06-seed-false",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"width\":1344,\"height\":768,\"seed\":false}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":1344,\"height\":768,\"seed\":0,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U06-9图3音频-V5\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"param_4\":1344,\"param_5\":768,\"seed\":0},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u06-seed-null",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"width\":1344,\"height\":768,\"seed\":null}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U06-9图3音频-V5\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":null,\"width\":1344,\"height\":768,\"seed\":null,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U06-9图3音频-V5\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"param_4\":1344,\"param_5\":768,\"seed\":42},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u17-megapixels-1",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U17-9图1视频3音频V1-api\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"megapixels\":1,\"upscale_factor\":1.5}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U17-9图1视频3音频V1-api\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":1.0,\"upscale_factor\":1.5,\"width\":null,\"height\":null,\"seed\":null,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U17-9图1视频3音频V1-api\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"aspect_ratio\":\"16:9 (Widescreen)\",\"megapixels\":1.0,\"value_2\":1.5},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u17-megapixels-1.0",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U17-9图1视频3音频V1-api\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"megapixels\":1.0,\"upscale_factor\":1.5}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U17-9图1视频3音频V1-api\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":1.0,\"upscale_factor\":1.5,\"width\":null,\"height\":null,\"seed\":null,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U17-9图1视频3音频V1-api\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"aspect_ratio\":\"16:9 (Widescreen)\",\"megapixels\":1.0,\"value_2\":1.5},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u17-megapixels-\"1\"",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U17-9图1视频3音频V1-api\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"megapixels\":\"1\",\"upscale_factor\":1.5}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U17-9图1视频3音频V1-api\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":1.0,\"upscale_factor\":1.5,\"width\":null,\"height\":null,\"seed\":null,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U17-9图1视频3音频V1-api\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"aspect_ratio\":\"16:9 (Widescreen)\",\"megapixels\":1.0,\"value_2\":1.5},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u17-megapixels-\"1.0\"",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U17-9图1视频3音频V1-api\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"megapixels\":\"1.0\",\"upscale_factor\":1.5}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U17-9图1视频3音频V1-api\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":1.0,\"upscale_factor\":1.5,\"width\":null,\"height\":null,\"seed\":null,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U17-9图1视频3音频V1-api\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"aspect_ratio\":\"16:9 (Widescreen)\",\"megapixels\":1.0,\"value_2\":1.5},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u17-megapixels-true",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U17-9图1视频3音频V1-api\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"megapixels\":true,\"upscale_factor\":1.5}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U17-9图1视频3音频V1-api\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":1.0,\"upscale_factor\":1.5,\"width\":null,\"height\":null,\"seed\":null,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U17-9图1视频3音频V1-api\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"aspect_ratio\":\"16:9 (Widescreen)\",\"megapixels\":1.0,\"value_2\":1.5},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u17-megapixels-false",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U17-9图1视频3音频V1-api\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"megapixels\":false,\"upscale_factor\":1.5}}",
+      "dto_accepted": false,
+      "source_accepted": false,
+      "error_type": "ValidationError"
+    },
+    {
+      "label": "u17-megapixels-1.0000000000000001",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U17-9图1视频3音频V1-api\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"megapixels\":1.0000000000000001,\"upscale_factor\":1.5}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U17-9图1视频3音频V1-api\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":1.0,\"upscale_factor\":1.5,\"width\":null,\"height\":null,\"seed\":null,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U17-9图1视频3音频V1-api\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"aspect_ratio\":\"16:9 (Widescreen)\",\"megapixels\":1.0,\"value_2\":1.5},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u17-megapixels-2.00000000000000001",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U17-9图1视频3音频V1-api\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"megapixels\":2.00000000000000001,\"upscale_factor\":1.5}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U17-9图1视频3音频V1-api\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":2.0,\"upscale_factor\":1.5,\"width\":null,\"height\":null,\"seed\":null,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U17-9图1视频3音频V1-api\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"aspect_ratio\":\"16:9 (Widescreen)\",\"megapixels\":2.0,\"value_2\":1.5},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "u17-megapixels-null",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "input_json": "{\"kind\":\"video\",\"model_id\":\"U17-9图1视频3音频V1-api\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":1.5}}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"video\",\"model_id\":\"U17-9图1视频3音频V1-api\",\"prompt\":\"synthetic\",\"mode\":\"text\",\"duration\":5,\"resolution\":null,\"ratio\":null,\"watermark\":null,\"generate_audio\":null,\"first_frame_asset_id\":null,\"last_frame_asset_id\":null,\"reference_asset_ids\":[],\"audio_asset_ids\":[],\"video_asset_ids\":[],\"workflow_parameters\":{\"megapixels\":null,\"upscale_factor\":1.5,\"width\":null,\"height\":null,\"seed\":null,\"video_subject_to_replace\":null}}",
+      "typed_canvas_revision": {
+        "type": "NoneType",
+        "value": null
+      },
+      "source_wire_json": "{\"workflow_id\":\"U17-9图1视频3音频V1-api\",\"input_values\":{\"prompt\":\"synthetic\",\"value\":5,\"aspect_ratio\":\"16:9 (Widescreen)\",\"megapixels\":0.9,\"value_2\":1.5},\"source\":\"api\",\"client_id\":\"fpl-dto-probe\"}"
+    },
+    {
+      "label": "image-revision-5",
+      "kind": "volcengine_image",
+      "model": "doubao-seedream-4-5-251128",
+      "input_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"canvas_node_id\":\"node\",\"expected_canvas_revision\":5}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"seed\":null,\"reference_asset_id\":null,\"reference_asset_ids\":[]}",
+      "typed_canvas_revision": {
+        "type": "int",
+        "value": 5
+      },
+      "source_wire_json": "{\"model\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"response_format\":\"url\",\"sequential_image_generation\":\"disabled\",\"watermark\":true}"
+    },
+    {
+      "label": "image-revision-5.0",
+      "kind": "volcengine_image",
+      "model": "doubao-seedream-4-5-251128",
+      "input_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"canvas_node_id\":\"node\",\"expected_canvas_revision\":5.0}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"seed\":null,\"reference_asset_id\":null,\"reference_asset_ids\":[]}",
+      "typed_canvas_revision": {
+        "type": "int",
+        "value": 5
+      },
+      "source_wire_json": "{\"model\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"response_format\":\"url\",\"sequential_image_generation\":\"disabled\",\"watermark\":true}"
+    },
+    {
+      "label": "image-revision-\"5\"",
+      "kind": "volcengine_image",
+      "model": "doubao-seedream-4-5-251128",
+      "input_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"canvas_node_id\":\"node\",\"expected_canvas_revision\":\"5\"}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"seed\":null,\"reference_asset_id\":null,\"reference_asset_ids\":[]}",
+      "typed_canvas_revision": {
+        "type": "int",
+        "value": 5
+      },
+      "source_wire_json": "{\"model\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"response_format\":\"url\",\"sequential_image_generation\":\"disabled\",\"watermark\":true}"
+    },
+    {
+      "label": "image-revision-\"5.0\"",
+      "kind": "volcengine_image",
+      "model": "doubao-seedream-4-5-251128",
+      "input_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"canvas_node_id\":\"node\",\"expected_canvas_revision\":\"5.0\"}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"seed\":null,\"reference_asset_id\":null,\"reference_asset_ids\":[]}",
+      "typed_canvas_revision": {
+        "type": "int",
+        "value": 5
+      },
+      "source_wire_json": "{\"model\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"response_format\":\"url\",\"sequential_image_generation\":\"disabled\",\"watermark\":true}"
+    },
+    {
+      "label": "image-revision-\"5e0\"",
+      "kind": "volcengine_image",
+      "model": "doubao-seedream-4-5-251128",
+      "input_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"canvas_node_id\":\"node\",\"expected_canvas_revision\":\"5e0\"}",
+      "dto_accepted": false,
+      "source_accepted": false,
+      "error_type": "ValidationError"
+    },
+    {
+      "label": "image-revision-\"1/1\"",
+      "kind": "volcengine_image",
+      "model": "doubao-seedream-4-5-251128",
+      "input_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"canvas_node_id\":\"node\",\"expected_canvas_revision\":\"1/1\"}",
+      "dto_accepted": false,
+      "source_accepted": false,
+      "error_type": "ValidationError"
+    },
+    {
+      "label": "image-revision-true",
+      "kind": "volcengine_image",
+      "model": "doubao-seedream-4-5-251128",
+      "input_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"canvas_node_id\":\"node\",\"expected_canvas_revision\":true}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"seed\":null,\"reference_asset_id\":null,\"reference_asset_ids\":[]}",
+      "typed_canvas_revision": {
+        "type": "int",
+        "value": 1
+      },
+      "source_wire_json": "{\"model\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"response_format\":\"url\",\"sequential_image_generation\":\"disabled\",\"watermark\":true}"
+    },
+    {
+      "label": "image-revision-false",
+      "kind": "volcengine_image",
+      "model": "doubao-seedream-4-5-251128",
+      "input_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"canvas_node_id\":\"node\",\"expected_canvas_revision\":false}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"seed\":null,\"reference_asset_id\":null,\"reference_asset_ids\":[]}",
+      "typed_canvas_revision": {
+        "type": "int",
+        "value": 0
+      },
+      "source_wire_json": "{\"model\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"response_format\":\"url\",\"sequential_image_generation\":\"disabled\",\"watermark\":true}"
+    },
+    {
+      "label": "image-revision-5.5",
+      "kind": "volcengine_image",
+      "model": "doubao-seedream-4-5-251128",
+      "input_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"canvas_node_id\":\"node\",\"expected_canvas_revision\":5.5}",
+      "dto_accepted": false,
+      "source_accepted": false,
+      "error_type": "ValidationError"
+    },
+    {
+      "label": "image-revision-null",
+      "kind": "volcengine_image",
+      "model": "doubao-seedream-4-5-251128",
+      "input_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"canvas_node_id\":\"node\",\"expected_canvas_revision\":null}",
+      "dto_accepted": false,
+      "source_accepted": false,
+      "error_type": "ValidationError"
+    },
+    {
+      "label": "image-revision-9007199254740993",
+      "kind": "volcengine_image",
+      "model": "doubao-seedream-4-5-251128",
+      "input_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"canvas_node_id\":\"node\",\"expected_canvas_revision\":9007199254740993}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"seed\":null,\"reference_asset_id\":null,\"reference_asset_ids\":[]}",
+      "typed_canvas_revision": {
+        "type": "int",
+        "value": 9007199254740993
+      },
+      "source_wire_json": "{\"model\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"response_format\":\"url\",\"sequential_image_generation\":\"disabled\",\"watermark\":true}"
+    },
+    {
+      "label": "image-revision-9007199254740993.0",
+      "kind": "volcengine_image",
+      "model": "doubao-seedream-4-5-251128",
+      "input_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"canvas_node_id\":\"node\",\"expected_canvas_revision\":9007199254740993.0}",
+      "dto_accepted": true,
+      "source_accepted": true,
+      "typed_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"seed\":null,\"reference_asset_id\":null,\"reference_asset_ids\":[]}",
+      "typed_canvas_revision": {
+        "type": "int",
+        "value": 9007199254740992
+      },
+      "source_wire_json": "{\"model\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"response_format\":\"url\",\"sequential_image_generation\":\"disabled\",\"watermark\":true}"
+    },
+    {
+      "label": "image-revision-1e65",
+      "kind": "volcengine_image",
+      "model": "doubao-seedream-4-5-251128",
+      "input_json": "{\"kind\":\"image\",\"model_id\":\"doubao-seedream-4-5-251128\",\"prompt\":\"synthetic\",\"size\":\"2048x2048\",\"canvas_node_id\":\"node\",\"expected_canvas_revision\":1e65}",
+      "dto_accepted": false,
+      "source_accepted": false,
+      "error_type": "ValidationError"
+    }
+  ]
+}

@@ -23,3 +23,20 @@ from malformed completed JSON, preserving the provider's existing read-only
 reconciliation behavior without granting a POST retry.
 
 The original videoprovider inline types remain aliases for compatibility.
+
+The generation DTO numeric helper is deliberately field scoped. Image/video
+preparation converts only the source-declared integers, workflow binary64 floats
+and nullable booleans before workflow validation. It preserves absent/null
+values, unknown dynamic JSON and the caller's original request bytes. Integer
+JSON tokens retain exact precision; floating JSON tokens follow Python's
+binary64 decoding before Pydantic integer checks. Dynamic catalog/import JSON
+must not use this helper.
+
+Compatibility evidence has two distinct layers: 55 focused full DTO→workflow
+entry vectors (in `videoprovider/testdata/typed_dto_vectors.*`) and 278 pinned
+Pydantic primitive vectors here. Both maintenance generators use Python 3.13 and
+`python/uv.lock`'s Pydantic 2.14.4 / pydantic-core 2.50.5. Neither set claims
+complete DTO or HTTP integration coverage. The original 245 workflow-leaf
+vectors remain unchanged and exercise the post-DTO layer directly. Existing
+version-1 prepared video snapshots restore through that same workflow layer,
+without converting their already-frozen numeric spelling a second time.

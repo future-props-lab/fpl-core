@@ -1,0 +1,1527 @@
+{
+  "python": "3.13.15",
+  "pydantic": "2.14.4",
+  "lock_sha256": "cb607a18f2ffd5268ce946486ab211e40c2a0b24a8011881eadf9f9762915c70",
+  "cases": [
+    {
+      "kind": "int",
+      "input_json": "null",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "true",
+      "accepted": true,
+      "output_json": "1"
+    },
+    {
+      "kind": "int",
+      "input_json": "false",
+      "accepted": true,
+      "output_json": "0"
+    },
+    {
+      "kind": "int",
+      "input_json": "5",
+      "accepted": true,
+      "output_json": "5"
+    },
+    {
+      "kind": "int",
+      "input_json": "5.0",
+      "accepted": true,
+      "output_json": "5"
+    },
+    {
+      "kind": "int",
+      "input_json": "5.5",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "1",
+      "accepted": true,
+      "output_json": "1"
+    },
+    {
+      "kind": "int",
+      "input_json": "1.0",
+      "accepted": true,
+      "output_json": "1"
+    },
+    {
+      "kind": "int",
+      "input_json": "0",
+      "accepted": true,
+      "output_json": "0"
+    },
+    {
+      "kind": "int",
+      "input_json": "-0.0",
+      "accepted": true,
+      "output_json": "0"
+    },
+    {
+      "kind": "int",
+      "input_json": "1.0000000000000001",
+      "accepted": true,
+      "output_json": "1"
+    },
+    {
+      "kind": "int",
+      "input_json": "2.00000000000000001",
+      "accepted": true,
+      "output_json": "2"
+    },
+    {
+      "kind": "int",
+      "input_json": "9007199254740993",
+      "accepted": true,
+      "output_json": "9007199254740993"
+    },
+    {
+      "kind": "int",
+      "input_json": "9007199254740993.0",
+      "accepted": true,
+      "output_json": "9007199254740992"
+    },
+    {
+      "kind": "int",
+      "input_json": "9007199254740993.1",
+      "accepted": true,
+      "output_json": "9007199254740994"
+    },
+    {
+      "kind": "int",
+      "input_json": "9223372036854775807",
+      "accepted": true,
+      "output_json": "9223372036854775807"
+    },
+    {
+      "kind": "int",
+      "input_json": "9223372036854775808.0",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "-9223372036854775808.0",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "9223372036854774784.0",
+      "accepted": true,
+      "output_json": "9223372036854774784"
+    },
+    {
+      "kind": "int",
+      "input_json": "-9223372036854774784.0",
+      "accepted": true,
+      "output_json": "-9223372036854774784"
+    },
+    {
+      "kind": "int",
+      "input_json": "1e65",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "1e999999999",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "1e-999999999",
+      "accepted": true,
+      "output_json": "0"
+    },
+    {
+      "kind": "int",
+      "input_json": "0.00001",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "0.0001",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "1e16",
+      "accepted": true,
+      "output_json": "10000000000000000"
+    },
+    {
+      "kind": "int",
+      "input_json": "1000000000000000.0",
+      "accepted": true,
+      "output_json": "1000000000000000"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"5\"",
+      "accepted": true,
+      "output_json": "5"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"5.0\"",
+      "accepted": true,
+      "output_json": "5"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"5e0\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\" 5 \"",
+      "accepted": true,
+      "output_json": "5"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"+5\"",
+      "accepted": true,
+      "output_json": "5"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"-0\"",
+      "accepted": true,
+      "output_json": "0"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"05\"",
+      "accepted": true,
+      "output_json": "5"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"5.000\"",
+      "accepted": true,
+      "output_json": "5"
+    },
+    {
+      "kind": "int",
+      "input_json": "\".0\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"0.\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"5_0\"",
+      "accepted": true,
+      "output_json": "50"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"5_0.0\"",
+      "accepted": true,
+      "output_json": "50"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"٥\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"１２\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1e3\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1_0e0\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"NaN\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"Infinity\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1.\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"+0.0\"",
+      "accepted": true,
+      "output_json": "0"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"00.00\"",
+      "accepted": true,
+      "output_json": "0"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"5.00_0\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"5 \"",
+      "accepted": true,
+      "output_json": "5"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"5\\u001c\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"5\\n\"",
+      "accepted": true,
+      "output_json": "5"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"5.\\n\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"-5.0\"",
+      "accepted": true,
+      "output_json": "-5"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1e65\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"0x10\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1__0\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"_1\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1_\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"+_1\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"-_1\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1_.0\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1_0.00\"",
+      "accepted": true,
+      "output_json": "10"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1.0_0\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"+01.00\"",
+      "accepted": true,
+      "output_json": "1"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"-00\"",
+      "accepted": true,
+      "output_json": "0"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"​1\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"﻿1\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1._0\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\".1_0\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1e_2\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1_e2\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1e+_2\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1e_+2\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1_0.0_1\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"._1\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"true\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"True\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\" TRUE \"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1\"",
+      "accepted": true,
+      "output_json": "1"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"0\"",
+      "accepted": true,
+      "output_json": "0"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1.0\"",
+      "accepted": true,
+      "output_json": "1"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"t\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"yes\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"on\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"off\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"y\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"n\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"f\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"no\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"false\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "null",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "true",
+      "accepted": true,
+      "output_json": "1.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "false",
+      "accepted": true,
+      "output_json": "0.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "5",
+      "accepted": true,
+      "output_json": "5.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "5.0",
+      "accepted": true,
+      "output_json": "5.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "5.5",
+      "accepted": true,
+      "output_json": "5.5"
+    },
+    {
+      "kind": "float",
+      "input_json": "1",
+      "accepted": true,
+      "output_json": "1.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "1.0",
+      "accepted": true,
+      "output_json": "1.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "0",
+      "accepted": true,
+      "output_json": "0.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "-0.0",
+      "accepted": true,
+      "output_json": "-0.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "1.0000000000000001",
+      "accepted": true,
+      "output_json": "1.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "2.00000000000000001",
+      "accepted": true,
+      "output_json": "2.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "9007199254740993",
+      "accepted": true,
+      "output_json": "9007199254740992.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "9007199254740993.0",
+      "accepted": true,
+      "output_json": "9007199254740992.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "9007199254740993.1",
+      "accepted": true,
+      "output_json": "9007199254740994.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "9223372036854775807",
+      "accepted": true,
+      "output_json": "9.223372036854776e+18"
+    },
+    {
+      "kind": "float",
+      "input_json": "9223372036854775808.0",
+      "accepted": true,
+      "output_json": "9.223372036854776e+18"
+    },
+    {
+      "kind": "float",
+      "input_json": "-9223372036854775808.0",
+      "accepted": true,
+      "output_json": "-9.223372036854776e+18"
+    },
+    {
+      "kind": "float",
+      "input_json": "9223372036854774784.0",
+      "accepted": true,
+      "output_json": "9.223372036854775e+18"
+    },
+    {
+      "kind": "float",
+      "input_json": "-9223372036854774784.0",
+      "accepted": true,
+      "output_json": "-9.223372036854775e+18"
+    },
+    {
+      "kind": "float",
+      "input_json": "1e65",
+      "accepted": true,
+      "output_json": "1e+65"
+    },
+    {
+      "kind": "float",
+      "input_json": "1e999999999",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "1e-999999999",
+      "accepted": true,
+      "output_json": "0.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "0.00001",
+      "accepted": true,
+      "output_json": "1e-05"
+    },
+    {
+      "kind": "float",
+      "input_json": "0.0001",
+      "accepted": true,
+      "output_json": "0.0001"
+    },
+    {
+      "kind": "float",
+      "input_json": "1e16",
+      "accepted": true,
+      "output_json": "1e+16"
+    },
+    {
+      "kind": "float",
+      "input_json": "1000000000000000.0",
+      "accepted": true,
+      "output_json": "1000000000000000.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"5\"",
+      "accepted": true,
+      "output_json": "5.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"5.0\"",
+      "accepted": true,
+      "output_json": "5.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"5e0\"",
+      "accepted": true,
+      "output_json": "5.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\" 5 \"",
+      "accepted": true,
+      "output_json": "5.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"+5\"",
+      "accepted": true,
+      "output_json": "5.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"-0\"",
+      "accepted": true,
+      "output_json": "-0.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"05\"",
+      "accepted": true,
+      "output_json": "5.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"5.000\"",
+      "accepted": true,
+      "output_json": "5.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\".0\"",
+      "accepted": true,
+      "output_json": "0.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"0.\"",
+      "accepted": true,
+      "output_json": "0.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"5_0\"",
+      "accepted": true,
+      "output_json": "50.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"5_0.0\"",
+      "accepted": true,
+      "output_json": "50.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"٥\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"１２\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"1e3\"",
+      "accepted": true,
+      "output_json": "1000.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"1_0e0\"",
+      "accepted": true,
+      "output_json": "10.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"NaN\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"Infinity\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"1.\"",
+      "accepted": true,
+      "output_json": "1.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"+0.0\"",
+      "accepted": true,
+      "output_json": "0.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"00.00\"",
+      "accepted": true,
+      "output_json": "0.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"5.00_0\"",
+      "accepted": true,
+      "output_json": "5.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"5 \"",
+      "accepted": true,
+      "output_json": "5.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"5\\u001c\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"5\\n\"",
+      "accepted": true,
+      "output_json": "5.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"5.\\n\"",
+      "accepted": true,
+      "output_json": "5.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"-5.0\"",
+      "accepted": true,
+      "output_json": "-5.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"1e65\"",
+      "accepted": true,
+      "output_json": "1e+65"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"0x10\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"1__0\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"_1\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"1_\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"+_1\"",
+      "accepted": true,
+      "output_json": "1.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"-_1\"",
+      "accepted": true,
+      "output_json": "-1.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"1_.0\"",
+      "accepted": true,
+      "output_json": "1.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"1_0.00\"",
+      "accepted": true,
+      "output_json": "10.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"1.0_0\"",
+      "accepted": true,
+      "output_json": "1.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"+01.00\"",
+      "accepted": true,
+      "output_json": "1.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"-00\"",
+      "accepted": true,
+      "output_json": "-0.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"​1\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"﻿1\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"1._0\"",
+      "accepted": true,
+      "output_json": "1.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\".1_0\"",
+      "accepted": true,
+      "output_json": "0.1"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"1e_2\"",
+      "accepted": true,
+      "output_json": "100.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"1_e2\"",
+      "accepted": true,
+      "output_json": "100.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"1e+_2\"",
+      "accepted": true,
+      "output_json": "100.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"1e_+2\"",
+      "accepted": true,
+      "output_json": "100.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"1_0.0_1\"",
+      "accepted": true,
+      "output_json": "10.01"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"._1\"",
+      "accepted": true,
+      "output_json": "0.1"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"true\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"True\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\" TRUE \"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"1\"",
+      "accepted": true,
+      "output_json": "1.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"0\"",
+      "accepted": true,
+      "output_json": "0.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"1.0\"",
+      "accepted": true,
+      "output_json": "1.0"
+    },
+    {
+      "kind": "float",
+      "input_json": "\"t\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"yes\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"on\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"off\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"y\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"n\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"f\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"no\"",
+      "accepted": false
+    },
+    {
+      "kind": "float",
+      "input_json": "\"false\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "null",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "true",
+      "accepted": true,
+      "output_json": "true"
+    },
+    {
+      "kind": "bool",
+      "input_json": "false",
+      "accepted": true,
+      "output_json": "false"
+    },
+    {
+      "kind": "bool",
+      "input_json": "5",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "5.0",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "5.5",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "1",
+      "accepted": true,
+      "output_json": "true"
+    },
+    {
+      "kind": "bool",
+      "input_json": "1.0",
+      "accepted": true,
+      "output_json": "true"
+    },
+    {
+      "kind": "bool",
+      "input_json": "0",
+      "accepted": true,
+      "output_json": "false"
+    },
+    {
+      "kind": "bool",
+      "input_json": "-0.0",
+      "accepted": true,
+      "output_json": "false"
+    },
+    {
+      "kind": "bool",
+      "input_json": "1.0000000000000001",
+      "accepted": true,
+      "output_json": "true"
+    },
+    {
+      "kind": "bool",
+      "input_json": "2.00000000000000001",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "9007199254740993",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "9007199254740993.0",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "9007199254740993.1",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "9223372036854775807",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "9223372036854775808.0",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "-9223372036854775808.0",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "9223372036854774784.0",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "-9223372036854774784.0",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "1e65",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "1e999999999",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "1e-999999999",
+      "accepted": true,
+      "output_json": "false"
+    },
+    {
+      "kind": "bool",
+      "input_json": "0.00001",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "0.0001",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "1e16",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "1000000000000000.0",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"5\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"5.0\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"5e0\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\" 5 \"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"+5\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"-0\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"05\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"5.000\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\".0\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"0.\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"5_0\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"5_0.0\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"٥\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"１２\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"1e3\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"1_0e0\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"NaN\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"Infinity\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"1.\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"+0.0\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"00.00\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"5.00_0\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"5 \"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"5\\u001c\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"5\\n\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"5.\\n\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"-5.0\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"1e65\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"0x10\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"1__0\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"_1\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"1_\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"+_1\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"-_1\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"1_.0\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"1_0.00\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"1.0_0\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"+01.00\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"-00\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"​1\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"﻿1\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"1._0\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\".1_0\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"1e_2\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"1_e2\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"1e+_2\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"1e_+2\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"1_0.0_1\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"._1\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"true\"",
+      "accepted": true,
+      "output_json": "true"
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"True\"",
+      "accepted": true,
+      "output_json": "true"
+    },
+    {
+      "kind": "bool",
+      "input_json": "\" TRUE \"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"1\"",
+      "accepted": true,
+      "output_json": "true"
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"0\"",
+      "accepted": true,
+      "output_json": "false"
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"1.0\"",
+      "accepted": false
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"t\"",
+      "accepted": true,
+      "output_json": "true"
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"yes\"",
+      "accepted": true,
+      "output_json": "true"
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"on\"",
+      "accepted": true,
+      "output_json": "true"
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"off\"",
+      "accepted": true,
+      "output_json": "false"
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"y\"",
+      "accepted": true,
+      "output_json": "true"
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"n\"",
+      "accepted": true,
+      "output_json": "false"
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"f\"",
+      "accepted": true,
+      "output_json": "false"
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"no\"",
+      "accepted": true,
+      "output_json": "false"
+    },
+    {
+      "kind": "bool",
+      "input_json": "\"false\"",
+      "accepted": true,
+      "output_json": "false"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\"",
+      "accepted": true,
+      "output_json": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\"",
+      "accepted": false
+    },
+    {
+      "kind": "int",
+      "input_json": "\"000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001\"",
+      "accepted": true,
+      "output_json": "1"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1_1\"",
+      "accepted": true,
+      "output_json": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "kind": "int",
+      "input_json": "\"1.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\"",
+      "accepted": true,
+      "output_json": "1"
+    }
+  ]
+}

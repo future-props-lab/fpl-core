@@ -3,6 +3,7 @@ package videoprovider
 import (
 	"bytes"
 	"encoding/json"
+	"github.com/future-props-lab/fpl-core/internal/providerresult"
 	"io"
 	"math/big"
 	"regexp"
@@ -231,11 +232,20 @@ var subjectLetter = regexp.MustCompile(`[A-Za-z]`)
 // Prepare accepts the original video request shape. Application-specific canvas
 // fields are retained in the snapshot but never sent to the provider.
 func Prepare(kind, model string, raw json.RawMessage, defaults Defaults) (Prepared, error) {
-	bad := func() (Prepared, error) { return Prepared{}, fault("invalid_workflow_input", false, false) }
 	m, e := decodeObject(raw, 1<<20)
 	if e != nil {
 		return Prepared{}, e
 	}
+	if !providerresult.NormalizeGenerationNumbers(m, true) {
+		return Prepared{}, fault("invalid_workflow_input", false, false)
+	}
+	return prepareWorkflow(kind, model, m, defaults)
+}
+
+// prepareWorkflow is the Source's post-DTO workflow layer. Kept separate so
+// independent leaf vectors do not pretend to exercise Pydantic's input stage.
+func prepareWorkflow(kind, model string, m map[string]any, defaults Defaults) (Prepared, error) {
+	bad := func() (Prepared, error) { return Prepared{}, fault("invalid_workflow_input", false, false) }
 	_, durationExplicit := m["duration"]
 	// The original request model ignores extra fields. Do not freeze arbitrary
 	// metadata (or caller-supplied credential aliases) into this no-key snapshot.
@@ -256,7 +266,7 @@ func Prepare(kind, model string, raw json.RawMessage, defaults Defaults) (Prepar
 	}
 	if m["canvas_node_id"] != nil {
 		node, ok := m["canvas_node_id"].(string)
-		if !ok || len(node) == 0 || utf8.RuneCountInString(node) > 64 || !number(m["expected_canvas_revision"], 0, 1<<62, true) {
+		if !ok || len(node) == 0 || utf8.RuneCountInString(node) > 64 || !validPreparedRevision(m["expected_canvas_revision"]) {
 			return bad()
 		}
 	}
@@ -534,3 +544,17 @@ var ratios = map[string]string{"16:9": "16:9 (Widescreen)", "9:16": "9:16 (Portr
 
 func fmtInt(v int64) string   { return strconv.FormatInt(v, 10) }
 func fmtUint(v uint64) string { return strconv.FormatUint(v, 10) }
+
+func validPreparedRevision(v any) bool {
+	n, ok := v.(json.Number)
+	if !ok {
+		return false
+	}
+	// New DTO snapshots store canonical integer tokens. Legacy decimal/exponent
+	// snapshots retain their former exact-rational validation, not float rounding.
+	if strings.ContainsAny(n.String(), ".eE") {
+		return number(n, 0, 1<<62, true)
+	}
+	normalized, ok := providerresult.SourceInteger(n)
+	return ok && !strings.HasPrefix(normalized.String(), "-")
+}

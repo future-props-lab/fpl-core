@@ -36,8 +36,11 @@ func RestorePrepared(raw []byte) (Prepared, error) {
 		return Prepared{}, fault("invalid_prepared_snapshot", false, false)
 	}
 	body, e := json.Marshal(payload)
-	if e != nil {
+	if e != nil || len(body) > 1<<20 {
 		return Prepared{}, fault("invalid_prepared_snapshot", false, false)
 	}
-	return Prepare(kind, model, body, Defaults{ClientID: id})
+	// Version 1 already contains the prepared workflow, including legacy numeric
+	// spellings. Restoring it must not reinterpret a frozen request through the
+	// newer DTO coercion layer or change an already issued request.
+	return prepareWorkflow(kind, model, payload, Defaults{ClientID: id})
 }

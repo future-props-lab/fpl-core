@@ -8,9 +8,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/future-props-lab/fpl-core/internal/providerresult"
-	"math/big"
-	"regexp"
-	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -96,6 +93,9 @@ func Prepare(model string, raw json.RawMessage) (Prepared, error) {
 	if e != nil {
 		return Prepared{}, failure("invalid_input", false)
 	}
+	if !providerresult.NormalizeGenerationNumbers(m, false) {
+		return Prepared{}, failure("invalid_input", false)
+	}
 	if value, ok := m["kind"]; ok && value != "image" {
 		return Prepared{}, failure("invalid_kind", false)
 	}
@@ -137,7 +137,7 @@ func Prepare(model string, raw json.RawMessage) (Prepared, error) {
 	}
 	if node != nil {
 		n, ok := node.(string)
-		if !ok || utf8.RuneCountInString(n) < 1 || utf8.RuneCountInString(n) > 64 || !nonnegativeInteger(revision) {
+		if !ok || utf8.RuneCountInString(n) < 1 || utf8.RuneCountInString(n) > 64 {
 			return Prepared{}, failure("invalid_canvas_binding", false)
 		}
 	}
@@ -176,28 +176,4 @@ func Prepare(model string, raw json.RawMessage) (Prepared, error) {
 }
 func validID(id string) bool {
 	return id != "" && len(id) <= 1024 && utf8.ValidString(id) && !strings.ContainsRune(id, 0)
-}
-func nonnegativeInteger(v any) bool {
-	var raw string
-	switch x := v.(type) {
-	case json.Number:
-		raw = x.String()
-	case string:
-		raw = strings.TrimSpace(x)
-	case bool:
-		return true
-	default:
-		return false
-	}
-	if len(raw) > 128 || !regexp.MustCompile(`^[+-]?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$`).MatchString(raw) {
-		return false
-	}
-	if i := strings.IndexAny(raw, "eE"); i >= 0 {
-		power, e := strconv.ParseInt(raw[i+1:], 10, 64)
-		if e != nil || power > 64 || power < -64 {
-			return false
-		}
-	}
-	n, ok := new(big.Rat).SetString(raw)
-	return ok && n.IsInt() && n.Sign() >= 0
 }

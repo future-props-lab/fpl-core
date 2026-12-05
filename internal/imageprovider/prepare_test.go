@@ -120,7 +120,7 @@ func TestPreparationSourceShapeOrderAndExactNumbers(t *testing.T) {
 		`{"prompt":"ok","size":"2048x2048","reference_asset_ids":["a","a"]}`,
 		`{"prompt":"ok","size":"2048x2048","canvas_node_id":"n"}`,
 		`{"prompt":"ok","size":"2048x2048","canvas_node_id":"n","expected_canvas_revision":1e99999999}`,
-		`{"prompt":"ok","size":"2048x2048","canvas_node_id":"n","expected_canvas_revision":9007199254740993.1}`,
+		`{"prompt":"ok","size":"2048x2048","canvas_node_id":"n","expected_canvas_revision":5.1}`,
 		`{"prompt":"ok","prompt":"again","size":"2048x2048"}`,
 		`{"prompt":" "}`, `{"prompt":"ok"}`, `{"prompt":"ok","size":"2K"}`,
 	}
@@ -128,6 +128,12 @@ func TestPreparationSourceShapeOrderAndExactNumbers(t *testing.T) {
 		if _, e := Prepare(SeedreamModel, []byte(raw)); e == nil {
 			t.Fatal("invalid Source shape accepted")
 		}
+	}
+	// Python json.loads rounds this float token to the integral binary64 value
+	// 9007199254740994 before Pydantic validates the revision (pinned primitive
+	// fixture). Exact integer tokens remain precise; this is a typed float input.
+	if _, e := Prepare(SeedreamModel, []byte(`{"prompt":"ok","size":"2048x2048","canvas_node_id":"n","expected_canvas_revision":9007199254740993.1}`)); e != nil {
+		t.Fatal("Source rounded typed integer rejected", e)
 	}
 	raw, _ := json.Marshal(map[string]any{"prompt": strings.Repeat("中", 2000), "size": "2048x2048"})
 	if _, e := Prepare(SeedreamModel, raw); e != nil {

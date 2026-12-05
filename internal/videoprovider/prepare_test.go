@@ -50,7 +50,11 @@ func TestOriginalPureWorkflowVectors(t *testing.T) {
 	for _, v := range fixture.Vectors {
 		t.Run(v.Name, func(t *testing.T) {
 			seed := uint64(17)
-			p, e := Prepare(v.Kind, v.Model, v.Payload, Defaults{Seed: &seed, ClientID: "fpl-fixture"})
+			payload, e := decodeObject(v.Payload, 1<<20)
+			if e != nil {
+				t.Fatal(e)
+			}
+			p, e := prepareWorkflow(v.Kind, v.Model, payload, Defaults{Seed: &seed, ClientID: "fpl-fixture"})
 			if !v.Valid {
 				if e == nil {
 					t.Fatal("accepted source-invalid input")
