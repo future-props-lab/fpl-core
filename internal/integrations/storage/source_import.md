@@ -4,6 +4,9 @@
 Python migration 常量提取 10 项原 SQL，不修改其字节或 ledger。固定数据库路径为
 `.runtime/independent-services/targets/integrations/service.db`。
 
+完整全账号维护归档现由独立的 [SourceMaintenanceArchive](source_import_archive.md) 提供；
+本页描述的账号计划仍须它及后续 Skill 原件/SQL 回执，不能把单项归档当账号完成。
+
 这与当前账号目标 `integrations.sqlite3` 的 8 张表 / `integration_migrations` v1 不同。
 来源有 19 张业务表及 `_fpl_service_schema`；共同表只有七张。目标新增的
 `integration_transfer_receipts` 不能用旧 import receipts 伪造。来源独有的 12 张业务表、

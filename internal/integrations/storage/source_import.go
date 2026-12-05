@@ -130,24 +130,11 @@ var sourceSecretColumns = map[string]map[string]bool{
 }
 
 func (r SourceAccountReader) Plan(ctx context.Context, q SourceReadRequest) (SourcePlan, error) {
-	if r.Members == nil || r.Credentials == nil || r.TargetCipher == nil || r.CheckStaging == nil || !validSkillSegment(q.SourceOwner) || q.TargetAccount == "" || len(q.TargetAccount) > 160 || !sourceImportSHA(q.IdentitySHA256) {
-		return SourcePlan{}, ErrSourceIntegrations
-	}
-	f := r.Credentials.Fingerprint()
-	domain, e := r.TargetCipher.SourceImportDomain()
-	if e != nil || f.SourceRevision != SourceIntegrationsRevision || f.ManifestSHA256 != q.Business.Manifest.SHA256 || !sourceImportSHA(f.ConfigSHA256) {
-		return SourcePlan{}, ErrSourceIntegrations
-	}
-	b := SourceImportBinding{q.SourceOwner, q.TargetAccount, SourceIntegrationsRevision, q.Business.Manifest.SHA256, q.Business.Database.SHA256, q.IdentitySHA256, f.ConfigSHA256, domain}
-	check := func() error {
-		if e := r.Members.VerifySourceMember(ctx, q.SourceOwner, b.ManifestSHA256, b.IdentitySHA256); e != nil {
-			return e
-		}
-		return r.CheckStaging(ctx, b)
-	}
-	if e = check(); e != nil {
+	b, e := r.sourceBinding(ctx, q)
+	if e != nil {
 		return SourcePlan{}, e
 	}
+	check := func() error { return r.checkSourceBinding(ctx, b) }
 	state := &sourcePlanState{binding: b, summary: SourcePlanSummary{FormatVersion: 1, SourceSHA256: b.DatabaseSHA256, ProjectedRows: map[string]int64{}, ArchiveRows: map[string]int64{}, RequiresMaintenanceArchive: true}}
 	reader := sourcebusiness.Reader{Contract: sourcebusiness.Contract{Provider: "integrations", SourceRevision: SourceIntegrationsRevision, DatabasePath: SourceIntegrationsPath, MaximumBytes: 2 << 30}}
 	e = reader.WithVerifiedDatabase(ctx, q.Business, func(db *sql.DB, proof sourcebusiness.Binding) error {
