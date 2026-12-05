@@ -47,7 +47,7 @@ func (a *OwnedIntegration) Observe(ctx context.Context, report json.RawMessage) 
 		if errors.As(err, &problem) {
 			return err
 		}
-	} else if journal.Phase == "settled" {
+	} else if journal.Phase == "settled" || journal.Phase == "unissued" {
 		return fault.New(409, "integration_already_settled", "集成任务已结束")
 	} else if journal.Phase == "observed" {
 		left, err1 := fingerprint(journal.Report)

@@ -37,6 +37,13 @@ func (m *Manager) Reconcile(ctx context.Context, authority Authority, id string)
 		m.forgetFailure(id)
 		return authority.Authorize(ctx)
 	}
+	if (evidence.Phase == "prepared" || evidence.Phase == "unissued") && !evidence.Issued {
+		if _, err = m.deps.Tasks.SettleUnissuedIntegration(ctx, evidence); err != nil {
+			return err
+		}
+		m.forgetFailure(id)
+		return authority.Authorize(ctx)
+	}
 	var report observedReport
 	decoder := json.NewDecoder(bytes.NewReader(evidence.Value))
 	decoder.DisallowUnknownFields()
@@ -50,10 +57,13 @@ func (m *Manager) Reconcile(ctx context.Context, authority Authority, id string)
 		}
 		return fault.New(409, "validation_result_unknown", "原验证结果仍未确认；不会自动重新验证")
 	}
-	if _, err = m.projectValidation(ctx, *report.Validation, report.Observation); err != nil {
-		return err
-	}
 	outcome := observedOutcome("validate", report.Observation)
+	if _, err = m.projectValidation(ctx, *report.Validation, report.Observation); err != nil {
+		var known bool
+		if outcome, known = historyConflictOutcome(err); !known {
+			return err
+		}
+	}
 	if _, err = m.deps.Tasks.SettleIntegrationReport(ctx, evidence, outcome); err != nil {
 		return err
 	}

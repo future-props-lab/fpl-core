@@ -63,12 +63,11 @@ func (m *Manager) execute(ctx context.Context, entry *job, authority Authority, 
 			// The complete observation stays in the private task journal. No
 			// second call is issued to repair a local history/CAS failure.
 			entry.err = err
-			var problem *fault.Error
-			if errors.As(err, &problem) && (problem.Code == "revision_conflict" || problem.Code == "not_found") && (observed.Complete || !observed.Dispatched) {
+			if outcome, known := historyConflictOutcome(err); known && (observed.Complete || !observed.Dispatched) {
 				// The remote fact is known, but this old configuration may no
 				// longer receive a current check. Preserve a failed validation
 				// receipt rather than pretending its history was saved.
-				task, settleErr := entry.owned.Settle(durable, protocol.TaskOutcome{Status: "failed", Result: json.RawMessage(`{"summary":"原验证已结束，配置已变化，未更新当前检查历史"}`), Error: &protocol.TaskError{Code: problem.Code, Message: "验证期间配置已变化；未重试远端调用"}})
+				task, settleErr := entry.owned.Settle(durable, outcome)
 				entry.result.Task, entry.durableErr = task.Public(), settleErr
 				return
 			}
@@ -119,6 +118,14 @@ func observedOutcome(operation string, observed Observation) protocol.TaskOutcom
 		outcome.Error = &protocol.TaskError{Code: code, Message: "集成未成功完成，保留实际回执；不会自动重新提交"}
 	}
 	return outcome
+}
+
+func historyConflictOutcome(err error) (protocol.TaskOutcome, bool) {
+	var problem *fault.Error
+	if !errors.As(err, &problem) || (problem.Code != "revision_conflict" && problem.Code != "not_found") {
+		return protocol.TaskOutcome{}, false
+	}
+	return protocol.TaskOutcome{Status: "failed", Result: json.RawMessage(`{"summary":"原验证已结束，配置已变化，未更新当前检查历史"}`), Error: &protocol.TaskError{Code: problem.Code, Message: "验证期间配置已变化；未重试远端调用"}}, true
 }
 
 func runInvocation(ctx context.Context, invocation Invocation, authorize func(context.Context) error) (out Observation) {

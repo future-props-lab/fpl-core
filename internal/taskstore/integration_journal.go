@@ -69,7 +69,7 @@ func readIntegrationAttempt(ctx context.Context, db attemptReader, id string) (o
 		return bad()
 	}
 	switch out.Phase {
-	case "prepared":
+	case "prepared", "unissued":
 		if out.Issued || len(out.Report) != 0 {
 			return bad()
 		}

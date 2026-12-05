@@ -51,7 +51,7 @@ func fixture(t *testing.T, url string) (*Manager, *taskstore.Store, *storage.Sto
 		t.Fatal(err)
 	}
 	config := integrations.Configuration{Repository: repo, Cipher: cipher}
-	body, _ := json.Marshal(map[string]any{"name": "Synthetic", "method": "POST", "url": url, "auth_kind": "bearer", "secret": "synthetic-private-credential", "body_template": "${input}", "parameters_schema": map[string]any{"type": "object"}})
+	body, _ := json.Marshal(map[string]any{"name": "Synthetic", "method": "POST", "url": url, "auth_kind": "bearer", "secret": "synthetic-private-credential", "body_template": "{{ input }}", "parameters_schema": map[string]any{"type": "object"}})
 	created, err := config.Mutate(ctx, "tool-apis", "create", "", body)
 	if err != nil {
 		t.Fatal(err)

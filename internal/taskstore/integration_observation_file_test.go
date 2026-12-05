@@ -54,6 +54,9 @@ func TestIntegrationPrivateObservationAndPartialSurviveUnavailableSQLite(t *test
 	if err != nil || report.Phase != "observed" || string(report.Value) != string(actual) {
 		t.Fatal("private exact observation lost on restart", string(report.Value), err)
 	}
+	if _, err = reopened.SettleUnissuedIntegration(ctx, report); err == nil {
+		t.Fatal("issued/observed uncertainty was declared unissued")
+	}
 	if _, next, err := reopened.BeginIntegration(ctx, request, binding); err != nil || next != nil {
 		t.Fatal("recovered observation became execution authority", err)
 	}
