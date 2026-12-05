@@ -26,6 +26,9 @@ func TestPreparedCancellationCommitsWithBusinessAndRevokesOriginalPermit(t *test
 	if err != nil || done.Status != "cancelled" {
 		t.Fatal(err)
 	}
+	if blockers, err := s.LifecycleBlockers(ctx); err != nil || len(blockers) != 0 {
+		t.Fatal("proved prepared cancel still blocks normal stop", blockers, err)
+	}
 	core := &fakeCore{}
 	if _, err := (Runner{s, core}).StartOwned(ctx, "token", permit, content); err == nil || core.puts != 0 || core.submits != 0 {
 		t.Fatal("cancelled prepared work issued", err)

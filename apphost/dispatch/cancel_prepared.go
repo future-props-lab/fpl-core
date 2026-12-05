@@ -20,6 +20,9 @@ func (s *Store) CancelPrepared(ctx context.Context, expected Record, apply func(
 	if s == nil || s.db == nil {
 		return Record{}, fault.New(503, "dispatch_unavailable", "调用存储未连接")
 	}
+	if !emptyCancelValue(expected.Envelope.Value) || expected.Envelope.ResourceID != "" {
+		return Record{}, cancelConflict()
+	}
 	snapshot, err := snapshotOwnedAdmission(expected, Admission{Owner: expected.Owner, ID: expected.ID, Fingerprint: expected.Fingerprint, Envelope: expected.Envelope})
 	if err != nil {
 		return Record{}, err
@@ -38,7 +41,17 @@ func (s *Store) CancelPrepared(ctx context.Context, expected Record, apply func(
 		if _, err := readOwnedAdmission(ctx, tx, snapshot); err != nil {
 			return err
 		}
-		written, err := tx.ExecContext(ctx, `UPDATE dispatch SET status='cancelled' WHERE id=? AND owner=? AND fingerprint=? AND status='prepared' AND task_id IS NULL`, current.ID, current.Owner, current.Fingerprint)
+		proof, err := makeCancellationProof(current, "", nil)
+		if err != nil {
+			return err
+		}
+		envelope := current.Envelope
+		envelope.Value = proof
+		raw, err := json.Marshal(envelope)
+		if err != nil {
+			return err
+		}
+		written, err := tx.ExecContext(ctx, `UPDATE dispatch SET status='cancelled',result=? WHERE id=? AND owner=? AND fingerprint=? AND status='prepared' AND task_id IS NULL`, string(raw), current.ID, current.Owner, current.Fingerprint)
 		if err := wroteOne(written, err); err != nil {
 			return err
 		}
@@ -47,8 +60,8 @@ func (s *Store) CancelPrepared(ctx context.Context, expected Record, apply func(
 			return err
 		}
 		a, ea := json.Marshal(result.Envelope)
-		b, eb := json.Marshal(current.Envelope)
-		if result.ID != current.ID || result.Owner != current.Owner || result.Fingerprint != current.Fingerprint || result.Status != "cancelled" || result.TaskID != "" || ea != nil || eb != nil || !bytes.Equal(a, b) {
+		b, eb := json.Marshal(envelope)
+		if result.ID != current.ID || result.Owner != current.Owner || result.Fingerprint != current.Fingerprint || result.Status != "cancelled" || result.TaskID != "" || ea != nil || eb != nil || !bytes.Equal(a, b) || !confirmedUnissuedCancellation(result) {
 			return fault.New(409, "dispatch_cancel_conflict", "取消回执未完整写入")
 		}
 		return nil
