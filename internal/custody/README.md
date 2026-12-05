@@ -75,3 +75,54 @@ history preservation, wrong hash/size/FD and cancellation, directory/schema
 refusal, actual SQLite IGNORE/ABORT/deferred-FK COMMIT errors, lost acknowledgement,
 DB shutdown after byte preparation and restart without restaging. The original
 Assets/retention race suites remain applicable to the reused byte mechanism.
+
+## Verified provider baseline projections
+
+The appended `custody-provider-projections-v1` migration adds immutable facts
+without modifying the original Assets SQL or custody import registry. New
+`Initialize` includes it; an existing v1 component must be closed and explicitly
+`Upgrade(ctx, root)` before normal `Open` will accept it. Upgrade accepts only the
+exact previous ledger and required tables. Open never migrates missing storage.
+
+`Provider(owner, application, verifier)` fixes a trusted maintenance caller to
+one account/application. `Project` binds the old asset UUID, resource kind/id and
+revision, provider import receipt SHA, plan SHA, complete alias source evidence
+and `current`/`historical` mode. The verifier must check the actual provider-owned
+receipt against every field. It returns only `committed` with an explicit
+`CurrentEligible` conclusion for current facts; unknown, preparing, deferred or
+unassigned results do not become current by changing an input flag. Custody does
+not parse application documents or guess plan identity from opaque raw history.
+The alias/source/hold are rechecked in the insertion transaction. Same facts are
+idempotent; rebinding the same reference key is rejected. SQL IGNORE/ABORT and
+unknown COMMIT cannot produce a false acknowledged projection. Independent
+read-only reconciliation can retain an actual completed fact after loss of its
+acknowledgement, without acquiring any new byte-copy/execution capability.
+
+`Reader(owner, application, scopeAuthorizer, activationChecker, policy)` fixes
+scope from the later authenticated peer; no request field selects another
+account/application. Both gates are mandatory. Every `Open` requires the exact
+verified projection, current fresh user/business reference authorization and the
+single external activation authority, before and after hashing. Historical facts
+add a mandatory explicit historical policy at both edges; they do not satisfy a
+current request. Application registration and deployment availability belong to the injected
+trusted boundaries; this component has no workshop allowlist. Unregistered,
+deferred, public or anonymous actors must be denied at those real boundaries;
+no public/anonymous authentication path is provided here. The normal runtime's changing current
+reference/revision must still be checked by the scope authorizer: this immutable
+baseline is not a replacement for remote Prepare/Record/Commit/outbox updates.
+
+Reads resolve only this owner's verified alias to its existing canonical blob.
+They reuse Assets' rooted NOFOLLOW content opening and the original streaming
+format/SHA/size/FD-version validator, recheck the returned descriptor/path after
+fresh external gates, and return the old UUID/name/MIME/SHA/byte count plus exact
+projection. Physical storage keys, raw cross-application placement and raw source
+history are not returned to applications. The returned `*os.File` belongs to the
+caller and starts at offset zero. The implementation hashes the whole file on
+**each Open**, including 257 MiB originals. This first version deliberately has no
+integrity cache, so repeated Range/chunk opens cost a full read each time; future
+bounded FD-version caches must not cache authorization, activation or policy.
+
+Projection creation/read never changes an alias's immutable disposition,
+releases migration holds, creates live reference pins, garbage collects files,
+activates accounts, grants execution or exposes a content HTTP route. Normal
+runtime retention/remote outbox and publication rules remain separate work.

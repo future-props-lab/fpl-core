@@ -79,11 +79,14 @@ func (s *Store) InspectAlias(ctx context.Context, owner, id string) (Alias, erro
 	return s.alias(ctx, owner, id)
 }
 func (s *Store) alias(ctx context.Context, owner, id string) (Alias, error) {
+	return aliasFrom(ctx, s.db, owner, id)
+}
+func aliasFrom(ctx context.Context, db projectionReader, owner, id string) (Alias, error) {
 	var raw, input []byte
 	var binding string
 	var sha, actualOwner, manifest string
 	var size int64
-	err := s.db.QueryRowContext(ctx, `SELECT a.value,a.blob_sha256,b.byte_size,v.owner_user_id,h.manifest_sha256,i.input,i.fingerprint FROM custody_aliases a JOIN custody_blobs b ON b.owner=a.owner AND b.sha256=a.blob_sha256 JOIN visual_assets v ON v.id=b.asset_id JOIN custody_holds h ON h.owner=a.owner AND h.asset_id=a.asset_id AND h.kind='migration' JOIN custody_imports i ON i.owner=a.owner AND i.asset_id=a.asset_id AND i.request_id=h.request_id AND i.state='committed' WHERE a.owner=? AND a.asset_id=? AND v.byte_size=b.byte_size AND v.storage_version=2 AND v.project_id IS NULL AND v.galgame_project_id IS NULL AND v.video_editor_project_id IS NULL AND v.motion_compositor_project_id IS NULL AND v.folder_id IS NULL`, owner, id).Scan(&raw, &sha, &size, &actualOwner, &manifest, &input, &binding)
+	err := db.QueryRowContext(ctx, `SELECT a.value,a.blob_sha256,b.byte_size,v.owner_user_id,h.manifest_sha256,i.input,i.fingerprint FROM custody_aliases a JOIN custody_blobs b ON b.owner=a.owner AND b.sha256=a.blob_sha256 JOIN visual_assets v ON v.id=b.asset_id JOIN custody_holds h ON h.owner=a.owner AND h.asset_id=a.asset_id AND h.kind='migration' JOIN custody_imports i ON i.owner=a.owner AND i.asset_id=a.asset_id AND i.request_id=h.request_id AND i.state='committed' WHERE a.owner=? AND a.asset_id=? AND v.byte_size=b.byte_size AND v.storage_version=2 AND v.project_id IS NULL AND v.galgame_project_id IS NULL AND v.video_editor_project_id IS NULL AND v.motion_compositor_project_id IS NULL AND v.folder_id IS NULL`, owner, id).Scan(&raw, &sha, &size, &actualOwner, &manifest, &input, &binding)
 	if err == sql.ErrNoRows {
 		return Alias{}, fault.New(404, "not_found", "原件别名不存在")
 	}

@@ -396,6 +396,22 @@ func TestOriginalOverUploadLimitStreamsAndPreservesOffset(t *testing.T) {
 	if pos, _ := f.Seek(0, io.SeekCurrent); pos != 137 {
 		t.Fatal("offset changed", pos)
 	}
+	// The scoped baseline port also streams originals above ordinary upload limits.
+	p := published(t, s, r, visualApp)
+	opened, metadata, err := scoped(t, s, r.Owner, visualApp, allowScope, allowActivation, ReadPolicy{}).Open(background, readRequest(p))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer opened.Close()
+	if metadata.ByteSize != size || metadata.SHA256 != h || shaFile(t, opened, size) != h {
+		t.Fatal("large scoped original changed")
+	}
+	if offset, _ := opened.Seek(0, io.SeekCurrent); offset != 0 {
+		t.Fatal("validation consumed returned descriptor offset")
+	}
+	if countRows(t, s, "custody_holds") != 1 || countRows(t, s, "visual_assets") != 1 {
+		t.Fatal("scoped read copied or released original")
+	}
 }
 
 func shaFile(t *testing.T, f *os.File, size int64) string {

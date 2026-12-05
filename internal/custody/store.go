@@ -25,7 +25,7 @@ CREATE TABLE custody_holds(owner TEXT NOT NULL,asset_id TEXT NOT NULL,kind TEXT 
 `
 
 func Migrations() []sqlite.Migration {
-	return []sqlite.Migration{{ID: "custody-immutable-import-v1", SQL: componentSQL}}
+	return []sqlite.Migration{{ID: "custody-immutable-import-v1", SQL: componentSQL}, {ID: "custody-provider-projections-v1", SQL: projectionSQL}}
 }
 func Registry() []sqlite.Migration { return append(assets.Migrations(), Migrations()...) }
 
@@ -83,7 +83,14 @@ func check(ctx context.Context, db *sql.DB) error {
 	if err := sqlite.Check(ctx, db, "assets", Registry()); err != nil {
 		return err
 	}
-	for _, q := range []string{"SELECT owner,sha256,asset_id,byte_size FROM custody_blobs LIMIT 0", "SELECT owner,request_id,asset_id,fingerprint,input,state,stage_asset_id,stage_storage_key,receipt FROM custody_imports LIMIT 0", "SELECT owner,asset_id,blob_sha256,value FROM custody_aliases LIMIT 0", "SELECT owner,asset_id,kind,manifest_sha256,request_id FROM custody_holds LIMIT 0"} {
+	return checkTables(ctx, db, true)
+}
+func checkTables(ctx context.Context, db *sql.DB, projections bool) error {
+	queries := []string{"SELECT owner,sha256,asset_id,byte_size FROM custody_blobs LIMIT 0", "SELECT owner,request_id,asset_id,fingerprint,input,state,stage_asset_id,stage_storage_key,receipt FROM custody_imports LIMIT 0", "SELECT owner,asset_id,blob_sha256,value FROM custody_aliases LIMIT 0", "SELECT owner,asset_id,kind,manifest_sha256,request_id FROM custody_holds LIMIT 0", "SELECT owner,application,asset_id,resource_kind,resource_id,resource_revision,mode,provider_receipt_sha256,plan_sha256,binding_sha256,binding FROM custody_provider_projections LIMIT 0"}
+	if !projections {
+		queries = queries[:len(queries)-1]
+	}
+	for _, q := range queries {
 		rows, err := db.QueryContext(ctx, q)
 		if err != nil {
 			return err
