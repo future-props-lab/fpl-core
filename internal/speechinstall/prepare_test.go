@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -120,6 +121,12 @@ func syntheticInstallerTool(name string) {
 	f.Close()
 	fmt.Print("synthetic tool completed")
 }
+
+var syntheticToolArchives struct {
+	sync.Once
+	python, uv []byte
+}
+
 func prepareFixture(t *testing.T, model string) (*Operation, PreparationOptions, *Bundle) {
 	t.Helper()
 	s := store(t)
@@ -128,16 +135,23 @@ func prepareFixture(t *testing.T, model string) (*Operation, PreparationOptions,
 	if e != nil {
 		t.Fatal(e)
 	}
-	executable, e := os.Executable()
-	if e != nil {
-		t.Fatal(e)
-	}
-	binary, e := os.ReadFile(executable)
-	if e != nil {
-		t.Fatal(e)
-	}
-	python := archive(t, member{name: "python/bin/python3", data: string(binary), mode: 0700})
-	uv := archive(t, member{name: "uv-aarch64-apple-darwin/uv", data: string(binary), mode: 0700})
+	// Every fixture uses these same executable bytes. Compress them once; each
+	// fixture still creates its own private bundle and runs the real extraction,
+	// full hashing, child tools, publication and restart checks independently.
+	syntheticToolArchives.Do(func() {
+		executable, err := os.Executable()
+		if err != nil {
+			t.Fatal(err)
+		}
+		binary, err := os.ReadFile(executable)
+		if err != nil {
+			t.Fatal(err)
+		}
+		syntheticToolArchives.python = archive(t, member{name: "python/bin/python3", data: string(binary), mode: 0700})
+		syntheticToolArchives.uv = archive(t, member{name: "uv-aarch64-apple-darwin/uv", data: string(binary), mode: 0700})
+	})
+	python := append([]byte(nil), syntheticToolArchives.python...)
+	uv := append([]byte(nil), syntheticToolArchives.uv...)
 	weights := []byte("synthetic fixed weights")
 	source := archive(t, member{name: "source/model/pyproject.toml", data: "[project]\n"}, member{name: "source/servers/mlx/pyproject.toml", data: "[project]\n"})
 	artifacts := [][]byte{python, uv, weights, source}
