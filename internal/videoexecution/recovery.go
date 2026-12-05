@@ -27,6 +27,18 @@ func (d *Driver) RecoverObserved(ctx context.Context, r protocol.Execution, c ca
 	if err := authority.Check(ctx); err != nil {
 		return nil, unknown("model_authorization_unavailable", "当前核对授权不可用")
 	}
+	if sink, ok := d.Results.(localRecovery); ok {
+		resource, found, err := sink.RecoverIfPresent(ctx, recovery.TaskID, r.ApplicationID, authority.Check, observe)
+		if found {
+			if err != nil {
+				return nil, unknown("local_result_unconfirmed", "原本地结果尚未确认，没有重新查询或下载")
+			}
+			return resourceResult(resource)
+		}
+		if err != nil {
+			return nil, unknown("local_result_unconfirmed", "原本地结果状态无法核验，没有继续外部请求")
+		}
+	}
 	facts := providerFacts{TaskID: recovery.ProviderTaskID, ResultURL: recovery.ResultURL, State: "unknown"}
 	for _, record := range recovery.Records {
 		var envelope struct {
@@ -75,14 +87,21 @@ func (d *Driver) RecoverObserved(ctx context.Context, r protocol.Execution, c ca
 			if next.State != "" {
 				facts.State = next.State
 			}
+			if next.InlineSummary != nil && next.State == "completed" {
+				facts.InlineSummary = next.InlineSummary
+			}
 		}
 	}
-	if facts.TaskID == "" && facts.ResultURL == "" {
+	if facts.TaskID == "" && facts.ResultURL == "" && facts.InlineSummary == nil {
 		return nil, unknown("provider_task_unconfirmed", "未保存供应商任务号或结果地址，不能核对，更不会重新提交")
 	}
 	client, err := videoprovider.NewClient(c.Kind, c.BaseURL, d.Transport)
 	if err != nil {
 		return nil, unknown("invalid_snapshot", "原视频连接不可用")
+	}
+	client, err = d.bindInline(ctx, client, r.ApplicationID, authority, observe)
+	if err != nil {
+		return nil, unknown("video_staging_unavailable", "原视频结果暂存不可用，没有继续核对")
 	}
 	access := videoprovider.Access{Authorize: authority.Check, ResolveCredential: func(ctx context.Context) (string, error) {
 		if err := authority.Check(ctx); err != nil {

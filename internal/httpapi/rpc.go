@@ -76,6 +76,12 @@ func (b Business) installRPC(mux *http.ServeMux) {
 			return nil
 		}
 		ctx := r.Context()
+		if modelTaskMethod(body.Method) {
+			ctx, err = b.modelCoreContext(r)
+			if err != nil {
+				return err
+			}
+		}
 		if strings.HasPrefix(body.Method, "assistant.") {
 			ctx = withAssistantAuthorization(ctx, b.assistantHTTPAuthorizer(r, t))
 			if body.Method == "assistant.fork" || body.Method == "assistant.instruction" {
@@ -144,6 +150,12 @@ func (b Business) installRPC(mux *http.ServeMux) {
 			return nil
 		}
 		ctx := r.Context()
+		if modelTaskMethod(body.Method) {
+			ctx, err = modelSessionContext(ctx, session)
+			if err != nil {
+				return err
+			}
+		}
 		if strings.HasPrefix(body.Method, "assistant.") {
 			if body.Method == "assistant.fork" || body.Method == "assistant.instruction" {
 				ctx = context.WithValue(ctx, assistantProjectReaderKey{}, b.assistantProjectReader(session))
@@ -289,7 +301,7 @@ func invoke(ctx context.Context, t *tenants.Tenant, application string, r rpcReq
 		v, err := t.Execution.Submit(ctx, body)
 		return v.Public(), err
 	}
-	if r.Method == "task.get" || r.Method == "task.events" || r.Method == "task.cancel" {
+	if r.Method == "task.get" || r.Method == "task.events" || r.Method == "task.cancel" || r.Method == "task.resume" || r.Method == "task.reconcile" {
 		body, err := rpcParams[struct {
 			ID    string `json:"id"`
 			After int64  `json:"after,omitempty"`
@@ -312,6 +324,9 @@ func invoke(ctx context.Context, t *tenants.Tenant, application string, r rpcReq
 		}
 		if r.Method == "task.cancel" {
 			v, err = t.Execution.Cancel(ctx, body.ID)
+		}
+		if r.Method == "task.resume" || r.Method == "task.reconcile" {
+			v, err = t.Execution.Reconcile(ctx, body.ID)
 		}
 		return v.Public(), err
 	}

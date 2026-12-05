@@ -69,6 +69,14 @@ func (c *Client) TaskEvents(ctx context.Context, session, id string, after int64
 	return result, err
 }
 
+// ReconcileTask queries the original issued model attempt without submitting
+// a replacement. The owning Core rechecks the current account session.
+func (c *Client) ReconcileTask(ctx context.Context, session, id string) (protocol.Task, error) {
+	var result protocol.Task
+	err := c.call(ctx, session, "task.reconcile", map[string]string{"id": id}, &result)
+	return result, err
+}
+
 type UploadProgress = protocol.UploadProgress
 type ResourceChunk struct {
 	protocol.Resource

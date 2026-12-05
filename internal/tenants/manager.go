@@ -21,6 +21,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/resources"
 	"github.com/future-props-lab/fpl-core/internal/secrets"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
+	"github.com/future-props-lab/fpl-core/internal/videoresult"
 	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-kit/fault"
 	"github.com/future-props-lab/fpl-kit/privatefile"
@@ -47,6 +48,7 @@ type Tenant struct {
 	Cipher          *secrets.Cipher
 	Catalog         catalog.Catalog
 	Execution       *execution.Broker
+	VideoResults    *videoresult.Stager
 }
 type Manager struct {
 	root                string
@@ -96,7 +98,17 @@ func InitializeProfile(ctx context.Context, root, accountID string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := resources.Initialize(filepath.Join(root, "state"), store); err != nil {
+	library, err := resources.Initialize(filepath.Join(root, "state"), store)
+	if err != nil {
+		store.Close()
+		return err
+	}
+	staged, err := videoresult.Initialize(filepath.Join(root, "video-results"), library)
+	if err != nil {
+		store.Close()
+		return err
+	}
+	if err = staged.Close(); err != nil {
 		store.Close()
 		return err
 	}
@@ -154,7 +166,10 @@ func (m *Manager) RequireUnused(ctx context.Context, a protocol.Account) error {
 		if err := opened.Assistant.RequireEmpty(ctx); err != nil {
 			return err
 		}
-		return opened.Integrations.RequireEmpty(ctx)
+		if err := opened.Integrations.RequireEmpty(ctx); err != nil {
+			return err
+		}
+		return opened.VideoResults.RequireEmpty(ctx)
 	}
 	store, err := taskstore.Open(ctx, filepath.Join(m.location(a), "state"))
 	if err != nil {
@@ -177,7 +192,10 @@ func (m *Manager) RequireUnused(ctx context.Context, a protocol.Account) error {
 		return err
 	}
 	defer integrations.Close()
-	return integrations.RequireEmpty(ctx)
+	if err = integrations.RequireEmpty(ctx); err != nil {
+		return err
+	}
+	return requireVideoResultsEmpty(ctx, m.location(a), store)
 }
 
 // PrepareMigration only reuses a private profile prepared for this exact
@@ -304,6 +322,17 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 		store.Close()
 		return nil, err
 	}
+	staged, err := videoresult.Open(filepath.Join(root, "video-results"), library)
+	if err != nil {
+		store.Close()
+		return nil, err
+	}
+	keepVideoResults := false
+	defer func() {
+		if !keepVideoResults {
+			staged.Close()
+		}
+	}()
 	if err := store.Recover(ctx); err != nil {
 		store.Close()
 		return nil, err
@@ -334,14 +363,21 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 		store.Close()
 		return nil, err
 	}
-	t := &Tenant{AccountID: a.ID, AssistantBoot: m.boot, Assistant: chats, Integrations: integrations, Store: store, Resources: library, Cipher: cipher, Catalog: catalog.Catalog{Store: store, Cipher: cipher}}
+	t := &Tenant{AccountID: a.ID, AssistantBoot: m.boot, Assistant: chats, Integrations: integrations, Store: store, Resources: library, VideoResults: staged, Cipher: cipher, Catalog: catalog.Catalog{Store: store, Cipher: cipher}}
 	t.IntegrationJobs, err = m.newIntegrationJobs(t)
 	if err != nil {
 		chats.Close()
 		store.Close()
 		return nil, err
 	}
-	t.Execution = execution.New(store, t.Catalog, execution.NewHTTPDriver(t.Catalog, library))
+	driver, err := newVideoDriver(t)
+	if err != nil {
+		t.IntegrationJobs.Close()
+		chats.Close()
+		store.Close()
+		return nil, err
+	}
+	t.Execution = execution.New(store, t.Catalog, driver)
 	if m.Authorize != nil {
 		t.Execution.Authorize = func(ctx context.Context, application string) error { return m.Authorize(ctx, a.ID, application) }
 	}
@@ -357,6 +393,7 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 	}
 	m.opened[a.ID] = t
 	keepIntegrations = true
+	keepVideoResults = true
 	return t, nil
 }
 func (m *Manager) Revoke(ctx context.Context, accountID, application string) error {
@@ -420,7 +457,11 @@ func (m *Manager) Close() error {
 		if t.IntegrationJobs != nil {
 			result = errors.Join(result, t.IntegrationJobs.Close())
 		}
-		result = errors.Join(result, t.Execution.Close(), t.Assistant.Close(), t.Integrations.Close(), t.Store.Close())
+		result = errors.Join(result, t.Execution.Close())
+		if t.VideoResults != nil {
+			result = errors.Join(result, t.VideoResults.Close())
+		}
+		result = errors.Join(result, t.Assistant.Close(), t.Integrations.Close(), t.Store.Close())
 	}
 	m.mu.Lock()
 	m.closeError = result

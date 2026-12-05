@@ -69,5 +69,8 @@ func (m *Manager) PrepareFirstAdmin(ctx context.Context, a protocol.Account) err
 		return err
 	}
 	defer integrations.Close()
-	return integrations.RequireEmpty(ctx)
+	if err = integrations.RequireEmpty(ctx); err != nil {
+		return err
+	}
+	return requireVideoResultsEmpty(ctx, target, store)
 }

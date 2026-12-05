@@ -2,6 +2,7 @@ package videoexecution
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -150,5 +151,71 @@ func TestUnknownSubmissionWithoutProviderIdentityCannotBeReplayedByReconcile(t *
 	current, err := f.store.Task(context.Background(), task.ID)
 	if err != nil || current.Outcome != nil || posts.Load() != 1 || polls.Load() != 0 || f.sink.calls.Load() != 0 {
 		t.Fatal("missing identity became a new paid request", err)
+	}
+}
+
+func TestReconciledRecoverableVideoCanStopAfterActualFinalReceipt(t *testing.T) {
+	var posts, gets atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "GET" {
+			posts.Add(1)
+			t.Error("recovery submitted a new job")
+			return
+		}
+		gets.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"code":"success","data":{"status":"completed","results":[{"type":"video","url":"https://media.example.invalid/generated.mp4"}]}}`)
+	}))
+	defer server.Close()
+	f := videoFixture(t, server.URL, videoprovider.AutoDL, "minimax_h3_lightx2v_no_pic")
+	ctx := context.Background()
+	request := f.input
+	request.ConnectionID = "video-test"
+	request.Model = "minimax_h3_lightx2v_no_pic"
+	connection, err := f.driver.Catalog.Resolve(ctx, &request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(connection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	task, _, err := f.store.AdmitResolved(ctx, request, request, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = f.store.Transition(ctx, task.ID, "queued", func(task *taskstore.Task) error {
+		task.Status = "running"
+		task.ProviderTaskID = "original-task"
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err = f.store.Recover(ctx); err != nil {
+		t.Fatal(err)
+	}
+	f.broker.AuthorizeCredential = func(context.Context, string) error { return nil }
+	if _, err = f.broker.Reconcile(taskstore.WithCredential(ctx, "fresh"), task.ID); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		current, err := f.store.Task(ctx, task.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if current.Outcome != nil {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if err = f.broker.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if blocks, err := f.broker.PauseAdmission(ctx); err != nil || len(blocks) != 0 {
+		t.Fatal("confirmed reconciliation left a permanent active stop blocker", blocks, err)
+	}
+	if posts.Load() != 0 || gets.Load() != 1 {
+		t.Fatal("original query was replayed", posts.Load(), gets.Load())
 	}
 }

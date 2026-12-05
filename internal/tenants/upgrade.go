@@ -41,6 +41,9 @@ func (m *Manager) Upgrade(ctx context.Context, a protocol.Account) error {
 		return err
 	}
 	defer store.Close()
+	if err = upgradeVideoResults(ctx, root, store); err != nil {
+		return err
+	}
 	dir := filepath.Join(root, "amadeus")
 	if _, err := os.Lstat(dir); os.IsNotExist(err) {
 		if err = os.Mkdir(dir, 0700); err != nil {

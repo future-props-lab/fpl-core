@@ -114,6 +114,13 @@ func (d *Driver) ValidateContext(ctx context.Context, r protocol.Execution, c ca
 	if err != nil {
 		return err
 	}
+	if prepared.UsesTemporaryURLs() {
+		if configurable, ok := d.Temporary.(interface{ Configured(context.Context) error }); ok {
+			if err := configurable.Configured(ctx); err != nil {
+				return fault.New(503, "upload_unconfigured", "请配置合法的临时素材上传服务")
+			}
+		}
+	}
 	_, err = d.references(ctx, r, prepared, func(ctx context.Context) error { return ctx.Err() })
 	if err != nil {
 		return fault.New(422, "invalid_reference", "参考素材不可用或不属于当前应用")
@@ -160,6 +167,10 @@ func (d *Driver) ExecuteObserved(ctx context.Context, r protocol.Execution, c ca
 	if err != nil {
 		return nil, known("invalid_connection", "视频连接不可用")
 	}
+	client, err = d.bindInline(ctx, client, r.ApplicationID, authority, observe)
+	if err != nil {
+		return nil, known("video_staging_unavailable", "视频结果暂存无法核验，未发出生成请求")
+	}
 	access := videoprovider.Access{Authorize: authority.Check, ResolveCredential: func(ctx context.Context) (string, error) {
 		if err := authority.Check(ctx); err != nil {
 			return "", err
@@ -186,13 +197,13 @@ func (d *Driver) ExecuteObserved(ctx context.Context, r protocol.Execution, c ca
 				return nil, unknown("model_observation_unconfirmed", "上传观察尚未确认保存，没有继续提交")
 			}
 			if uploadErr != nil {
-				return nil, classify(uploadErr)
+				return nil, known("reference_upload_unconfirmed", "参考素材上传未确认，生成请求没有发出；已有观察保留")
 			}
 			value = facts.UploadName
 		} else if prepared.UsesTemporaryURLs() {
 			value, err = d.Temporary.Upload(ctx, reference.slot, reference.data, reference.info.MIMEType, authority.Check, observe)
 			if err != nil {
-				return nil, unknown("temporary_upload_unconfirmed", "临时素材上传未确认，没有提交生成请求")
+				return nil, known("temporary_upload_unconfirmed", "临时素材上传未确认，没有提交生成请求；已有观察保留")
 			}
 		} else {
 			value = "data:" + reference.info.MIMEType + ";base64," + base64.StdEncoding.EncodeToString(reference.data)
@@ -223,6 +234,9 @@ func (d *Driver) follow(ctx context.Context, r protocol.Execution, client *video
 		if facts.State == "failed" {
 			return nil, known("provider_failed", "供应商已确认生成失败")
 		}
+		if facts.inline != nil || facts.InlineSummary != nil {
+			return d.materializeInline(ctx, r.ApplicationID, facts, authority, observe)
+		}
 		if facts.ResultURL != "" {
 			if err := authority.Check(ctx); err != nil {
 				return nil, unknown("model_authorization_unavailable", "已保留原结果观察；授权失效后未下载或发布")
@@ -231,9 +245,7 @@ func (d *Driver) follow(ctx context.Context, r protocol.Execution, client *video
 			if err != nil {
 				return nil, unknown("result_materialization_unconfirmed", "供应商结果已保留，本地文件交付尚未确认")
 			}
-			return json.Marshal(struct {
-				Resources []protocol.Resource `json:"resources"`
-			}{[]protocol.Resource{resource}})
+			return resourceResult(resource)
 		}
 		if facts.TaskID == "" {
 			return nil, unknown("provider_task_unconfirmed", "供应商任务号未确认，不会重新提交")
@@ -245,9 +257,12 @@ func (d *Driver) follow(ctx context.Context, r protocol.Execution, client *video
 		}
 		facts = next
 		if pollErr != nil {
-			return nil, classify(pollErr)
+			if facts.State == "failed" {
+				return nil, known("provider_failed", "供应商已确认生成失败")
+			}
+			return nil, unknown("video_result_unconfirmed", "原供应商任务查询未确认；没有重新提交或推断失败")
 		}
-		if facts.State == "failed" || facts.ResultURL != "" {
+		if facts.State == "failed" || facts.ResultURL != "" || facts.inline != nil || facts.InlineSummary != nil {
 			continue
 		}
 		timer := time.NewTimer(interval)
@@ -300,10 +315,12 @@ func prepare(r protocol.Execution, kind string) (videoprovider.Prepared, error) 
 }
 
 type providerFacts struct {
-	TaskID     string `json:"provider_task_id"`
-	ResultURL  string `json:"result_url"`
-	UploadName string `json:"upload_name"`
-	State      string `json:"state"`
+	TaskID        string                       `json:"provider_task_id"`
+	ResultURL     string                       `json:"result_url"`
+	UploadName    string                       `json:"upload_name"`
+	State         string                       `json:"state"`
+	InlineSummary *videoprovider.InlineSummary `json:"inline_result,omitempty"`
+	inline        *videoprovider.InlineResult
 }
 
 func saveProvider(observe func(taskstore.ModelObservation) error, stage string, observation videoprovider.Observation) (providerFacts, error) {
@@ -315,7 +332,18 @@ func saveProvider(observe func(taskstore.ModelObservation) error, stage string, 
 	if err = json.Unmarshal(raw, &facts); err != nil {
 		return facts, err
 	}
-	return facts, save(observe, stage, raw)
+	if result, ok := observation.InlineResult(); ok {
+		facts.inline = &result
+	}
+	value, err := json.Marshal(struct {
+		Version int             `json:"version"`
+		Stage   string          `json:"stage"`
+		Facts   json.RawMessage `json:"facts"`
+	}{1, stage, raw})
+	if err != nil {
+		return facts, err
+	}
+	return facts, observe(taskstore.ModelObservation{Private: value, QueryEvidence: observation.HasTaskID() || observation.HasResultURL()})
 }
 func save(observe func(taskstore.ModelObservation) error, stage string, raw json.RawMessage) error {
 	value, err := json.Marshal(struct {

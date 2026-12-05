@@ -24,7 +24,7 @@ func TestManagementKeysHTTPPreserveBrowserGovernanceAndSemanticRPCScopes(t *test
 		t.Fatal(err)
 	}
 	b.Identity.Keys = &identity.Keys{Store: b.Identity.Store, Cipher: cipher}
-	b.Tenants.AuthorizeCredential = b.Identity.Keys.AuthorizeTask
+	b.Tenants.AuthorizeCredential = b.Identity.Store.ModelTaskAuthorizer(b.Identity.Keys.AuthorizeTask)
 	mux := http.NewServeMux()
 	b.Identity.Install(mux)
 	b.Install(mux)

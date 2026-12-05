@@ -22,10 +22,11 @@ const maxModelObservations = 32 << 20
 // contains provider IDs/URLs and frozen inputs; only Partial is a public result.
 // No public HTTP endpoint accepts these records.
 type ModelObservation struct {
-	Private     json.RawMessage `json:"private,omitempty"`
-	Partial     json.RawMessage `json:"partial,omitempty"`
-	Problem     *TaskError      `json:"problem,omitempty"`
-	Interrupted bool            `json:"interrupted"`
+	Private       json.RawMessage `json:"private,omitempty"`
+	Partial       json.RawMessage `json:"partial,omitempty"`
+	Problem       *TaskError      `json:"problem,omitempty"`
+	Interrupted   bool            `json:"interrupted"`
+	QueryEvidence bool            `json:"query_evidence,omitempty"`
 }
 
 func (ModelObservation) Format(state fmt.State, _ rune) {
@@ -72,6 +73,9 @@ func validateModelObservation(observation ModelObservation) error {
 	}
 	if observation.Interrupted && (observation.Problem == nil || observation.Problem.Code == "") {
 		return fault.New(422, "invalid_model_observation", "未知结果须保留明确状态")
+	}
+	if observation.QueryEvidence && len(observation.Private) == 0 {
+		return fault.New(422, "invalid_model_observation", "原任务核对提示缺少私有事实")
 	}
 	return nil
 }
@@ -177,6 +181,11 @@ func (s *Store) projectModelObservations(ctx context.Context, journal modelObser
 			return fault.New(409, "model_outcome_confirmed", "任务已有确认结果，未覆盖")
 		}
 		for _, record := range journal.Records {
+			if record.QueryEvidence {
+				if err := markModelQueryEvidence(task); err != nil {
+					return err
+				}
+			}
 			if len(record.Partial) > 0 {
 				task.Result = append(json.RawMessage(nil), record.Partial...)
 			}

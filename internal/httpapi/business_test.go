@@ -42,6 +42,7 @@ func businessFixture(t *testing.T) (Business, http.Handler, identity.Credentials
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { manager.Close() })
+	manager.AuthorizeCredential = accounts.ModelTaskAuthorizer(nil)
 	i := Identity{Store: accounts, Origin: "http://127.0.0.1:19310", PrepareAccount: manager.Prepare, CancelAccount: manager.Revoke}
 	b := Business{Identity: i, Tenants: manager}
 	mux := http.NewServeMux()

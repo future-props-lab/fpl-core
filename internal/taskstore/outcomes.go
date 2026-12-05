@@ -208,7 +208,7 @@ func (s *Store) applyOutcome(ctx context.Context, receipt outcomeReceipt) (task 
 		if len(outcome.Result) > 0 {
 			task.Result = outcome.Result
 		}
-		if prior == "running" || prior == "processing" {
+		if prior == "running" || prior == "processing" || prior == "recoverable" {
 			task.Status = outcome.Status
 			task.Error = outcome.Error
 			if outcome.Status == "completed" {

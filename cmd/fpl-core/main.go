@@ -348,7 +348,7 @@ func serve(ctx context.Context, root string, port int, options ...serveOptions) 
 		return err
 	}
 	defer profiles.Close()
-	profiles.AuthorizeCredential = managementKeys.AuthorizeTask
+	profiles.AuthorizeCredential = accounts.ModelTaskAuthorizer(managementKeys.AuthorizeTask)
 	profiles.Authorize = func(ctx context.Context, accountID, application string) error {
 		account, err := accounts.Account(ctx, accountID)
 		if err != nil {

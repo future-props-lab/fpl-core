@@ -25,7 +25,11 @@ func (b Business) installTasks(mux *http.ServeMux) {
 		}
 		input.ApplicationID = "core"
 		input.Tools = nil
-		result, err := t.Execution.Submit(r.Context(), input)
+		ctx, err := b.modelCoreContext(r)
+		if err != nil {
+			return err
+		}
+		result, err := t.Execution.Submit(ctx, input)
 		if err != nil {
 			return err
 		}
@@ -72,6 +76,24 @@ func (b Business) installTasks(mux *http.ServeMux) {
 		jsonio.Write(w, 200, v.Public())
 		return nil
 	}))
+	for _, route := range []string{"POST /v1/tasks/{id}/resume", "POST /v1/tasks/{id}/reconcile"} {
+		mux.HandleFunc(route, handle(func(w http.ResponseWriter, r *http.Request) error {
+			t, err := b.tenant(r)
+			if err != nil {
+				return err
+			}
+			ctx, err := b.modelCoreContext(r)
+			if err != nil {
+				return err
+			}
+			out, err := t.Execution.Reconcile(ctx, r.PathValue("id"))
+			if err != nil {
+				return err
+			}
+			jsonio.Write(w, 200, out.Public())
+			return nil
+		}))
+	}
 	for _, stream := range []bool{false, true} {
 		path := "GET /v1/tasks/{id}/events"
 		if stream {

@@ -394,3 +394,40 @@ func TestCancellingVideoStopsLocalWaitWithoutClaimingRemoteCancellation(t *testi
 		t.Fatal("cancelled attempt lost received task ID", err)
 	}
 }
+
+func TestRevocationBeforeFirstPollDoesNotConfirmRemoteFailure(t *testing.T) {
+	var submitted atomic.Bool
+	var postSubmitChecks, posts, gets atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" {
+			gets.Add(1)
+			t.Error("revoked query reached supplier")
+			return
+		}
+		posts.Add(1)
+		submitted.Store(true)
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"code":"success","data":{"task_id":"already-running-remotely"}}`)
+	}))
+	defer server.Close()
+	f := videoFixture(t, server.URL, videoprovider.AutoDL, "minimax_h3_lightx2v_no_pic")
+	f.broker.AuthorizeCredential = func(context.Context, string) error {
+		// Allow the submit response's final fresh check, then revoke before the
+		// first GET. Its no-I/O failure is not a remote generation rejection.
+		if submitted.Load() && postSubmitChecks.Add(1) > 1 {
+			return fmt.Errorf("synthetic revoked before poll")
+		}
+		return nil
+	}
+	task, err := f.broker.Submit(taskstore.WithCredential(context.Background(), "synthetic-original-session"), f.input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	task = awaitModel(t, f.store, task.ID)
+	if task.Outcome != nil || task.Status != "interrupted" || posts.Load() != 1 || gets.Load() != 0 {
+		t.Fatal("query authorization failure became a remote failure", task.Status, posts.Load(), gets.Load())
+	}
+	if !task.Public().CanResume {
+		t.Fatal("positive private task evidence did not expose the safe reconciliation hint")
+	}
+}
