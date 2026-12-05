@@ -129,6 +129,9 @@ func (s *Stager) recover(ctx context.Context, taskID, applicationID string, auth
 	return s.publish(ctx, r, raw, authorizeNow, observe)
 }
 func expectedResource(r record) (protocol.Resource, error) {
+	if r.LocalOriginal != nil || r.NamePolicy == localNamePolicy || r.DownloadPolicy == localPolicy || r.Download != nil && r.Download.Transport == "local_file" {
+		return expectedLocalResource(r)
+	}
 	if r.Download == nil {
 		return protocol.Resource{}, problem("download_receipt_invalid")
 	}
@@ -184,7 +187,7 @@ func (s *Stager) publish(ctx context.Context, r record, prior []byte, authorizeN
 		return protocol.Resource{}, problem("original_unavailable")
 	}
 	defer original.Close()
-	version, e := verifyOriginal(ctx, original, expected, authorizeNow, mediaPolicy{inline: r.Download.Transport == "data_uri", generic: r.Download.Transport == "media_any", kind: r.Download.Kind, extension: r.Download.Extension})
+	version, e := verifyOriginal(ctx, original, expected, authorizeNow, mediaPolicy{inline: r.Download.Transport == "data_uri", generic: r.Download.Transport == "media_any", local: r.Download.Transport == "local_file", kind: r.Download.Kind, extension: r.Download.Extension})
 	if e != nil {
 		return protocol.Resource{}, e
 	}
@@ -284,7 +287,11 @@ func verifyOriginal(ctx context.Context, f *os.File, expected protocol.Resource,
 		return nil, problem("original_integrity")
 	}
 	head = head[:n]
-	if len(policy) > 0 && policy[0].inline {
+	if len(policy) > 0 && policy[0].local {
+		if expected.MIMEType != "audio/wav" || expected.Name != "speech.wav" || validateLocalWAV(f, expected.ByteSize) != nil {
+			return nil, problem("original_media_invalid")
+		}
+	} else if len(policy) > 0 && policy[0].inline {
 		// Source data URI resources validate MIME syntax and size, not magic.
 	} else if len(policy) > 0 && policy[0].generic {
 		kind, mime, ext := videoprovider.GeneratedMediaType(head, expected.MIMEType)
@@ -312,6 +319,6 @@ func verifyOriginal(ctx context.Context, f *os.File, expected protocol.Resource,
 }
 
 type mediaPolicy struct {
-	inline, generic bool
-	kind, extension string
+	inline, generic, local bool
+	kind, extension        string
 }

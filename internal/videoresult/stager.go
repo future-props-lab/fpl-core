@@ -273,6 +273,7 @@ func downloadAllMedia(ctx context.Context, url string, writer io.Writer, authori
 }
 
 type record struct {
+	LocalOriginal  *localBinding      `json:"local_original,omitempty"`
 	NamePolicy     string             `json:"name_policy,omitempty"`
 	DownloadPolicy string             `json:"download_policy,omitempty"`
 	Version        int                `json:"version"`
@@ -302,7 +303,7 @@ func (s *Stager) load(taskID, applicationID string) (record, []byte, error) {
 	if e != nil || decode(raw, &r) != nil {
 		return r, nil, problem("staging_record_invalid")
 	}
-	if (r.NamePolicy != "" && r.NamePolicy != "source_mime_subtype_v1") || (r.DownloadPolicy != "" && r.DownloadPolicy != "media_any") || r.Version != 1 || r.RootID != s.marker.ID || r.TaskID != taskID || r.ApplicationID != applicationID || r.ResourceID != ResourceID(taskID) || (r.Token != taskID+".media" && !inlineToken(taskID, r.Token)) || !shaValid(r.URLSHA256) || !contains(r.Phase, "downloading", "partial", "complete", "publication_started", "published") || r.Resource != nil && r.Phase != "published" {
+	if !validLocalRecord(r) || (r.NamePolicy != "" && r.NamePolicy != "source_mime_subtype_v1" && r.NamePolicy != localNamePolicy) || (r.DownloadPolicy != "" && r.DownloadPolicy != "media_any" && r.DownloadPolicy != localPolicy) || r.Version != 1 || r.RootID != s.marker.ID || r.TaskID != taskID || r.ApplicationID != applicationID || r.ResourceID != ResourceID(taskID) || (r.Token != taskID+".media" && !inlineToken(taskID, r.Token)) || !shaValid(r.URLSHA256) || !contains(r.Phase, "downloading", "partial", "complete", "publication_started", "published") || r.Resource != nil && r.Phase != "published" {
 		return r, nil, problem("staging_binding_conflict")
 	}
 	return r, raw, nil
