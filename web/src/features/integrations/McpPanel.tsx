@@ -1,7 +1,7 @@
 import { LoadingState } from "@shared/ui/LoadingState";
 import { integrationKeys } from "./queryKeys";
 import { useIntegrationInteraction, useIntegrationOpen } from "./interaction";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Cable, Eye, Pencil, Plus, Search, Trash2, Zap } from "lucide-react";
 import {
@@ -367,6 +367,13 @@ export function McpPanel({
   const [editing, setEditing] = useState<McpServer | null | undefined>();
   const [removing, setRemoving] = useState<McpServer | null>(null);
   const [viewing, setViewing] = useState<McpServer | null>(null);
+  const viewIntent = useRef(0);
+  useEffect(
+    () => () => {
+      viewIntent.current++;
+    },
+    [],
+  );
   const toolsQuery = useQuery({
     queryKey: integrationKeys.tools(viewing?.id ?? ""),
     queryFn: () => getMcpTools(viewing!),
@@ -394,15 +401,20 @@ export function McpPanel({
     },
   });
   const validate = useMutation({
-    mutationFn: validateMcpServer,
-    onSuccess: (data) => {
-      setNotice(data.check.summary);
-      setViewing(data.server);
+    mutationFn: ({ item }: { item: McpServer; intent: number }) =>
+      validateMcpServer(item),
+    onSuccess: (data, { intent }) => {
       client.setQueryData(integrationKeys.tools(data.server.id), data.tools);
       void refresh();
+      // A completed validation still updates its own facts. It must not
+      // replace a later selection or reopen a dialog the user closed.
+      if (viewIntent.current === intent) {
+        setNotice(data.check.summary);
+        setViewing(data.server);
+      }
     },
-    onError: (error) => {
-      setNotice(errorMessage(error));
+    onError: (error, { intent }) => {
+      if (viewIntent.current === intent) setNotice(errorMessage(error));
       if (
         error instanceof ApiError &&
         error.problem.code === "revision_conflict"
@@ -455,12 +467,13 @@ export function McpPanel({
     );
   }, [query.data, blocked]);
   useIntegrationOpen("mcp", !query.isPending, async (request, active) => {
+    const intent = ++viewIntent.current;
     const catalog = await client.fetchQuery({
       queryKey: integrationKeys.catalog("mcp"),
       queryFn: getMcpServers,
       staleTime: 0,
     });
-    if (!active()) return;
+    if (!active() || viewIntent.current !== intent) return;
     setEditing(undefined);
     setViewing(null);
     if (request.view === "list") return;
@@ -474,11 +487,12 @@ export function McpPanel({
         queryKey: integrationKeys.tools(item.id),
         queryFn: () => getMcpTools(item),
       });
-      if (!active()) return;
+      if (!active() || viewIntent.current !== intent) return;
       setViewing(item);
     }
   });
   const openTools = async (item: McpServer) => {
+    const intent = ++viewIntent.current;
     setViewing(item);
     try {
       await client.fetchQuery({
@@ -486,7 +500,7 @@ export function McpPanel({
         queryFn: () => getMcpTools(item),
       });
     } catch (error) {
-      setNotice(errorMessage(error));
+      if (viewIntent.current === intent) setNotice(errorMessage(error));
     }
   };
   return (
@@ -515,7 +529,10 @@ export function McpPanel({
           <button
             type="button"
             className="btn primary"
-            onClick={() => setEditing(null)}
+            onClick={() => {
+              viewIntent.current++;
+              setEditing(null);
+            }}
           >
             <Plus aria-hidden />
             添加 MCP
@@ -567,19 +584,30 @@ export function McpPanel({
                         <button
                           aria-label={`验证 ${item.name}`}
                           disabled={validate.isPending}
-                          onClick={() => validate.mutate(item)}
+                          onClick={() =>
+                            validate.mutate({
+                              item,
+                              intent: ++viewIntent.current,
+                            })
+                          }
                         >
                           <Zap aria-hidden />
                         </button>
                         <button
                           aria-label={`编辑 ${item.name}`}
-                          onClick={() => setEditing(item)}
+                          onClick={() => {
+                            viewIntent.current++;
+                            setEditing(item);
+                          }}
                         >
                           <Pencil aria-hidden />
                         </button>
                         <button
                           aria-label={`删除 ${item.name}`}
-                          onClick={() => setRemoving(item)}
+                          onClick={() => {
+                            viewIntent.current++;
+                            setRemoving(item);
+                          }}
                         >
                           <Trash2 aria-hidden />
                         </button>
@@ -642,7 +670,10 @@ export function McpPanel({
       {viewing ? (
         <IntegrationModal
           title={`${viewing.name} · 已发现工具`}
-          onClose={() => setViewing(null)}
+          onClose={() => {
+            viewIntent.current++;
+            setViewing(null);
+          }}
           wide
         >
           <div className="mcp-tool-list">
