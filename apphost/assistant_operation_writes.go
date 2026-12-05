@@ -118,6 +118,19 @@ func installAssistantWrites(mux *http.ServeMux, writes []WriteOperation, reads m
 		}
 		result, status, err := capture.result()
 		if err != nil {
+			// The business handler already ran. A successful/redirected or
+			// unreadable reply cannot prove its mutation failed. Only an actual
+			// bounded structured 4xx response is a definite provider rejection.
+			observedStatus := capture.status
+			if observedStatus == 0 {
+				observedStatus = http.StatusOK
+			}
+			var rejected fault.Error
+			encoding := capture.header.Get("Content-Encoding")
+			confirmedRejection := observedStatus >= 400 && observedStatus < 500 && !capture.overflow && (encoding == "" || encoding == "identity") && json.Unmarshal(capture.body.Bytes(), &rejected) == nil && rejected.Code != ""
+			if !confirmedRejection {
+				return fault.New(503, "operation_unconfirmed", "业务结果回执未确认；保留原操作编号核对，不要重新执行")
+			}
 			return err
 		}
 		jsonio.Write(w, 200, protocol.AssistantOperationResult{Status: status, Result: result})
