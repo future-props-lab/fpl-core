@@ -69,6 +69,16 @@ func (i Issuer) verifyAssistantProject(ctx context.Context, g Grant) (identity.A
 	if a.Name != "x-fpl-context" || a.Service != protocol.AssistantProjectPurpose || a.Method != "GET" || a.Path != g.Path || a.RequestSHA256 != nil {
 		return deny()
 	}
+	return i.verifyAssistantBrowser(ctx, g)
+}
+
+func (i Issuer) verifyAssistantBrowser(ctx context.Context, g Grant) (identity.Account, error) {
+	deny := func() (identity.Account, error) {
+		return identity.Account{}, fault.New(403, "peer_scope_mismatch", "助手浏览器读取范围无效")
+	}
+	if g.Actor.Local || g.Actor.Purpose != "studio" || len(g.Actor.Scopes) != 1 || g.Actor.Scopes[0] != "studio:private_read" {
+		return deny()
+	}
 	if g.AuthoritySource != "core" && !registered(g.AuthoritySource) {
 		return deny()
 	}

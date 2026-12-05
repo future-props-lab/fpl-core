@@ -151,8 +151,16 @@ func (i Issuer) Verify(ctx context.Context, target, token string) (Grant, identi
 		return g, identity.Account{}, fault.New(403, "forbidden", "交接目标不一致")
 	}
 	if g.Purpose != "" {
-		a, err := i.verifyAssistantProject(ctx, g)
-		return g, a, err
+		switch g.Purpose {
+		case protocol.AssistantProjectPurpose:
+			a, err := i.verifyAssistantProject(ctx, g)
+			return g, a, err
+		case protocol.AssistantOperationsPurpose:
+			a, err := i.verifyAssistantOperation(ctx, g)
+			return g, a, err
+		default:
+			return g, identity.Account{}, fault.New(403, "peer_scope_mismatch", "未知专用交接授权")
+		}
 	}
 	authority := g.AuthoritySource
 	if authority == "" {

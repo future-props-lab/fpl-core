@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/future-props-lab/fpl-core/protocol"
+
 	"github.com/future-props-lab/fpl-kit/fault"
 	"github.com/future-props-lab/fpl-kit/jsonio"
 )
@@ -23,20 +25,8 @@ type ReadOperation struct {
 	RequiredQuery               []string
 	Query                       []string
 }
-type OperationParameter struct {
-	Name     string `json:"name"`
-	In       string `json:"in"`
-	Required bool   `json:"required"`
-}
-type OperationDescriptor struct {
-	ID            string               `json:"id"`
-	Resource      string               `json:"resource"`
-	Method        string               `json:"method"`
-	Path          string               `json:"path"`
-	Summary       string               `json:"summary"`
-	Parameters    []OperationParameter `json:"parameters"`
-	RequestSchema map[string]any       `json:"request_schema"`
-}
+type OperationParameter = protocol.AssistantOperationParameter
+type OperationDescriptor = protocol.AssistantOperationDescriptor
 
 var operationIdentity = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}\.[a-z][a-z0-9_]{0,79}$`)
 var operationParameter = regexp.MustCompile(`\{([a-zA-Z_][a-zA-Z0-9_]*)\}`)
@@ -86,9 +76,12 @@ func InstallAssistantOperations(mux *http.ServeMux, operations []ReadOperation, 
 		op.Query = slices.Clone(op.Query)
 		op.RequiredQuery = slices.Clone(op.RequiredQuery)
 		registered[op.ID] = op
-		catalog = append(catalog, OperationDescriptor{ID: op.ID, Resource: op.Resource, Method: "GET", Path: op.Path, Summary: op.Summary, Parameters: parameters, RequestSchema: map[string]any{}})
+		catalog = append(catalog, OperationDescriptor{ID: op.ID, Resource: op.Resource, Method: "GET", Path: op.Path, Summary: op.Summary, Parameters: parameters, RequestSchema: readOperationSchema(op)})
 	}
 	if err := installAssistantProjectReads(mux, registered, peers); err != nil {
+		return err
+	}
+	if err := installAssistantOperationPeers(mux, registered, catalog, peers); err != nil {
 		return err
 	}
 	mux.HandleFunc("GET /v1/amadeus/operations", endpoint(func(w http.ResponseWriter, r *http.Request) error {
@@ -128,35 +121,39 @@ func InstallAssistantOperations(mux *http.ServeMux, operations []ReadOperation, 
 		if !ok {
 			return fault.New(422, "unsupported_tool", "本提供方未登记此读取操作")
 		}
-		target, err := operationTarget(op, input.Arguments)
+		result, err := readRegisteredOperation(mux, r, p, op, input.Arguments)
 		if err != nil {
 			return err
 		}
-		if err = p.Refresh(r.Context()); err != nil {
-			return err
-		}
-		// Re-enter only the declared local GET handler with the original authenticated
-		// principal. No network destination, method, headers or identity comes from
-		// request arguments; the business route keeps ownership of its read rules.
-		child, err := http.NewRequestWithContext(r.Context(), "GET", target, nil)
-		if err != nil {
-			return fault.New(422, "invalid_arguments", "读取地址无效")
-		}
-		child.Host = r.Host
-		child.Header.Set("Accept", "application/json")
-		capture := &operationResponse{header: make(http.Header)}
-		mux.ServeHTTP(capture, child)
-		if err = p.Refresh(r.Context()); err != nil {
-			return err
-		}
-		result, status, err := capture.result()
-		if err != nil {
-			return err
-		}
-		jsonio.Write(w, 200, map[string]any{"status_code": status, "result": result})
+		jsonio.Write(w, 200, result)
 		return nil
 	}))
 	return nil
+}
+
+// Both browser and specialized Core readers re-enter the exact registered GET
+// with an authenticated principal. Arguments never select a URL or method.
+func readRegisteredOperation(mux *http.ServeMux, r *http.Request, p Principal, op ReadOperation, args json.RawMessage) (protocol.AssistantOperationResult, error) {
+	target, err := operationTarget(op, args)
+	if err != nil {
+		return protocol.AssistantOperationResult{}, err
+	}
+	if err = p.Refresh(r.Context()); err != nil {
+		return protocol.AssistantOperationResult{}, err
+	}
+	child, err := http.NewRequestWithContext(r.Context(), "GET", target, nil)
+	if err != nil {
+		return protocol.AssistantOperationResult{}, fault.New(422, "invalid_arguments", "读取地址无效")
+	}
+	child.Host = r.Host
+	child.Header.Set("Accept", "application/json")
+	capture := &operationResponse{header: make(http.Header)}
+	mux.ServeHTTP(capture, child)
+	if err = p.Refresh(r.Context()); err != nil {
+		return protocol.AssistantOperationResult{}, err
+	}
+	result, status, err := capture.result()
+	return protocol.AssistantOperationResult{Status: status, Result: result}, err
 }
 func operationPrincipal(r *http.Request) (Principal, error) {
 	p, err := Current(r.Context())
