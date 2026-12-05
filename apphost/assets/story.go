@@ -5,19 +5,6 @@ import (
 	"github.com/future-props-lab/fpl-kit/fault"
 )
 
-// Description is public metadata. It never contains a private path or owner identifier.
-type Description struct {
-	ID               string `json:"id"`
-	OriginalFilename string `json:"original_filename"`
-	MIMEType         string `json:"mime_type"`
-	Kind             string `json:"media_kind"`
-	ByteSize         int64  `json:"byte_size"`
-	Revision         int64  `json:"revision"`
-}
-
-func (a Asset) Description() Description {
-	return Description{a.ID, a.OriginalFilename, a.MIMEType, a.Kind, a.ByteSize, a.Revision}
-}
 func storyScope(a Asset, project string) error {
 	if a.MotionProjectID.Valid || a.VideoProjectID.Valid || (a.GalgameProjectID.Valid && a.GalgameProjectID.String != project) {
 		return fault.New(422, "story_galgame_asset_scope", "不能引用其他工坊或其他 Galgame 工程的私有素材")

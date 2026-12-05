@@ -42,6 +42,8 @@ type Source struct {
 type Prepared struct {
 	Owner, RequestID, Digest, IntentID string
 	Change                             assets.ReferenceChange
+	Metadata                           *[]assets.Description
+	UnavailableAssets                  []string
 }
 type pending struct {
 	Owner, RequestID, Digest, State string
@@ -130,7 +132,7 @@ func (s *Source) prepareLocked(ctx context.Context, owner string, change assets.
 				return fault.New(409, "retention_outcome_conflict", "引用修改结果已经确定")
 			}
 			if prior.Intent.Valid {
-				result = Prepared{owner, canonical.RequestID, digest, prior.Intent.String, canonical}
+				result = Prepared{Owner: owner, RequestID: canonical.RequestID, Digest: digest, IntentID: prior.Intent.String, Change: canonical}
 			}
 			return nil
 		}
@@ -141,8 +143,21 @@ func (s *Source) prepareLocked(ctx context.Context, owner string, change assets.
 		_, err = tx.ExecContext(ctx, "INSERT INTO "+s.table+"(owner_user_id,request_id,change_sha256,\"change\",authority,state,deleted,created_at,updated_at) VALUES(?,?,?,?,'local-go-retention-v1','preparing',0,?,?)", owner, canonical.RequestID, digest, string(raw), now, now)
 		return err
 	})
-	if err != nil || result.IntentID != "" {
+	if err != nil {
 		return result, err
+	}
+	if result.IntentID != "" {
+		if canonical.MetadataAssets == nil && canonical.CarriedAssets == nil {
+			return result, nil
+		}
+		receipt, err := s.assets.PreparedReference(ctx, owner, s.service, canonical)
+		if err != nil {
+			return result, err
+		}
+		if receipt == nil {
+			return result, fault.New(503, "retention_unconfirmed", "已接受的素材回执缺失")
+		}
+		return preparedMetadata(result, *receipt)
 	}
 	var receipt assets.ReferenceReceipt
 	if s.service == "galgame" && canonical.FileMutation != nil {
@@ -165,8 +180,9 @@ func (s *Source) prepareLocked(ctx context.Context, owner string, change assets.
 	if err != nil {
 		return result, err
 	}
-	if receipt.IntentID == "" || receipt.State != "prepared" {
-		return result, fault.New(503, "retention_unconfirmed", "素材引用准备未确认")
+	result, err = preparedMetadata(result, receipt)
+	if err != nil {
+		return result, err
 	}
 	err = sqlite.Transaction(ctx, s.db, func(tx *sql.Tx) error {
 		row, err := s.load(ctx, tx, owner, canonical.RequestID)
@@ -182,7 +198,7 @@ func (s *Source) prepareLocked(ctx context.Context, owner string, change assets.
 	if err != nil {
 		return result, err
 	}
-	return Prepared{owner, canonical.RequestID, digest, receipt.IntentID, canonical}, nil
+	return result, nil
 }
 
 // Record joins the business transaction. The caller commits both, or rolls back both.
