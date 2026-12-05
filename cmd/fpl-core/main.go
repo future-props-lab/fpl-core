@@ -324,6 +324,13 @@ func serve(ctx context.Context, root string, port int, options ...serveOptions) 
 		return err
 	}
 	defer accounts.Close()
+	imports, err := accounts.SourceImportDigests(ctx)
+	if err != nil {
+		return err
+	}
+	if len(imports) != 0 {
+		return fault.New(409, "source_import_pending", "身份已迁入但完整账号发布证明缺失；不能启动业务服务")
+	}
 	peerCipher, err := secrets.Load(filepath.Join(root, "identity", "peers"))
 	if err != nil {
 		return err
