@@ -175,5 +175,22 @@ func (r *ScopedReader) Open(ctx context.Context, request ReadRequest) (file *os.
 	if e = ctx.Err(); e != nil {
 		return nil, metadata, e
 	}
-	return f, OriginalMetadata{AssetID: a.ID, Filename: a.Filename, MIME: a.MIME, SHA256: a.Blob.SHA256, ByteSize: a.Blob.ByteSize, Projection: p}, nil
+	// A validated historical alias uses the canonical MIME from its own proof,
+	// never the historical MIME of another alias sharing the physical bytes.
+	mime := a.MIME
+	db, e := r.store.stableDB(ctx)
+	if e != nil {
+		return nil, metadata, e
+	}
+	v, validationErr := originalValidation(ctx, db, a)
+	closeErr = db.Close()
+	if validationErr == nil {
+		mime = v.MIME
+	} else if !errors.Is(validationErr, sql.ErrNoRows) {
+		return nil, metadata, errors.Join(validationErr, closeErr)
+	}
+	if closeErr != nil {
+		return nil, metadata, closeErr
+	}
+	return f, OriginalMetadata{AssetID: a.ID, Filename: a.Filename, MIME: mime, SHA256: a.Blob.SHA256, ByteSize: a.Blob.ByteSize, Projection: p}, nil
 }

@@ -25,7 +25,7 @@ CREATE TABLE custody_holds(owner TEXT NOT NULL,asset_id TEXT NOT NULL,kind TEXT 
 `
 
 func Migrations() []sqlite.Migration {
-	return []sqlite.Migration{{ID: "custody-immutable-import-v1", SQL: componentSQL}, {ID: "custody-provider-projections-v1", SQL: projectionSQL}, {ID: "custody-unprepared-continuation-v1", SQL: resumeSQL}}
+	return []sqlite.Migration{{ID: "custody-immutable-import-v1", SQL: componentSQL}, {ID: "custody-provider-projections-v1", SQL: projectionSQL}, {ID: "custody-unprepared-continuation-v1", SQL: resumeSQL}, {ID: "custody-original-validations-v1", SQL: presentationSQL}}
 }
 func Registry() []sqlite.Migration { return append(assets.Migrations(), Migrations()...) }
 
@@ -100,7 +100,14 @@ func checkTables(ctx context.Context, db *sql.DB, projections bool) error {
 		}
 	}
 	if projections {
-		rows, err := db.QueryContext(ctx, "SELECT owner,request_id,fingerprint,nonce,absence_sha256,state FROM custody_unprepared_resumes LIMIT 0")
+		rows, err := db.QueryContext(ctx, "SELECT owner,asset_id,binding,binding_sha256 FROM custody_original_validations LIMIT 0")
+		if err != nil {
+			return err
+		}
+		if err = rows.Close(); err != nil {
+			return err
+		}
+		rows, err = db.QueryContext(ctx, "SELECT owner,request_id,fingerprint,nonce,absence_sha256,state FROM custody_unprepared_resumes LIMIT 0")
 		if err != nil {
 			return err
 		}

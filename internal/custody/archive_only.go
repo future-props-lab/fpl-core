@@ -9,7 +9,8 @@ import (
 )
 
 // ImportQuarantined preserves historical bytes without parsing or normalizing
-// their format. Opaque physical records can never be projected/read by an app.
+// their format. Opaque physical records require independent byte-preserving
+// validation before a later provider projection/read can be considered.
 // Repeated imports retain exactly the original receipt and input fingerprint.
 func (s *Store) ImportQuarantined(ctx context.Context, r ImportRequest, source *os.File) (Receipt, error) {
 	if r.Disposition == Owned {
@@ -31,7 +32,15 @@ func rejectOpaque(ctx context.Context, db projectionReader, owner, id string) er
 		return err
 	}
 	if opaque {
-		return fault.New(403, "custody_archive_only", "逐字隔离原件尚未通过活跃内容核验，不能投影或预览")
+		a, err := aliasFrom(ctx, db, owner, id)
+		if err != nil {
+			return err
+		}
+		if _, err = originalValidation(ctx, db, a); errors.Is(err, sql.ErrNoRows) {
+			return fault.New(403, "custody_archive_only", "逐字隔离原件尚未通过活跃内容核验，不能投影或预览")
+		} else if err != nil {
+			return err
+		}
 	}
 	return nil
 }

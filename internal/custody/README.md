@@ -139,9 +139,9 @@ in the immutable alias. Hash/size/source FD version/offset/private permissions,
 fsync, unknown-COMMIT retention and one-owner/SHA sharing remain unchanged.
 An appended migration records the archive-only blob binding separately from its
 physical kind. Both `Provider.Project` and `ScopedReader.Open` reject either fact,
-even when all injected authorization/activation ports approve. Future validated
-activation or a safe derived preview needs a separate protocol; archive copying
-creates neither.
+even when all injected authorization/activation ports approve, unless that exact
+alias has the separate byte-preserving validation below. Archive copying creates
+neither validation nor activation.
 
 `admitted` alone does not prove no original was copied. Ordinary repeated imports
 still return only the original receipt. Explicit stopped maintenance may call
@@ -160,3 +160,30 @@ allowing a fresh explicit audit; closing after use never removes evidence.
 The new registry requires explicit offline `Upgrade`; `Open` checks only and does
 not migrate, adopt or clear existing pending rows. Existing strict committed
 receipts and their original fingerprints remain unchanged.
+
+## Explicit byte-preserving original validation
+
+`ValidateOriginal(ctx, owner, assetID, maximum, authorize)` is stopped maintenance,
+not a browser or automatic startup route. The maintenance authority verifies the
+exact immutable alias at both edges. The component opens its existing private
+canonical FD, applies the shared original-format rules with an explicit size
+limit, streams the full SHA, and rechecks alias/source/FD/ctime before publishing
+one immutable validation in an appended migration. No source file is reopened or
+copied. A lost SQL acknowledgement retains the proof and returns the error; a
+later explicit call can read it. Normal Open never upgrades an older registry.
+
+The proof is per old alias, not per shared blob: filename/MIME/source/history are
+bound by the complete alias digest. Another alias for identical bytes must pass
+its own validation. Canonical MIME comes from that validation, while the original
+filename, physical opaque metadata, archive policy, old input fingerprint,
+placement/history and migration hold remain unchanged. SVG that would require
+normalization, unsupported formats, corrupt bytes or cancelled/revoked maintenance
+remain blocked. No sanitization or derived preview is claimed by this method.
+
+A validated alias may then pass the *separate* provider receipt checks for a
+baseline projection. Content still requires the exact business reference, fresh
+user/app authorization and account activation; historical access also requires
+the existing historical policy. Validation alone creates none of those rights.
+Scoped reads continue to verify full bytes on every open. The current change has
+synthetic SQLite/FD/concurrency/rollback/restart tests, not a claim that all real
+historical originals or any account have been activated.
