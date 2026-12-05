@@ -18,6 +18,7 @@ type AssetsPlanBlocker struct {
 	Count int    `json:"count"`
 }
 type AssetsPlanSummary struct {
+	Valid                     bool                    `json:"valid"`
 	State                     string                  `json:"state"`
 	Source                    AssetsSourceFingerprint `json:"source"`
 	OwnerSHA256               string                  `json:"owner_sha256"`
@@ -54,6 +55,7 @@ type assetsPlannedFile struct {
 }
 type assetsPlannedLink struct{ Path, Target string }
 type assetsPlanState struct {
+	snapshot   *assetsSnapshotState
 	owner      string
 	source     AssetsSourceFingerprint
 	facts      []assetsFact
@@ -76,6 +78,12 @@ func (p AssetsPlan) MarshalJSON() ([]byte, error) { return json.Marshal(p.Summar
 func (p AssetsPlan) Summary() AssetsPlanSummary {
 	if p.state == nil {
 		return AssetsPlanSummary{}
+	}
+	d := p.state.snapshot.disk
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	if d.verify() != nil {
+		return AssetsPlanSummary{State: "invalid", Blockers: []AssetsPlanBlocker{{Code: "source_snapshot_unavailable", Count: 1}}}
 	}
 	out := p.state.summary
 	out.Blockers = slices.Clone(out.Blockers)
@@ -104,12 +112,22 @@ func PlanAssetsImport(ctx context.Context, snapshot AssetsSnapshot, request Asse
 		return AssetsPlan{}, ctx.Err()
 	}
 	s := snapshot.state
-	if s == nil || !s.accounts[request.OwnerID] {
+	if s == nil || s.disk == nil {
+		return AssetsPlan{}, assetsInvalid()
+	}
+	s.disk.mu.RLock()
+	defer s.disk.mu.RUnlock()
+	if s.disk.verify() != nil || !s.accounts[request.OwnerID] {
+		return AssetsPlan{}, assetsInvalid()
+	}
+	// Bound all retained closure selections before allocating them. Opaque
+	// values are scanned separately and are never added to these indexes.
+	if s.indexBytes+s.rows*384+len(s.files)*512 > assetsMaxTotalCellBytes {
 		return AssetsPlan{}, assetsInvalid()
 	}
 	owner := request.OwnerID
-	state := &assetsPlanState{owner: owner, source: s.source, facts: []assetsFact{}, candidates: []assetsCandidate{}, files: []assetsPlannedFile{}}
-	summary := AssetsPlanSummary{State: "planned", Source: s.source, OwnerSHA256: credentialsSHA([]byte(owner)), Blockers: []AssetsPlanBlocker{}}
+	state := &assetsPlanState{snapshot: s, owner: owner, source: s.source, facts: []assetsFact{}, candidates: []assetsCandidate{}, files: []assetsPlannedFile{}}
+	summary := AssetsPlanSummary{Valid: true, State: "planned", Source: s.source, OwnerSHA256: credentialsSHA([]byte(owner)), Blockers: []AssetsPlanBlocker{}}
 	blockers := map[string]int{"provider_business_closure_unverified": 1, "original_file_bytes_unverified": 1, "account_full_import_gate_required": 1}
 	if s.unknownTables > 0 {
 		blockers["unknown_table_global_archive_required"] = s.unknownTables
@@ -169,14 +187,18 @@ func PlanAssetsImport(ctx context.Context, snapshot AssetsSnapshot, request Asse
 	}
 	slices.Sort(names)
 	for _, table := range names {
+		refs := map[string]assetsFact{}
 		for _, r := range s.tables[table].Rows {
+			refs[r.SHA256] = r
+		}
+		err := s.eachFact(ctx, table, func(r assetsFact) error {
 			if ctx.Err() != nil {
-				return AssetsPlan{}, ctx.Err()
+				return ctx.Err()
 			}
 			if r.text("owner_user_id") != owner {
-				continue
+				return nil
 			}
-			state.facts = append(state.facts, r)
+			state.facts = append(state.facts, refs[r.SHA256])
 			service := r.text("service_id")
 			if service == "" {
 				service = assetsServices(table)
@@ -233,28 +255,33 @@ func PlanAssetsImport(ctx context.Context, snapshot AssetsSnapshot, request Asse
 					blockers["opaque_history_json_review_required"]++
 					continue
 				}
-				var object any
-				validator := json.NewDecoder(strings.NewReader(raw))
-				validator.UseNumber()
-				if credentialsUniqueJSON(validator, 0) != nil {
+				if assetsVisitJSON(raw, nil) != nil {
 					blockers["opaque_history_json_review_required"]++
 					continue
 				}
-				d := json.NewDecoder(strings.NewReader(raw))
-				d.UseNumber()
-				if d.Decode(&object) != nil {
-					blockers["opaque_history_json_review_required"]++
-					continue
-				}
-				assetsJSONOwners(object, owner, blockers, 0)
-				assetsWalkJSON(object, func(v string) {
+				if err := assetsVisitJSON(raw, func(key, v string) {
+					if key == "owner_user_id" && v != "" && v != owner {
+						blockers["cross_account_history_owner"]++
+					}
 					if _, ok := allAssets[v]; ok {
 						addAsset(v, service)
 					}
-				}, 0)
+				}); err != nil {
+					return err
+				}
 			}
+			return nil
+		})
+		if err != nil {
+			return AssetsPlan{}, err
 		}
 	}
+	slices.SortFunc(state.facts, func(a, b assetsFact) int {
+		if a.Table != b.Table {
+			return strings.Compare(a.Table, b.Table)
+		}
+		return strings.Compare(a.SHA256, b.SHA256)
+	})
 	summary.Rows = len(state.facts)
 	paths := map[string]assetsPlannedFile{}
 	prefix := assetsRootRelative + "accounts/" + owner + "/"
@@ -393,7 +420,7 @@ func PlanAssetsImport(ctx context.Context, snapshot AssetsSnapshot, request Asse
 		digest.Write([]byte("\n"))
 		return nil
 	}
-	if e := write("assets-plan-v1", struct {
+	if e := write("assets-plan-v2", struct {
 		Source   AssetsSourceFingerprint
 		Owner    string
 		Blockers []AssetsPlanBlocker
@@ -422,6 +449,12 @@ func PlanAssetsImport(ctx context.Context, snapshot AssetsSnapshot, request Asse
 	}
 	summary.PlanSHA256 = hex.EncodeToString(digest.Sum(nil))
 	state.summary = summary
+	if ctx.Err() != nil {
+		return AssetsPlan{}, ctx.Err()
+	}
+	if s.disk.verify() != nil {
+		return AssetsPlan{}, assetsInvalid()
+	}
 	return AssetsPlan{state: state}, nil
 }
 func assetsCheckFolders(owner, id string, folders map[string]assetsFact, blockers map[string]int) {
@@ -446,23 +479,6 @@ func assetsCheckFolders(owner, id string, folders map[string]assetsFact, blocker
 			return
 		}
 		id = row.text("parent_id")
-	}
-}
-func assetsWalkJSON(v any, visit func(string), depth int) {
-	if depth > 40 {
-		return
-	}
-	switch v := v.(type) {
-	case string:
-		visit(v)
-	case []any:
-		for _, item := range v {
-			assetsWalkJSON(item, visit, depth+1)
-		}
-	case map[string]any:
-		for _, item := range v {
-			assetsWalkJSON(item, visit, depth+1)
-		}
 	}
 }
 func assetsOriginalRelative(a assetsFact) (string, error) {
@@ -498,23 +514,4 @@ func assetsOriginalRelative(a assetsFact) (string, error) {
 		base = path.Join(base, "library", "assets")
 	}
 	return path.Join(base, key), nil
-}
-
-func assetsJSONOwners(v any, owner string, blockers map[string]int, depth int) {
-	if depth > 40 {
-		return
-	}
-	switch v := v.(type) {
-	case map[string]any:
-		if other, ok := v["owner_user_id"].(string); ok && other != "" && other != owner {
-			blockers["cross_account_history_owner"]++
-		}
-		for _, item := range v {
-			assetsJSONOwners(item, owner, blockers, depth+1)
-		}
-	case []any:
-		for _, item := range v {
-			assetsJSONOwners(item, owner, blockers, depth+1)
-		}
-	}
 }

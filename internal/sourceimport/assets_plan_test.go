@@ -58,7 +58,7 @@ func TestAssetsPlanPreservesUnpinnedHistoricalSharedAndLargeOriginals(t *testing
 		files[assetsRootRelative+"accounts/"+v.owner+"/"+v.relative] = assetsManifestEntry{v.size, strings.Repeat("a", 64), 0600}
 	}
 	assetsRefreshFixture(t, &r, files)
-	snapshot, e := ReadAssetsSnapshot(context.Background(), r)
+	snapshot, e := assetsTestRead(t, context.Background(), r)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -80,12 +80,7 @@ func TestAssetsPlanPreservesUnpinnedHistoricalSharedAndLargeOriginals(t *testing
 			t.Fatal("foreign or unknown table leaked into owner plan")
 		}
 	}
-	var history assetsFact
-	for _, f := range plan.state.facts {
-		if f.Table == "asset_reference_intents" {
-			history = f
-		}
-	}
+	history := assetsTestFact(t, snapshot, "asset_reference_intents", 0)
 	if history.text("state") != "unknown" || !strings.Contains(history.text("prepared_result"), "9007199254740993") {
 		t.Fatal("old state or exact JSON lost")
 	}
@@ -110,7 +105,7 @@ func TestAssetsPlanBlocksCrossOwnerFoldersAndReferences(t *testing.T) {
 		assetsFixtureInsert(t, db, "asset_reference_sets", map[string]any{"id": "foreign-set", "owner_user_id": assetsOtherOwner, "service_id": "visual"})
 		assetsFixtureInsert(t, db, "asset_reference_pins", map[string]any{"reference_set_id": "foreign-set", "asset_id": assetsOne, "owner_user_id": assetsOwner})
 	})
-	s, e := ReadAssetsSnapshot(context.Background(), r)
+	s, e := assetsTestRead(t, context.Background(), r)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -153,7 +148,7 @@ func TestAssetsPlanKeepsSymlinkFactsAndUnknownOwnersIsolated(t *testing.T) {
 	os.WriteFile(r.Manifest.Path, raw, 0600)
 	r.Manifest.Bytes = int64(len(raw))
 	r.Manifest.SHA256 = credentialsSHA(raw)
-	s, e := ReadAssetsSnapshot(context.Background(), r)
+	s, e := assetsTestRead(t, context.Background(), r)
 	if e != nil {
 		t.Fatal(e)
 	}

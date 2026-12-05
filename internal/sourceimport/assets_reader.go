@@ -20,6 +20,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/future-props-lab/fpl-kit/privatefile"
+	"golang.org/x/sys/unix"
 	_ "modernc.org/sqlite"
 )
 
@@ -28,6 +30,9 @@ import (
 func ReadAssetsSnapshot(ctx context.Context, r AssetsReadRequest) (out AssetsSnapshot, resultErr error) {
 	defer func() {
 		if ctx.Err() != nil {
+			if out.state != nil {
+				out.Close()
+			}
 			out = AssetsSnapshot{}
 			resultErr = ctx.Err()
 		}
@@ -88,25 +93,51 @@ func ReadAssetsSnapshot(ctx context.Context, r AssetsReadRequest) (out AssetsSna
 			}
 		}
 	}
+	if _, e := privatefile.CheckRoot(r.TempDir); e != nil {
+		return out, assetsInvalid()
+	}
 	dir, e := os.MkdirTemp(r.TempDir, "fpl-assets-metadata-")
 	if e != nil {
 		return out, assetsInvalid()
 	}
+	retained := false
+	var disk *assetsDiskStore
+	dbs := []*sql.DB{}
+	copyEvidence := []AssetsFileEvidence{}
+	copies := []*credentialsHeld{}
+	dirInfo, e := os.Lstat(dir)
+	if e != nil {
+		return out, assetsInvalid()
+	}
 	defer func() {
-		if os.RemoveAll(dir) != nil {
-			out = AssetsSnapshot{}
+		if retained {
+			return
+		}
+		if disk == nil {
+			// Bind only our creation descriptors, never reopen arbitrary replacement
+			// files and assume ownership during failure cleanup.
+			disk, _ = assetsRetainDisk(dir, dbs, copyEvidence, copies)
+		}
+		if disk != nil {
+			if disk.close() != nil {
+				resultErr = assetsInvalid()
+			}
+			return
+		}
+		for _, db := range dbs {
+			db.Close()
+		}
+		for _, h := range copies {
+			h.file.Close()
+		}
+		now, err := os.Lstat(dir)
+		if err != nil || !os.SameFile(dirInfo, now) || os.Remove(dir) != nil {
 			resultErr = assetsInvalid()
 		}
 	}()
 	if os.Chmod(dir, 0700) != nil {
 		return out, assetsInvalid()
 	}
-	dbs := []*sql.DB{}
-	defer func() {
-		for _, db := range dbs {
-			db.Close()
-		}
-	}()
 	for i, p := range []AssetsFileEvidence{r.Identity, r.Assets} {
 		if assetsNoJournal(p.Path) != nil {
 			return out, assetsInvalid()
@@ -117,7 +148,12 @@ func ReadAssetsSnapshot(ctx context.Context, r AssetsReadRequest) (out AssetsSna
 		}
 		held = append(held, h)
 		copyPath := filepath.Join(dir, fmt.Sprintf("bound-%d.db", i))
-		if assetsCopyDB(ctx, h, p, copyPath) != nil {
+		copyHeld, proof, err := assetsCopyDB(ctx, h, p, copyPath)
+		if copyHeld != nil {
+			copies = append(copies, copyHeld)
+			copyEvidence = append(copyEvidence, proof)
+		}
+		if err != nil {
 			return out, assetsInvalid()
 		}
 		db, e := assetsReadDB(ctx, copyPath)
@@ -125,6 +161,10 @@ func ReadAssetsSnapshot(ctx context.Context, r AssetsReadRequest) (out AssetsSna
 			return out, e
 		}
 		dbs = append(dbs, db)
+	}
+	disk, e = assetsRetainDisk(dir, dbs, copyEvidence, copies)
+	if e != nil {
+		return out, e
 	}
 	state := &assetsSnapshotState{source: AssetsSourceFingerprint{r.SourceRevision, r.Manifest.SHA256, r.Identity.SHA256, r.Assets.SHA256}, accounts: map[string]bool{}, tables: map[string]assetsTable{}, files: files, symlinks: links}
 	var ddl string
@@ -142,6 +182,7 @@ func ReadAssetsSnapshot(ctx context.Context, r AssetsReadRequest) (out AssetsSna
 			return out, assetsInvalid()
 		}
 		state.accounts[id] = true
+		state.indexBytes += 256 + len(id)
 	}
 	e = rows.Err()
 	rows.Close()
@@ -164,6 +205,11 @@ func ReadAssetsSnapshot(ctx context.Context, r AssetsReadRequest) (out AssetsSna
 			return out, assetsInvalid()
 		}
 		state.tables[name] = assetsTable{DDL: ddl, Known: known}
+		state.indexBytes += 256 + len(name) + len(ddl)
+		if state.indexBytes > assetsMaxTotalCellBytes {
+			rows.Close()
+			return out, assetsInvalid()
+		}
 		if !known {
 			state.unknownTables++
 		}
@@ -178,6 +224,17 @@ func ReadAssetsSnapshot(ctx context.Context, r AssetsReadRequest) (out AssetsSna
 			return out, assetsInvalid()
 		}
 	}
+	// Conservatively budget retained manifest and routing indexes separately
+	// from streamed source values. Full history cells never enter this index.
+	for p, f := range files {
+		state.indexBytes += 512 + len(p) + len(f.SHA256)
+	}
+	for p, target := range links {
+		state.indexBytes += 256 + len(p) + len(target)
+	}
+	if state.indexBytes > assetsMaxTotalCellBytes {
+		return out, assetsInvalid()
+	}
 	total, cells := 0, 0
 	for name, table := range state.tables {
 		columns, e := assetsReadColumns(ctx, dbs[1], name)
@@ -185,10 +242,24 @@ func ReadAssetsSnapshot(ctx context.Context, r AssetsReadRequest) (out AssetsSna
 			return out, assetsInvalid()
 		}
 		table.Columns = columns
-		table.Rows, e = assetsReadFacts(ctx, dbs[1], name, columns, &state.rows, &total, &cells)
+		for _, column := range columns {
+			state.indexBytes += 64 + len(column)
+		}
+		if state.indexBytes > assetsMaxTotalCellBytes {
+			return out, assetsInvalid()
+		}
+		e = assetsScanFacts(ctx, dbs[1], name, columns, &state.rows, &total, &cells, func(f assetsFact) error {
+			ref, err := assetsCompactFact(f, table.Known, &state.indexBytes)
+			if err != nil {
+				return err
+			}
+			table.Rows = append(table.Rows, ref)
+			return nil
+		})
 		if e != nil {
 			return out, e
 		}
+		slices.SortStableFunc(table.Rows, func(a, b assetsFact) int { return strings.Compare(a.SHA256, b.SHA256) })
 		state.tables[name] = table
 		if table.Known && name != "_fpl_service_schema" {
 			for _, row := range table.Rows {
@@ -223,6 +294,11 @@ func ReadAssetsSnapshot(ctx context.Context, r AssetsReadRequest) (out AssetsSna
 	if assetsNoJournal(r.Identity.Path) != nil || assetsNoJournal(r.Assets.Path) != nil {
 		return out, assetsInvalid()
 	}
+	if disk.verify() != nil {
+		return out, assetsInvalid()
+	}
+	state.disk = disk
+	retained = true
 	return AssetsSnapshot{state: state}, nil
 }
 func assetsReadManifest(raw []byte) (map[string]assetsManifestEntry, map[string]string, error) {
@@ -298,18 +374,25 @@ func assetsNoJournal(p string) error {
 	}
 	return nil
 }
-func assetsCopyDB(ctx context.Context, h *credentialsHeld, e AssetsFileEvidence, p string) error {
-	f, err := os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+func assetsCopyDB(ctx context.Context, h *credentialsHeld, e AssetsFileEvidence, p string) (*credentialsHeld, AssetsFileEvidence, error) {
+	f, err := os.OpenFile(p, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
-		return assetsInvalid()
+		return nil, AssetsFileEvidence{}, assetsInvalid()
 	}
-	defer f.Close()
 	digest := sha256.New()
-	n, err := io.Copy(io.MultiWriter(f, digest), io.LimitReader(credentialsContextReader{ctx, h.file}, e.Bytes+1))
-	if err != nil || n != e.Bytes || hex.EncodeToString(digest.Sum(nil)) != e.SHA256 || f.Sync() != nil || h.verify() != nil {
-		return assetsInvalid()
+	n, copyErr := io.Copy(io.MultiWriter(f, digest), io.LimitReader(credentialsContextReader{ctx, h.file}, e.Bytes+1))
+	proof := AssetsFileEvidence{Path: p, Bytes: n, SHA256: hex.EncodeToString(digest.Sum(nil))}
+	var version unix.Stat_t
+	syncErr := f.Sync()
+	if unix.Fstat(int(f.Fd()), &version) != nil {
+		f.Close()
+		return nil, proof, assetsInvalid()
 	}
-	return nil
+	copyHeld := &credentialsHeld{file: f, path: p, version: version}
+	if copyErr != nil || n != e.Bytes || proof.SHA256 != e.SHA256 || syncErr != nil || h.verify() != nil || copyHeld.verify() != nil {
+		return copyHeld, proof, assetsInvalid()
+	}
+	return copyHeld, proof, nil
 }
 func assetsReadDB(ctx context.Context, p string) (*sql.DB, error) {
 	u := url.URL{Scheme: "file", Path: p}
@@ -363,7 +446,12 @@ func assetsReadColumns(ctx context.Context, db *sql.DB, table string) ([]string,
 	}
 	return columns, nil
 }
-func assetsReadFacts(ctx context.Context, db *sql.DB, table string, columns []string, count, total, cells *int) ([]assetsFact, error) {
+func assetsScanFacts(ctx context.Context, db *sql.DB, table string, columns []string, count, total, cells *int, visit func(assetsFact) error) (resultErr error) {
+	defer func() {
+		if ctx.Err() != nil {
+			resultErr = ctx.Err()
+		}
+	}()
 	// Reject oversized rows/cells before database/sql materializes their values.
 	sizes := make([]string, len(columns))
 	oversized := make([]string, len(columns))
@@ -374,8 +462,8 @@ func assetsReadFacts(ctx context.Context, db *sql.DB, table string, columns []st
 	rowSize := "(" + strings.Join(sizes, "+") + ")"
 	var n, rawBytes, largest, tooLarge int64
 	preflight := "SELECT count(*),coalesce(sum(" + rowSize + "),0),coalesce(max(" + rowSize + "),0),coalesce(max(" + strings.Join(oversized, " OR ") + "),0) FROM " + assetsQuote(table)
-	if db.QueryRowContext(ctx, preflight).Scan(&n, &rawBytes, &largest, &tooLarge) != nil || tooLarge != 0 || n > int64(assetsMaxRows-*count) || n*int64(len(columns)) > int64(assetsMaxCells-*cells) || largest > assetsMaxRowBytes || rawBytes > int64(assetsMaxTotalCellBytes-*total) {
-		return nil, assetsInvalid()
+	if db.QueryRowContext(ctx, preflight).Scan(&n, &rawBytes, &largest, &tooLarge) != nil || tooLarge != 0 || n > int64(assetsMaxRows-*count) || n*int64(len(columns)) > int64(assetsMaxCells-*cells) || largest > assetsMaxRowBytes || rawBytes > int64(assetsMaxStreamBytes-*total) {
+		return assetsInvalid()
 	}
 	selected := make([]string, len(columns))
 	for i, c := range columns {
@@ -383,7 +471,7 @@ func assetsReadFacts(ctx context.Context, db *sql.DB, table string, columns []st
 	}
 	var withoutRowID int
 	if db.QueryRowContext(ctx, "SELECT wr FROM pragma_table_list WHERE schema='main' AND name=?", table).Scan(&withoutRowID) != nil {
-		return nil, assetsInvalid()
+		return assetsInvalid()
 	}
 	rowID := ""
 	if withoutRowID == 0 {
@@ -394,24 +482,26 @@ func assetsReadFacts(ctx context.Context, db *sql.DB, table string, columns []st
 			}
 		}
 		if rowID == "" {
-			return nil, assetsInvalid()
+			return assetsInvalid()
 		}
 		selected = append([]string{assetsQuote(rowID)}, selected...)
 	}
 	rows, e := db.QueryContext(ctx, "SELECT "+strings.Join(selected, ",")+" FROM "+assetsQuote(table))
 	if e != nil {
-		return nil, assetsInvalid()
+		return assetsInvalid()
 	}
 	defer rows.Close()
-	facts := []assetsFact{}
 	for rows.Next() {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		*cells += len(columns)
 		if *cells > assetsMaxCells {
-			return nil, assetsInvalid()
+			return assetsInvalid()
 		}
 		*count++
 		if *count > assetsMaxRows {
-			return nil, assetsInvalid()
+			return assetsInvalid()
 		}
 		values := make([]any, len(columns))
 		dest := make([]any, len(columns))
@@ -423,7 +513,7 @@ func assetsReadFacts(ctx context.Context, db *sql.DB, table string, columns []st
 			dest = append([]any{&originalRowID}, dest...)
 		}
 		if rows.Scan(dest...) != nil {
-			return nil, assetsInvalid()
+			return assetsInvalid()
 		}
 		fact := assetsFact{Table: table, Cells: map[string]assetsCell{}}
 		if rowID != "" {
@@ -443,22 +533,22 @@ func assetsReadFacts(ctx context.Context, db *sql.DB, table string, columns []st
 				size = 8
 			case string:
 				if len(v) > assetsMaxCellBytes {
-					return nil, assetsInvalid()
+					return assetsInvalid()
 				}
 				c = assetsCell{"text", base64.StdEncoding.EncodeToString([]byte(v))}
 				size = len(v)
 			case []byte:
 				if len(v) > assetsMaxCellBytes {
-					return nil, assetsInvalid()
+					return assetsInvalid()
 				}
 				c = assetsCell{"blob", base64.StdEncoding.EncodeToString(v)}
 				size = len(v)
 			default:
-				return nil, assetsInvalid()
+				return assetsInvalid()
 			}
 			*total += size
-			if size > assetsMaxCellBytes || *total > assetsMaxTotalCellBytes {
-				return nil, assetsInvalid()
+			if size > assetsMaxCellBytes || *total > assetsMaxStreamBytes {
+				return assetsInvalid()
 			}
 			fact.Cells[columns[i]] = c
 		}
@@ -467,14 +557,15 @@ func assetsReadFacts(ctx context.Context, db *sql.DB, table string, columns []st
 			Cells map[string]assetsCell
 		}{fact.RowID, fact.Cells})
 		if e != nil {
-			return nil, assetsInvalid()
+			return assetsInvalid()
 		}
 		fact.SHA256 = credentialsSHA(raw)
-		facts = append(facts, fact)
+		if err := visit(fact); err != nil {
+			return err
+		}
 	}
 	if rows.Err() != nil {
-		return nil, assetsInvalid()
+		return assetsInvalid()
 	}
-	slices.SortStableFunc(facts, func(a, b assetsFact) int { return strings.Compare(a.SHA256, b.SHA256) })
-	return facts, nil
+	return nil
 }

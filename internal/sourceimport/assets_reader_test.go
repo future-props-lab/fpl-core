@@ -21,6 +21,9 @@ func assetsFixture(t *testing.T, setup func(*sql.DB)) AssetsReadRequest {
 	if e != nil {
 		t.Fatal(e)
 	}
+	if os.Chmod(root, 0700) != nil {
+		t.Fatal("private test root")
+	}
 	r := AssetsReadRequest{SnapshotRoot: root, Manifest: AssetsFileEvidence{Path: filepath.Join(root, "manifest.json")}, Identity: AssetsFileEvidence{Path: filepath.Join(root, assetsIdentityRelative)}, Assets: AssetsFileEvidence{Path: filepath.Join(root, assetsDBRelative)}, SourceRevision: AssetsSourceRevision, TempDir: root}
 	for _, file := range []AssetsFileEvidence{r.Identity, r.Assets} {
 		if e := os.MkdirAll(filepath.Dir(file.Path), 0700); e != nil {
@@ -138,14 +141,14 @@ func TestAssetsReaderPinsOriginalSchemaAndLosslessTypedFacts(t *testing.T) {
 			t.Fatal(e)
 		}
 	})
-	snapshot, e := ReadAssetsSnapshot(context.Background(), r)
+	snapshot, e := assetsTestRead(t, context.Background(), r)
 	if e != nil {
 		t.Fatal(e)
 	}
 	if snapshot.Summary().Tables != 37 || snapshot.Summary().UnknownTables != 1 || snapshot.Summary().Accounts != 2 {
 		t.Fatal("schema inventory wrong")
 	}
-	row := snapshot.state.tables["extra_history"].Rows[0]
+	row := assetsTestFact(t, snapshot, "extra_history", 0)
 	if row.RowID == nil || *row.RowID != 1 {
 		t.Fatal("original rowid discarded")
 	}
@@ -156,8 +159,8 @@ func TestAssetsReaderPinsOriginalSchemaAndLosslessTypedFacts(t *testing.T) {
 		t.Fatal("snapshot exposed private rows")
 	}
 	left, _ := filepath.Glob(filepath.Join(r.TempDir, "fpl-assets-metadata-*"))
-	if len(left) != 0 {
-		t.Fatal("private DB copies retained")
+	if len(left) != 1 {
+		t.Fatal("owned private DB copy missing before Close")
 	}
 }
 func TestAssetsReaderRejectsBadEvidenceSchemaLedgerAndLimits(t *testing.T) {
@@ -179,7 +182,7 @@ func TestAssetsReaderRejectsBadEvidenceSchemaLedgerAndLimits(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			r := assetsFixture(t, nil)
 			modify(t, &r)
-			if s, e := ReadAssetsSnapshot(context.Background(), r); e == nil || s.state != nil {
+			if s, e := assetsTestRead(t, context.Background(), r); e == nil || s.state != nil {
 				t.Fatal("bad source accepted")
 			}
 		})
@@ -187,7 +190,7 @@ func TestAssetsReaderRejectsBadEvidenceSchemaLedgerAndLimits(t *testing.T) {
 	r := assetsFixture(t, nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, e := ReadAssetsSnapshot(ctx, r); e != context.Canceled {
+	if _, e := assetsTestRead(t, ctx, r); e != context.Canceled {
 		t.Fatal(e)
 	}
 }
@@ -201,7 +204,7 @@ func TestAssetsReaderResourceBoundsBeforeRowMaterialization(t *testing.T) {
 			t.Fatal(e)
 		}
 	})
-	if snapshot, e := ReadAssetsSnapshot(context.Background(), r); e == nil || snapshot.state != nil {
+	if snapshot, e := assetsTestRead(t, context.Background(), r); e == nil || snapshot.state != nil {
 		t.Fatal("oversized cell accepted")
 	}
 	db, e := sql.Open("sqlite", ":memory:")
@@ -212,10 +215,38 @@ func TestAssetsReaderResourceBoundsBeforeRowMaterialization(t *testing.T) {
 	if _, e = db.Exec("CREATE TABLE budget_test(value TEXT);INSERT INTO budget_test VALUES('one')"); e != nil {
 		t.Fatal(e)
 	}
-	for _, budget := range []struct{ rows, total, cells int }{{assetsMaxRows, 0, 0}, {0, assetsMaxTotalCellBytes, 0}, {0, 0, assetsMaxCells}} {
+	for _, budget := range []struct{ rows, total, cells int }{{assetsMaxRows, 0, 0}, {0, assetsMaxStreamBytes, 0}, {0, 0, assetsMaxCells}} {
 		rows, total, cells := budget.rows, budget.total, budget.cells
-		if _, e := assetsReadFacts(context.Background(), db, "budget_test", []string{"value"}, &rows, &total, &cells); e == nil {
+		if e := assetsScanFacts(context.Background(), db, "budget_test", []string{"value"}, &rows, &total, &cells, func(assetsFact) error { return nil }); e == nil {
 			t.Fatal("total source budget silently truncated")
 		}
 	}
+}
+
+func assetsTestRead(t *testing.T, ctx context.Context, r AssetsReadRequest) (AssetsSnapshot, error) {
+	t.Helper()
+	s, e := ReadAssetsSnapshot(ctx, r)
+	if e == nil {
+		t.Cleanup(func() { s.Close() })
+	}
+	return s, e
+}
+func assetsTestFact(t *testing.T, s AssetsSnapshot, table string, index int) assetsFact {
+	t.Helper()
+	s.state.disk.mu.RLock()
+	defer s.state.disk.mu.RUnlock()
+	want := s.state.tables[table].Rows[index].SHA256
+	var out assetsFact
+	if e := s.state.eachFact(context.Background(), table, func(f assetsFact) error {
+		if f.SHA256 == want {
+			out = f
+		}
+		return nil
+	}); e != nil {
+		t.Fatal(e)
+	}
+	if out.SHA256 == "" {
+		t.Fatal("fact missing")
+	}
+	return out
 }

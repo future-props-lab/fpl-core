@@ -18,6 +18,10 @@ const assetsMaxCells = 2000000
 const assetsMaxCellBytes = 16 << 20
 const assetsMaxRowBytes = 32 << 20
 const assetsMaxTotalCellBytes = 256 << 20
+
+// Complete values live on bounded private disk, not in the resident index.
+const assetsMaxStreamBytes = assetsMaxDatabaseBytes
+const assetsMaxIndexFieldBytes = 4096
 const assetsMaxManifestBytes = 64 << 20
 const assetsMaxDatabaseBytes = 2 << 30
 
@@ -78,12 +82,14 @@ type assetsManifestEntry struct {
 	Mode   uint32 `json:"mode"`
 }
 type assetsSnapshotState struct {
+	disk                                  *assetsDiskStore
 	source                                AssetsSourceFingerprint
 	accounts                              map[string]bool
 	tables                                map[string]assetsTable
 	files                                 map[string]assetsManifestEntry
 	symlinks                              map[string]string
 	rows, unknownTables, unknownOwnerRows int
+	indexBytes                            int
 }
 type AssetsSnapshot struct{ state *assetsSnapshotState }
 
@@ -96,6 +102,8 @@ func (AssetsSnapshot) MarshalJSON() ([]byte, error) { return nil, assetsInvalid(
 func (AssetsSnapshot) MarshalText() ([]byte, error) { return nil, assetsInvalid() }
 
 type AssetsSnapshotSummary struct {
+	Valid                                                        bool                    `json:"valid"`
+	Blocker                                                      string                  `json:"blocker,omitempty"`
 	Source                                                       AssetsSourceFingerprint `json:"source"`
 	Tables, Rows, Accounts, UnknownTables, UnclassifiedOwnerRows int
 }
@@ -105,7 +113,12 @@ func (s AssetsSnapshot) Summary() AssetsSnapshotSummary {
 		return AssetsSnapshotSummary{}
 	}
 	v := s.state
-	return AssetsSnapshotSummary{v.source, len(v.tables), v.rows, len(v.accounts), v.unknownTables, v.unknownOwnerRows}
+	v.disk.mu.RLock()
+	defer v.disk.mu.RUnlock()
+	if v.disk.verify() != nil {
+		return AssetsSnapshotSummary{Blocker: "source_snapshot_unavailable"}
+	}
+	return AssetsSnapshotSummary{Valid: true, Source: v.source, Tables: len(v.tables), Rows: v.rows, Accounts: len(v.accounts), UnknownTables: v.unknownTables, UnclassifiedOwnerRows: v.unknownOwnerRows}
 }
 func assetsInvalid() error {
 	return fmt.Errorf("冻结 Assets 元数据、归属或批准文件证据无效；未生成迁入计划")
