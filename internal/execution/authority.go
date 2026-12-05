@@ -14,11 +14,13 @@ type modelAuthorityKey struct{}
 // Its live callback rechecks the original credential/application and task fence;
 // serializing a request, journal or task ID cannot construct this capability.
 type ModelAuthority struct {
-	id    string
-	check func(context.Context) error
+	id       string
+	check    func(context.Context) error
+	recovery bool
 }
 
-func (a ModelAuthority) TaskID() string { return a.id }
+func (a ModelAuthority) TaskID() string   { return a.id }
+func (a ModelAuthority) IsRecovery() bool { return a.recovery }
 func (a ModelAuthority) Check(ctx context.Context) error {
 	if a.check == nil || a.id == "" {
 		return fault.New(403, "model_authority_required", "缺少本次模型执行授权")

@@ -276,8 +276,14 @@ func (b *Broker) Cancel(ctx context.Context, id string) (taskstore.Task, error) 
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	t, err := b.Store.Task(ctx, id)
-	if err != nil || taskstore.Terminal(t.Status) {
+	if err != nil {
 		return t, err
+	}
+	if taskstore.Terminal(t.Status) {
+		if cancel := b.active[id]; cancel != nil {
+			cancel()
+		}
+		return t, nil
 	}
 	if t.Request.Kind == "integration" || t.ExecutionProtocol == 2 && taskstore.ExecutionOwner(t) != taskstore.ModelOwner {
 		return t, fault.New(409, "task_owner_mismatch", "此任务须由原集成或归属执行器取消，没有更改记录")
