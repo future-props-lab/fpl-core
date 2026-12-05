@@ -3,9 +3,7 @@ package storage
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
-	"math"
 	"slices"
 	"strings"
 
@@ -47,13 +45,8 @@ func (s *Store) MutateIntegration(ctx context.Context, change integrations.Chang
 			if err != nil {
 				return err
 			}
-			revision, ok := current["revision"].(int64)
-			if !ok {
-				return fault.New(503, "integration_corrupt", "集成修订字段不可读")
-			}
-			if revision != change.Expected || revision == math.MaxInt64 {
-				raw, _ := json.Marshal(redactRecord(current))
-				return &fault.Error{Status: 409, Code: "revision_conflict", Detail: "配置已发生变化，请核对后重试", Current: raw}
+			if err := checkIntegrationRevision(current, change.Expected); err != nil {
+				return err
 			}
 		}
 		if change.Action == "delete" {

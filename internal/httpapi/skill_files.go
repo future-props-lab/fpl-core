@@ -12,6 +12,7 @@ import (
 
 func (b Business) installSkillReads(mux *http.ServeMux) {
 	b.installSkillArchive(mux)
+	b.installSkillUploads(mux)
 	for _, prefix := range []string{"/v1/integrations/skills", "/v1/applications/{application}/integrations/skills"} {
 		for _, route := range []struct{ suffix, view string }{{"/versions", "versions"}, {"/versions/{version}", "version"}, {"/versions/{version}/files", "files"}, {"/versions/{version}/files/content", "text"}, {"/versions/{version}/skill-md", "markdown"}} {
 			mux.HandleFunc("GET "+prefix+"/{id}"+route.suffix, handle(func(w http.ResponseWriter, r *http.Request) error {

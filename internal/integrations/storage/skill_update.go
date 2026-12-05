@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"math"
 
 	"github.com/future-props-lab/fpl-core/internal/integrations"
 	"github.com/future-props-lab/fpl-kit/fault"
@@ -21,13 +20,8 @@ func (s *Store) updateSkill(ctx context.Context, change integrations.Change) (ma
 		if err != nil {
 			return err
 		}
-		revision, ok := current["revision"].(int64)
-		if !ok {
-			return fault.New(503, "integration_corrupt", "Skill 修订字段不可读")
-		}
-		if revision != change.Expected || revision == math.MaxInt64 {
-			raw, _ := json.Marshal(current)
-			return &fault.Error{Status: 409, Code: "revision_conflict", Detail: "Skill 配置已发生变化，请核对后重试", Current: raw}
+		if err := checkIntegrationRevision(current, change.Expected); err != nil {
+			return err
 		}
 		var exists int
 		if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM integration_skill_versions WHERE skill_id=? AND version=?`, change.ID, change.Skill.DefaultVersion).Scan(&exists); err != nil {
