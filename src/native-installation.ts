@@ -50,7 +50,9 @@ export function nativeLaunch(
         ? "FPL_VIDEO_ENGINE"
         : engine.kind === "presentation"
           ? "FPL_PRESENTATION_ENGINE"
-          : "FPL_AGENT_ENGINE";
+          : engine.kind === "media"
+            ? "FPL_MEDIA_ENGINE"
+            : "FPL_AGENT_ENGINE";
     environment[`${prefix}_PYTHON`] = join(
       directory,
       engine.directory,

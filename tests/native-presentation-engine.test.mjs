@@ -51,7 +51,7 @@ const { nativeProviderEnvironment, NativeGoService } = await import(
   pathToFileURL(join(scratch, "control.mjs")).href
 );
 const sha = (v) => createHash("sha256").update(v).digest("hex");
-async function fixture(t) {
+async function fixture(t, withMedia = false) {
   const base = await realpath(await mkdtemp(join(scratch, "case-"))),
     root = join(base, "runtime"),
     payload = join(base, "payload"),
@@ -59,7 +59,7 @@ async function fixture(t) {
     data = join(base, "data");
   for (const p of [root, payload, data])
     await mkdir(p, { recursive: true, mode: 0o700 });
-  const source = `#!${process.execPath}\nimport{writeFileSync}from'node:fs';import{createHash}from'node:crypto';const args=process.argv.slice(3),root=args[args.indexOf('--data-root')+1];writeFileSync(${JSON.stringify(join(base, "observed.json"))},JSON.stringify({python:process.env.FPL_PRESENTATION_ENGINE_PYTHON,script:process.env.FPL_PRESENTATION_ENGINE_SCRIPT,video:process.env.FPL_VIDEO_ENGINE_SCRIPT}));const running=process.argv[2]==='start';console.log(JSON.stringify({schema_version:1,service:'dsh-presentation-workshop',runtime:'go',instance:'synthetic-instance',boot_id:running?'boot':'',data_root_sha256:createHash('sha256').update(root).digest('hex'),version:'fixture',pid:running?123:0,origin:running?'http://127.0.0.1:19398':'',running,ready:running}));`;
+  const source = `#!${process.execPath}\nimport{writeFileSync}from'node:fs';import{createHash}from'node:crypto';const args=process.argv.slice(3),root=args[args.indexOf('--data-root')+1];writeFileSync(${JSON.stringify(join(base, "observed.json"))},JSON.stringify({python:process.env.FPL_PRESENTATION_ENGINE_PYTHON,script:process.env.FPL_PRESENTATION_ENGINE_SCRIPT,video:process.env.FPL_VIDEO_ENGINE_SCRIPT,mediaPython:process.env.FPL_MEDIA_ENGINE_PYTHON,mediaScript:process.env.FPL_MEDIA_ENGINE_SCRIPT}));const running=process.argv[2]==='start';console.log(JSON.stringify({schema_version:1,service:'dsh-presentation-workshop',runtime:'go',instance:'synthetic-instance',boot_id:running?'boot':'',data_root_sha256:createHash('sha256').update(root).digest('hex'),version:'fixture',pid:running?123:0,origin:running?'http://127.0.0.1:19398':'',running,ready:running}));`;
   const files = {
     "bin/fpl-presentation": Buffer.from(source),
     "web/index.html": Buffer.from("<main>fixture</main>"),
@@ -72,6 +72,10 @@ async function fixture(t) {
       "# complete package fixture\n",
     ),
   };
+  if (withMedia) {
+    for (const name of ["engine.py", "pyproject.toml", "uv.lock"])
+      files["engines/media/" + name] = Buffer.from("# shared media " + name);
+  }
   const bytes = zipSync(files),
     manifest = {
       protocol: 2,
@@ -106,6 +110,13 @@ async function fixture(t) {
         Object.entries(files).map(([p, b]) => [p, sha(b)]),
       ),
     };
+  if (withMedia)
+    manifest.engines.push({
+      kind: "media",
+      directory: "engines/media",
+      script: "engine.py",
+      python: "3.13.15",
+    });
   await writeFile(join(payload, "service.zip"), bytes, { mode: 0o600 });
   return { base, root, payload, directory, data, manifest };
 }
@@ -113,6 +124,8 @@ function hostEnvironment(t) {
   const keys = [
     "FPL_PRESENTATION_ENGINE_PYTHON",
     "FPL_PRESENTATION_ENGINE_SCRIPT",
+    "FPL_MEDIA_ENGINE_PYTHON",
+    "FPL_MEDIA_ENGINE_SCRIPT",
     "FPL_VIDEO_ENGINE_SCRIPT",
   ];
   const old = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
@@ -250,4 +263,129 @@ test("locked presentation preparation and setup/control use verified package pat
     verifyNativeProgram(f.directory, f.manifest),
     (e) => e.code === "native_program_path",
   );
+});
+
+test("shared media has its own locked environment beside Presentation and cannot borrow FFmpeg or Host paths", async (t) => {
+  const f = await fixture(t, true),
+    keys = hostEnvironment(t),
+    synced = [];
+  assert(nativeServiceManifestSchema.safeParse(f.manifest).success);
+  const thought = {
+    ...f.manifest,
+    id: "dsh-thought-workshop",
+    package: "@dsh-plugin-fpl/dsh-thought-workshop",
+    executable: "bin/fpl-thought",
+    source_revisions: {
+      ...f.manifest.source_revisions,
+      "thought-workshop": "e".repeat(40),
+    },
+    files: { ...f.manifest.files, "bin/fpl-thought": "f".repeat(64) },
+    engines: [f.manifest.engines[1]],
+  };
+  assert(nativeServiceManifestSchema.safeParse(thought).success);
+  const thoughtLaunch = nativeLaunch(f.directory, {
+    runtime: "go",
+    dataRoot: f.data,
+    manifest: thought,
+  });
+  assert.equal(
+    thoughtLaunch.environment.FPL_PRESENTATION_ENGINE_PYTHON,
+    undefined,
+  );
+  assert.equal(
+    thoughtLaunch.environment.FPL_MEDIA_ENGINE_SCRIPT,
+    join(f.directory, "engines/media/engine.py"),
+  );
+  for (const patch of [
+    {
+      engines: f.manifest.engines.map((e) =>
+        e.kind === "media" ? { ...e, script: "other.py" } : e,
+      ),
+    },
+    {
+      engines: f.manifest.engines.map((e) =>
+        e.kind === "media" ? { ...e, media_script: "media_engine.py" } : e,
+      ),
+    },
+    { engines: [...f.manifest.engines, f.manifest.engines[1]] },
+    {
+      files: Object.fromEntries(
+        Object.entries(f.manifest.files).filter(
+          ([p]) => p !== "engines/media/uv.lock",
+        ),
+      ),
+    },
+    { media: { directory: "media/bin", tools: ["ffmpeg", "ffprobe"] } },
+  ])
+    assert(
+      !nativeServiceManifestSchema.safeParse({ ...f.manifest, ...patch })
+        .success,
+    );
+  await prepareNativeProgram(
+    f.root,
+    pathToFileURL(join(f.payload, "service.json")),
+    f.directory,
+    f.manifest,
+    new AbortController().signal,
+    () => {},
+    {
+      prepareUv: async () => "/explicit/uv",
+      runProgram: async (program, args, cwd, signal, env) => {
+        for (const key of keys)
+          assert.equal({ ...process.env, ...env }[key], undefined);
+        if (args[0] === "sync") {
+          synced.push(cwd);
+          assert(args.includes("--locked"));
+          assert.equal(env.UV_PROJECT_ENVIRONMENT, join(cwd, ".venv"));
+          const python = join(env.UV_PROJECT_ENVIRONMENT, "bin/python");
+          await mkdir(dirname(python), { recursive: true });
+          await writeFile(python, "#!/bin/sh\nexit 0\n", { mode: 0o700 });
+        }
+      },
+    },
+  );
+  assert.deepEqual(synced, [
+    join(f.directory, "engines/presentation"),
+    join(f.directory, "engines/media"),
+  ]);
+  const native = { runtime: "go", dataRoot: f.data, manifest: f.manifest },
+    launch = nativeLaunch(f.directory, native);
+  assert.equal(
+    launch.environment.FPL_MEDIA_ENGINE_PYTHON,
+    join(f.directory, "engines/media/.venv/bin/python"),
+  );
+  assert.equal(
+    launch.environment.FPL_MEDIA_ENGINE_SCRIPT,
+    join(f.directory, "engines/media/engine.py"),
+  );
+  assert.notEqual(
+    launch.environment.FPL_MEDIA_ENGINE_PYTHON,
+    launch.environment.FPL_PRESENTATION_ENGINE_PYTHON,
+  );
+  assert.equal(
+    nativeProviderEnvironment(launch.environment).FPL_VIDEO_ENGINE_SCRIPT,
+    undefined,
+  );
+  const control = new NativeGoService(
+    f.manifest.id,
+    "http://127.0.0.1:19398",
+    launch,
+  );
+  await control.command("start");
+  const observed = JSON.parse(
+    await readFile(join(f.base, "observed.json"), "utf8"),
+  );
+  assert.equal(
+    observed.mediaPython,
+    launch.environment.FPL_MEDIA_ENGINE_PYTHON,
+  );
+  assert.equal(
+    observed.mediaScript,
+    launch.environment.FPL_MEDIA_ENGINE_SCRIPT,
+  );
+  await writeFile(
+    join(f.directory, "engines/media/engine.py"),
+    "# changed shared worker\n",
+  );
+  await assert.rejects(() => verifyNativeProgram(f.directory, f.manifest));
 });

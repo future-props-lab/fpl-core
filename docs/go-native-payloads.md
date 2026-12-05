@@ -30,3 +30,15 @@ No Host PATH or archived Python application backend supplies a codec fallback.
 This declaration enables the existing Go transfer use case's specialist codec;
 it does not implement shared thumbnails/rendering or imply all presentation
 workflows and real business migration are complete.
+
+
+A shared image-only engine uses `kind: "media"` and
+`engines/media/engine.py` with its own `pyproject.toml`/`uv.lock`. It has no
+external tools and is distinct from the optional top-level `media` FFmpeg
+closure. The workspace packages this Core-owned source in Presentation and
+Thought independently; Presentation therefore has two separately locked engine
+environments. Native launch maps only its verified package paths to
+`FPL_MEDIA_ENGINE_PYTHON`/`FPL_MEDIA_ENGINE_SCRIPT`; absent declarations mask Host
+overrides. The engine declaration does not itself wire a file or publication
+HTTP route or authorize an original. Those adapters use the common
+`apphost/mediarender` leaf with fresh application-owned source validation.
