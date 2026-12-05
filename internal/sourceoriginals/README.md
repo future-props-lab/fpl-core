@@ -47,3 +47,20 @@ factory. SDK faults cover wrong SHA/length/descriptor/schema, truncation,
 trailing JSON, changed final metadata and redirects without following them.
 This proves the component, not installation of a real custody root or completion
 of a historical migration. No source originals or real accounts are used.
+
+The application-side `apphost.ImportedOriginalReader` implements the explicit
+`assets.ImportedOriginals` port. Its provider-owned `Binding` callback must verify
+the application's committed import receipt against the complete current asset
+row and immutable `protocol.SourceOriginal`. Only storage version 3 is accepted.
+The adapter preserves `apphost.Current`'s original browser or plugin token,
+rechecks that principal and the binding, and uses the public Core SDK to obtain
+verified bytes. There is no replacement login or custody-path access.
+
+Each transfer uses an exclusive 0600 temporary FD in an explicitly configured
+existing 0700 directory. Its temporary name is removed before remote IO starts.
+Exact length and full SHA are checked independently, then current authorization
+and the provider binding are checked again. Only that verified descriptor is
+returned; errors, cancellation and process exit leave no reusable byte cache.
+The caller closes it after serving. This port is not automatically installed in
+an application and does not supply the missing provider import receipt or final
+activation authority.

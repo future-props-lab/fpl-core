@@ -110,3 +110,13 @@ source iterator extension never treats a pending receipt as missing or completed
 Unknown/foreign requests and lost intents cannot reopen a Source. Remaining new
 originals are copied through the same quarantined path; final closure/activation
 semantics remain unchanged.
+
+`MetadataReader` resolves only an existing committed custody alias. It decodes
+the exact 17-column `visual_assets` typed row retained by the real Source reader
+and verifies its row hash, raw placement, history, source bundle, owner, old UUID
+and blob descriptor. `WithPrivate` lends independent values, including JSON-hidden
+project/folder/storage/time fields and the byte-identical source row, only to
+trusted maintenance code. It rechecks the alias before and after the callback;
+callback errors and late invalidation are both retained. No blob bytes are opened,
+no application row is written and no format proof, projection or account
+activation is created. The metadata handle and evidence cannot be serialized.
