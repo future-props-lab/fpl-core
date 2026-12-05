@@ -27,6 +27,7 @@ func TestSourceHTTPRequestOutcomes(t *testing.T) {
 			URL, Body, Authorization string
 			APIKey                   string `json:"api_key"`
 			ContentType              string `json:"content_type"`
+			ProxyAuthorization       string `json:"proxy_authorization"`
 		}
 	}
 	if err := json.Unmarshal(sourceHTTP, &rows); err != nil {
@@ -41,6 +42,9 @@ func TestSourceHTTPRequestOutcomes(t *testing.T) {
 			}
 			if out.URL != row.Expected.URL || string(out.Body) != row.Expected.Body || out.Headers.Get("Authorization") != row.Expected.Authorization || out.Headers.Get("X-Synthetic-Key") != row.Expected.APIKey || out.Headers.Get("Content-Type") != row.Expected.ContentType {
 				t.Fatalf("url=%q want=%q body=%q want=%q headers=%v", out.URL, row.Expected.URL, out.Body, row.Expected.Body, out.Headers)
+			}
+			if out.Headers.Get("Proxy-Authorization") != row.Expected.ProxyAuthorization {
+				t.Fatal("explicit configured header changed")
 			}
 		})
 	}

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"io"
-	"net"
 	"net/http"
 	"net/http/httptrace"
 	"strings"
@@ -88,16 +87,8 @@ func (HTTP) Invoke(ctx context.Context, input HTTPRequest, authorize func(contex
 	if request.Header.Get("Accept") == "" {
 		request.Header.Set("Accept", "application/json, text/plain;q=0.9, */*;q=0.1")
 	}
-	request.Header.Del("Proxy-Authorization")
 	request.GetBody = nil
-	transport := &http.Transport{
-		Proxy:                  nil,
-		DialContext:            (&net.Dialer{Timeout: 10 * time.Second}).DialContext,
-		TLSHandshakeTimeout:    10 * time.Second,
-		ResponseHeaderTimeout:  30 * time.Second,
-		MaxResponseHeaderBytes: 64 << 10,
-		DisableKeepAlives:      true,
-	}
+	transport := httpendpoint.NewTransport(30 * time.Second)
 	defer transport.CloseIdleConnections()
 	client := &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	var dispatched atomic.Bool

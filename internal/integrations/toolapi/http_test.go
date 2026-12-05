@@ -28,7 +28,7 @@ func TestHTTPUsesExplicitCredentialsAndNeverFollowsRedirectsOrProxy(t *testing.T
 	defer redirect.Close()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
-		if r.Header.Get("Authorization") != "Bearer synthetic-secret" || r.Header.Get("Proxy-Authorization") != "" {
+		if r.Header.Get("Authorization") != "Bearer synthetic-secret" || r.Header.Get("Proxy-Authorization") != "explicit-synthetic-header" {
 			t.Error("unexpected credentials")
 		}
 		body, _ := io.ReadAll(r.Body)
@@ -43,7 +43,7 @@ func TestHTTPUsesExplicitCredentialsAndNeverFollowsRedirectsOrProxy(t *testing.T
 	defer server.Close()
 	out, err := (HTTP{}).Invoke(context.Background(), HTTPRequest{
 		Method: "POST", URL: server.URL, Body: []byte(`{"message":"中文"}`),
-		Headers: http.Header{"Authorization": {"Bearer synthetic-secret"}, "Proxy-Authorization": {"must-not-leave"}}, Secrets: []string{"synthetic-secret"},
+		Headers: http.Header{"Authorization": {"Bearer synthetic-secret"}, "Proxy-Authorization": {"explicit-synthetic-header"}}, Secrets: []string{"synthetic-secret"},
 	}, allow)
 	if err != nil || !out.Complete || !out.Dispatched || out.StatusCode != 307 || out.ContentType != "text/plain" || out.Preview != "[REDACTED] was not forwarded" {
 		t.Fatalf("observation=%+v err=%v", out, err)

@@ -19,7 +19,8 @@
       "body": "",
       "authorization": "",
       "api_key": "",
-      "content_type": ""
+      "content_type": "",
+      "proxy_authorization": ""
     }
   },
   {
@@ -42,7 +43,8 @@
       "body": "",
       "authorization": "Bearer synthetic-source-proof",
       "api_key": "",
-      "content_type": ""
+      "content_type": "",
+      "proxy_authorization": ""
     }
   },
   {
@@ -65,7 +67,8 @@
       "body": "",
       "authorization": "",
       "api_key": "synthetic-source-proof",
-      "content_type": ""
+      "content_type": "",
+      "proxy_authorization": ""
     }
   },
   {
@@ -94,7 +97,8 @@
       "body": "",
       "authorization": "",
       "api_key": "",
-      "content_type": ""
+      "content_type": "",
+      "proxy_authorization": ""
     }
   },
   {
@@ -135,7 +139,8 @@
       "body": "",
       "authorization": "",
       "api_key": "",
-      "content_type": ""
+      "content_type": "",
+      "proxy_authorization": ""
     }
   },
   {
@@ -166,7 +171,8 @@
       "body": "",
       "authorization": "",
       "api_key": "",
-      "content_type": ""
+      "content_type": "",
+      "proxy_authorization": ""
     }
   },
   {
@@ -194,7 +200,8 @@
       "body": "",
       "authorization": "",
       "api_key": "",
-      "content_type": ""
+      "content_type": "",
+      "proxy_authorization": ""
     }
   },
   {
@@ -224,7 +231,8 @@
       "body": "",
       "authorization": "",
       "api_key": "",
-      "content_type": ""
+      "content_type": "",
+      "proxy_authorization": ""
     }
   },
   {
@@ -257,7 +265,8 @@
       "body": "{\"last\":[true,null,1e+16,-0.0],\"first\":\"<中文>&\"}",
       "authorization": "",
       "api_key": "",
-      "content_type": "application/json"
+      "content_type": "application/json",
+      "proxy_authorization": ""
     }
   },
   {
@@ -282,7 +291,8 @@
       "body": "",
       "authorization": "",
       "api_key": "",
-      "content_type": ""
+      "content_type": "",
+      "proxy_authorization": ""
     }
   },
   {
@@ -316,7 +326,32 @@
       "body": "{\"last\":\"prefixFalse\",\"first\":[[1,null]]}",
       "authorization": "",
       "api_key": "",
-      "content_type": "application/json"
+      "content_type": "application/json",
+      "proxy_authorization": ""
+    }
+  },
+  {
+    "label": "proxy-header-api_key",
+    "definition": {
+      "method": "POST",
+      "url": "https://synthetic.invalid/中文?original=present",
+      "auth_kind": "api_key",
+      "auth_header_name": "Proxy-Authorization",
+      "query_template": {},
+      "body_template": null,
+      "parameters_schema": {
+        "type": "object"
+      },
+      "sensitive_result": false
+    },
+    "input": {},
+    "expected": {
+      "url": "https://synthetic.invalid/%E4%B8%AD%E6%96%87",
+      "body": "",
+      "authorization": "",
+      "api_key": "",
+      "content_type": "",
+      "proxy_authorization": "synthetic-source-proof"
     }
   }
 ]

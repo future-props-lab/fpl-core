@@ -168,8 +168,11 @@ wire_cases = [
 
 async def freeze_wire():
     rows = []
+    wire_cases.append(("proxy-header", {}, None, {}))
     for index, (label, query, body, inputs) in enumerate(wire_cases):
         for auth_kind in ("none", "bearer", "api_key") if index == 0 else ("none",):
+            if label == "proxy-header":
+                auth_kind = "api_key"
             captured = {}
 
             async def handler(request, captured=captured):
@@ -179,6 +182,7 @@ async def freeze_wire():
                     authorization=request.headers.get("authorization", ""),
                     api_key=request.headers.get("x-synthetic-key", ""),
                     content_type=request.headers.get("content-type", ""),
+                    proxy_authorization=request.headers.get("proxy-authorization", ""),
                 )
                 return httpx.Response(200, text="source wire proof")
 
@@ -186,7 +190,9 @@ async def freeze_wire():
                 "method": "POST",
                 "url": "https://synthetic.invalid/中文?original=present",
                 "auth_kind": auth_kind,
-                "auth_header_name": "X-Synthetic-Key",
+                "auth_header_name": "Proxy-Authorization"
+                if label == "proxy-header"
+                else "X-Synthetic-Key",
                 "query_template": query,
                 "body_template": body,
                 "parameters_schema": {"type": "object"},
