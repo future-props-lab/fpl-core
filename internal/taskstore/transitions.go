@@ -60,6 +60,10 @@ func (s *Store) transitionTx(ctx context.Context, tx *sql.Tx, id, expected strin
 		return task, fault.New(422, "invalid_transition", "任务状态无效")
 	}
 	if previous == "queued" && (task.Status == "running" || task.Status == "processing") {
+		delete(task.extra, modelUnissuedCancellation)
+		if err := markModelIssued(&task); err != nil {
+			return task, err
+		}
 		gate, err := readConfig(ctx, tx, "lifecycle:"+task.Request.ApplicationID, json.RawMessage(`{}`))
 		if err != nil {
 			return task, err

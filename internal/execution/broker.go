@@ -223,16 +223,7 @@ func (b *Broker) Cancel(ctx context.Context, id string) (taskstore.Task, error) 
 		return t, fault.New(409, "task_owner_mismatch", "此任务须由原集成或归属执行器取消，没有更改记录")
 	}
 	prior := t.Status
-	t, err = b.Store.Transition(ctx, id, prior, func(t *taskstore.Task) error {
-		if t.Request.Kind == "integration" || t.ExecutionProtocol == 2 && taskstore.ExecutionOwner(*t) != taskstore.ModelOwner {
-			return fault.New(409, "task_owner_mismatch", "任务不属于模型执行器")
-		}
-		t.Status = "cancelled"
-		if prior != "queued" {
-			t.Error = &taskstore.TaskError{Code: "remote_result_unconfirmed", Message: "本地执行已停止，请核对供应商结果；不会自动重新提交"}
-		}
-		return nil
-	})
+	t, err = b.Store.CancelModelTask(ctx, id, prior)
 	if err == nil {
 		if cancel := b.active[id]; cancel != nil {
 			cancel()

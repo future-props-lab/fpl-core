@@ -36,7 +36,11 @@ func TestServiceStopKeepsUnknownRecordsAndReopensAdmissionWhenBlocked(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = tenant.Store.Transition(ctx, task.ID, "queued", func(t *taskstore.Task) error { t.Status = "recoverable"; return nil }); err != nil {
+	issued, err := tenant.Store.Transition(ctx, task.ID, "queued", func(t *taskstore.Task) error { t.Status = "running"; return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = tenant.Store.Transition(ctx, task.ID, "running", func(t *taskstore.Task) error { t.Status = "recoverable"; return nil }); err != nil {
 		t.Fatal(err)
 	}
 	if err = m.PrepareStop(ctx); err == nil || m.Stopping() {
@@ -49,6 +53,12 @@ func TestServiceStopKeepsUnknownRecordsAndReopensAdmissionWhenBlocked(t *testing
 		t.Fatal("stop changed unknown result", current.Status, err)
 	}
 	if _, err = tenant.Store.Transition(ctx, task.ID, "recoverable", func(t *taskstore.Task) error { t.Status = "cancelled"; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if err = m.PrepareStop(ctx); err == nil || m.Stopping() {
+		t.Fatal("local cancellation was mistaken for a provider acknowledgement", err)
+	}
+	if _, err = tenant.Store.Settle(ctx, issued, protocol.TaskOutcome{Status: "failed", Error: &protocol.TaskError{Code: "confirmed_rejection", Message: "synthetic independently confirmed final receipt"}}); err != nil {
 		t.Fatal(err)
 	}
 	if err = m.PrepareStop(ctx); err != nil || !m.Stopping() {

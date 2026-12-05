@@ -55,8 +55,10 @@ func controllerBlockers(ctx context.Context, db *sql.DB) ([]protocol.LifecycleBl
 		if err := json.Unmarshal([]byte(raw), &task); err != nil {
 			return nil, err
 		}
-		owner := ExecutionOwner(task)
-		if task.Request.Kind != "integration" && !(task.ExecutionProtocol == 2 && owner != ModelOwner) {
+		if task.Request.Kind != "integration" && task.ExecutionProtocol != 2 {
+			continue
+		}
+		if modelCancelledBeforeIssue(task) {
 			continue
 		}
 		if task.Outcome != nil && (task.Outcome.Status == "completed" || task.Outcome.Status == "failed") && validateOutcome(*task.Outcome) == nil && task.Outcome.RecordedAt > 0 && !hasOutcomePrecisionReview(task) {

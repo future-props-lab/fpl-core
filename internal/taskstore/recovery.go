@@ -133,7 +133,7 @@ func (s *Store) Coordinate(ctx context.Context, application, action, operation s
 			rows.Close()
 			for _, t := range tasks {
 				owner := ExecutionOwner(t)
-				nativeUnissued := owner != UnknownOwner && t.ProviderTaskID == "" && t.ResultURL == ""
+				nativeUnissued := owner != UnknownOwner && t.ProviderTaskID == "" && t.ResultURL == "" && (owner != ModelOwner || !modelEverIssued(t))
 				if t.Status == "cancelled" && nativeUnissued && proven[t.ID] {
 					validatedSafe[t.ID] = true
 					continue
@@ -149,6 +149,9 @@ func (s *Store) Coordinate(ctx context.Context, application, action, operation s
 				}
 				unissued := t.Status == "queued" && nativeUnissued
 				if t.Status != "cancelled" && t.Status != "interrupted" {
+					if err := markModelUnissued(&t); err != nil {
+						return err
+					}
 					t.Status = "cancelled"
 					t.Error = &TaskError{Code: "cancelled", Message: "任务已取消"}
 					t.UpdatedAt = s.timestamp()
