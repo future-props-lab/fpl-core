@@ -166,7 +166,8 @@ func TestCLIUpgradeTargetIsExplicitAndSourceBound(t *testing.T) {
 	}
 	execute(t, db, `DROP TABLE custody_unprepared_resumes`)
 	execute(t, db, `DROP TABLE custody_archive_only_blobs`)
-	execute(t, db, `DELETE FROM _fpl_service_schema WHERE version='custody-unprepared-continuation-v1'`)
+	execute(t, db, `DROP TABLE custody_original_validations`)
+	execute(t, db, `DELETE FROM _fpl_service_schema WHERE version IN ('custody-unprepared-continuation-v1','custody-original-validations-v1')`)
 	db.Close()
 	if _, code, _, _ := invoke(t, ctx, "copy", "--evidence", f.file, "--target", f.target); code == 0 {
 		t.Fatal("Open silently upgraded")
