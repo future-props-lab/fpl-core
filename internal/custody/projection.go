@@ -79,6 +79,9 @@ func (p *ProviderProjector) Project(ctx context.Context, r ProjectionRequest) (P
 	if e != nil {
 		return Projection{}, e
 	}
+	if e = rejectOpaque(ctx, s.db, p.owner, r.AssetID); e != nil {
+		return Projection{}, e
+	}
 	if alias.Source != r.Source {
 		return Projection{}, fault.New(409, "custody_projection_conflict", "提供方来源与原件别名不一致")
 	}
@@ -99,6 +102,9 @@ func (p *ProviderProjector) Project(ctx context.Context, r ProjectionRequest) (P
 		// this transaction so removal/corruption cannot race the projection insert.
 		a, e := aliasFrom(ctx, tx, p.owner, r.AssetID)
 		if e != nil {
+			return e
+		}
+		if e = rejectOpaque(ctx, tx, p.owner, r.AssetID); e != nil {
 			return e
 		}
 		if a.Source != r.Source {

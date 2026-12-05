@@ -61,6 +61,10 @@ func (s *Store) blob(ctx context.Context, owner, sha string) (storedBlob, error)
 // Import can prepare bytes only when it creates a new durable import identity.
 // Duplicate/unknown receipts never reacquire a lease or read the supplied FD.
 func (s *Store) Import(ctx context.Context, input ImportRequest, source *os.File) (Receipt, error) {
+	return s.importOriginal(ctx, input, source, false)
+}
+
+func (s *Store) importOriginal(ctx context.Context, input ImportRequest, source *os.File, quarantine bool) (Receipt, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	if s.closed {
@@ -81,11 +85,23 @@ func (s *Store) Import(ctx context.Context, input ImportRequest, source *os.File
 	if err != nil || !created {
 		return receipt, err
 	}
+	return s.importAdmitted(ctx, r, binding, source, quarantine, nil)
+}
+
+// The caller holds the component lifetime guard. Admission never grants another
+// copy on retry; only the new admission or an explicit one-use permit gets here.
+func (s *Store) importAdmitted(ctx context.Context, r ImportRequest, binding string, source *os.File, quarantine bool, continuation func() error) (receipt Receipt, err error) {
+	receipt = Receipt{Owner: r.Owner, RequestID: r.RequestID, AssetID: r.AssetID, Fingerprint: binding, State: "admitted", MigrationHold: true}
 	release, err := s.blobs.Acquire(ctx, r.Owner+":"+r.SHA256)
 	if err != nil {
 		return receipt, err
 	}
 	defer release()
+	if continuation != nil {
+		if err = continuation(); err != nil {
+			return receipt, err
+		}
+	}
 	if err := s.pendingBlob(ctx, r); err != nil {
 		return receipt, err
 	}
@@ -112,7 +128,12 @@ func (s *Store) Import(ctx context.Context, input ImportRequest, source *os.File
 			return receipt, err
 		}
 	} else {
-		staged, err = s.originals.PrepareOriginal(ctx, assets.OriginalRequest{Owner: r.Owner, RequestID: r.RequestID, Filename: r.Filename, MIME: r.MIME, SHA256: r.SHA256, ByteSize: r.ByteSize, MaxBytes: r.MaxBytes}, source)
+		request := assets.OriginalRequest{Owner: r.Owner, RequestID: r.RequestID, Filename: r.Filename, MIME: r.MIME, SHA256: r.SHA256, ByteSize: r.ByteSize, MaxBytes: r.MaxBytes}
+		if quarantine {
+			staged, err = s.originals.PrepareQuarantinedOriginal(ctx, request, source)
+		} else {
+			staged, err = s.originals.PrepareOriginal(ctx, request, source)
+		}
 		if err != nil {
 			return receipt, err
 		}
@@ -120,7 +141,10 @@ func (s *Store) Import(ctx context.Context, input ImportRequest, source *os.File
 		physical = staged.Record()
 	}
 	err = s.transaction(ctx, func(tx *sql.Tx) error {
-		return writeOne(ctx, tx, "UPDATE custody_imports SET state='prepared',stage_asset_id=?,stage_storage_key=? WHERE owner=? AND request_id=? AND fingerprint=? AND state='admitted'", physical.ID, physical.StorageKey, r.Owner, r.RequestID, binding)
+		if err := writeOne(ctx, tx, "UPDATE custody_imports SET state='prepared',stage_asset_id=?,stage_storage_key=? WHERE owner=? AND request_id=? AND fingerprint=? AND state='admitted'", physical.ID, physical.StorageKey, r.Owner, r.RequestID, binding); err != nil {
+			return err
+		}
+		return updateResumeState(ctx, tx, r, binding, "copying", "prepared")
 	})
 	if err != nil {
 		return receipt, err
@@ -145,6 +169,11 @@ func (s *Store) Import(ctx context.Context, input ImportRequest, source *os.File
 			if err := writeOne(ctx, tx, "INSERT INTO custody_blobs(owner,sha256,asset_id,byte_size) VALUES(?,?,?,?)", r.Owner, r.SHA256, physical.ID, r.ByteSize); err != nil {
 				return err
 			}
+			if physical.Kind == "opaque" {
+				if err := writeOne(ctx, tx, "INSERT INTO custody_archive_only_blobs(owner,sha256,asset_id,policy,binding_sha256) VALUES(?,?,?,'opaque-original-v1',?)", r.Owner, r.SHA256, physical.ID, archivePolicyBinding(r.Owner, r.SHA256, physical.ID)); err != nil {
+					return err
+				}
+			}
 		}
 		if err := writeOne(ctx, tx, "INSERT INTO custody_aliases(owner,asset_id,blob_sha256,value) VALUES(?,?,?,?)", r.Owner, r.AssetID, r.SHA256, aliasRaw); err != nil {
 			return err
@@ -152,7 +181,10 @@ func (s *Store) Import(ctx context.Context, input ImportRequest, source *os.File
 		if err := writeOne(ctx, tx, "INSERT INTO custody_holds(owner,asset_id,kind,manifest_sha256,request_id) VALUES(?,?,'migration',?,?)", r.Owner, r.AssetID, r.Source.ManifestSHA256, r.RequestID); err != nil {
 			return err
 		}
-		return writeOne(ctx, tx, "UPDATE custody_imports SET state='committed',receipt=? WHERE owner=? AND request_id=? AND fingerprint=? AND state='prepared'", receiptRaw, r.Owner, r.RequestID, binding)
+		if err := writeOne(ctx, tx, "UPDATE custody_imports SET state='committed',receipt=? WHERE owner=? AND request_id=? AND fingerprint=? AND state='prepared'", receiptRaw, r.Owner, r.RequestID, binding); err != nil {
+			return err
+		}
+		return updateResumeState(ctx, tx, r, binding, "prepared", "committed")
 	})
 	if err == nil && s.afterCommit != nil {
 		err = s.afterCommit()

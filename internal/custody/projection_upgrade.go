@@ -42,12 +42,28 @@ func Upgrade(ctx context.Context, root string) error {
 	if e = check(ctx, db); e == nil {
 		return nil
 	}
-	old := append(assets.Migrations(), Migrations()[:1]...)
-	if e = sqlite.Check(ctx, db, "assets", old); e != nil {
-		return e
+	matched := 0
+	for n := len(Migrations()) - 1; n >= 1; n-- {
+		old := append(assets.Migrations(), Migrations()[:n]...)
+		if sqlite.Check(ctx, db, "assets", old) == nil {
+			matched = n
+			break
+		}
+	}
+	if matched == 0 {
+		return fmt.Errorf("custody旧账本无法核对")
 	}
 	if e = checkTables(ctx, db, false); e != nil {
 		return e
+	}
+	if matched >= 2 {
+		rows, err := db.QueryContext(ctx, "SELECT owner,application,asset_id,resource_kind,resource_id,resource_revision,mode,provider_receipt_sha256,plan_sha256,binding_sha256,binding FROM custody_provider_projections LIMIT 0")
+		if err != nil {
+			return err
+		}
+		if err = rows.Close(); err != nil {
+			return err
+		}
 	}
 	if e = sqlite.Apply(ctx, db, "assets", Registry()); e != nil {
 		return e

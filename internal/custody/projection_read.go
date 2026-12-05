@@ -68,6 +68,9 @@ func (s *Store) readProjection(ctx context.Context, scope ReadScope, content boo
 	if e != nil {
 		return Projection{}, Alias{}, nil, e
 	}
+	if e = rejectOpaque(ctx, db, scope.Owner, scope.AssetID); e != nil {
+		return Projection{}, Alias{}, nil, e
+	}
 	a, e = aliasFrom(ctx, db, scope.Owner, scope.AssetID)
 	if e != nil {
 		return Projection{}, Alias{}, nil, e

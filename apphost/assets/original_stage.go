@@ -87,7 +87,11 @@ func validateOriginalRequest(request OriginalRequest, source *os.File) error {
 
 // PrepareOriginal never changes the caller's file offset or closes its source.
 // Every invocation chooses independent IDs, even for the same logical request.
-func (s *Store) PrepareOriginal(ctx context.Context, request OriginalRequest, source *os.File) (prepared *PreparedOriginal, err error) {
+func (s *Store) PrepareOriginal(ctx context.Context, request OriginalRequest, source *os.File) (*PreparedOriginal, error) {
+	return s.prepareOriginal(ctx, request, source, false)
+}
+
+func (s *Store) prepareOriginal(ctx context.Context, request OriginalRequest, source *os.File, quarantine bool) (prepared *PreparedOriginal, err error) {
 	if s == nil || s.db == nil || ctx == nil {
 		return nil, fault.New(503, "original_stager_unavailable", "原件准备端口未连接")
 	}
@@ -105,9 +109,17 @@ func (s *Store) PrepareOriginal(ctx context.Context, request OriginalRequest, so
 		return nil, fault.New(422, "original_source_mismatch", "原件来源类型或长度不匹配")
 	}
 	input := originalStageReaderAt{ctx: ctx, file: source}
-	info, err := mediafile.ValidateOriginalReader(ctx, request.Filename, request.MIME, input, request.ByteSize, request.MaxBytes)
-	if err != nil {
-		return nil, err
+	var info mediafile.Info
+	if quarantine {
+		if request.Placement != (Asset{}) {
+			return nil, fault.New(422, "invalid_archive_placement", "隔离原件不能携带应用放置范围")
+		}
+		info = mediafile.Info{Filename: "quarantined-original.bin", Extension: ".bin", Kind: "opaque", MIME: "application/octet-stream", Bytes: request.ByteSize}
+	} else {
+		info, err = mediafile.ValidateOriginalReader(ctx, request.Filename, request.MIME, input, request.ByteSize, request.MaxBytes)
+		if err != nil {
+			return nil, err
+		}
 	}
 	after, err := source.Stat()
 	if err != nil {

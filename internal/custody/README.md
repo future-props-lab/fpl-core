@@ -126,3 +126,37 @@ Projection creation/read never changes an alias's immutable disposition,
 releases migration holds, creates live reference pins, garbage collects files,
 activates accounts, grants execution or exposes a content HTTP route. Normal
 runtime retention/remote outbox and publication rules remain separate work.
+
+
+## Exact opaque migration archives and explicit unprepared continuation
+
+`Import` and ordinary `assets.PrepareOriginal` retain their original strict format
+rules. `ImportQuarantined` is a named maintenance-only alternative: it preserves
+historical bytes without parsing, sanitizing, transforming, extracting or running
+them. The physical metadata is fixed to opaque / application/octet-stream / .bin,
+with no project/folder selectors; old filename, MIME and full source history stay
+in the immutable alias. Hash/size/source FD version/offset/private permissions,
+fsync, unknown-COMMIT retention and one-owner/SHA sharing remain unchanged.
+An appended migration records the archive-only blob binding separately from its
+physical kind. Both `Provider.Project` and `ScopedReader.Open` reject either fact,
+even when all injected authorization/activation ports approve. Future validated
+activation or a safe derived preview needs a separate protocol; archive copying
+creates neither.
+
+`admitted` alone does not prove no original was copied. Ordinary repeated imports
+still return only the original receipt. Explicit stopped maintenance may call
+`AuditUnprepared(owner, request)`: it requires the exact canonical original input,
+empty stage fields, no alias/hold, no equal-hash preparation, and two identical
+complete rooted stage inventories. Matching/unknown/malformed/linked markers
+block. It then records a random durable intent and returns one process-private
+`UnpreparedPermit`; no public DTO or report can rebuild it. `ResumeUnprepared`
+rechecks the same facts under the owner/hash lock, atomically claims this nonce,
+and preserves the original request ID, old UUID and input fingerprint while
+writing opaque bytes. Intent transitions follow preparation/publication in the
+same SQL transactions. A lost claim/COMMIT or a process restart never reissues
+live copy power. `Close` on a demonstrably unused permit records an aborted intent,
+allowing a fresh explicit audit; closing after use never removes evidence.
+
+The new registry requires explicit offline `Upgrade`; `Open` checks only and does
+not migrate, adopt or clear existing pending rows. Existing strict committed
+receipts and their original fingerprints remain unchanged.

@@ -25,7 +25,7 @@ CREATE TABLE custody_holds(owner TEXT NOT NULL,asset_id TEXT NOT NULL,kind TEXT 
 `
 
 func Migrations() []sqlite.Migration {
-	return []sqlite.Migration{{ID: "custody-immutable-import-v1", SQL: componentSQL}, {ID: "custody-provider-projections-v1", SQL: projectionSQL}}
+	return []sqlite.Migration{{ID: "custody-immutable-import-v1", SQL: componentSQL}, {ID: "custody-provider-projections-v1", SQL: projectionSQL}, {ID: "custody-unprepared-continuation-v1", SQL: resumeSQL}}
 }
 func Registry() []sqlite.Migration { return append(assets.Migrations(), Migrations()...) }
 
@@ -92,6 +92,22 @@ func checkTables(ctx context.Context, db *sql.DB, projections bool) error {
 	}
 	for _, q := range queries {
 		rows, err := db.QueryContext(ctx, q)
+		if err != nil {
+			return err
+		}
+		if err = rows.Close(); err != nil {
+			return err
+		}
+	}
+	if projections {
+		rows, err := db.QueryContext(ctx, "SELECT owner,request_id,fingerprint,nonce,absence_sha256,state FROM custody_unprepared_resumes LIMIT 0")
+		if err != nil {
+			return err
+		}
+		if err = rows.Close(); err != nil {
+			return err
+		}
+		rows, err = db.QueryContext(ctx, "SELECT owner,sha256,asset_id,policy,binding_sha256 FROM custody_archive_only_blobs LIMIT 0")
 		if err != nil {
 			return err
 		}
