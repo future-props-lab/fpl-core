@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 type engineFunc func(context.Context, io.ReaderAt, int64, int) (Image, error)

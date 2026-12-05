@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/future-props-lab/fpl-kit/textutil"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/textutil"
 )
 
 func Normalize(value string) (string, error) {

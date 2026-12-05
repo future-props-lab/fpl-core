@@ -7,7 +7,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/archiveio"
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 type ResourceCopier func(context.Context, protocol.Resource, io.Writer) error

@@ -16,7 +16,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/lockset"
 	"github.com/future-props-lab/fpl-core/internal/sourcearchive"
 	"github.com/future-props-lab/fpl-core/internal/sourceimport"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 type Service struct {

@@ -5,7 +5,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/integrations"
 	"github.com/future-props-lab/fpl-core/internal/integrationshttp"
-	"github.com/future-props-lab/fpl-kit/jsonio"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 )
 
 func (b Business) installSkillUploads(mux *http.ServeMux) {

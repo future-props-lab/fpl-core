@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/future-props-lab/fpl-core/internal/identity"
-	"github.com/future-props-lab/fpl-kit/daemon"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/daemon"
 )
 
 // bootstrapLink is an explicit local CLI disclosure of the original one-use

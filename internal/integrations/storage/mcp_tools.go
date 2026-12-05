@@ -2,7 +2,7 @@ package storage
 
 import (
 	"context"
-	"github.com/future-props-lab/fpl-kit/sqlite"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 // MCPTools reads retained discovery facts only; it performs no discovery or command.

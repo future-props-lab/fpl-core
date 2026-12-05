@@ -5,3 +5,5 @@
 - 供应商协议闭包随本仓库维护，不依赖外部 FPL 源码或账号服务；公共契约与生成入口由 Core 维护。
 
 - 公共 UI 实现集中于 `web/src`，`packages/core-ui` 提供公开出口与构建产物；公共 `packages/dsh-runtime` 不导入根插件 `src` 或工坊私有源码，宿主能力以小接口注入。
+
+共享布局、主题与编辑会话归 packages/js/design，跨工坊约定见[维护规则](cross-workshop.md)。

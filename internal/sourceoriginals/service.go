@@ -10,7 +10,7 @@ import (
 	"github.com/future-props-lab/fpl-core/apphost/mediarender"
 	"github.com/future-props-lab/fpl-core/internal/custody"
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 type Scope struct {

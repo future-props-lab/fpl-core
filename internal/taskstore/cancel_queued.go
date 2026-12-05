@@ -2,7 +2,7 @@ package taskstore
 
 import (
 	"context"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 // CancelQueuedModelTask proves non-issuance in the same transaction as the

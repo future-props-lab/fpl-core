@@ -12,8 +12,8 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/identity"
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/fault"
-	"github.com/future-props-lab/fpl-kit/httpguard"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/httpguard"
 )
 
 func (i Issuer) assistantOperationBytes(ctx context.Context, s identity.Session, resource string, call *protocol.AssistantOperationCall) ([]byte, error) {

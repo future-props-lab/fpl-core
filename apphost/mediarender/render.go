@@ -13,8 +13,8 @@ import (
 	"os"
 	"sync"
 
-	"github.com/future-props-lab/fpl-kit/fault"
-	"github.com/future-props-lab/fpl-kit/mediafile"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/mediafile"
 )
 
 const (

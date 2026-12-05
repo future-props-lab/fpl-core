@@ -8,9 +8,9 @@ import (
 	"strconv"
 
 	"github.com/future-props-lab/fpl-core/internal/assistant"
-	"github.com/future-props-lab/fpl-kit/fault"
-	"github.com/future-props-lab/fpl-kit/httpguard"
-	"github.com/future-props-lab/fpl-kit/jsonio"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/httpguard"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 )
 
 func (b Business) assistantFileRecords(r *http.Request) (assistant.Records, error) {

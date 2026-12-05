@@ -16,7 +16,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/future-props-lab/fpl-kit/privatefile"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 	_ "modernc.org/sqlite"
 )
 

@@ -2,7 +2,7 @@ package catalog
 
 import (
 	"context"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 func (c Catalog) SetDefaults(ctx context.Context, defaults map[string]string, expected *int64) (View, error) {

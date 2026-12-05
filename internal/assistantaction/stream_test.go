@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 type scriptFunc func(context.Context, protocol.AssistantScriptPlan, func(context.Context, string) error, func(context.Context) error) (protocol.AssistantScriptResult, error)

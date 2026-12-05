@@ -17,7 +17,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/videoexecution"
 	"github.com/future-props-lab/fpl-core/internal/videoreference"
 	"github.com/future-props-lab/fpl-core/internal/videoresult"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 // Initialization/upgrade are explicit profile maintenance. Open never creates

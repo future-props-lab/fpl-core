@@ -9,7 +9,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 const originalStageDirectory = ".go-original-stages-v1"

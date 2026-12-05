@@ -12,7 +12,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/assistantturn"
 	"github.com/future-props-lab/fpl-core/internal/codeagents"
-	"github.com/future-props-lab/fpl-kit/privatefile"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 )
 
 // Actual HTTP admission -> Runtime probe/connection -> isolated Python adapter

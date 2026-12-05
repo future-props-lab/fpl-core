@@ -7,8 +7,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/fault"
-	"github.com/future-props-lab/fpl-kit/textutil"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/textutil"
 )
 
 func (c Catalog) TranscriptionParameters(ctx context.Context, r protocol.TranscriptionParameterRequest) (protocol.TranscriptionResolution, error) {

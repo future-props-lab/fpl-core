@@ -9,8 +9,8 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/fault"
-	"github.com/future-props-lab/fpl-kit/privatefile"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 )
 
 func (m *Manager) Stopping() bool { m.mu.Lock(); defer m.mu.Unlock(); return m.stopping }

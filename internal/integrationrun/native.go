@@ -12,7 +12,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/integrations/mcpclient"
 	"github.com/future-props-lab/fpl-core/internal/integrations/redact"
 	"github.com/future-props-lab/fpl-core/internal/integrations/toolapi"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 type Decrypter interface{ Decrypt(string) (string, error) }

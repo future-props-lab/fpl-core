@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/future-props-lab/fpl-core/internal/identity"
-	"github.com/future-props-lab/fpl-kit/fault"
-	"github.com/future-props-lab/fpl-kit/jsonio"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 )
 
 func (i Identity) installFirstAdmin(mux *http.ServeMux) {

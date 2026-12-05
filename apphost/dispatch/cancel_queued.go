@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 
 	"github.com/future-props-lab/fpl-core/client"
-	"github.com/future-props-lab/fpl-kit/sqlite"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 // FinalizeQueuedCancellation consumes only a live SDK queue-only receipt. The

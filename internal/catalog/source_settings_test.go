@@ -13,7 +13,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/secrets"
 	"github.com/future-props-lab/fpl-core/internal/sourceimport"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
-	"github.com/future-props-lab/fpl-kit/sqlite"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 type sourceSettingsApplyFixture struct {

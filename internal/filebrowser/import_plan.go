@@ -9,9 +9,9 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/future-props-lab/fpl-kit/fault"
-	"github.com/future-props-lab/fpl-kit/jsonio"
-	"github.com/future-props-lab/fpl-kit/textutil"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/textutil"
 )
 
 func foldImport(p string) string { return textutil.Fold(p) }

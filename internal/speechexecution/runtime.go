@@ -5,7 +5,7 @@ import (
 	"os"
 
 	"github.com/future-props-lab/fpl-core/internal/localspeech"
-	"github.com/future-props-lab/fpl-kit/privatefile"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 )
 
 // RuntimeProvider is configured by the account owner. Resolve may verify an

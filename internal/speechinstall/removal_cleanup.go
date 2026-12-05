@@ -9,7 +9,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/future-props-lab/fpl-kit/privatefile"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 )
 
 func (r *Removal) Commit(ctx context.Context, owner OwnerCommit, scope Scope) (OwnerReceipt, error) {

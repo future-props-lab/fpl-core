@@ -2,7 +2,7 @@ package storage
 
 import (
 	"encoding/json"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 func checkIntegrationRevision(current map[string]any, expected int64, advance bool) error {

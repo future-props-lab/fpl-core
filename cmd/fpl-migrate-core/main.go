@@ -24,7 +24,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/sourceimport"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/internal/tenants"
-	"github.com/future-props-lab/fpl-kit/privatefile"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 )
 
 var errStage = errors.New("component staging unconfirmed")

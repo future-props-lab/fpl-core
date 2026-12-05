@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/future-props-lab/fpl-kit/sqlite"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 func TestLateProviderSuccessAfterCancellationRetainsResultAndNeverReissues(t *testing.T) {

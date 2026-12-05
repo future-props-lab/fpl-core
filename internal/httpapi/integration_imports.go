@@ -1,7 +1,7 @@
 package httpapi
 
 import (
-	"github.com/future-props-lab/fpl-kit/jsonio"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 	"net/http"
 )
 

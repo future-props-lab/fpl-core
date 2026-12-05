@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 // NewExecutableResolver searches only provider-supplied directories, or an

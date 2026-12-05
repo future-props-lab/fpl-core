@@ -1,6 +1,6 @@
 package tenants
 
-import "github.com/future-props-lab/fpl-kit/privatefile"
+import "github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 
 // SourceAuthorizationDigest permits only the explicit installation control
 // plane to identify a preparing import. It is not a completion proof and does

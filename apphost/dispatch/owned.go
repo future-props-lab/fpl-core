@@ -10,8 +10,8 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/future-props-lab/fpl-kit/fault"
-	"github.com/future-props-lab/fpl-kit/sqlite"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 // IssuePermit is a process-local capability for this admission only. Copies

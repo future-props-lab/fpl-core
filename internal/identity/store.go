@@ -11,15 +11,17 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/future-props-lab/fpl-core/internal/identity/sessionrecord"
+	sessionsql "github.com/future-props-lab/fpl-core/internal/identity/sqlite"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/fault"
-	"github.com/future-props-lab/fpl-kit/sqlite"
 )
 
 //go:embed migrations.json
@@ -68,25 +70,20 @@ func Migrations() []sqlite.Migration {
 
 type Account = protocol.Account
 
-type Session struct {
-	Kind               string `json:"kind"`
-	AccountID          string `json:"account_id"`
-	CSRF               string `json:"csrf"`
-	Expires            int64  `json:"expires"`
-	Audience           string `json:"audience"`
-	Role               string `json:"role"`
-	Revision           int64  `json:"revision"`
-	MustChangePassword bool   `json:"must_change_password"`
-	Digest             string `json:"-"`
-}
+type Session = sessionrecord.Session
 type Credentials struct {
 	Token   string  `json:"token"`
 	CSRF    string  `json:"csrf"`
 	Account Account `json:"account"`
 }
 type Store struct {
-	db  *sql.DB
-	now func() time.Time
+	sessions sessionRepository
+	db       *sql.DB
+	now      func() time.Time
+}
+
+func newStore(db *sql.DB) *Store {
+	return &Store{db: db, sessions: sessionsql.Sessions{DB: db}, now: time.Now}
 }
 
 func Open(ctx context.Context, root string) (*Store, error) {
@@ -98,7 +95,7 @@ func Open(ctx context.Context, root string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	return &Store{db: db, now: time.Now}, nil
+	return newStore(db), nil
 }
 
 // Initialize is an explicit CLI operation. Server startup only calls Open.
@@ -120,7 +117,7 @@ func Initialize(ctx context.Context, root string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	store := &Store{db: db, now: time.Now}
+	store := newStore(db)
 	if err := store.initializeFirstAdmin(ctx, root, id); err != nil {
 		db.Close()
 		return nil, err
@@ -142,8 +139,7 @@ func Upgrade(ctx context.Context, root string) error {
 func digest(value string) string    { v := sha256.Sum256([]byte(value)); return hex.EncodeToString(v[:]) }
 func SessionID(value string) string { return digest(value) }
 func (s *Store) Revoke(ctx context.Context, value string) error {
-	_, err := s.db.ExecContext(ctx, "DELETE FROM account_session WHERE digest=?", digest(value))
-	return err
+	return s.sessions.Delete(ctx, digest(value))
 }
 func token() (string, error) {
 	v := make([]byte, 32)
@@ -310,8 +306,8 @@ func (s *Store) Session(ctx context.Context, value, audience string) (Session, e
 	if value == "" || len(value) > 256 {
 		return r, fault.New(401, "unauthorized", "请先登录")
 	}
-	err := s.db.QueryRowContext(ctx, "SELECT s.account_id,s.csrf,s.expires,s.audience,a.platform_role,a.revision,a.must_change_password,COALESCE(k.kind,'unclassified') FROM account_session s JOIN users a ON a.id=s.account_id LEFT JOIN identity_go_session_kind k ON k.session_digest=s.digest WHERE s.digest=? AND s.audience=? AND s.expires>? AND a.status='active'", digest(value), audience, s.now().Unix()).Scan(&r.AccountID, &r.CSRF, &r.Expires, &r.Audience, &r.Role, &r.Revision, &r.MustChangePassword, &r.Kind)
-	if err == sql.ErrNoRows {
+	r, found, err := s.sessions.Active(ctx, r.Digest, audience, s.now().Unix())
+	if err == nil && !found {
 		return r, fault.New(401, "unauthorized", "请先登录")
 	}
 	if err == nil && audience != "core" && r.MustChangePassword {

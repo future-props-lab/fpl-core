@@ -3,7 +3,7 @@ package filebrowser
 import (
 	"errors"
 	"github.com/future-props-lab/fpl-core/internal/archiveio"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"io"
 )
 

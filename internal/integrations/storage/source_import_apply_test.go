@@ -13,8 +13,8 @@ import (
 	"testing"
 
 	"github.com/future-props-lab/fpl-core/internal/secrets"
-	"github.com/future-props-lab/fpl-kit/jsonio"
-	"github.com/future-props-lab/fpl-kit/sqlite"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 func sourceApplyFixture(t *testing.T, skills bool, mutations ...func(*sql.DB)) (sourceReaderFixture, SourceAccountImporter, string) {

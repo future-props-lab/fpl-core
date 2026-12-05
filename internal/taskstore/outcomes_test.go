@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/privatefile"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 )
 
 func runningOutcomeTask(t *testing.T, s *Store) Task {

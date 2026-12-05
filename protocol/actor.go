@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 // Actor is the application-to-application identity vocabulary owned by Core.

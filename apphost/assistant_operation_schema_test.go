@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/future-props-lab/fpl-kit/contract"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/contract"
 )
 
 func TestReadOperationMetadataPublishesActualStructuralArguments(t *testing.T) {

@@ -1,1 +1,1 @@
-export * from "./types/auth/shared/auth/index";
+export * from "./types/auth/web/src/shared/auth/index";

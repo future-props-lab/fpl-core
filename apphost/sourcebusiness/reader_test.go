@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/future-props-lab/fpl-kit/sqlite"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 func evidence(t *testing.T, path string) FileEvidence {

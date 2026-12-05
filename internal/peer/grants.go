@@ -13,7 +13,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/identity"
 	"github.com/future-props-lab/fpl-core/internal/secrets"
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 var Services = map[string]string{"visual": "dsh-visual-workshop", "video": "dsh-video-editor", "galgame": "dsh-galgame-workshop", "annotation": "dsh-audio-annotation", "thought": "dsh-thought-workshop", "presentation": "dsh-presentation-workshop"}

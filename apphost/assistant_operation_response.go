@@ -7,7 +7,7 @@ import (
 	"mime"
 	"net/http"
 
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 const operationResultLimit = 1 << 20

@@ -1,0 +1,9 @@
+{
+  "name": "@fpl/core-client",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {".": {"types": "./index.d.ts", "import": "./index.js"}},
+  "files": ["index.js", "index.d.ts", "schema.d.ts"],
+  "scripts": {"build": "node build.mjs", "prepack": "node build.mjs"},
+  "dependencies": {"openapi-fetch": "^0.14.0"}
+}

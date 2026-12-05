@@ -3,7 +3,7 @@ package integrations
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/future-props-lab/fpl-kit/textutil"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/textutil"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"strings"
 	"sync"

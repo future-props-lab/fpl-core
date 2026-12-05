@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"github.com/future-props-lab/fpl-core/internal/integrations/httpendpoint"
-	"github.com/future-props-lab/fpl-kit/textutil"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/textutil"
 	"regexp"
 	"slices"
 	"strings"

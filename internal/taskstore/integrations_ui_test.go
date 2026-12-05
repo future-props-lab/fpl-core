@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/future-props-lab/fpl-core/internal/integrationsui"
-	"github.com/future-props-lab/fpl-kit/sqlite"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 	"os"
 	"path/filepath"
 	"strings"

@@ -15,7 +15,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/imageprovider"
 	"github.com/future-props-lab/fpl-core/internal/modeldelivery"
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 type References interface {

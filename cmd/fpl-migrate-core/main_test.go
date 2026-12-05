@@ -23,9 +23,9 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/secrets"
 	"github.com/future-props-lab/fpl-core/internal/sourceimport"
 	"github.com/future-props-lab/fpl-core/internal/tenants"
-	"github.com/future-props-lab/fpl-kit/lifecycle"
-	"github.com/future-props-lab/fpl-kit/privatefile"
-	"github.com/future-props-lab/fpl-kit/sqlite"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/lifecycle"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 const testOwner = "11111111-1111-4111-8111-111111111111"

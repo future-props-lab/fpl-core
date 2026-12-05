@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 func admit(t *testing.T, r Records, c protocol.Conversation, boot string) OwnedRun {

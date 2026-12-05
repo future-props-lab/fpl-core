@@ -1,0 +1,10 @@
+{
+  "name": "@fpl/theme",
+  "version": "0.1.0",
+  "files": [
+    "tokens.css"
+  ],
+  "exports": {
+    "./tokens.css": "./tokens.css"
+  }
+}

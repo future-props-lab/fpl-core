@@ -1,6 +1,6 @@
 package storage
 
-import "github.com/future-props-lab/fpl-kit/sqlite"
+import "github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 
 // Source contract extracted from immutable Python migration SQL; no source rows.
 const SourceIntegrationsRevision = "ef9839797833729c62b7e01eadba1ae323ec03dd"

@@ -1,0 +1,30 @@
+{
+  "name": "@fpl/file-picker",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "index.d.ts"
+  ],
+  "scripts": {
+    "build": "vite build --config vite.config.mjs",
+    "prepack": "pnpm run build"
+  },
+  "dependencies": {
+    "@fpl/editor-session": "workspace:^"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "@tanstack/react-query": "^5"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}

@@ -13,8 +13,8 @@ import (
 	integrationstorage "github.com/future-props-lab/fpl-core/internal/integrations/storage"
 	"github.com/future-props-lab/fpl-core/internal/secrets"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
-	"github.com/future-props-lab/fpl-kit/lifecycle"
-	"github.com/future-props-lab/fpl-kit/privatefile"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/lifecycle"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 )
 
 // ErrSourceProfileInvalid is deliberately independent of account, path and key

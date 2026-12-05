@@ -13,8 +13,8 @@ import (
 	"sort"
 
 	"github.com/future-props-lab/fpl-core/internal/lockset"
-	"github.com/future-props-lab/fpl-kit/jsonio"
-	"github.com/future-props-lab/fpl-kit/sqlite"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 const sourceCatalogReceiptKey = "_go_source_catalog_import_v1"

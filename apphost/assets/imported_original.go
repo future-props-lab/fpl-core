@@ -4,7 +4,7 @@ import (
 	"context"
 	"os"
 
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 // ImportedStorageVersion is an explicit remote-original locator. It never falls

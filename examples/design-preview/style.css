@@ -1,0 +1,25 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.55 system-ui, "PingFang SC", sans-serif; color: var(--text); background: var(--bg); }
+button,input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.workshop-main { min-width: 0; height: 100dvh; overflow: auto; }
+.topbar { min-height: 60px; padding: 0 clamp(16px,4vw,64px); display: flex; align-items: center; justify-content: space-between; background: var(--surface); border-bottom: 1px solid var(--border); }
+.topbar span,.mode,.save,.search { display: inline-flex; align-items:center; gap:10px; }
+.topbar span { color:var(--muted); font-size:13px; } .topbar i { color:var(--border-strong); }
+.mode,.save { border:1px solid var(--border); border-radius:9px; background:var(--surface); padding:7px; }
+.mode svg,.save svg { width:18px; height:18px; } .save[aria-pressed=true] { color:var(--accent); } .save[aria-pressed=true] svg { fill:var(--accent-soft); }
+.content { max-width:1320px; margin:auto; padding: clamp(20px,4vw,60px); }
+.heading,.card-title { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.heading { flex-wrap:wrap; margin-bottom:24px; }
+h1,h2,p { margin:0; } h1 { font-size: clamp(27px,3vw,44px); letter-spacing:-.04em; line-height:1.15; color:var(--text-strong); }
+.search { max-width:100%; padding:7px 10px; background:var(--surface); border:1px solid var(--border); border-radius:10px; color:var(--muted); }
+.search input { width:10em; max-width:100%; background:transparent; border:0; }
+.gallery { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,242px),1fr)); gap:20px; }
+.cover-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; padding-bottom:16px; }
+.cover-card img { display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:cover; }
+.card-title { padding:14px 16px 4px; } h2 { font-size:19px; color:var(--text-strong); }
+.cover-card p { margin:0 16px; color:var(--muted); font-size:13px; }
+.settings,.empty { border:1px solid var(--border); border-radius:14px; background:var(--surface); padding:22px; } .settings label { margin-right:22px; } .settings input { accent-color:var(--accent); }
+.empty button { margin-top:12px; padding:7px 12px; background:var(--surface-soft); border:1px solid var(--border); border-radius:8px; }
+@media(max-width:650px){.heading { align-items:flex-start; flex-direction:column; } .gallery {gap:14px;} .content {padding:20px 12px;} .workshop-main{scrollbar-width:thin;} }

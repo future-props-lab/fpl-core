@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 const cancellationProofFormat = "go-dispatch-unissued-cancellation-v1"

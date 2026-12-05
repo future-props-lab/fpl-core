@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/future-props-lab/fpl-kit/jsonio"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 )
 
 func allow(context.Context) error { return nil }

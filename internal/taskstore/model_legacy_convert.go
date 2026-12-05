@@ -9,9 +9,9 @@ import (
 	"io"
 	"os"
 
-	"github.com/future-props-lab/fpl-kit/jsonio"
-	"github.com/future-props-lab/fpl-kit/privatefile"
-	"github.com/future-props-lab/fpl-kit/sqlite"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 var errLegacyModelArchiveExists = errors.New("same legacy model archive already retained")

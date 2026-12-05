@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/coder/websocket v1.8.15
 	github.com/fernet/fernet-go v0.0.0-20240119011108-303da6aec611
-	github.com/future-props-lab/fpl-kit v0.1.0
+	github.com/future-props-lab/fpl-core/packages/go/toolkit v0.0.0-20261205172218-891e4f3d371d
 	github.com/google/uuid v1.6.0
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/pelletier/go-toml/v2 v2.4.3
@@ -34,3 +34,5 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.64.0 // indirect
 )
+
+replace github.com/future-props-lab/fpl-core/packages/go/toolkit => ./packages/go/toolkit

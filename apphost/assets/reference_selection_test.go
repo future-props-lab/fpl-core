@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 type selectedProjectPolicy struct{}

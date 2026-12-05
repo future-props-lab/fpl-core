@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/future-props-lab/fpl-core/internal/integrations/httpendpoint"
-	"github.com/future-props-lab/fpl-kit/process"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/process"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 

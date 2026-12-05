@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 
 	"github.com/future-props-lab/fpl-core/apphost/assets"
-	"github.com/future-props-lab/fpl-kit/lifecycle"
-	"github.com/future-props-lab/fpl-kit/privatefile"
-	"github.com/future-props-lab/fpl-kit/sqlite"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/lifecycle"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 // Upgrade is explicit, offline maintenance. Only this component's exact old

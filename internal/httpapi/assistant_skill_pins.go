@@ -10,7 +10,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/assistant"
 	integrationstorage "github.com/future-props-lab/fpl-core/internal/integrations/storage"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 type conversationSkills struct {

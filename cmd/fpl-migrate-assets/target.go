@@ -11,8 +11,8 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/custody"
 	"github.com/future-props-lab/fpl-core/internal/sourcearchive"
 	"github.com/future-props-lab/fpl-core/internal/sourceimport"
-	"github.com/future-props-lab/fpl-kit/lifecycle"
-	"github.com/future-props-lab/fpl-kit/privatefile"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/lifecycle"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 	"github.com/google/uuid"
 	"golang.org/x/sys/unix"
 )

@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 // CancelQueued preserves a provider's queue-only cancellation contract. The

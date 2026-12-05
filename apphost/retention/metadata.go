@@ -4,7 +4,7 @@ import (
 	"slices"
 
 	"github.com/future-props-lab/fpl-core/apphost/assets"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 // Validate the same immutable receipt on initial preparation and replay. A

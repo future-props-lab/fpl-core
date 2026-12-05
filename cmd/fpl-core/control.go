@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/future-props-lab/fpl-kit/daemon"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/daemon"
 )
 
 func controlService(ctx context.Context, action, root string, port int, options ...serveOptions) error {

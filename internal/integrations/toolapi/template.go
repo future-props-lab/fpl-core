@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/future-props-lab/fpl-kit/jsonio"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 )
 
 // Python's Unicode \s also includes the four ASCII information separators.

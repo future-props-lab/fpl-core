@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/future-props-lab/fpl-kit/jsonio"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 )
 
 func Text(text string, secrets []string) string {

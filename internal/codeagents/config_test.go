@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 type probeFunc func(context.Context, map[string]json.RawMessage, string, string, bool, bool) (protocol.CodeAgentCatalog, error)

@@ -3,13 +3,13 @@ package identity
 import (
 	"context"
 	"errors"
-	"github.com/future-props-lab/fpl-kit/sqlite"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 func TestApplicationPasswordProofStaysBrowserAudienceAndFreshRoleBound(t *testing.T) {
@@ -135,7 +135,7 @@ func TestProvenanceUpgradeRetainsTokensWithoutGuessingAppBrowserAuthority(t *tes
 	if err = sqlite.Apply(ctx, db, "core-identity", migrations[:boundary]); err != nil {
 		t.Fatal(err)
 	}
-	s := &Store{db: db, now: time.Now}
+	s := newStore(db)
 	const owner = "00000000-1111-2222-3333-444444444444"
 	if err = insertUser(ctx, db, owner, "local-owner", "Synthetic source owner", "", "admin", true); err != nil {
 		t.Fatal(err)

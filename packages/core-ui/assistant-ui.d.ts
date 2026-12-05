@@ -1,1 +1,1 @@
-export * from "./types/assistant-ui/features/assistant/ui/index";
+export * from "./types/assistant-ui/web/src/features/assistant/ui/index";

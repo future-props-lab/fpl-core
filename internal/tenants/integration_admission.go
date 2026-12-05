@@ -7,7 +7,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/integrationrun"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 func (m *Manager) newIntegrationJobs(t *Tenant) (*integrationrun.Manager, error) {

@@ -1,0 +1,14 @@
+{
+  "name": "@fpl/design-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {"build": "vite build", "dev": "vite --host 127.0.0.1"},
+  "dependencies": {
+    "@fpl/layout": "workspace:*",
+    "@fpl/theme": "workspace:*",
+    "lucide-react": "^1.28.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {"vite": "^7.0.0"}
+}

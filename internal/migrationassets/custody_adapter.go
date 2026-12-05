@@ -15,7 +15,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/custody"
 	"github.com/future-props-lab/fpl-core/internal/sourcearchive"
 	"github.com/future-props-lab/fpl-core/internal/sourceimport"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/google/uuid"
 )
 

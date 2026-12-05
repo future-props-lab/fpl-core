@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/future-props-lab/fpl-kit/process"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/process"
 )
 
 type videoInputVector struct {

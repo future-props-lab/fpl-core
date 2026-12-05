@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/future-props-lab/fpl-core/client"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 type directoryAuthority interface {

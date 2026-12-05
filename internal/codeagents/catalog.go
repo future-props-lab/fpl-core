@@ -6,7 +6,7 @@ import (
 	"regexp"
 
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 var modelID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+:/@-]{0,159}$`)

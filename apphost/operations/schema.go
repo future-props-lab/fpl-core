@@ -1,6 +1,6 @@
 package operations
 
-import "github.com/future-props-lab/fpl-kit/sqlite"
+import "github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 
 // Migrations is appended explicitly only by providers without a historical
 // operation-receipt table. Existing providers retain their immutable prefix.

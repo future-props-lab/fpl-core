@@ -7,7 +7,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/integrations"
 	"github.com/future-props-lab/fpl-core/internal/integrations/toolapi"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 // LoadExecution finishes all row reads before returning. Its caller may then

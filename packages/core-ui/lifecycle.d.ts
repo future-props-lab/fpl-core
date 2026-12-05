@@ -1,1 +1,1 @@
-export * from "./types/lifecycle/shared/lifecycle/index";
+export * from "./types/lifecycle/web/src/shared/lifecycle/index";

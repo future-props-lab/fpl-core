@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/future-props-lab/fpl-kit/jsonio"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 )
 
 func (t Task) MarshalJSON() ([]byte, error) { type plain Task; return jsonio.Object(plain(t), t.extra) }

@@ -12,8 +12,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/fault"
-	"github.com/future-props-lab/fpl-kit/process"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/process"
 )
 
 type ProcessProbe struct{ Python, Script, ToolDirectory string }

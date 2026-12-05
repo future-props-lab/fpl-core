@@ -14,7 +14,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/client"
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/sqlite"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 func boundCancellationFixture(t *testing.T) (*Store, Record, client.QueuedCancellation, *client.Client) {

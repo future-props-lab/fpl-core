@@ -73,6 +73,86 @@ importers:
         specifier: ^5.9.0
         version: 5.9.3
 
+  examples/design-preview:
+    dependencies:
+      '@fpl/layout':
+        specifier: workspace:*
+        version: link:../../packages/js/design/layout
+      '@fpl/theme':
+        specifier: workspace:*
+        version: link:../../packages/js/design/theme
+      lucide-react:
+        specifier: ^1.28.0
+        version: 1.77.0(@types/react@18.3.31)(react@19.3.1)
+      react:
+        specifier: ^19.1.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.1.0
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      vite:
+        specifier: ^7.0.0
+        version: 7.3.8(@types/node@24.19.2)
+
+  packages/js/design/editor-session:
+    devDependencies:
+      '@types/react':
+        specifier: ^19.1.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.1.0
+        version: 19.3.0(@types/react@19.3.0)
+      esbuild:
+        specifier: ^0.27.0
+        version: 0.27.7
+      react:
+        specifier: ^19.1.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.1.0
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+
+  packages/js/design/file-picker:
+    dependencies:
+      '@fpl/editor-session':
+        specifier: workspace:^
+        version: link:../editor-session
+    devDependencies:
+      vite:
+        specifier: ^7.0.0
+        version: 7.3.8(@types/node@24.19.2)
+
+  packages/js/design/layout:
+    dependencies:
+      lucide-react:
+        specifier: ^1.28.0
+        version: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.1.0
+        version: 19.3.0
+      esbuild:
+        specifier: ^0.27.0
+        version: 0.27.7
+      react:
+        specifier: ^19.1.0
+        version: 19.3.1
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+
+  packages/js/design/theme: {}
+
+  packages/js/sdk/core-client:
+    dependencies:
+      openapi-fetch:
+        specifier: ^0.14.0
+        version: 0.14.1
+
   web:
     dependencies:
       '@radix-ui/react-dialog':
@@ -2891,6 +2971,12 @@ snapshots:
       '@types/hast': 3.0.5
       devlop: 1.1.0
       highlight.js: 11.11.2
+
+  lucide-react@1.77.0(@types/react@18.3.31)(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+    optionalDependencies:
+      '@types/react': 18.3.31
 
   lucide-react@1.77.0(@types/react@19.3.0)(react@19.3.1):
     dependencies:

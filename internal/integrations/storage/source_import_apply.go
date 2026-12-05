@@ -11,8 +11,8 @@ import (
 	"strings"
 
 	"github.com/future-props-lab/fpl-core/internal/lockset"
-	"github.com/future-props-lab/fpl-kit/jsonio"
-	"github.com/future-props-lab/fpl-kit/sqlite"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 var sourceAccountImportLocks lockset.Locker

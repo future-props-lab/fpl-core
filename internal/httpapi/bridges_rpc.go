@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"github.com/future-props-lab/fpl-core/internal/bridges"
 	"github.com/future-props-lab/fpl-core/internal/catalog"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"strings"
 )
 

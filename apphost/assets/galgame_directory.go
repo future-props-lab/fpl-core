@@ -3,8 +3,8 @@ package assets
 import (
 	"context"
 	"database/sql"
-	"github.com/future-props-lab/fpl-kit/fault"
-	"github.com/future-props-lab/fpl-kit/sqlite"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 	"github.com/google/uuid"
 	"os"
 	"path/filepath"

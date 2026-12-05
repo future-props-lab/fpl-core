@@ -3,7 +3,7 @@ package apphost
 import (
 	"context"
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 // JobAuthorization is the immutable identity part of an app-owned job intent.

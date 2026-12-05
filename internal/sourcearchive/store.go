@@ -17,8 +17,8 @@ import (
 	"sync"
 
 	"github.com/future-props-lab/fpl-core/internal/sourceimport"
-	"github.com/future-props-lab/fpl-kit/lifecycle"
-	"github.com/future-props-lab/fpl-kit/privatefile"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/lifecycle"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 	"golang.org/x/sys/unix"
 )
 

@@ -9,7 +9,7 @@ import (
 	"os"
 	"reflect"
 
-	"github.com/future-props-lab/fpl-kit/mediafile"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/mediafile"
 )
 
 // Strict duplicate verification retains the ordinary format contract.

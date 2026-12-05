@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 
 	"github.com/future-props-lab/fpl-core/internal/integrations/redact"
-	"github.com/future-props-lab/fpl-kit/jsonio"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )

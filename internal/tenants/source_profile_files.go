@@ -9,7 +9,7 @@ import (
 	"syscall"
 
 	"github.com/future-props-lab/fpl-core/internal/secrets"
-	"github.com/future-props-lab/fpl-kit/privatefile"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 )
 
 // Exact Core CLI owner marker; no path, account, runtime or instance is inferred

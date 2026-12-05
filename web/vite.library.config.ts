@@ -6,8 +6,10 @@ import base from './vite.config';
 export default mergeConfig(base, defineConfig({
   plugins: [{name:'assistant-public-types',apply:'build',buildStart(){
     writeFileSync(resolve(import.meta.dirname,'../packages/core-ui/shell.css'),
-      ['responsive-sidebar.css','workshop-sidebar.css'].map(name=>readFileSync(resolve(import.meta.dirname,'src/shared/shell',name),'utf8')).join('\n'));
+      ['responsive-sidebar.css','workshop-sidebar.css'].map(name=>readFileSync(resolve(import.meta.dirname,'../packages/js/design/layout/src',name),'utf8')).join('\n'));
 
+    writeFileSync(resolve(import.meta.dirname,'../packages/core-ui/files.d.ts'),
+      readFileSync(resolve(import.meta.dirname,'../packages/js/design/file-picker/index.d.ts')));
     const source=resolve(import.meta.dirname,'src/features/assistant/ui');
     const styles=resolve(import.meta.dirname,'../packages/core-ui/styles/assistant');
     mkdirSync(styles,{recursive:true});
@@ -16,12 +18,12 @@ export default mergeConfig(base, defineConfig({
     execFileSync(process.execPath,[resolve(import.meta.dirname,'node_modules/typescript/bin/tsc'),
       '--skipLibCheck','--declaration','--emitDeclarationOnly','--moduleResolution','bundler',
       '--module','esnext','--target','es2022','--lib','es2022,dom,dom.iterable','--jsx','react-jsx',
-      '--allowImportingTsExtensions','--rootDir','src','--outDir','../packages/core-ui/types/lifecycle',
+      '--allowImportingTsExtensions','--rootDir','..','--outDir','../packages/core-ui/types/lifecycle',
       'src/shared/lifecycle/index.ts'],{cwd:import.meta.dirname,stdio:'inherit'});
     execFileSync(process.execPath,[resolve(import.meta.dirname,'node_modules/typescript/bin/tsc'),
       '--skipLibCheck','--declaration','--emitDeclarationOnly','--moduleResolution','bundler',
       '--module','esnext','--target','es2022','--lib','es2022,dom,dom.iterable','--jsx','react-jsx',
-      '--allowImportingTsExtensions','--rootDir','src','--outDir','../packages/core-ui/types/auth',
+      '--allowImportingTsExtensions','--rootDir','..','--outDir','../packages/core-ui/types/auth',
       'src/shared/auth/index.ts'],{cwd:import.meta.dirname,stdio:'inherit'});
     execFileSync(process.execPath,[resolve(import.meta.dirname,'node_modules/typescript/bin/tsc'),
       '--skipLibCheck','--declaration','--emitDeclarationOnly','--moduleResolution','bundler',

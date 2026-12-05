@@ -9,7 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/future-props-lab/fpl-core/internal/secrets"
-	"github.com/future-props-lab/fpl-kit/jsonio"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 )
 
 const sourceAccountIntentDirectory = ".source-integration-account-v1"

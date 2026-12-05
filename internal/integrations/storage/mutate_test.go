@@ -6,7 +6,7 @@ import (
 	"errors"
 	"github.com/future-props-lab/fpl-core/internal/integrations"
 	"github.com/future-props-lab/fpl-core/internal/secrets"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"strings"
 	"sync"
 	"sync/atomic"

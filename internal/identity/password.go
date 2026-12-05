@@ -13,7 +13,7 @@ import (
 	"golang.org/x/crypto/scrypt"
 	"golang.org/x/text/cases"
 
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 var commonPasswords = map[string]bool{

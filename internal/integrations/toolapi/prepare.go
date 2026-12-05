@@ -6,7 +6,7 @@ import (
 	"net/url"
 
 	"github.com/future-props-lab/fpl-core/internal/integrations/httpendpoint"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 // Definition is an execution snapshot supplied by an account-bound repository.

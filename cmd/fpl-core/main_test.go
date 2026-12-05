@@ -8,7 +8,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/assistant"
 	"github.com/future-props-lab/fpl-core/internal/identity"
-	"github.com/future-props-lab/fpl-kit/lifecycle"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/lifecycle"
 )
 
 func TestExplicitInitializationAndMissingStorage(t *testing.T) {

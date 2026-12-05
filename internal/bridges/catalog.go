@@ -11,7 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 type Dashboard struct {

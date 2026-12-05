@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"sync"
 
-	"github.com/future-props-lab/fpl-kit/contract"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/contract"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 //go:embed tool-contracts.json

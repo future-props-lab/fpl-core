@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/future-props-lab/fpl-core/client"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 // BackgroundJobs is the provider's already configured authority, not a token

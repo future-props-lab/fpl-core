@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/httpguard"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/httpguard"
 )
 
 // Peer transmits one exact request to another independently owned application.

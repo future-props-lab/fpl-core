@@ -6,7 +6,7 @@ import (
 	"errors"
 	"github.com/future-props-lab/fpl-core/client"
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"strings"
 	"testing"
 )

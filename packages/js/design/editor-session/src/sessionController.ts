@@ -1,0 +1,263 @@
+import type { EditorSessionPort, EditorSessionState } from "./sessionPort";
+import type { EditorInteraction } from "./browserInteraction";
+import { EditorSaveRegistry } from "./saveRegistry.ts";
+import { bindEditorSessionIdentity } from "./sessionIdentity.ts";
+import type { EditorSessionResume } from "./closeSession";
+
+export type EditorConnectionState = {
+  connected: boolean;
+  phase: EditorSessionState["phase"];
+  error: string;
+};
+export type EditorSessionControllerOptions = {
+  application: string;
+  port: EditorSessionPort;
+  identity(service: string, renew: boolean): string;
+  retire?(service: string, id: string): void;
+  registry: EditorSaveRegistry;
+  interaction: EditorInteraction;
+  changed(state: EditorConnectionState): void;
+  interval?: number;
+};
+/** Owns one window lease. Stale scopes may finish I/O but never send a save acknowledgement. */
+export class EditorSessionController {
+  private abort = new AbortController();
+  private active = true;
+  private closed = false;
+  private hidden = false;
+  private renew = false;
+  private supported = false;
+  private connected = false;
+  private sawIdle = false;
+  private acknowledged = "";
+  private timer?: ReturnType<typeof setInterval>;
+  private flight?: Promise<void>;
+  private unbind?: () => void;
+  private release?: () => void;
+  private state: EditorSessionState = { phase: "idle", operation: "" };
+  private id = "";
+  private service = "";
+  private readonly options: EditorSessionControllerOptions;
+  constructor(options: EditorSessionControllerOptions) {
+    this.options = options;
+  }
+  start() {
+    void this.tick();
+    this.timer = setInterval(
+      () => void this.tick(),
+      this.options.interval || 400,
+    );
+  }
+  private publish(error = "") {
+    if (this.active)
+      this.options.changed({
+        connected: this.connected,
+        phase: this.state.phase,
+        error,
+      });
+  }
+  private unlock() {
+    this.release?.();
+    this.release = undefined;
+  }
+  private async save(reason: "stop" | "signout") {
+    this.abort.signal.throwIfAborted();
+    this.release ||= this.options.interaction.prepare(reason);
+    await this.options.interaction.settled();
+    await this.options.registry.flush(this.abort.signal);
+    await this.options.interaction.settled();
+    this.abort.signal.throwIfAborted();
+    this.options.interaction.verify();
+  }
+  tick(): Promise<void> {
+    if (!this.active || this.closed || this.hidden) return Promise.resolve();
+    if (this.flight) return this.flight;
+    this.flight = this.once()
+      .catch((error) => {
+        if (this.active)
+          this.publish(error instanceof Error ? error.message : String(error));
+      })
+      .finally(() => {
+        this.flight = undefined;
+      });
+    return this.flight;
+  }
+  private async once() {
+    const { port } = this.options;
+    if (!this.connected) {
+      const capability = await port.inspect(this.abort.signal);
+      this.abort.signal.throwIfAborted();
+      this.supported = capability.supported;
+      this.service = capability.serviceScope;
+      this.id = this.options.identity(this.service, this.renew);
+      this.renew = false;
+      if (!this.supported) {
+        this.connected = true;
+        this.publish();
+        return;
+      }
+    }
+    if (!this.supported) return;
+    const state = await port.poll(
+      { id: this.id },
+      { signal: this.abort.signal },
+    );
+    this.abort.signal.throwIfAborted();
+    this.state = state;
+    this.connected = true;
+    this.bind();
+    if (state.phase === "blocked") this.unlock();
+    if (state.phase === "idle" || state.phase === "failed") {
+      this.sawIdle = true;
+      this.acknowledged = "";
+      this.unlock();
+    }
+    this.publish();
+    if (
+      state.phase !== "saving" ||
+      !state.operation ||
+      this.acknowledged === state.operation
+    )
+      return;
+    try {
+      if (!this.sawIdle)
+        throw new Error("窗口仍在恢复编辑状态，请恢复运行后再停止应用。");
+      await this.save("stop");
+      this.abort.signal.throwIfAborted();
+      await port.poll(
+        { id: this.id, operation: state.operation, saved: true },
+        { signal: this.abort.signal },
+      );
+      this.abort.signal.throwIfAborted();
+      this.acknowledged = state.operation;
+    } catch (error) {
+      if (!this.active || this.abort.signal.aborted) return;
+      const message = Array.from(
+        error instanceof Error ? error.message : String(error),
+      )
+        .slice(0, 300)
+        .join("");
+      this.unlock();
+      await port.poll(
+        {
+          id: this.id,
+          operation: state.operation,
+          saved: false,
+          error: message,
+        },
+        { signal: this.abort.signal },
+      );
+      this.publish(message);
+    }
+  }
+  private bind() {
+    this.unbind ||= bindEditorSessionIdentity(
+      this.options.application,
+      this.id,
+    );
+  }
+  private retire() {
+    this.options.retire?.(this.service, this.id);
+    this.unbind?.();
+    this.unbind = undefined;
+    this.renew = true;
+  }
+  private async reopen() {
+    this.id = this.options.identity(this.service, true);
+    const current = await this.options.port.poll(
+      { id: this.id },
+      { signal: this.abort.signal },
+    );
+    this.abort.signal.throwIfAborted();
+    this.renew = false;
+    this.bind();
+    this.state = current;
+    this.closed = false;
+    if (current.phase === "idle" || current.phase === "failed") this.unlock();
+    this.publish();
+  }
+  async close(): Promise<EditorSessionResume> {
+    await this.flight;
+    this.abort.signal.throwIfAborted();
+    this.closed = true;
+    try {
+      await this.save("signout");
+      if (this.supported) {
+        const state = await this.options.port.poll(
+          { id: this.id },
+          { signal: this.abort.signal },
+        );
+        this.abort.signal.throwIfAborted();
+        // Even an unknown close result may have sealed the old ID server-side.
+        this.retire();
+        await this.options.port.poll(
+          {
+            id: this.id,
+            close: true,
+            ...(state.operation &&
+            state.phase !== "idle" &&
+            state.phase !== "failed"
+              ? { operation: state.operation, saved: true }
+              : {}),
+          },
+          { signal: this.abort.signal, keepalive: true },
+        );
+      }
+    } catch (error) {
+      if (!this.supported) {
+        this.closed = false;
+        this.unlock();
+      } else {
+        try {
+          if (this.renew) await this.reopen();
+          else {
+            this.closed = false;
+            await this.tick();
+          }
+        } catch {
+          /* Keep the editor locked until registration is verified. */
+        }
+      }
+      throw error;
+    }
+    return async () => {
+      if (!this.active) return;
+      if (this.supported) await this.reopen();
+      else {
+        this.closed = false;
+        this.unlock();
+      }
+    };
+  }
+  pageHide() {
+    if (!this.active || this.closed || this.hidden) return;
+    this.hidden = true;
+    // Cancel before sending close: a queued heartbeat must not revive the lease.
+    this.abort.abort();
+    if (!this.supported || !this.id || !this.options.interaction.clean())
+      return;
+    this.retire();
+    void this.options.port
+      .poll({ id: this.id, close: true }, { keepalive: true })
+      .catch(() => {});
+  }
+  async pageShow() {
+    if (!this.active || !this.hidden) return;
+    await this.flight;
+    if (!this.active) return;
+    this.abort = new AbortController();
+    this.hidden = false;
+    this.connected = false;
+    this.publish();
+    await this.tick();
+  }
+  dispose() {
+    this.pageHide();
+    this.active = false;
+    this.abort.abort();
+    clearInterval(this.timer);
+    this.unbind?.();
+    this.unlock();
+    this.options.interaction.dispose();
+  }
+}

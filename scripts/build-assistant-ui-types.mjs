@@ -19,7 +19,7 @@ const program = ts.createProgram(
     declaration: true,
     emitDeclarationOnly: true,
     noEmitOnError: true,
-    rootDir: resolve(web, "src"),
+    rootDir: root,
     outDir: out,
   },
 );
@@ -44,7 +44,7 @@ async function visit(directory) {
       const result = source.replace(
         /(["'])@(shared|platform|features|generated)\/([^"']+)\1/g,
         (_match, quote, area, name) => {
-          let target = relative(dirname(path), resolve(out, area, name))
+          let target = relative(dirname(path), resolve(out, "web/src", area, name))
             .split(sep)
             .join("/");
           if (!target.startsWith(".")) target = "./" + target;

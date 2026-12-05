@@ -15,7 +15,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/integrations"
 	"github.com/future-props-lab/fpl-core/internal/integrations/skillarchive"
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 func deleteOwnedSkill(s *Store, id string, revision int64) error {

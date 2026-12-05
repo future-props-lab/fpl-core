@@ -2,7 +2,7 @@ package assets
 
 import (
 	"context"
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 func storyScope(a Asset, project string) error {

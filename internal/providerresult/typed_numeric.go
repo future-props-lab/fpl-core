@@ -2,7 +2,7 @@ package providerresult
 
 import (
 	"encoding/json"
-	"github.com/future-props-lab/fpl-kit/sourcevalue"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sourcevalue"
 	"math/big"
 	"strconv"
 )

@@ -22,8 +22,8 @@ import (
 	"github.com/future-props-lab/fpl-core/apphost/mediarender"
 	"github.com/future-props-lab/fpl-core/client"
 	"github.com/future-props-lab/fpl-core/protocol"
-	"github.com/future-props-lab/fpl-kit/process"
-	"github.com/future-props-lab/fpl-kit/sqlite"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/process"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 type thumbnailAuthority struct {

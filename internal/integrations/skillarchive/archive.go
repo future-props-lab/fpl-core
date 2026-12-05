@@ -15,8 +15,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/future-props-lab/fpl-core/internal/archiveio"
-	"github.com/future-props-lab/fpl-kit/fault"
-	"github.com/future-props-lab/fpl-kit/textutil"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/textutil"
 	"golang.org/x/text/encoding/charmap"
 )
 

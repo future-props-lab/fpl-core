@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 // ReferencePolicy belongs to a provider. Core supplies the pin/outcome

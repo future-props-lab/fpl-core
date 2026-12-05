@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/future-props-lab/fpl-kit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 func TestControlledStopWaitsForSaveAndResumesOnlyCompletedLeases(t *testing.T) {

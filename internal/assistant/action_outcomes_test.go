@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/future-props-lab/fpl-kit/privatefile"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 )
 
 func confirmedAction(t *testing.T) (*Store, Records, OwnedAction, string, string) {
