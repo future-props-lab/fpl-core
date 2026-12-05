@@ -1,15 +1,12 @@
 package toolapi
 
 import (
-	"bytes"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/url"
 
 	"github.com/future-props-lab/fpl-core/internal/integrations/httpendpoint"
 	"github.com/future-props-lab/fpl-kit/fault"
-	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
 // Definition is an execution snapshot supplied by an account-bound repository.
@@ -24,12 +21,6 @@ type Definition struct {
 	QueryTemplate    json.RawMessage
 	BodyTemplate     json.RawMessage
 	SensitiveResult  bool
-}
-
-type closedSchemaLoader struct{}
-
-func (closedSchemaLoader) Load(string) (any, error) {
-	return nil, fmt.Errorf("输入校验不加载外部 Schema")
 }
 
 func invalidInput() error {
@@ -51,30 +42,7 @@ func Prepare(def Definition, secret string, raw json.RawMessage) (HTTPRequest, e
 	if !ok {
 		return out, invalidInput()
 	}
-	var schema any
-	if _, err := decodeValue(def.ParametersSchema); err != nil {
-		return out, invalidInput()
-	}
-	decoder := json.NewDecoder(bytes.NewReader(def.ParametersSchema))
-	decoder.UseNumber()
-	if decoder.Decode(&schema) != nil {
-		return out, invalidInput()
-	}
-	compiler := jsonschema.NewCompiler()
-	compiler.DefaultDraft(jsonschema.Draft2020)
-	compiler.UseLoader(closedSchemaLoader{})
-	const schemaURL = "urn:fpl:integration:input"
-	if compiler.AddResource(schemaURL, schema) != nil {
-		return out, invalidInput()
-	}
-	compiled, err := compiler.Compile(schemaURL)
-	if err != nil {
-		return out, invalidInput()
-	}
-	var plain any
-	decoder = json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	if decoder.Decode(&plain) != nil || compiled.Validate(plain) != nil {
+	if err := ValidateInput(def.ParametersSchema, raw); err != nil {
 		return out, invalidInput()
 	}
 	values := map[string]any{}

@@ -1,6 +1,6 @@
 # 原生集成执行边界
 
-目前完成请求/传输、账号绑定快照、任务领取和检查历史 CAS 组件。公开 validate/call、集成专用任务 SDK/HTTP、后台 manager 与 Core 生命周期仍待装配，不据此宣称四应用执行页面通过。
+目前完成请求/传输、账号绑定快照、任务领取、检查历史 CAS 和受控后台 manager 组件。公开 validate/call、集成专用任务 SDK/HTTP 与 Core 生命周期仍待装配，不据此宣称四应用执行页面通过。
 
 ## 分层与事实归属
 
@@ -10,7 +10,7 @@
 | toolapi / mcpclient | 可替换的有限调用端口，返回真实确认/不明/部分观察；不持有账号、审批或任务权。HTTP 连接和凭据遮蔽各维护一份。 |
 | taskstore.OwnedIntegration | 本次新准入的私有句柄；同请求只一次领取/issue，绑定原请求、连接、凭据标识和私有 nonce。不能用任务 ID 或 marker 重建。 |
 | integrations.ValidationRepository / storage | 按冻结修订写状态、MCP 工具与检查历史；失败保留原工具，成功的空目录才清空。原 schema/迁移账本不变；已确认 check 幂等，晚到旧事实不回滚较新状态。 |
-| 待接后台应用服务 | 组合当前浏览器/grant/修订授权、准备、单次调用、历史写入与结算；拥有取消/回收 ctx，浏览器断连不取消已提交工作。 |
+| integrationrun.Manager | 组合当前浏览器/grant/修订授权、准备、单次调用、历史写入与结算；拥有取消/回收 ctx，浏览器断连不取消已提交工作。Close 先取消准备，再等准入与执行器回收；提供方父门不能持锁等待子 manager。 |
 
 任务保持 ApplicationID=core、Core 账号全局归属。独立应用关闭不取消共享 Core 工作。应用访问将使用集成专用有限端口，不放宽通用 task.get/events/cancel；普通账号原浏览器权限保留，应用/桥凭据不能当作用户授权。
 
@@ -28,7 +28,7 @@
 
 Read-only IntegrationReport 不返回 nonce、不能序列化或产生执行句柄。AcknowledgeIntegration 只在既有 Outcome 明确 completed/failed 时清理私有证据；不能完成未知任务或启动驱动。已取消的请求仍独立保存后到的真实结果。
 
-观察还先保留为原私有任务目录中的 `.integration-observation-v1-<task UUID>.json`（0600），绑定精确请求摘要，不含领取 nonce。SQL 暂时不可用时，完整脱敏观察和安全的部分输出仍可分别保留为私有观察文件、共用 interrupted outcome；重启只读取事实，不取得执行权。未知版本、绑定不符或冲突文件保留并拒绝采用；明确 completed/failed 结算后才清观察文件，interrupted 不清。普通 Open 不扫文件或重新提交。
+观察还先保留为原私有任务目录中的 `.integration-observation-v1-<task UUID>.json`（0600），绑定精确请求摘要，不含领取 nonce。SQL 暂时不可用时，完整脱敏观察和部分输出保留为私有观察文件，`Outcome` 仍未确认；显式核对可补安全的部分投影，不取得执行权。未知版本、绑定不符或冲突文件保留并拒绝采用；明确 completed/failed 结算后才清观察文件。不明观察禁止进入共用不可变 outcome 日志，避免锁死后到的真正回执。普通 Open 不扫文件或重新提交。
 
 ## 验证与未覆盖
 

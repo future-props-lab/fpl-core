@@ -34,9 +34,8 @@ func TestIntegrationPrivateObservationAndPartialSurviveUnavailableSQLite(t *test
 	if err != nil || statErr != nil || info.Mode().Perm() != 0600 || !strings.Contains(string(bytes), "9007199254740993") || strings.Contains(string(bytes), owner.nonce) {
 		t.Fatal("private observation not safely retained", err, statErr)
 	}
-	partial := json.RawMessage(`{"actual_partial":9007199254740993}`)
-	if _, err = owner.Settle(ctx, protocol.TaskOutcome{Status: "interrupted", Result: partial, Error: &TaskError{Code: "unknown_result", Message: "synthetic uncertainty"}}); err == nil {
-		t.Fatal("failed SQL partial delivery was acknowledged")
+	if _, err = owner.Settle(ctx, protocol.TaskOutcome{Status: "interrupted", Result: actual, Error: &TaskError{Code: "unknown_result", Message: "synthetic uncertainty"}}); err == nil {
+		t.Fatal("unknown observation became an immutable final outcome")
 	}
 	_ = s.Close()
 	reopened, err := Open(ctx, root)
@@ -48,8 +47,8 @@ func TestIntegrationPrivateObservationAndPartialSurviveUnavailableSQLite(t *test
 		t.Fatal(err)
 	}
 	read, err := reopened.Task(ctx, task.ID)
-	if err != nil || read.Status != "interrupted" || string(read.Result) != string(partial) || read.Outcome == nil || read.Outcome.Status != "interrupted" {
-		t.Fatal("partial filesystem outcome not recovered", read, err)
+	if err != nil || read.Status != "interrupted" || read.Outcome != nil {
+		t.Fatal("unknown observation became a final outcome on restart", read, err)
 	}
 	report, err := reopened.IntegrationReport(ctx, task.ID)
 	if err != nil || report.Phase != "observed" || string(report.Value) != string(actual) {

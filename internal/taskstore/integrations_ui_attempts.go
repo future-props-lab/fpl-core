@@ -14,7 +14,7 @@ func (s *Store) IntegrationValidationAttempts(ctx context.Context, offset int) (
 	if offset < 0 {
 		return out, fault.New(422, "validation", "检查记录分页无效")
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT value FROM tasks WHERE json_extract(value,'$.request.kind')='integration' AND json_extract(value,'$.request.model') IN ('mcp','tool_api') AND status IN ('interrupted','recoverable') ORDER BY rowid DESC LIMIT 101 OFFSET ?`, offset)
+	rows, err := s.db.QueryContext(ctx, `SELECT value FROM tasks WHERE json_extract(value,'$.request.kind')='integration' AND json_extract(value,'$.request.model') IN ('mcp','tool_api') AND (status IN ('interrupted','recoverable') OR (status='cancelled' AND json_extract(value,'$.execution_protocol')=2)) AND COALESCE(json_extract(value,'$.execution_outcome.status'),'') NOT IN ('completed','failed') ORDER BY rowid DESC LIMIT 101 OFFSET ?`, offset)
 	if err != nil {
 		return out, err
 	}

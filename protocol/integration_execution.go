@@ -1,5 +1,14 @@
 package protocol
 
+import "encoding/json"
+
+type IntegrationCallInput struct {
+	RequestID        string          `json:"request_id"`
+	ExpectedRevision int64           `json:"expected_revision"`
+	Input            json.RawMessage `json:"input"`
+	ToolName         string          `json:"tool_name,omitempty"`
+}
+
 type IntegrationCheck struct {
 	ID           string `json:"id"`
 	ResourceKind string `json:"resource_kind"`

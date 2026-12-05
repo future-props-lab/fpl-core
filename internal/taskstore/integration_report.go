@@ -16,10 +16,12 @@ import (
 // IntegrationReport is recovery evidence, never execution authority. It has no
 // nonce and cannot create a live handle or launch a driver after restart.
 type IntegrationReport struct {
-	Task   Task
-	Phase  string
-	Issued bool
-	Value  json.RawMessage
+	Task    Task
+	Phase   string
+	Issued  bool
+	Value   json.RawMessage
+	store   *Store
+	binding string
 }
 
 func (IntegrationReport) MarshalJSON() ([]byte, error) {
@@ -114,6 +116,7 @@ func (s *Store) IntegrationReport(ctx context.Context, id string) (out Integrati
 		return out, fault.New(409, "task_owner_mismatch", "恢复记录与原任务不一致")
 	}
 	out.Phase, out.Issued, out.Value = journal.Phase, journal.Issued, journal.Report
+	out.store, out.binding = s, journal.Binding
 	if journal.Phase != "settled" {
 		file, fileErr := s.readIntegrationObservation(id, journal.Binding)
 		if fileErr != nil && !os.IsNotExist(fileErr) {
@@ -143,6 +146,9 @@ func (a *OwnedIntegration) Settle(ctx context.Context, outcome protocol.TaskOutc
 	if !a.observed.Load() {
 		return Task{}, fault.New(409, "integration_report_required", "集成任务尚无实际回执")
 	}
+	if outcome.Status != "completed" && outcome.Status != "failed" {
+		return Task{}, fault.New(422, "integration_outcome_unconfirmed", "不明观察不能写成不可变结束回执；原件保留待核对")
+	}
 	_, _, err := a.proof(ctx, a.store.db)
 	if err != nil {
 		var problem *fault.Error
@@ -165,9 +171,6 @@ func (a *OwnedIntegration) Settle(ctx context.Context, outcome protocol.TaskOutc
 	task, err := a.store.Settle(ctx, a.task, outcome)
 	if err != nil {
 		return task, err
-	}
-	if outcome.Status == "interrupted" {
-		return task, nil
 	}
 	err = sqlite.Transaction(ctx, a.store.db, func(tx *sql.Tx) error {
 		journal, revision, err := a.proof(ctx, tx)

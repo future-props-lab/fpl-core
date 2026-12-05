@@ -923,6 +923,69 @@
       "title": "McpValidationOut",
       "type": "object"
     },
+    "IntegrationCallIn": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Request Id",
+          "type": "string"
+        },
+        "expected_revision": {
+          "minimum": 0,
+          "title": "Expected Revision",
+          "type": "integer"
+        },
+        "input": {
+          "additionalProperties": true,
+          "title": "Input",
+          "type": "object",
+          "default": {}
+        }
+      },
+      "required": [
+        "request_id",
+        "expected_revision"
+      ],
+      "title": "IntegrationCallIn",
+      "type": "object"
+    },
+    "McpCallIn": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Request Id",
+          "type": "string"
+        },
+        "expected_revision": {
+          "minimum": 0,
+          "title": "Expected Revision",
+          "type": "integer"
+        },
+        "input": {
+          "additionalProperties": true,
+          "title": "Input",
+          "type": "object",
+          "default": {}
+        },
+        "tool_name": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Tool Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "expected_revision",
+        "tool_name"
+      ],
+      "title": "McpCallIn",
+      "type": "object"
+    },
     "SkillTagsIn": {
       "properties": {
         "tags": {

@@ -13,6 +13,7 @@ from dsh_core_worker.integrations.storage import (
     models,
     transfer_receipts,
 )
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.dialects.sqlite import dialect
 from sqlalchemy.schema import CreateIndex, CreateTable
 
@@ -60,6 +61,28 @@ def main():
         )
         + "\n"
     )
+    # Extract the two declaration-only call models without importing the HTTP
+    # router or maintaining a second list of coercion/default/extra rules.
+    call_source = ROOT / "python/dsh_core_worker/integrations/transport/calls_http.py"
+    call_models = {
+        "BaseModel": BaseModel,
+        "ConfigDict": ConfigDict,
+        "Field": Field,
+        "__name__": __name__,
+    }
+    declarations = [
+        node
+        for node in ast.parse(call_source.read_text()).body
+        if isinstance(node, ast.ClassDef)
+        and node.name in {"IntegrationCallIn", "McpCallIn"}
+    ]
+    assert len(declarations) == 2
+    exec(  # noqa: S102 - compile only the owned declaration AST, not request input
+        compile(
+            ast.Module(body=declarations, type_ignores=[]), str(call_source), "exec"
+        ),
+        call_models,
+    )
     definitions = {}
     for name in (
         "ToolApiCreateIn",
@@ -73,11 +96,13 @@ def main():
         "McpOut",
         "McpToolOut",
         "McpValidationOut",
+        "IntegrationCallIn",
+        "McpCallIn",
         "SkillTagsIn",
         "SkillUpdateIn",
         "SkillOut",
     ):
-        model = getattr(catalog, name)
+        model = call_models[name] if name in call_models else getattr(catalog, name)
         schema = model.model_json_schema(ref_template="#/$defs/{model}")
         # Static defaults are generated explicitly for factories, just as for other Go DTOs.
         for key, field in model.model_fields.items():

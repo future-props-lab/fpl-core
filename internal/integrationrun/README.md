@@ -1,0 +1,15 @@
+# Account-owned integration jobs
+
+`Manager` composes the account's `ExecutionRepository`, `ValidationRepository`, task store and replaceable `Preparer`. Its lifetime belongs to Core, independently of application windows and plugin attachments. HTTP adapters pass an original-browser authority that retains only an opaque digest and rechecks the current account/grant; workers must not retain an HTTP request, token or CSRF header.
+
+`Start` prepares outside write locks, reserves one of 32 slots, and calls the injected account admission gate only for the short task/claim transaction. The provider must share that gate with service stop. Close cancels preparation **before** waiting for the manager lock, then joins its drivers. A parent account manager must release its own gate before joining this manager, and close stores only after the join.
+
+Newly admitted work obtains one private claim. A known request returns its original task/active wait handle; even a deleted or changed configuration cannot cause a second call. A compact original-input hash prevents secret redaction from collapsing different request identities. Public input redacts configured credential values. Validation history contains no wire preview; that preview appears only in the authorized validation response and the private observation until settlement.
+
+Native preparation decrypts only the frozen account configuration. Tool API and retained MCP schemas share one bounded input validator with no remote schema loader. Stdio requires the provider's explicit executable resolver and passes only configured environment entries. No host environment or shell is inherited. Missing runtime preparation produces a failed local validation check without an external task. Saving configuration never prepares or runs a driver.
+
+Drivers return dispatched/complete/actual partial facts. A complete response survives late revocation, but that does not authorize sending it to a revoked browser: HTTP must reauthorize **after `Handle.Wait`**. Unknown facts stay in the private observation journal with `Outcome=nil`; cancellation and safe partial output remain independent of a final acknowledgement. `Reconcile` only reads and projects saved validation observations. It neither calls `Preparer` nor reacquires execution ownership. A genuine known receipt can repair history/settlement; an unknown report remains unknown.
+
+`Task` and `Events` expose only this account's Core integration facts. `Cancel` additionally requires a currently live owned entry. These are finite integration-specific ports; they do not loosen generic application task RPC or allow a payload account/application to override the server binding.
+
+The package tests real local HTTP and MCP discovery → account SQLite tool catalog → precise calls, eight concurrent retries, browser detachment, explicit cancellation/partial retention, lifecycle joining, late revocation, source request rules, history outages and observation-only reconciliation. It does not prove public HTTP/apphost installation, four application execution pages, formal payload packaging or real model execution.
