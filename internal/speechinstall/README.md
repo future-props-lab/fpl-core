@@ -1,10 +1,10 @@
 # 离线语音安装基础
 
-当前批次提供固定来源文件、持久 intent、受限 tar.gz 解包、内部 owned-child 命令叶组件及完整文件清单。尚无公开 Prepare/环境发布、Installed/Verify 成功证明、在线下载、业务配置或 HTTP 入口。解包成功仅证明归档原件和展开清单已核对，不代表模型已安装。
+当前批次提供固定来源文件、持久 intent、受限 tar.gz 解包、内部 owned-child 命令叶组件及完整文件清单。公开 Prepare 执行安装/修复私有准备，OwnerCommit/Lookup 控制发布，Verify 只读核完整安装证据；尚无在线原件下载、生产业务配置适配、HTTP 入口或卸载完成能力。解包成功仅证明归档原件和展开清单已核对，不代表模型已安装。
 
-`Initialize(path)` 只在已初始化私有父目录中独占创建新根；既有空目录亦不收养。`Open` 只读原 marker，不补目录。`Begin(ctx,Request,Scope)` 绑定原 task UUID/request ID、model/action、ExpectedConfigRevision 和精确 `localspeech.MaintenanceContract` 摘要；先 fsync intent，再观察、创建 operation，只有这一调用获得活的 Operation。业务提供方的 `Scope.Check` 必须核管理员授权、原配置 revision 和运行时维护锁/idle；本包不复制 enabled 状态。
+`Initialize(path)` 只在已初始化私有父目录中独占创建新根；既有空目录亦不收养。`Open` 只读原 marker，不补目录。`Begin(ctx,Request,Scope)` 绑定原 task UUID/request ID、model/action、ExpectedConfigRevision 和精确 `localspeech.MaintenanceContract` 摘要；先 fsync intent，再观察、创建 operation，只有这一调用获得活的 Operation。业务提供方的 `Scope.Check` 必须核原管理入口权限、原配置 revision 和运行时维护锁/idle；本包不复制 enabled 状态。
 
-本批 `CheckGate` 对任何 intent 阻塞。`Inspect` 只返回 pending、阶段和摘要；相同 request 重试、重启、丢失 observer、损坏 marker/intent/Source 合同均不铸造新的写入能力。Close 只关本次 FD，不删除、复原、补写或释放 gate。执行与 owner commit/reconcile 将在后续批次另行接入；此时没有 Complete/Release 接口。
+`CheckGate` 对任何未完成 intent 阻塞。`Inspect` 只返回 pending、阶段和摘要；相同 request 重试、重启、丢失 observer、损坏 marker/intent/Source 合同均不铸造新的写入能力。Close 只关本次 FD，不删除、复原、补写或释放 gate。只有已完成 Prepare、原业务 owner 原子回执和本地发布回执全部确认后，才允许精确清除该 intent；没有人工 Complete/Release 快捷接口。
 
 `ArtifactSource.Open(ctx,Artifact)` 由已批准来源提供一个归调用者所有的 FD。`OpenBundle(root)` 是本批实际离线提供方：文件按完整小写 SHA256 命名，根须私有且无链接，文件 NOFOLLOW 打开。`Operation.StageArtifact(role,source,scope)` 的 role 仅允许固定 `python`、`uv`、`source` 或精确 `weight:<manifest path>`；实际 URL/size/SHA 只能取 Source 合同。repair 不取得权重，uninstall 不取得安装原件。SHA 命名不是已验声明：读取后仍全量流式 SHA、精确字节数、前后 FD inode/mtime/ctime/size、独占私有副本与 fsync receipt。错误、取消和已有 partial 都不覆盖；晚失败可以同时返回真实 VerifiedArtifact，能力仍不授权执行或发布。
 
@@ -20,4 +20,24 @@
 
 EngineArtifacts 只投影已维护的嵌入来源清单，不复制维护另一套 SHA。内部 copyEngine 全量核来源代码后独占私有复制；完整 installed inventory 流式 SHA/字节数，最多200,000项/32 MiB清单，链接只准指向同 generation 且已纳入清单的目标。后续版本缓存逐项核 inode/ctime/mtime/size 与完整目录名称，不忽略未知可执行文件。已有 localspeech 子进程显式 `-I -B`，因为 `-I` 会忽略 `PYTHONDONTWRITEBYTECODE` 环境值；其他缓存仍需独立受控私有目录。
 
-本批命令测试真实启动合成工具、观察退出/超时/取消/晚失败及回调 Close；没有模拟自检结果来产生 Installation，没有执行真实模型 load。生产 Prepare、OwnerCommit、仅 Lookup 的 Reconcile 与只读 Verify 在后续批次接入。
+本批命令测试真实启动合成工具、观察退出/超时/取消/晚失败及回调 Close；没有模拟自检结果来产生 Installation，没有执行真实模型 load。OwnerCommit、仅 Lookup 的 Reconcile 与只读 Verify 见下。
+
+`Operation.Prepare(ctx, PreparationOptions, ArtifactSource, Scope)` 现将新安装串成真实闭包：平台/磁盘与明确依赖政策预检，独占 prepare-issued，固定 engine、Python、uv、可选 Zonos 官方源码和完整权重，实际 venv → hash-locked pip sync → Zonos 两官方包（no-deps/no-build-isolation）→ 依赖导入 → worker --check。Python 显式 -I -B；模型 load 只存在于这个显式维护步骤。新准备不会启动推理 worker，普通状态/Verify 无隐式 load。所有命令都实际等待退出/回收后才能形成 prepared.json，完整环境、engine、解释器、官方源码和权重 inventory/fsync 均完成后才给私有 Prepared。`Proof` 每次重新核 gate/receipt/版本/未知文件和命令回执，Operation.Close 后失效。晚观察失败可同时返回已完成 Prepared 与 error；不得据正向事实绕过错误发布。
+
+本期离线缓存输入为 `OpenDependencyCache(ctx,root,approvedInventorySHA256,Scope)`：完整实际目录/文件 SHA 与已批准清单摘要比对，8 GiB总量、200,000项，禁止外链/绝对缓存链接；独占复制到 operation 下的 UV cache，原 cache 不写。完整已核输入不等于依赖足够：实际 `uv ... --offline` 仍必须成功，缺任一依赖便停止，无 PyPI 回退。`source_pinned_pypi` 只固定官方 index，与离线 cache 参数互斥；Enum 本身不授权网络，生产须由 root 的原维护任务显式批准。uv/pip config、代理、PATH/PYTHONPATH/Host HOME 不继承，临时/缓存/HF 路径显式属于本 operation。
+
+Prepare 实测使用固定合成 Python/uv 归档中的真实可执行文件，实际进程分别核参数、环境、锁和权重并写 trace；覆盖 Qwen/Zonos 路径、离线完整/不足缓存、真实 exit 和已准备晚失观察、重复请求、未知 executable、私有 JSON/fmt。工具替身不是实际 MLX/权重自检，也没有声称正式模型已安装。install/repair 的准备与发布见下；uninstall 尚未开放，不能拿未知旧目录补出能力。
+
+`Prepared.Commit(ctx,OwnerCommit,Scope)` 先持久 owner-commit-issued，然后只调用一次 owner.Commit。Publication 绑定原 Request（task/request/model/action/expected revision）、RootID/OperationID、完整 PreparedSHA256/ContractSHA256 和前一私有状态摘要。OwnerReceipt 必须返回同一绑定、原 revision + 1 与不透明提供方回执 ID；提供方必须原子写自己的模型配置和请求回执，本包不存 enabled。正向回执与 late error 可并存，但任何未知均保持 gate。`Store.Reconcile(ctx,OwnerCommit,Scope)` 只全量复核原 Prepared 和调用 Lookup，不 Commit、不下载、不重新运行任何命令；观察丢失/进程重启/已写本地 state 未清 intent 均沿原请求完成。owner 的 Scope 在业务 commit 后须能按同一原请求回执继续授权收口，不能把已提交 revision 当原请求失权而另造任务。
+
+state.json 仅记录当前模型权重 generation、Source 共享环境槽和精确已登记 generation 摘要，不是模型 enabled/配置第二来源。Qwen 共用 environments/v1；Zonos 保独立版本槽。物理 generation 永不 rename，避免破坏 venv 的固定解释器链接；每次新准备独占目录。最多256个登记 generation，容量达限拒绝新发布而不自动删除历史原件。只有匹配发布和 owner 回执才登记、清 gate；未知根文件不收养。
+
+`Store.Verify(ctx,modelID,authorize)` 初次全量 SHA/完整 inventory，核原 Source contract/engine/权重、实际命令退出、原 owner 回执和发布绑定，返回私有 Installation；`Installation.Check` 重核完整名称及 inode/ctime/mtime/size，变化失效而不自动收养。RuntimeConfig 返回明确私有根/解释器 SHA 和同一只读 VerifyEnvironment 回调，可交 localspeech.Attest；它不授予原任务执行许可，也不替代 Attest 的平台和 Source 权重检查。所有这些只读端口零网络、零进程、零模型 load。开启任意维护 gate 或当前指针变化立即撤销旧 Installation；Close 只关闭本次 FD。
+
+repair 要求 Begin 前取得同 Store/同模型的 Installation，随后 `PreparationOptions.Existing` 只在本次 repair intent 下核对它。普通 Runtime.Check 依旧被 gate 拦截。旧权重前后完整版本核对并流式 SHA 复制到新 generation，ArtifactSource 从不取得 weight 角色；新环境完成相同依赖/model check 和唯一发布后才更新指针。旧权重和旧环境均保留，不改源、不清未知文件。
+
+组合测试覆盖真实合成工具 Qwen/Zonos 安装、缺离线依赖失败、修复不获取权重且保留旧环境、owner 失 ack 后重启 Lookup、state 已落而 publication 观察丢失、错误 owner 回执/坏命令/坏权重拒绝、Verify 无第二次 self-test、缓存能力/旧 Installation 失效。这里的合成可执行文件不是真实 MLX 推理依赖；没有正式 Installed/Attestation 或在线安装交付。
+
+剩余明确边界：uninstall 必须在原子 disabled 回执后持久精确 deletion receipt，安全清理已登记该模型权重，保共享环境与已批准 cache；未知/额外文件不删，cleanup_pending 不报 completed 或磁盘已释放。本批没有实现这个端口，也没有把只摘当前指针当作卸载。已失败/中断准备仍保原件和 intent，尚无绕过 owned-child/owner unknown 的通用 abandon/release；根后续维护控制器需显式核对再收口。调用方关闭顺序是 Operation（取消并 join owned child）后 Store；不用 Store.Close 代替 Operation.Close。运行时若出现未列 executable/环境文件（例如依赖自行新建缓存），Verify 会拒绝；不能以忽略未知代码来使其 ready。
+
+权限证据（只读 Source 核对，未改 RBAC）：identity_permissions.py 普通 user 包含 configuration.manage；identity_gateway.py 对 v1/local-models 写入和 RPC local.manage、bridges.py 对 local.manage 有独立 admin gate。但实际 /v1/platform/local-models/{model_id}/actions 未命中该前缀；web_routes.local_models/runtime.invoke 没有第二 role check。UI LocalModelDetails 明写平台管理员维护，attach 则按 canWrite；LocalModelsPanel 默认 allowHostManagement=false，当前 ModelServicePage 未传该开关。此处是原入口/可见性不一致的隔离缺口，不授权新 Go 保留漏检；canonical HTTP/RBAC 由 root 明确决定，本叶 Scope 不硬编码角色，也不把配置权限当下载/进程批准。

@@ -87,6 +87,7 @@ type Store struct {
 	closeErr    error
 	contractFor func(string, string) (localspeech.InstallContract, error)
 	engineFiles func() ([]localspeech.EngineArtifact, error)
+	platform    func() bool
 }
 
 func (*Store) Format(s fmt.State, _ rune)   { fmt.Fprint(s, "<private speech installation store>") }
@@ -199,7 +200,7 @@ func Open(path string) (*Store, error) {
 		r.Close()
 		return nil, problem("install_root_invalid")
 	}
-	s := &Store{path: path, root: r, dir: d, contractFor: localspeech.MaintenanceContract, engineFiles: localspeech.EngineArtifacts}
+	s := &Store{path: path, root: r, dir: d, contractFor: localspeech.MaintenanceContract, engineFiles: localspeech.EngineArtifacts, platform: platformCompatible}
 	accepted := false
 	defer func() {
 		if !accepted {
@@ -312,26 +313,7 @@ func (s *Store) Inspect(ctx context.Context) (Summary, error) {
 	}
 	return Summary{true, v.Phase, v.RequestSHA256, v.ContractSHA256}, nil
 }
-func (s *Store) checkNames(operation string) error {
-	f, e := s.root.Open(".")
-	if e != nil {
-		return problem("install_root_changed")
-	}
-	defer f.Close()
-	names, e := f.Readdirnames(5)
-	if e != nil && e != io.EOF {
-		return problem("install_root_changed")
-	}
-	if len(names) > 3 {
-		return problem("install_unknown_files")
-	}
-	for _, name := range names {
-		if name != markerName && (operation == "" || name != intentName && name != operation) {
-			return problem("install_unknown_files")
-		}
-	}
-	return nil
-}
+func (s *Store) checkNames(operation string) error { return s.registeredNames(operation) }
 func (s *Store) CheckGate(ctx context.Context) error {
 	v, e := s.Inspect(ctx)
 	if e != nil {
@@ -352,6 +334,7 @@ type Operation struct {
 	dir        *privatefile.Directory
 	info       os.FileInfo
 	closed     atomic.Bool
+	preparing  atomic.Bool
 	once       sync.Once
 	serial     chan struct{}
 	closeErr   error
