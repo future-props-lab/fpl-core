@@ -227,6 +227,7 @@ test("setup init, browser connection and bootstrap mask Host engine overrides ev
     "FPL_VIDEO_ENGINE_TOOL_DIRECTORY",
     "FPL_VIDEO_EXPORT_ENGINE_SCRIPT",
     "FPL_VIDEO_MEDIA_ENGINE_SCRIPT",
+    "FPL_MEDIA_ENGINE_TOOL_DIRECTORY",
     "FPL_AGENT_ENGINE_PYTHON",
     "FPL_AGENT_ENGINE_SCRIPT",
     "FPL_AGENT_ENGINE_TOOL_DIRECTORY",

@@ -80,7 +80,9 @@ export function nativeLaunch(
     const key =
       manifest.id === "core"
         ? "FPL_AGENT_ENGINE_TOOL_DIRECTORY"
-        : "FPL_VIDEO_ENGINE_TOOL_DIRECTORY";
+        : manifest.id === "dsh-video-editor"
+          ? "FPL_VIDEO_ENGINE_TOOL_DIRECTORY"
+          : "FPL_MEDIA_ENGINE_TOOL_DIRECTORY";
     environment[key] = join(directory, manifest.media.directory);
   }
   return {

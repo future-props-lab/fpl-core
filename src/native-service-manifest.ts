@@ -133,8 +133,15 @@ export const nativeServiceManifestSchema = z
     }
     if (
       value.media &&
-      (!["core", "dsh-video-editor"].includes(value.id) ||
-        !value.engines.length ||
+      (!value.engines.some(
+        (engine) =>
+          (value.id === "core" && engine.kind === "agent") ||
+          (value.id === "dsh-video-editor" && engine.kind === "video") ||
+          (["dsh-presentation-workshop", "dsh-thought-workshop"].includes(
+            value.id,
+          ) &&
+            engine.kind === "media"),
+      ) ||
         !("media/manifest.json" in value.files) ||
         value.media.tools.some(
           (name) => !(value.media!.directory + "/" + name in value.files),
