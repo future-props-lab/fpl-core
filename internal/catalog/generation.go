@@ -2,10 +2,10 @@ package catalog
 
 import (
 	"context"
-	"encoding/json"
 	"slices"
 	"unicode/utf8"
 
+	"github.com/future-props-lab/fpl-core/internal/generationcatalog"
 	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-kit/fault"
 )
@@ -46,21 +46,16 @@ func (c Catalog) GenerationModel(ctx context.Context, q protocol.GenerationModel
 	if !found {
 		return result, fault.New(409, "generation_model_unavailable", "当前账号的生成模型不存在、已停用或用途不匹配")
 	}
-	cfg, err := c.Store.Config(ctx, "settings", json.RawMessage(`{}`))
+	if _, ok, err := generationcatalog.Template(result.ProviderKind, result.ModelSlug, false); err != nil {
+		return protocol.GenerationModel{}, err
+	} else if !ok {
+		return protocol.GenerationModel{}, fault.New(409, "generation_model_unavailable", "当前模型未登记原生生成参数")
+	}
+	result.TemporaryUploadConfigured, err = c.generationUploadConfigured(ctx)
 	if err != nil {
 		return protocol.GenerationModel{}, err
 	}
-	var settings map[string]json.RawMessage
-	if json.Unmarshal(cfg.Value, &settings) != nil {
-		return protocol.GenerationModel{}, fault.New(409, "settings_unavailable", "公共设置无法核验")
-	}
-	if raw, ok := settings["temporary_upload_url"]; ok {
-		var endpoint string
-		if json.Unmarshal(raw, &endpoint) != nil {
-			return protocol.GenerationModel{}, fault.New(409, "settings_unavailable", "临时素材设置无法核验")
-		}
-		result.TemporaryUploadConfigured = endpoint != ""
-	}
+
 	return result, nil
 }
 

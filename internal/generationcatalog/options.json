@@ -1,0 +1,2966 @@
+{
+  "python": "3.13.15",
+  "pydantic": "2.14.4",
+  "source_sha256": {
+    "python/dsh_core_worker/generation_catalog.py": "7a777c40253113b2c7932852d9e30f71db2a531c7bd128649b4d74d1205bbe89",
+    "python/dsh_core_worker/extracted/apps/model_service/providers/autodl_workflows.py": "1a47526648442eeef342dfad37b6cb3c49d195c0984b8e9e43e9b1431656a16a",
+    "python/dsh_core_worker/extracted/apps/model_service/providers/seedance_parameters.py": "c7d547f9032b1346b91c895d86f992b3fd0b53d35b7c80290af751db1973bcc6",
+    "python/dsh_core_worker/extracted/apps/model_service/providers/volcengine_image.py": "217f4a0ae52200afe83f6d23471abd89c96dc81b472cdb4b585f67c05c2b503c",
+    "python/dsh_core_worker/extracted/apps/model_service/providers/zealman_workflows.py": "c30836cb401e2b1fad906ae4abfc553a0f2babe796a32e921e08b08b3c2cf8b3",
+    "python/dsh_core_worker/extracted/contracts/model_service/schemas/video_capabilities.py": "1cacc53522497c8d3a8b8651ba2d56092eb86155f87d46b553dcf956d52f478a",
+    "python/dsh_core_worker/extracted/contracts/model_service/workflow_video.py": "a0120da5b9adeecf956dfc0df22a86d73f9dfbf058c91037f9b0ab2658d650ab"
+  },
+  "generator_sha256": "96bd03f2b06c7d4d0bda0559aa6803bf86eeb4fe1566753a7cd222ded5b1988c",
+  "templates": {
+    "volcengine_image": {
+      "doubao-seedream-4-5-251128": [
+        {
+          "kind": "image",
+          "sizes": [
+            "2048x2048",
+            "2560x1440",
+            "1440x2560",
+            "2304x1728",
+            "1728x2304"
+          ],
+          "max_reference_images": 14,
+          "supports_seed": false,
+          "max_prompt_length": 2000,
+          "video_capabilities": null,
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "image",
+          "sizes": [
+            "2048x2048",
+            "2560x1440",
+            "1440x2560",
+            "2304x1728",
+            "1728x2304"
+          ],
+          "max_reference_images": 14,
+          "supports_seed": false,
+          "max_prompt_length": 2000,
+          "video_capabilities": null,
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ]
+    },
+    "autodl_video": {
+      "minimax_h3_adl_int8": [
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 6,
+          "supports_seed": true,
+          "max_prompt_length": 15000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": 5,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9"
+            ],
+            "reference_limits": {
+              "image": 6,
+              "audio": 3,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 15000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 0,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "768p": [
+                "9:16",
+                "16:9"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 6,
+          "supports_seed": true,
+          "max_prompt_length": 15000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": 5,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9"
+            ],
+            "reference_limits": {
+              "image": 6,
+              "audio": 3,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 15000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 0,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "768p": [
+                "9:16",
+                "16:9"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ],
+      "minimax_h3_image_audio_to_video": [
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 1,
+          "supports_seed": false,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p",
+              "1080p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9"
+            ],
+            "reference_limits": {
+              "image": 1,
+              "audio": 1,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 1,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": false,
+            "prompt_required": false,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "音频截取时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": false,
+            "seed_minimum": 0,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9"
+              ],
+              "768p": [
+                "9:16",
+                "16:9"
+              ],
+              "1080p": [
+                "9:16",
+                "16:9"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 1,
+          "supports_seed": false,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p",
+              "1080p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9"
+            ],
+            "reference_limits": {
+              "image": 1,
+              "audio": 1,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 1,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": false,
+            "prompt_required": false,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "音频截取时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": false,
+            "seed_minimum": 0,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9"
+              ],
+              "768p": [
+                "9:16",
+                "16:9"
+              ],
+              "1080p": [
+                "9:16",
+                "16:9"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ],
+      "minimax_h3_image_audio_to_video_v2": [
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 10,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p",
+              "1080p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 3,
+              "video": 0
+            },
+            "audio_only": true,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "text",
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 0,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 1,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9"
+              ],
+              "768p": [
+                "9:16",
+                "16:9"
+              ],
+              "1080p": [
+                "9:16",
+                "16:9"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 10,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p",
+              "1080p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 3,
+              "video": 0
+            },
+            "audio_only": true,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "text",
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 0,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 1,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9"
+              ],
+              "768p": [
+                "9:16",
+                "16:9"
+              ],
+              "1080p": [
+                "9:16",
+                "16:9"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ],
+      "minimax_h3_image_audio_to_video_v2_15s": [
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 3,
+              "video": 0
+            },
+            "audio_only": true,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "text",
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 0,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 1,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9"
+              ],
+              "768p": [
+                "9:16",
+                "16:9"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 3,
+              "video": 0
+            },
+            "audio_only": true,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "text",
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 0,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 1,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9"
+              ],
+              "768p": [
+                "9:16",
+                "16:9"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ],
+      "minimax_h3_lightx2v": [
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 2,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "reference_limits": {
+              "image": 2,
+              "audio": 0,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "frames"
+            ],
+            "reference_minimums": {
+              "image": 2,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 1,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ],
+              "768p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 2,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "reference_limits": {
+              "image": 2,
+              "audio": 0,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "frames"
+            ],
+            "reference_minimums": {
+              "image": 2,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 1,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ],
+              "768p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ],
+      "minimax_h3_lightx2v_no_pic": [
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 0,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "reference_limits": {
+              "image": 0,
+              "audio": 0,
+              "video": 0
+            },
+            "audio_only": true,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "text"
+            ],
+            "reference_minimums": {
+              "image": 0,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 1,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ],
+              "768p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 0,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "reference_limits": {
+              "image": 0,
+              "audio": 0,
+              "video": 0
+            },
+            "audio_only": true,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "text"
+            ],
+            "reference_minimums": {
+              "image": 0,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 1,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ],
+              "768p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ],
+      "minimax_h3_lightx2v_v5": [
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 10,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p",
+              "1080p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 0,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 1,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ],
+              "768p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ],
+              "1080p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 10,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p",
+              "1080p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 0,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 1,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ],
+              "768p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ],
+              "1080p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ],
+      "minimax_h3_lightx2v_v5_15s": [
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 0,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 1,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ],
+              "768p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 0,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 1,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ],
+              "768p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ],
+      "minimax_h3_zm_nono": [
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": false,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p",
+              "960p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 3,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": false,
+            "seed_minimum": 0,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9"
+              ],
+              "768p": [
+                "9:16",
+                "16:9"
+              ],
+              "960p": [
+                "9:16"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": false,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p",
+              "960p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 3,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": false,
+            "seed_minimum": 0,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9"
+              ],
+              "768p": [
+                "9:16",
+                "16:9"
+              ],
+              "960p": [
+                "9:16"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ],
+      "minimax_h3_zm_titi": [
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 1,
+          "supports_seed": false,
+          "max_prompt_length": 2048,
+          "video_capabilities": {
+            "duration_min": 5,
+            "duration_max": 25,
+            "default_duration": 10,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9"
+            ],
+            "reference_limits": {
+              "image": 1,
+              "audio": 0,
+              "video": 1
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": false,
+            "uses_temporary_reference_urls": true,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 1
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": false,
+            "max_prompt_length": 2048,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": false,
+            "seed_minimum": 0,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "768p": [
+                "9:16",
+                "16:9"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 1,
+          "supports_seed": false,
+          "max_prompt_length": 2048,
+          "video_capabilities": {
+            "duration_min": 5,
+            "duration_max": 25,
+            "default_duration": 10,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9"
+            ],
+            "reference_limits": {
+              "image": 1,
+              "audio": 0,
+              "video": 1
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": true,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 1
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": false,
+            "max_prompt_length": 2048,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": false,
+            "seed_minimum": 0,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "768p": [
+                "9:16",
+                "16:9"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ],
+      "minimax_h3_zm_titim": [
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": false,
+          "max_prompt_length": 2048,
+          "video_capabilities": {
+            "duration_min": 5,
+            "duration_max": 25,
+            "default_duration": 10,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 0,
+              "video": 1
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": false,
+            "uses_temporary_reference_urls": true,
+            "supports_video_subject_to_replace": true,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 1
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": false,
+            "max_prompt_length": 2048,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": false,
+            "seed_minimum": 0,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "768p": [
+                "9:16",
+                "16:9"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": false,
+          "max_prompt_length": 2048,
+          "video_capabilities": {
+            "duration_min": 5,
+            "duration_max": 25,
+            "default_duration": 10,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 0,
+              "video": 1
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": true,
+            "supports_video_subject_to_replace": true,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 1
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": false,
+            "max_prompt_length": 2048,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": false,
+            "seed_minimum": 0,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "768p": [
+                "9:16",
+                "16:9"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ],
+      "minimax_h3_zm_u08": [
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 3,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 0,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ],
+              "768p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 3,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 0,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ],
+              "768p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ],
+      "minimax_h3_zm_u24": [
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 3,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 0,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ],
+              "768p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 3,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 0,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ],
+              "768p": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ],
+      "minimax_h3_zm_u30": [
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p",
+              "960p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 3,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 0,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9"
+              ],
+              "768p": [
+                "9:16",
+                "16:9"
+              ],
+              "960p": [
+                "9:16"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "480p",
+              "768p",
+              "960p"
+            ],
+            "ratios": [
+              "9:16",
+              "16:9"
+            ],
+            "reference_limits": {
+              "image": 9,
+              "audio": 3,
+              "video": 0
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": true,
+            "prompt_required": true,
+            "max_prompt_length": 20000,
+            "supports_duration": true,
+            "duration_label": "时长",
+            "supports_ratio": true,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 0,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "768p",
+            "default_ratio": "9:16",
+            "resolution_ratios": {
+              "480p": [
+                "9:16",
+                "16:9"
+              ],
+              "768p": [
+                "9:16",
+                "16:9"
+              ],
+              "960p": [
+                "9:16"
+              ]
+            }
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ],
+      "wan2.2animate-v4-motion_retargeting": [
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 1,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "464x832",
+              "832x464"
+            ],
+            "ratios": [],
+            "reference_limits": {
+              "image": 1,
+              "audio": 0,
+              "video": 1
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 1
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": false,
+            "prompt_required": false,
+            "max_prompt_length": 20000,
+            "supports_duration": false,
+            "duration_label": "时长",
+            "supports_ratio": false,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 1,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "464x832",
+            "default_ratio": null,
+            "resolution_ratios": {}
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 1,
+          "supports_seed": true,
+          "max_prompt_length": 20000,
+          "video_capabilities": {
+            "duration_min": 1,
+            "duration_max": 15,
+            "default_duration": null,
+            "supports_auto_duration": false,
+            "resolutions": [
+              "464x832",
+              "832x464"
+            ],
+            "ratios": [],
+            "reference_limits": {
+              "image": 1,
+              "audio": 0,
+              "video": 1
+            },
+            "audio_only": false,
+            "frames_require_adaptive_ratio": false,
+            "default_generate_audio": false,
+            "reference_video_upload_configured": true,
+            "uses_temporary_reference_urls": false,
+            "supports_video_subject_to_replace": false,
+            "supported_modes": [
+              "reference"
+            ],
+            "reference_minimums": {
+              "image": 1,
+              "audio": 0,
+              "video": 1
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/flac",
+                "audio/x-flac"
+              ],
+              "video": [
+                "video/mp4",
+                "video/webm"
+              ]
+            },
+            "supports_prompt": false,
+            "prompt_required": false,
+            "max_prompt_length": 20000,
+            "supports_duration": false,
+            "duration_label": "时长",
+            "supports_ratio": false,
+            "supports_watermark": false,
+            "supports_generate_audio": false,
+            "supports_seed": true,
+            "seed_minimum": 1,
+            "seed_maximum": 999999999999999,
+            "default_resolution": "464x832",
+            "default_ratio": null,
+            "resolution_ratios": {}
+          },
+          "workflow_capabilities": null,
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ]
+    },
+    "zealman_video": {
+      "U06-9图3音频-V5": [
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 6000,
+          "video_capabilities": null,
+          "workflow_capabilities": {
+            "reference_limits": {
+              "image": 9,
+              "audio": 3,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/gif",
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav"
+              ],
+              "video": [
+                "video/mp4",
+                "video/quicktime"
+              ]
+            },
+            "max_reference_bytes": 47185920,
+            "parameters": {
+              "width": {
+                "default": 1344,
+                "minimum": 256,
+                "maximum": 2048,
+                "step": 32
+              },
+              "height": {
+                "default": 768,
+                "minimum": 256,
+                "maximum": 2048,
+                "step": 32
+              },
+              "seed": {
+                "default": null,
+                "minimum": 0,
+                "maximum": 1125899906842624,
+                "step": 1
+              }
+            },
+            "supports_ratio": false,
+            "joint_audio": true
+          },
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 6000,
+          "video_capabilities": null,
+          "workflow_capabilities": {
+            "reference_limits": {
+              "image": 9,
+              "audio": 3,
+              "video": 0
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/gif",
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav"
+              ],
+              "video": [
+                "video/mp4",
+                "video/quicktime"
+              ]
+            },
+            "max_reference_bytes": 47185920,
+            "parameters": {
+              "width": {
+                "default": 1344,
+                "minimum": 256,
+                "maximum": 2048,
+                "step": 32
+              },
+              "height": {
+                "default": 768,
+                "minimum": 256,
+                "maximum": 2048,
+                "step": 32
+              },
+              "seed": {
+                "default": null,
+                "minimum": 0,
+                "maximum": 1125899906842624,
+                "step": 1
+              }
+            },
+            "supports_ratio": false,
+            "joint_audio": true
+          },
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ],
+      "U17-9图1视频3音频V1-api": [
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 6000,
+          "video_capabilities": null,
+          "workflow_capabilities": {
+            "reference_limits": {
+              "image": 9,
+              "audio": 3,
+              "video": 1
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/gif",
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav"
+              ],
+              "video": [
+                "video/mp4",
+                "video/quicktime"
+              ]
+            },
+            "max_reference_bytes": 47185920,
+            "parameters": {
+              "megapixels": {
+                "default": 0.9,
+                "minimum": 0.1,
+                "maximum": 2.0,
+                "step": 0.1
+              },
+              "upscale_factor": {
+                "default": 1.5,
+                "minimum": 1.0,
+                "maximum": 2.0,
+                "step": 0.1
+              }
+            },
+            "supports_ratio": true,
+            "joint_audio": true
+          },
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        {
+          "kind": "video",
+          "sizes": [],
+          "max_reference_images": 9,
+          "supports_seed": true,
+          "max_prompt_length": 6000,
+          "video_capabilities": null,
+          "workflow_capabilities": {
+            "reference_limits": {
+              "image": 9,
+              "audio": 3,
+              "video": 1
+            },
+            "reference_mime_types": {
+              "image": [
+                "image/gif",
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "audio": [
+                "audio/mpeg",
+                "audio/wav",
+                "audio/x-wav"
+              ],
+              "video": [
+                "video/mp4",
+                "video/quicktime"
+              ]
+            },
+            "max_reference_bytes": 47185920,
+            "parameters": {
+              "megapixels": {
+                "default": 0.9,
+                "minimum": 0.1,
+                "maximum": 2.0,
+                "step": 0.1
+              },
+              "upscale_factor": {
+                "default": 1.5,
+                "minimum": 1.0,
+                "maximum": 2.0,
+                "step": 0.1
+              }
+            },
+            "supports_ratio": true,
+            "joint_audio": true
+          },
+          "reference_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ]
+    }
+  }
+}

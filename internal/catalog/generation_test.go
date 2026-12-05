@@ -88,3 +88,34 @@ func TestGenerationPlanningMetadataIsScopedEnabledAndCredentialFree(t *testing.T
 		t.Fatal("disabled model accepted")
 	}
 }
+
+func TestGenerationOptionsOnlyJoinEnabledOwnedSupportedModels(t *testing.T) {
+	c := fixture(t)
+	ctx := context.Background()
+	doc := Document{Providers: []Provider{{ID: "images", Name: "Image source", Kind: "volcengine_image", Enabled: true, Models: []Model{
+		{ID: "image", Slug: "doubao-seedream-4-5-251128", Enabled: true, Capabilities: []string{"image_generation"}},
+		{ID: "unsupported", Slug: "unknown-image-model", Enabled: true, Capabilities: []string{"image_generation"}},
+	}}, {ID: "workflow", Name: "Workflow source", Kind: "autodl_video", Enabled: true, Models: []Model{{ID: "video", Slug: "minimax_h3_zm_titim", Label: "Current workflow", Description: "Owned description", Enabled: true, Capabilities: []string{"video_generation"}}}}}}
+	if _, err := c.Save(ctx, doc, 0, "", nil); err != nil {
+		t.Fatal(err)
+	}
+	options, err := c.GenerationOptions(ctx)
+	if err != nil || len(options.Models) != 2 || options.Models[0].ID != "image" || len(options.Models[0].Sizes) != 5 || options.Models[1].Label != "Current workflow" || options.Models[1].Description != "Owned description" {
+		t.Fatal(options, err)
+	}
+	if _, err = c.GenerationModel(ctx, protocol.GenerationModelRequest{ModelID: "unsupported", Kind: "image"}); err == nil {
+		t.Fatal("unsupported model gained planning selection")
+	}
+	doc.Providers[1].Models[0].Enabled = false
+	if _, err := c.Save(ctx, doc, 1, "", nil); err != nil {
+		t.Fatal(err)
+	}
+	options, err = c.GenerationOptions(ctx)
+	if err != nil || len(options.Models) != 1 {
+		t.Fatal(options, err)
+	}
+	other, err := fixture(t).GenerationOptions(ctx)
+	if err != nil || len(other.Models) != 0 {
+		t.Fatal("foreign options crossed catalog", err)
+	}
+}

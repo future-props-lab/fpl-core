@@ -368,6 +368,10 @@ func TestNativeGenerationPlanningSDKDoesNotSubmitOrExposeSupplierCredentials(t *
 		t.Error("planning sent supplier request")
 	})
 	q := protocol.GenerationModelRequest{ModelID: "native-image-model", Kind: "image"}
+	options, err := f.sdk.GenerationOptions(context.Background(), f.session.Token)
+	if err != nil || len(options.Models) != 1 || options.Models[0].ID != "native-image-model" || len(options.Models[0].Sizes) != 5 {
+		t.Fatal("native planning options", err)
+	}
 	selection, err := f.sdk.GenerationModel(context.Background(), f.session.Token, q)
 	if err != nil || selection.ProviderKind != "volcengine_image" || selection.ModelSlug != imageprovider.SeedreamModel || !selection.ReferenceRules.FrameConstraints {
 		t.Fatal(selection, err)
@@ -386,4 +390,8 @@ func TestNativeGenerationPlanningSDKDoesNotSubmitOrExposeSupplierCredentials(t *
 	if _, err = f.sdk.GenerationModel(context.Background(), f.session.Token, q); err == nil {
 		t.Fatal("late revocation still returned planning metadata")
 	}
+	if _, err = f.sdk.GenerationOptions(context.Background(), f.session.Token); err == nil {
+		t.Fatal("revoked actor read generation options")
+	}
+
 }
