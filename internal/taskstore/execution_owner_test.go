@@ -13,6 +13,8 @@ func TestExecutionOwnerHoldsUnrecognizedAndImportedWork(t *testing.T) {
 	}{
 		{"model", "model", "chat", `{"kind":"openai"}`, 2, ModelOwner},
 		{"empty connection", "model", "chat", `{}`, 2, ModelOwner},
+		{"unknown request kind", "future", "chat", `{}`, 2, UnknownOwner},
+		{"missing request kind", "", "chat", `{}`, 2, UnknownOwner},
 		{"legacy model", "model", "chat", `{}`, 0, UnknownOwner},
 		{"imported integration", "integration", "mcp", `{}`, 2, UnknownOwner},
 		{"broken JSON", "model", "chat", `{`, 2, UnknownOwner},

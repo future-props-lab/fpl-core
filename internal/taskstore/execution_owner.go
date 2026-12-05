@@ -58,10 +58,12 @@ func ExecutionOwner(t Task) TaskOwner {
 	}
 	raw, marked := connection[integrationOwnerKey]
 	if !marked {
-		if t.Request.Kind == "integration" {
+		switch t.Request.Kind {
+		case "model", "agent", "local":
+			return ModelOwner
+		default:
 			return UnknownOwner
 		}
-		return ModelOwner
 	}
 	var b IntegrationBinding
 	decoder := json.NewDecoder(bytes.NewReader(raw))
