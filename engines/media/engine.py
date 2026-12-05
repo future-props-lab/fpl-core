@@ -7,7 +7,11 @@ import json
 import logging
 import sys
 
-from PIL import Image, ImageOps, UnidentifiedImageError
+try:
+    from PIL import Image, ImageOps, UnidentifiedImageError, features
+except ImportError:
+    Image = ImageOps = features = None
+    UnidentifiedImageError = OSError
 
 logging.disable(logging.CRITICAL)
 MAX_BYTES = 256 * 1024 * 1024
@@ -18,6 +22,8 @@ FORMATS = ("PNG", "JPEG", "GIF", "WEBP", "AVIF")
 
 
 def render(data, size):
+    if Image is None or not features.check("webp"):
+        return {"error": "media_engine_unavailable"}
     # Keep the original Source raster sequence: first frame, thumbnail, EXIF,
     # RGBA then WebP. In particular an already small image is never enlarged.
     with Image.open(io.BytesIO(data), formats=FORMATS) as image:

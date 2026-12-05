@@ -11,7 +11,8 @@ application's Python environment or discover a tool through Host PATH.
 It accepts only PNG/JPEG/GIF/WebP/AVIF decoders, selects the first frame, rejects
 more than40M pixels, and returns bounded JSON with WebP bytes/base64, actual
 width/height and the complete input SHA256. Error responses carry stable safe
-codes. It has no account, SQL, network, source path or external-tool input.
+codes; missing Pillow or WebP support returns `media_engine_unavailable` rather
+than blaming the original. It has no account, SQL, network, source path or external-tool input.
 
 The owning Go `apphost/mediarender` performs authorization, original FD/version
 checks, full-byte binding, cancellation and bounded cache management. SVG stays

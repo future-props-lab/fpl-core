@@ -61,6 +61,30 @@ class MediaEngineTests(unittest.TestCase):
         duplicate = b'{"schema_version":1,"schema_version":1,"operation":"thumbnail","bytes":1,"size":128}\n'
         self.assertNotEqual(self.call(duplicate, b"x").returncode, 0)
 
+    def test_missing_pillow_or_webp_is_unavailable_not_a_bad_original(self):
+        header = (
+            json.dumps(
+                {"schema_version": 1, "operation": "thumbnail", "bytes": 1, "size": 128}
+            ).encode()
+            + b"\n"
+        )
+        run = subprocess.run(
+            [sys.executable, "-I", "-S", "-B", str(Path(engine.__file__).resolve())],
+            input=header + b"x",
+            capture_output=True,
+            timeout=5,
+            check=False,
+        )
+        self.assertEqual(run.returncode, 0)
+        self.assertEqual(json.loads(run.stdout)["error"], "media_engine_unavailable")
+        from unittest.mock import patch
+
+        with patch.object(engine.features, "check", return_value=False):
+            self.assertEqual(
+                engine.render(b"not decoded", 128),
+                {"error": "media_engine_unavailable"},
+            )
+
     def test_pixel_limit_before_decode_and_non_image_rejection(self):
         def chunk(kind, data):
             return (

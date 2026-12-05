@@ -33,7 +33,7 @@ func (e PythonEngine) Thumbnail(ctx context.Context, source io.ReaderAt, size in
 		if ctx.Err() != nil {
 			return out, ctx.Err()
 		}
-		return out, fault.New(422, "thumbnail_unsupported", "此素材暂不支持缩略预览")
+		return out, fault.New(503, "media_engine_unavailable", "图片预览引擎暂时不可用")
 	}
 	var response struct {
 		SchemaVersion int    `json:"schema_version"`
@@ -49,6 +49,9 @@ func (e PythonEngine) Thumbnail(ctx context.Context, source io.ReaderAt, size in
 		return out, fault.New(503, "media_engine_invalid", "图片预览引擎结果无效")
 	}
 	if response.Error != "" {
+		if response.Error == "media_engine_unavailable" {
+			return out, fault.New(503, "media_engine_unavailable", "图片预览引擎暂时不可用")
+		}
 		if response.Error == "thumbnail_too_large" {
 			return out, fault.New(422, "thumbnail_too_large", "图片超过缩略图解码限制")
 		}

@@ -292,3 +292,31 @@ func TestActualPillowMatchesSourceRasterBytes(t *testing.T) {
 	_, err = r.Thumbnail(context.Background(), s, Variant{128, 1})
 	code(t, err, "thumbnail_unsupported")
 }
+
+func TestUnavailableImageDeploymentIs503NotAnInvalidOriginal(t *testing.T) {
+	s := source(t, []byte("raw"))
+	r := New(PythonEngine{Python: filepath.Join(t.TempDir(), "missing-python"), Script: "/explicit/missing-script.py"})
+	_, err := r.Thumbnail(context.Background(), s, Variant{128, 1})
+	code(t, err, "media_engine_unavailable")
+	var public *fault.Error
+	if !errors.As(err, &public) || public.Status != 503 {
+		t.Fatal(err)
+	}
+	python, script := os.Getenv("FPL_TEST_MEDIA_ENGINE_PYTHON"), os.Getenv("FPL_TEST_MEDIA_ENGINE_SCRIPT")
+	if python == "" || script == "" {
+		return
+	}
+	// A real interpreter with site-packages intentionally removed exercises the
+	// worker's ImportError contract, rather than faking an HTTP status or stderr.
+	wrapper := filepath.Join(t.TempDir(), "without_pillow.py")
+	raw := fmt.Sprintf("import sys,runpy\nsys.path=[p for p in sys.path if 'site-packages' not in p]\nrunpy.run_path(%q,run_name='__main__')\n", script)
+	if err := os.WriteFile(wrapper, []byte(raw), 0600); err != nil {
+		t.Fatal(err)
+	}
+	r = New(PythonEngine{Python: python, Script: wrapper})
+	_, err = r.Thumbnail(context.Background(), s, Variant{128, 1})
+	code(t, err, "media_engine_unavailable")
+	if !errors.As(err, &public) || public.Status != 503 {
+		t.Fatal(err)
+	}
+}

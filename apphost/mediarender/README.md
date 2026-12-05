@@ -27,7 +27,10 @@ image whitelist; caller-specific custody projection gates still apply.
 paths through Kit's bounded process port. A bounded JSON header plus exactly the
 stated original bytes travels over stdin. There are no account/owner/storage
 path/command inputs. A one-shot 30-second process returns at most 24MiB of JSON
-and 16MiB of derived bytes. It inherits no Host environment overrides. Each
+and 16MiB of derived bytes. Missing/failed deployment or a structured missing
+Pillow/WebP capability is 503 `media_engine_unavailable`; corrupt images remain
+422 `thumbnail_unsupported`. The adapter never infers dependency state from
+stderr. It inherits no Host environment overrides. Each
 renderer permits two in-flight derivations. Input limit is 256MiB, matching the
 existing ordinary image processing boundary; this does not limit archival custody.
 
