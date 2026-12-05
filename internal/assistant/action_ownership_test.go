@@ -31,7 +31,7 @@ func approvedFile(t *testing.T, r Records, conversation, tool, content string) s
 	}
 	return action.ID
 }
-func TestApprovedWorkFileClaimIsSingleUseAndDoesNotReplayUnknownResult(t *testing.T) {
+func TestApprovedWorkFileClaimIsSingleUseAndRetainsKnownResultAfterSettlementFailure(t *testing.T) {
 	store, r, _ := fixture(t)
 	ctx := context.Background()
 	c, _ := r.Create(ctx)
@@ -98,11 +98,11 @@ func TestApprovedWorkFileClaimIsSingleUseAndDoesNotReplayUnknownResult(t *testin
 		t.Fatal(err)
 	}
 	action, err := r.action(ctx, store.db, c.ID, id)
-	if err != nil || !strings.Contains(string(action), `"status":"unknown"`) {
+	if err != nil || !strings.Contains(string(action), `"status":"completed"`) || !strings.Contains(string(action), `"name":"approved.txt"`) {
 		t.Fatal(string(action), err)
 	}
 	if _, _, err = r.ClaimApprovedAction(ctx, c.ID, id, "next", WorkFileAction); err == nil {
-		t.Fatal("recovered unknown replayed")
+		t.Fatal("recovered confirmed action replayed")
 	}
 	if _, err = owned.ExecuteWorkFile(ctx); err == nil {
 		t.Fatal("retired lease wrote again")

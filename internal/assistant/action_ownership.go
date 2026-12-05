@@ -165,35 +165,7 @@ func (o OwnedAction) reconcileClaim(ctx context.Context, cause error) (json.RawM
 }
 
 func (o OwnedAction) Finish(ctx context.Context, status string, result json.RawMessage) (json.RawMessage, error) {
-	if o.records.store == nil {
-		return nil, fault.New(409, "action_ownership_lost", "操作归属缺失")
-	}
-	if status != "completed" && status != "failed" && status != "unknown" && status != "cancelled" {
-		return nil, invalidInput()
-	}
-	if len(result) > 8<<20 || !json.Valid(result) {
-		return nil, invalidInput()
-	}
-	var out json.RawMessage
-	err := sqlite.Transaction(ctx, o.records.store.db, func(tx *sql.Tx) error {
-		current, retired, err := o.state(ctx, tx)
-		if err != nil {
-			return err
-		}
-		if retired || current != "running" {
-			return fault.New(409, "action_not_running", "操作已结算或结果已核对")
-		}
-		stamp := o.records.store.timestamp()
-		if _, err = tx.ExecContext(ctx, "UPDATE amadeus_actions SET status=?,result_json=?,updated_at=? WHERE id=? AND status='running'", status, string(result), stamp, o.id); err != nil {
-			return err
-		}
-		if _, err = tx.ExecContext(ctx, "UPDATE amadeus_go_action_ownership SET retired_at=? WHERE action_id=? AND lease_digest=? AND boot_id=? AND retired_at IS NULL", stamp, o.id, leaseDigest(o.token), o.boot); err != nil {
-			return err
-		}
-		out, err = o.records.action(ctx, tx, o.conversation, o.id)
-		return err
-	})
-	return out, err
+	return o.finishOutcome(ctx, status, result)
 }
 
 // RecoverOwnedActions requires the provider's exclusive startup boundary. Only
@@ -201,6 +173,9 @@ func (o OwnedAction) Finish(ctx context.Context, status string, result json.RawM
 func (s *Store) RecoverOwnedActions(ctx context.Context, boot string) error {
 	if boot == "" {
 		return fault.New(503, "action_ownership_lost", "启动归属缺失")
+	}
+	if err := s.FlushActionOutcomes(ctx); err != nil {
+		return err
 	}
 	return sqlite.Transaction(ctx, s.db, func(tx *sql.Tx) error {
 		stamp := s.timestamp()

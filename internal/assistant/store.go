@@ -22,7 +22,8 @@ type Store struct {
 	files [64]sync.Mutex
 	// Readiness is process-local. A restored input_ready_at is never authority
 	// to feed an imported or restarted native process.
-	inputReady sync.Map
+	inputReady     sync.Map
+	actionOutcomes actionOutcomeMemory
 }
 
 func Create(ctx context.Context, root string) (*Store, error) {
@@ -53,7 +54,12 @@ func Open(ctx context.Context, root string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("助手数据版本不匹配，须显式升级或迁入: %w", err)
 	}
-	return &Store{db: db, now: time.Now, root: root}, nil
+	store := &Store{db: db, now: time.Now, root: root}
+	if err := store.FlushActionOutcomes(ctx); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return store, nil
 }
 func (s *Store) Close() error { return s.db.Close() }
 func (s *Store) RequireEmpty(ctx context.Context) error {

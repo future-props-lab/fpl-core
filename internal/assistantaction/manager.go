@@ -50,12 +50,13 @@ type Manager struct {
 	entries map[key]*job
 	wg      sync.WaitGroup
 	errors  []error
+	pending map[key]*pendingDelivery
 	slots   chan struct{}
 }
 
 func New() *Manager {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Manager{ctx: ctx, cancel: cancel, entries: map[key]*job{}, slots: make(chan struct{}, 64)}
+	return &Manager{ctx: ctx, cancel: cancel, entries: map[key]*job{}, pending: map[key]*pendingDelivery{}, slots: make(chan struct{}, 64)}
 }
 
 // Execute waits for a background effect. A disconnected HTTP client stops
@@ -78,6 +79,10 @@ func (m *Manager) begin(ctx context.Context, scope Scope, id string) (*job, erro
 	if m.closed {
 		m.mu.Unlock()
 		return nil, fault.New(409, "core_stopping", "操作执行器正在退出")
+	}
+	if len(m.pending) >= cap(m.slots) {
+		m.mu.Unlock()
+		return nil, fault.New(503, "action_unavailable", "动作结果仍待本地交付，暂不接收新操作")
 	}
 	select {
 	case m.slots <- struct{}{}:
@@ -156,7 +161,11 @@ func (m *Manager) execute(ctx context.Context, k key, task *job, owned assistant
 	task.result, err = owned.Finish(cleanup, status, result)
 	if err != nil {
 		m.mu.Lock()
-		m.errors = append(m.errors, err)
+		if owned.OutcomePending() {
+			m.pending[k] = &pendingDelivery{owned: owned}
+		} else {
+			m.errors = append(m.errors, err)
+		}
 		m.mu.Unlock()
 		task.err = fault.New(503, "operation_unconfirmed", "操作结果暂未确认；请读取原记录核对，不要重提")
 	}
@@ -183,9 +192,12 @@ func (m *Manager) Close() error {
 	m.cancel()
 	m.mu.Unlock()
 	m.wg.Wait()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	deliveryErr := m.Flush(ctx)
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return errors.Join(m.errors...)
+	return errors.Join(append(append([]error{}, m.errors...), deliveryErr)...)
 }
 
 func (m *Manager) release() { <-m.slots; m.wg.Done() }
