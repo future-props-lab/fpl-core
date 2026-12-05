@@ -14,7 +14,8 @@ import (
 )
 
 // LegacySourceEvidence is a declaration from the upstream frozen-snapshot reader.
-// This converter checks its supported schema but does not attest filesystem bytes.
+// DecodeLegacySnapshot alone cannot attest bytes. ReadLegacySnapshot verifies
+// the declared manifest and database bytes and attaches a private reader proof.
 type LegacySourceEvidence struct {
 	ManifestSHA256 string `json:"manifest_sha256"`
 	DatabaseSHA256 string `json:"database_sha256"`
@@ -83,14 +84,15 @@ type legacySnapshotWire struct {
 // SourceSnapshot is immutable after strict decoding. Its default formatting and
 // JSON never expose catalog rows or credentials; only the converter can read them.
 type SourceSnapshot struct {
-	source    LegacySourceEvidence
-	digest    string
-	accounts  []string
-	suppliers []legacySupplier
-	providers []legacyProvider
-	entries   []legacyEntry
-	states    []legacyCatalogState
-	defaults  []legacyDefaults
+	readerVerified bool
+	source         LegacySourceEvidence
+	digest         string
+	accounts       []string
+	suppliers      []legacySupplier
+	providers      []legacyProvider
+	entries        []legacyEntry
+	states         []legacyCatalogState
+	defaults       []legacyDefaults
 }
 
 func (SourceSnapshot) String() string   { return "private Models catalog snapshot" }

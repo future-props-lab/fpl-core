@@ -113,7 +113,10 @@ func PlanLegacyImport(ctx context.Context, snapshot SourceSnapshot, owner string
 		Snapshot, Owner string
 	}{1, snapshot.digest, owner})
 	summary.SelectionSHA256 = legacyHash(selection)
-	blockers := map[string]int{"source_reader_attestation_required": 1, "account_full_import_gate_required": 1}
+	blockers := map[string]int{"account_full_import_gate_required": 1}
+	if !snapshot.readerVerified {
+		blockers["source_reader_attestation_required"] = 1
+	}
 	var revision, defaultsRevision int64
 	for _, state := range snapshot.states {
 		if state.Owner == owner {
