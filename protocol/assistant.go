@@ -5,6 +5,10 @@ import "encoding/json"
 // Assistant records are shared within one authenticated Core account. The
 // account and provider scope are deliberately absent from request parameters.
 type AssistantRequest struct {
+	SkillID      string `json:"skill_id,omitempty"`
+	SkillVersion string `json:"skill_version,omitempty"`
+	RelativePath string `json:"relative_path,omitempty"`
+
 	FileKind         string          `json:"file_kind,omitempty"`
 	FileName         string          `json:"file_name,omitempty"`
 	ExpectedRevision *int64          `json:"expected_revision,omitempty"`

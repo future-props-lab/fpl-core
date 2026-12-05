@@ -15,7 +15,7 @@ import (
 )
 
 func assistantTurnMethod(method string) bool {
-	return method == "assistant.start" || method == "assistant.cancel"
+	return method == "assistant.start" || method == "assistant.cancel" || method == "assistant.skill-load" || method == "assistant.skill-file"
 }
 
 // The background worker retains an opaque session digest, never the incoming
@@ -32,18 +32,26 @@ func (b Business) assistantTurn(ctx context.Context, t *tenants.Tenant, s identi
 	if err := authorize(ctx); err != nil {
 		return nil, err
 	}
-	if b.Turns == nil {
-		return nil, fault.New(503, "assistant_executor_unavailable", "助手执行器未连接")
-	}
 	records, err := assistantRecords(t)
 	if err != nil {
 		return nil, err
 	}
 	records = records.WithAuthorization(authorize).WithProjectReader(b.assistantProjectReader(s))
+	pins := conversationSkills{records: records, conversation: q.ConversationID, source: integrationSkills{store: t.Integrations, authorize: authorize}}
+	if method == "assistant.skill-load" {
+		return pins.Load(ctx, q.SkillID)
+	}
+	if method == "assistant.skill-file" {
+		return pins.Read(ctx, q.SkillID, q.SkillVersion, q.RelativePath)
+	}
+	if b.Turns == nil {
+		return nil, fault.New(503, "assistant_executor_unavailable", "助手执行器未连接")
+	}
+
 	if method == "assistant.cancel" {
 		return b.Turns.Cancel(ctx, t.AccountID, q.ConversationID, q.RunID, records, authorize)
 	}
-	scope := assistantturn.Scope{AccountID: t.AccountID, Conversation: q.ConversationID, Records: records, Authorize: authorize, MayWrite: true, Operations: assistantOperations{business: b, session: s}}
+	scope := assistantturn.Scope{AccountID: t.AccountID, Conversation: q.ConversationID, Records: records, Authorize: authorize, MayWrite: true, Skills: pins, Operations: assistantOperations{business: b, session: s}}
 	if t.Integrations != nil {
 		scope.Integrations = t.Integrations
 	}

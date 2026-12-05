@@ -27,7 +27,7 @@ func (b Business) installAssistant(mux *http.ServeMux) {
 			if err != nil {
 				return err
 			}
-			q := protocol.AssistantRequest{FileKind: r.PathValue("kind"), FileName: r.PathValue("name"), ConversationID: r.PathValue("conversation_id"), RunID: r.PathValue("run_id"), MessageID: r.PathValue("message_id"), ActionID: r.PathValue("action_id"), QuestionID: r.PathValue("question_id")}
+			q := protocol.AssistantRequest{SkillID: r.PathValue("skill_id"), SkillVersion: r.PathValue("version"), RelativePath: r.PathValue("relative_path"), FileKind: r.PathValue("kind"), FileName: r.PathValue("name"), ConversationID: r.PathValue("conversation_id"), RunID: r.PathValue("run_id"), MessageID: r.PathValue("message_id"), ActionID: r.PathValue("action_id"), QuestionID: r.PathValue("question_id")}
 			if route.Method == "assistant.delete" {
 				q.ExpectedRevision, err = protocol.ParseAssistantRevision(r.URL.Query()["expected_revision"])
 				if err != nil {

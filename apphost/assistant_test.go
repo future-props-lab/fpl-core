@@ -85,6 +85,15 @@ func TestAssistantHostUsesAudienceCSRFAndFreshAuthorization(t *testing.T) {
 	if w := call("POST", path+"/conversation/messages/message/fork", `{"request_id":"f761c03b-f9ce-4544-9948-9ccfa969a707"}`, true, true); w.Code != 200 || a.method != "assistant.fork" || a.q.ConversationID != "conversation" || a.q.MessageID != "message" {
 		t.Fatal("fork identity not forwarded", w.Code, w.Body.String())
 	}
+	if w := call("POST", path+"/conversation/skills/chosen/load", "", true, false); w.Code != 403 {
+		t.Fatal("pin load bypassed CSRF", w.Code)
+	}
+	if w := call("POST", path+"/conversation/skills/chosen/load", "", true, true); w.Code != 200 || a.method != "assistant.skill-load" || a.q.SkillID != "chosen" {
+		t.Fatal("pin identity not forwarded", w.Code)
+	}
+	if w := call("GET", path+"/conversation/skills/chosen/v1/files/docs/中文.txt", "", true, false); w.Code != 200 || a.method != "assistant.skill-file" || a.q.SkillVersion != "v1" || a.q.RelativePath != "docs/中文.txt" {
+		t.Fatal("pin file route not forwarded", w.Code)
+	}
 	a.lateRevoke = true
 	if w := call("GET", path, "", true, false); w.Code != 401 || strings.Contains(w.Body.String(), "account-owned-conversation") {
 		t.Fatal("late revoked read", w.Code, w.Body.String())
