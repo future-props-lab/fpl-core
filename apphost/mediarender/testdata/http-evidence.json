@@ -1,0 +1,824 @@
+{
+  "passed": true,
+  "model_calls": 0,
+  "checks": [
+    {
+      "app": "presentation-workshop",
+      "case": "wide-alpha",
+      "size": 128,
+      "decoded": {
+        "width": 128,
+        "height": 32,
+        "alpha": [
+          128,
+          128
+        ],
+        "pixel": [
+          12,
+          33,
+          55,
+          128
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "wide-alpha",
+      "size": 320,
+      "decoded": {
+        "width": 320,
+        "height": 80,
+        "alpha": [
+          128,
+          128
+        ],
+        "pixel": [
+          12,
+          33,
+          55,
+          128
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "wide-alpha",
+      "size": 640,
+      "decoded": {
+        "width": 640,
+        "height": 160,
+        "alpha": [
+          128,
+          128
+        ],
+        "pixel": [
+          12,
+          33,
+          55,
+          128
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "wide-alpha",
+      "size": 1280,
+      "decoded": {
+        "width": 800,
+        "height": 200,
+        "alpha": [
+          128,
+          128
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          128
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "small-no-enlarge",
+      "size": 128,
+      "decoded": {
+        "width": 40,
+        "height": 20,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "small-no-enlarge",
+      "size": 320,
+      "decoded": {
+        "width": 40,
+        "height": 20,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "small-no-enlarge",
+      "size": 640,
+      "decoded": {
+        "width": 40,
+        "height": 20,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "small-no-enlarge",
+      "size": 1280,
+      "decoded": {
+        "width": 40,
+        "height": 20,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "exif-rotate",
+      "size": 128,
+      "decoded": {
+        "width": 32,
+        "height": 128,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          125,
+          21,
+          45,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "exif-rotate",
+      "size": 320,
+      "decoded": {
+        "width": 80,
+        "height": 320,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          125,
+          21,
+          45,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "exif-rotate",
+      "size": 640,
+      "decoded": {
+        "width": 100,
+        "height": 400,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          125,
+          21,
+          45,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "exif-rotate",
+      "size": 1280,
+      "decoded": {
+        "width": 100,
+        "height": 400,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          125,
+          21,
+          45,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "animated-first",
+      "size": 128,
+      "decoded": {
+        "width": 128,
+        "height": 64,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "animated-first",
+      "size": 320,
+      "decoded": {
+        "width": 300,
+        "height": 150,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "animated-first",
+      "size": 640,
+      "decoded": {
+        "width": 300,
+        "height": 150,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "presentation-workshop",
+      "case": "animated-first",
+      "size": 1280,
+      "decoded": {
+        "width": 300,
+        "height": 150,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "wide-alpha",
+      "size": 128,
+      "decoded": {
+        "width": 128,
+        "height": 32,
+        "alpha": [
+          128,
+          128
+        ],
+        "pixel": [
+          12,
+          33,
+          55,
+          128
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "wide-alpha",
+      "size": 320,
+      "decoded": {
+        "width": 320,
+        "height": 80,
+        "alpha": [
+          128,
+          128
+        ],
+        "pixel": [
+          12,
+          33,
+          55,
+          128
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "wide-alpha",
+      "size": 640,
+      "decoded": {
+        "width": 640,
+        "height": 160,
+        "alpha": [
+          128,
+          128
+        ],
+        "pixel": [
+          12,
+          33,
+          55,
+          128
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "wide-alpha",
+      "size": 1280,
+      "decoded": {
+        "width": 800,
+        "height": 200,
+        "alpha": [
+          128,
+          128
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          128
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "small-no-enlarge",
+      "size": 128,
+      "decoded": {
+        "width": 40,
+        "height": 20,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "small-no-enlarge",
+      "size": 320,
+      "decoded": {
+        "width": 40,
+        "height": 20,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "small-no-enlarge",
+      "size": 640,
+      "decoded": {
+        "width": 40,
+        "height": 20,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "small-no-enlarge",
+      "size": 1280,
+      "decoded": {
+        "width": 40,
+        "height": 20,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "exif-rotate",
+      "size": 128,
+      "decoded": {
+        "width": 32,
+        "height": 128,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          125,
+          21,
+          45,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "exif-rotate",
+      "size": 320,
+      "decoded": {
+        "width": 80,
+        "height": 320,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          125,
+          21,
+          45,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "exif-rotate",
+      "size": 640,
+      "decoded": {
+        "width": 100,
+        "height": 400,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          125,
+          21,
+          45,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "exif-rotate",
+      "size": 1280,
+      "decoded": {
+        "width": 100,
+        "height": 400,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          125,
+          21,
+          45,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "animated-first",
+      "size": 128,
+      "decoded": {
+        "width": 128,
+        "height": 64,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "animated-first",
+      "size": 320,
+      "decoded": {
+        "width": 300,
+        "height": 150,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "animated-first",
+      "size": 640,
+      "decoded": {
+        "width": 300,
+        "height": 150,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "app": "thought-workshop",
+      "case": "animated-first",
+      "size": 1280,
+      "decoded": {
+        "width": 300,
+        "height": 150,
+        "alpha": [
+          255,
+          255
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          255
+        ]
+      },
+      "source_sha_match": true,
+      "head": 200,
+      "conditional": 304
+    },
+    {
+      "community_cover": 128,
+      "ordinary_reader": true,
+      "decoded": {
+        "width": 128,
+        "height": 32,
+        "alpha": [
+          128,
+          128
+        ],
+        "pixel": [
+          12,
+          33,
+          55,
+          128
+        ]
+      },
+      "conditional": 304
+    },
+    {
+      "community_cover": 320,
+      "ordinary_reader": true,
+      "decoded": {
+        "width": 320,
+        "height": 80,
+        "alpha": [
+          128,
+          128
+        ],
+        "pixel": [
+          12,
+          33,
+          55,
+          128
+        ]
+      },
+      "conditional": 304
+    },
+    {
+      "community_cover": 640,
+      "ordinary_reader": true,
+      "decoded": {
+        "width": 640,
+        "height": 160,
+        "alpha": [
+          128,
+          128
+        ],
+        "pixel": [
+          12,
+          33,
+          55,
+          128
+        ]
+      },
+      "conditional": 304
+    },
+    {
+      "community_cover": 1280,
+      "ordinary_reader": true,
+      "decoded": {
+        "width": 800,
+        "height": 200,
+        "alpha": [
+          128,
+          128
+        ],
+        "pixel": [
+          13,
+          34,
+          56,
+          128
+        ]
+      },
+      "conditional": 304
+    },
+    {
+      "community_unpublished_cache_denied": 404
+    },
+    {
+      "community_svg_original": 128,
+      "ordinary_reader": true,
+      "original_sha256": "09bfc41f8022a9e04fac8e893b5f5ee37cc05a902a4f2dac68e7c92f96466351",
+      "sandbox": true
+    },
+    {
+      "community_svg_original": 320,
+      "ordinary_reader": true,
+      "original_sha256": "09bfc41f8022a9e04fac8e893b5f5ee37cc05a902a4f2dac68e7c92f96466351",
+      "sandbox": true
+    },
+    {
+      "community_svg_original": 1280,
+      "ordinary_reader": true,
+      "original_sha256": "09bfc41f8022a9e04fac8e893b5f5ee37cc05a902a4f2dac68e7c92f96466351",
+      "sandbox": true
+    },
+    {
+      "community_svg_bad_size": 422
+    }
+  ],
+  "cleanup": {
+    "thought-workshop": true,
+    "presentation-workshop": true,
+    "_core": true
+  },
+  "core_bootstrap": "synthetic fixture explicit development-local-session",
+  "formal_payload": false,
+  "source_revisions": {
+    "fpl-core": "c7c325947dabf0f6a390f3b540cadaf4780a0ec1",
+    "presentation-workshop": "64f49c544102db61ca86b2b252cc9ac36ddfcb54",
+    "thought-workshop": "2d8d1ef5bf7d7af307df9733596d6ef794d71ac4"
+  },
+  "evidence_kind": "actual-native-services-public-http-and-independent-pillow-decode",
+  "browser_or_formal_installation": false
+}
