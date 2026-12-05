@@ -20,6 +20,13 @@ type Driver interface {
 	Execute(context.Context, protocol.Execution, catalog.Connection, Emit) (json.RawMessage, error)
 }
 
+// ObservedDriver persists server-derived evidence before the next external I/O.
+// Observations cannot authorize another submission or replace a final receipt.
+type ObservedDriver interface {
+	Driver
+	ExecuteObserved(context.Context, protocol.Execution, catalog.Connection, Emit, func(taskstore.ModelObservation) error) (json.RawMessage, error)
+}
+
 // OutcomeError distinguishes a confirmed rejection from an unconfirmed outcome.
 type OutcomeError struct {
 	Code, Message string
@@ -165,7 +172,19 @@ func (b *Broker) run(ctx context.Context, id string) {
 		b.settle(t, nil, &OutcomeError{Code: "invalid_snapshot", Message: "任务连接快照不可用"})
 		return
 	}
-	result, err := b.Driver.Execute(ctx, t.Request, connection, func(delta string) error { return b.Store.AppendText(ctx, id, delta) })
+	emit := func(delta string) error { return b.Store.AppendText(ctx, id, delta) }
+	var result json.RawMessage
+	if driver, ok := b.Driver.(ObservedDriver); ok {
+		result, err = driver.ExecuteObserved(ctx, t.Request, connection, emit, func(observation taskstore.ModelObservation) error {
+			_, err := b.Store.ObserveModel(context.Background(), t, observation)
+			if err != nil {
+				b.retainObservation(t, observation)
+			}
+			return err
+		})
+	} else {
+		result, err = b.Driver.Execute(ctx, t.Request, connection, emit)
+	}
 	b.settle(t, result, err)
 }
 
@@ -180,8 +199,29 @@ func (b *Broker) authorizeCredential(ctx context.Context, id string) error {
 }
 
 type pendingOutcome struct {
-	Task    taskstore.Task
-	Outcome protocol.TaskOutcome
+	Task         taskstore.Task
+	Outcome      protocol.TaskOutcome
+	Observations []taskstore.ModelObservation
+	Version      uint64
+}
+
+func (b *Broker) retainObservation(task taskstore.Task, observation taskstore.ModelObservation) {
+	// Do not retain aliases of buffers still owned by a driver.
+	raw, err := json.Marshal(observation)
+	if err != nil {
+		return
+	}
+	var retained taskstore.ModelObservation
+	if json.Unmarshal(raw, &retained) != nil {
+		return
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	row := b.pending[task.ID]
+	row.Task = task
+	row.Observations = append(row.Observations, retained)
+	row.Version++
+	b.pending[task.ID] = row
 }
 
 func (b *Broker) settle(task taskstore.Task, result json.RawMessage, executionErr error) {
@@ -198,7 +238,14 @@ func (b *Broker) settle(task taskstore.Task, result json.RawMessage, executionEr
 		}
 		outcome.Status = "failed"
 		if problem.Uncertain {
-			outcome.Status = "interrupted"
+			observation := taskstore.ModelObservation{Partial: result, Problem: &protocol.TaskError{Code: problem.Code, Message: problem.Message}, Interrupted: true}
+			if !json.Valid(observation.Partial) {
+				observation.Partial = nil
+			}
+			if _, err := b.Store.ObserveModel(context.Background(), task, observation); err != nil {
+				b.retainObservation(task, observation)
+			}
+			return
 		}
 		outcome.Error = &protocol.TaskError{Code: problem.Code, Message: problem.Message}
 		if !json.Valid(outcome.Result) {
@@ -207,7 +254,11 @@ func (b *Broker) settle(task taskstore.Task, result json.RawMessage, executionEr
 	}
 	if _, err := b.Store.Settle(context.Background(), task, outcome); err != nil {
 		b.mu.Lock()
-		b.pending[task.ID] = pendingOutcome{Task: task, Outcome: outcome}
+		row := b.pending[task.ID]
+		row.Task = task
+		row.Outcome = outcome
+		row.Version++
+		b.pending[task.ID] = row
 		b.mu.Unlock()
 	}
 }
@@ -272,12 +323,23 @@ func (b *Broker) retryOutcomes(ctx context.Context) error {
 	b.mu.Unlock()
 	var result error
 	for id, row := range rows {
-		if _, err := b.Store.Settle(ctx, row.Task, row.Outcome); err != nil {
+		var err error
+		for _, observation := range row.Observations {
+			if _, err = b.Store.ObserveModel(ctx, row.Task, observation); err != nil {
+				break
+			}
+		}
+		if err == nil && row.Outcome.Status != "" {
+			_, err = b.Store.Settle(ctx, row.Task, row.Outcome)
+		}
+		if err != nil {
 			result = errors.Join(result, err)
 			continue
 		}
 		b.mu.Lock()
-		delete(b.pending, id)
+		if current, ok := b.pending[id]; ok && current.Version == row.Version {
+			delete(b.pending, id)
+		}
 		b.mu.Unlock()
 	}
 	return result

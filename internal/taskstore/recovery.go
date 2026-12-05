@@ -25,6 +25,9 @@ func (s *Store) Recover(ctx context.Context) error {
 	if err := s.FlushOutcomes(ctx); err != nil {
 		return err
 	}
+	if err := s.FlushModelObservations(ctx); err != nil {
+		return err
+	}
 	tasks, err := s.Tasks(ctx, true)
 	if err != nil {
 		return err
