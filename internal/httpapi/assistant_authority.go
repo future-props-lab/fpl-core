@@ -35,6 +35,7 @@ func (b Business) assistantActionScope(t *tenants.Tenant, conversation string, s
 		return assistantaction.Scope{}, fault.New(503, "action_unavailable", "审批操作执行器未连接")
 	}
 	scope := assistantaction.Scope{AccountID: t.AccountID, Conversation: conversation, Authorize: authorize, Operations: assistantOperationEffects{business: b, session: session}}
+	scope.Integrations = newAssistantIntegrationEffects(t, session, authorize)
 	if b.Agents != nil {
 		scope.Scripts = b.Agents.Scripts()
 	}
