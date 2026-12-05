@@ -18,6 +18,10 @@ import {
   type NativeServiceManifest,
 } from "./native-service-manifest.js";
 import { verifyNativeProgram, prepareNativeProgram } from "./native-program.js";
+import {
+  nativeDiagnosticRoot,
+  recordNativeInstallFailure,
+} from "./native-install-diagnostics.js";
 export { verifyNativeProgram } from "./native-program.js";
 export type NativeInstallation = {
   runtime: "go";
@@ -82,12 +86,38 @@ export async function nativeSetup(
   extra: string[] = [],
   signal?: AbortSignal,
 ) {
-  await verifyNativeProgram(directory, native.manifest);
-  const options = nativeLaunch(directory, native);
-  // Provider initialization publishes the root atomically; the Host prepares
-  // only its parent, leaving the business root absent until provider approval.
-  if (action === "init" || action === "connect-core")
-    await mkdir(dirname(options.dataRoot), { recursive: true, mode: 0o700 });
+  const diagnosticRoot = nativeDiagnosticRoot(directory, native.manifest);
+  try {
+    await verifyNativeProgram(directory, native.manifest);
+  } catch (error) {
+    await recordNativeInstallFailure(
+      diagnosticRoot,
+      directory,
+      native.manifest,
+      "provider-verify",
+      error,
+      !!signal?.aborted,
+    );
+    throw error;
+  }
+  let options: NativeGoOptions;
+  try {
+    options = nativeLaunch(directory, native);
+    // Provider initialization publishes the root atomically; the Host prepares
+    // only its parent, leaving the business root absent until provider approval.
+    if (action === "init" || action === "connect-core")
+      await mkdir(dirname(options.dataRoot), { recursive: true, mode: 0o700 });
+  } catch (error) {
+    await recordNativeInstallFailure(
+      diagnosticRoot,
+      directory,
+      native.manifest,
+      `provider-${action}`,
+      error,
+      !!signal?.aborted,
+    );
+    throw error;
+  }
   try {
     return await runProgram(
       options.executable,
@@ -96,7 +126,15 @@ export async function nativeSetup(
       signal,
       nativeProviderEnvironment(options.environment),
     );
-  } catch {
+  } catch (error) {
+    await recordNativeInstallFailure(
+      diagnosticRoot,
+      directory,
+      native.manifest,
+      `provider-${action}`,
+      error,
+      !!signal?.aborted,
+    );
     // Never reflect provider output containing one-time proofs or installation credentials.
     throw new SetupError(
       "native_setup_unconfirmed",

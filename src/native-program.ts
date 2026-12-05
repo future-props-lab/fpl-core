@@ -14,6 +14,10 @@ import { randomUUID } from "node:crypto";
 import { sha256, SetupError, unpackService } from "./runtime-files.js";
 import { prepareUv, runProgram } from "./runtime-bootstrap.js";
 import {
+  recordNativeInstallFailure,
+  type NativeInstallPhase,
+} from "./native-install-diagnostics.js";
+import {
   nativeServiceManifestSchema,
   type NativeServiceManifest,
 } from "./native-service-manifest.js";
@@ -59,8 +63,15 @@ export async function prepareNativeProgram(
   manifest: NativeServiceManifest,
   signal: AbortSignal,
   step: (value: string) => void,
+  ports: { prepareUv: typeof prepareUv; runProgram: typeof runProgram } = {
+    prepareUv,
+    runProgram,
+  },
 ) {
   const staging = directory + ".preparing-" + randomUUID();
+  let phase: NativeInstallPhase = "program-prepare",
+    failed = false;
+  let lock: { path: string; sha256: string } | undefined;
   try {
     const exists = await lstat(directory).then(
       () => true,
@@ -89,7 +100,8 @@ export async function prepareNativeProgram(
     }
     if (manifest.engines.length) {
       step("准备独立专业引擎");
-      const uv = await prepareUv(root, signal);
+      phase = "uv-prepare";
+      const uv = await ports.prepareUv(root, signal);
       const tools = {
         UV_CACHE_DIR: join(root, "cache", "uv"),
         UV_PYTHON_INSTALL_DIR: join(root, "tools", "python"),
@@ -100,25 +112,59 @@ export async function prepareNativeProgram(
       };
       for (const engine of manifest.engines) {
         const project = join(directory, engine.directory);
-        await runProgram(
+        phase = "engine-python";
+        await ports.runProgram(
           uv,
           ["python", "install", "--no-bin", engine.python],
           root,
           signal,
           tools,
         );
-        await runProgram(
+        phase = "engine-sync";
+        lock = {
+          path: join(project, "uv.lock"),
+          sha256: manifest.files[engine.directory + "/uv.lock"],
+        };
+        await ports.runProgram(
           uv,
           ["sync", "--locked", "--no-dev", "--python", engine.python],
           project,
           signal,
           { ...tools, UV_PROJECT_ENVIRONMENT: join(project, ".venv") },
         );
+        phase = "engine-verify";
         await access(join(project, ".venv/bin/python"), constants.X_OK);
       }
     }
+    phase = "engine-verify";
     await verifyNativeProgram(directory, manifest);
+  } catch (error) {
+    failed = true;
+    await recordNativeInstallFailure(
+      root,
+      directory,
+      manifest,
+      phase,
+      error,
+      signal.aborted,
+      lock,
+    );
+    throw error;
   } finally {
-    await rm(staging, { recursive: true, force: true });
+    try {
+      await rm(staging, { recursive: true, force: true });
+    } catch (error) {
+      if (!failed) {
+        await recordNativeInstallFailure(
+          root,
+          directory,
+          manifest,
+          "program-cleanup",
+          error,
+          signal.aborted,
+        );
+        throw error;
+      }
+    }
   }
 }
