@@ -29,7 +29,7 @@ stage, err := store.PrepareOriginal(ctx, assets.OriginalRequest{
 
 ## 明确收口
 
-- `DiscardKnownRollback` 先查询当前 Assets 库：任何已发布 ID 或 storage key 都禁止删除，数据库不可用也保留。随后通过 Kit `Directory.RemoveFile` 将本 lease 的普通文件独占隔离，两次核对实际 FD 身份与完整摘要后才 unlink；父路径替换不会把清理指向其他文件。原件清理后仅移除确切绑定的 marker。
+- `DiscardKnownRollback` 先查询当前 Assets 库：任何已发布 ID 或 storage key 都禁止删除，数据库不可用也保留。先核对本次 marker 的描述符与完整内容，缺失/被改写/被替换的证据不允许删除仍在的原件；仅两者都已缺失时可确认已知清理的幂等完成。随后通过 Kit `Directory.RemoveFile` 将本 lease 的普通文件独占隔离，两次核对实际 FD 身份与完整摘要后才 unlink；父路径替换不会把清理指向其他文件。原件清理后仅移除确切绑定的 marker。
 - `Committed` 核对当前 owner 的已发布行、不可变元数据/放置、规范路径、持有 FD 和完整 SHA；长读取后重查发布字段，只有一致才清 marker，绝不删除原件。
 
 这些方法不扫描或收养未知旧目录、未知 stage 或其他服务的回执。未知提交不是清理授权，也不会触发重新渲染或再次调用模型。准备和收口的方法受本次私有对象生命周期限定，没有按公开 ID 重新领取删除权限的接口。

@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 
@@ -126,6 +127,36 @@ func (p *PreparedOriginal) removeMarker(ctx context.Context) error {
 	}
 	return p.markers.RemoveFile(ctx, p.markerName, func(file *os.File) error { return p.verifyMarkerFile(file, false) })
 }
+func (p *PreparedOriginal) currentMarker() error {
+	file, err := p.markers.Open(p.markerName, originalMarkerLimit)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return originalStageProblem("original_stage_unconfirmed", "原件准备证据已丢失，不能删除原件")
+		}
+		return err
+	}
+	defer file.Close()
+	return p.verifyMarkerFile(file, false)
+}
+func (p *PreparedOriginal) bothLeavesAbsent() (bool, error) {
+	marker, err := p.markers.Open(p.markerName, originalMarkerLimit)
+	if err == nil {
+		marker.Close()
+		return false, nil
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		return false, err
+	}
+	original, err := p.directory.Open(p.record.StorageKey, p.record.ByteSize)
+	if err == nil {
+		original.Close()
+		return false, nil
+	}
+	if errors.Is(err, os.ErrNotExist) {
+		return true, nil
+	}
+	return false, err
+}
 func (p *PreparedOriginal) unpublished(ctx context.Context) error {
 	var published bool
 	err := p.store.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM visual_assets WHERE id=? OR storage_key=?)`, p.record.ID, p.record.StorageKey).Scan(&published)
@@ -165,7 +196,23 @@ func (p *PreparedOriginal) DiscardKnownRollback(ctx context.Context) error {
 	if err := p.unpublished(ctx); err != nil {
 		return err
 	}
-	err := p.directory.RemoveFile(ctx, p.record.StorageKey, func(file *os.File) error {
+	// Only an already-absent pair is an idempotent cleanup acknowledgement.
+	// A missing, changed or replaced marker cannot authorize deleting bytes.
+	absent, err := p.bothLeavesAbsent()
+	if err != nil {
+		return err
+	}
+	if absent {
+		p.state = "discarded"
+		return nil
+	}
+	if err = p.currentMarker(); err != nil {
+		return err
+	}
+	err = p.directory.RemoveFile(ctx, p.record.StorageKey, func(file *os.File) error {
+		if err := p.currentMarker(); err != nil {
+			return err
+		}
 		if err := p.unpublished(ctx); err != nil {
 			return err
 		}

@@ -147,3 +147,66 @@ func TestOriginalStageCancellationAfterMarkerReclaimsOnlyKnownTemporaryWork(t *t
 		t.Fatal("known canceled temp/original leaked", files, err)
 	}
 }
+
+func TestOriginalStageUnknownMarkerNeverAuthorizesOriginalDeletion(t *testing.T) {
+	for _, mode := range []string{"changed", "replaced", "missing"} {
+		t.Run(mode, func(t *testing.T) {
+			store, _, _ := assetFixture(t)
+			ctx := context.Background()
+			body := []byte("retain bytes with unknown stage evidence")
+			source, hash := originalSource(t, body)
+			stage, err := store.PrepareOriginal(ctx, originalRequest(hash, int64(len(body))), source)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer stage.Close()
+			path, marker := originalPaths(t, stage)
+			switch mode {
+			case "changed":
+				err = os.WriteFile(marker, []byte(`{"schema_version":99,"state":"unknown"}`), 0600)
+			case "replaced":
+				err = os.Rename(marker, marker+".held")
+				if err == nil {
+					err = os.WriteFile(marker, stage.marker, 0600)
+				}
+			case "missing":
+				err = os.Remove(marker)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err = stage.DiscardKnownRollback(ctx); err == nil {
+				t.Fatal("unknown evidence permitted cleanup", mode)
+			}
+			data, err := os.ReadFile(path)
+			if err != nil || string(data) != string(body) {
+				t.Fatal("original deleted before stage evidence was validated", mode, err)
+			}
+		})
+	}
+}
+
+func TestOriginalStageAlreadyAbsentRollbackIsIdempotentWithoutExecution(t *testing.T) {
+	store, _, _ := assetFixture(t)
+	ctx := context.Background()
+	body := []byte("already cleaned after a lost cleanup acknowledgement")
+	source, hash := originalSource(t, body)
+	stage, err := store.PrepareOriginal(ctx, originalRequest(hash, int64(len(body))), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stage.Close()
+	path, marker := originalPaths(t, stage)
+	if err = os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Remove(marker); err != nil {
+		t.Fatal(err)
+	}
+	if err = stage.DiscardKnownRollback(ctx); err != nil {
+		t.Fatal("already absent known rollback not reconciled", err)
+	}
+	if err = stage.DiscardKnownRollback(ctx); err != nil {
+		t.Fatal("repeated cleanup not idempotent", err)
+	}
+}
