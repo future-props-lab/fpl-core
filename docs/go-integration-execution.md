@@ -28,6 +28,8 @@
 
 Read-only IntegrationReport 不返回 nonce、不能序列化或产生执行句柄。AcknowledgeIntegration 只在既有 Outcome 明确 completed/failed 时清理私有证据；不能完成未知任务或启动驱动。已取消的请求仍独立保存后到的真实结果。
 
+观察还先保留为原私有任务目录中的 `.integration-observation-v1-<task UUID>.json`（0600），绑定精确请求摘要，不含领取 nonce。SQL 暂时不可用时，完整脱敏观察和安全的部分输出仍可分别保留为私有观察文件、共用 interrupted outcome；重启只读取事实，不取得执行权。未知版本、绑定不符或冲突文件保留并拒绝采用；明确 completed/failed 结算后才清观察文件，interrupted 不清。普通 Open 不扫文件或重新提交。
+
 ## 验证与未覆盖
 
 `go test -race ./internal/taskstore ./internal/execution` 覆盖 8 并发同请求单领取/单 issue、导入 marker 无执行权、未知账本不接管、静默 SQLite IGNORE 不产生假状态/事件、取消部分结果、停止栅栏、重启不恢复执行权和真实关闭 SQLite 后的文件回执恢复。返回 task 的可变参数不能污染私有快照。配置/快照、真实 HTTP JSON/SSE 和 stdio 的相关集成包 race 另通过。

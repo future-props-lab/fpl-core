@@ -12,7 +12,8 @@ import (
 // known outcome. It cannot complete an unknown task, recover an execution
 // handle, launch a driver, or trust a marker without its private journal.
 func (s *Store) AcknowledgeIntegration(ctx context.Context, id string) error {
-	return sqlite.Transaction(ctx, s.db, func(tx *sql.Tx) error {
+	var binding string
+	err := sqlite.Transaction(ctx, s.db, func(tx *sql.Tx) error {
 		journal, revision, err := readIntegrationAttempt(ctx, tx, id)
 		if err != nil {
 			return err
@@ -21,7 +22,7 @@ func (s *Store) AcknowledgeIntegration(ctx context.Context, id string) error {
 		if err != nil {
 			return err
 		}
-		binding, err := outcomeBinding(task)
+		binding, err = outcomeBinding(task)
 		if err != nil {
 			return err
 		}
@@ -37,4 +38,10 @@ func (s *Store) AcknowledgeIntegration(ctx context.Context, id string) error {
 		journal.Phase, journal.Report = "settled", nil
 		return writeIntegrationAttempt(ctx, tx, id, journal, revision)
 	})
+	if err == nil {
+		s.outcomeMu.Lock()
+		err = s.removeIntegrationObservation(id, binding)
+		s.outcomeMu.Unlock()
+	}
+	return err
 }

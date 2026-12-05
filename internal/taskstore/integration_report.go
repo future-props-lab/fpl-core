@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 
 	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-kit/fault"
@@ -37,7 +38,28 @@ func (a *OwnedIntegration) Observe(ctx context.Context, report json.RawMessage) 
 	// Keep the live evidence admission even if the database becomes unavailable.
 	// Settle can still use the shared filesystem outcome journal in that case.
 	a.observed.Store(true)
-	return sqlite.Transaction(ctx, a.store.db, func(tx *sql.Tx) error {
+	a.store.outcomeMu.Lock()
+	defer a.store.outcomeMu.Unlock()
+	if journal, _, err := a.proof(ctx, a.store.db); err != nil {
+		var problem *fault.Error
+		if errors.As(err, &problem) {
+			return err
+		}
+	} else if journal.Phase == "settled" {
+		return fault.New(409, "integration_already_settled", "集成任务已结束")
+	} else if journal.Phase == "observed" {
+		left, err1 := fingerprint(journal.Report)
+		right, err2 := fingerprint(report)
+		if err1 != nil || err2 != nil || left != right {
+			return fault.New(409, "integration_report_conflict", "任务已保存其他实际回执")
+		}
+	}
+	fileErr := a.store.retainIntegrationObservation(a.ID(), a.binding, report)
+	var problem *fault.Error
+	if errors.As(fileErr, &problem) {
+		return fileErr
+	}
+	err := sqlite.Transaction(ctx, a.store.db, func(tx *sql.Tx) error {
 		journal, revision, err := a.proof(ctx, tx)
 		if err != nil {
 			return err
@@ -69,6 +91,10 @@ func (a *OwnedIntegration) Observe(ctx context.Context, report json.RawMessage) 
 		journal.Phase, journal.Report = "observed", append(json.RawMessage(nil), report...)
 		return writeIntegrationAttempt(ctx, tx, a.ID(), journal, revision)
 	})
+	if err != nil {
+		return errors.Join(fileErr, err)
+	}
+	return nil
 }
 
 func (s *Store) IntegrationReport(ctx context.Context, id string) (out IntegrationReport, err error) {
@@ -88,6 +114,22 @@ func (s *Store) IntegrationReport(ctx context.Context, id string) (out Integrati
 		return out, fault.New(409, "task_owner_mismatch", "恢复记录与原任务不一致")
 	}
 	out.Phase, out.Issued, out.Value = journal.Phase, journal.Issued, journal.Report
+	if journal.Phase != "settled" {
+		file, fileErr := s.readIntegrationObservation(id, journal.Binding)
+		if fileErr != nil && !os.IsNotExist(fileErr) {
+			return out, fileErr
+		}
+		if fileErr == nil {
+			if len(out.Value) > 0 {
+				left, err1 := fingerprint(out.Value)
+				right, err2 := fingerprint(file)
+				if err1 != nil || err2 != nil || left != right {
+					return out, fault.New(409, "integration_observation_conflict", "数据库与文件观察回执不一致；保留原件")
+				}
+			}
+			out.Value, out.Phase = file, "observed"
+		}
+	}
 	return out, nil
 }
 
@@ -124,6 +166,9 @@ func (a *OwnedIntegration) Settle(ctx context.Context, outcome protocol.TaskOutc
 	if err != nil {
 		return task, err
 	}
+	if outcome.Status == "interrupted" {
+		return task, nil
+	}
 	err = sqlite.Transaction(ctx, a.store.db, func(tx *sql.Tx) error {
 		journal, revision, err := a.proof(ctx, tx)
 		if err != nil {
@@ -132,5 +177,10 @@ func (a *OwnedIntegration) Settle(ctx context.Context, outcome protocol.TaskOutc
 		journal.Phase, journal.Report = "settled", nil
 		return writeIntegrationAttempt(ctx, tx, a.ID(), journal, revision)
 	})
+	if err == nil {
+		a.store.outcomeMu.Lock()
+		err = a.store.removeIntegrationObservation(a.ID(), a.binding)
+		a.store.outcomeMu.Unlock()
+	}
 	return task, err
 }
