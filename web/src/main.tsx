@@ -1,5 +1,6 @@
 import { CoreFirstAdmin } from "./features/accounts/CoreFirstAdmin";
 import { CoreSignIn } from "./features/accounts/CoreSignIn";
+import { SetupAuthorizationPage } from "./features/accounts/SetupAuthorizationPage";
 import { authorizationReturn } from "./features/accounts/loginReturn";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -35,6 +36,7 @@ function Boot() {
     [error, setError] = useState("");
   const [signInRequired, setSignInRequired] = useState(false),
     [firstAdmin, setFirstAdmin] = useState(false);
+  const [sourceAuthorization, setSourceAuthorization] = useState(false);
   const native = useRef(false);
   const connected = async () => {
     const current = await fetchApiJson<{
@@ -66,8 +68,9 @@ function Boot() {
     };
     window.addEventListener("core:auth-required", fail);
     const start = async () => {
-      const capability = await fetchApiJson<{ runtime?: string }>("/ready");
+      const capability = await fetchApiJson<{ runtime?: string; mode?: string }>("/ready");
       native.current = capability.runtime === "go";
+      setSourceAuthorization(capability.mode === "source-authorization");
       if (native.current) {
         const bootstrap = await fetchApiJson<{ needs_setup: boolean }>(
           "/v1/auth/bootstrap",
@@ -107,7 +110,11 @@ function Boot() {
         profile={identity.account}
         permissions={identity.permissions}
       >
-        <App />
+        {sourceAuthorization ? <main className="core-unlock">
+          <p role="status">历史数据正在迁入，当前仅开放登录和应用连接授权。</p>
+          {location.pathname === "/setup/authorize" ? <SetupAuthorizationPage preparingImport /> :
+            <p>请从发起连接的应用打开授权链接。</p>}
+        </main> : <App />}
       </CoreOwnerAccess>
     </QueryClientProvider>
   ) : (

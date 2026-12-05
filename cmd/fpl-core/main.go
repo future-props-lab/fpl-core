@@ -465,12 +465,12 @@ func coreHealth(instance string, pendingOutcomes func() int, stopping ...func() 
 
 func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("用法: fpl-core init|upgrade|import-identity|bootstrap-link|serve|start|status|stop|resume --data-root <目录> [--port 19310]")
+		return fmt.Errorf("用法: fpl-core init|upgrade|import-identity|bootstrap-link|serve-source-authorization|serve|start|status|stop|resume --data-root <目录> [--port 19310]")
 	}
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	root := fs.String("data-root", "", "显式数据目录")
 	port := fs.Int("port", 19310, "本机监听端口")
-	web := fs.String("web-root", "", "已构建Core看板目录，仅serve/start使用")
+	web := fs.String("web-root", "", "已构建Core看板目录，用于serve/start或迁入安装授权")
 	developmentLocal := fs.Bool("development-local-session", false, "仅合成开发验收允许本机虚拟账号会话，正式安装不启用")
 	source := fs.String("source-database", "", "显式冻结身份快照")
 	sourceSHA := fs.String("source-sha256", "", "冻结身份快照 SHA-256")
@@ -487,8 +487,8 @@ func run(ctx context.Context, args []string) error {
 	if args[0] != "import-identity" && (*source != "" || *sourceSHA != "" || *sourceKey != "") {
 		return fmt.Errorf("来源参数只用于显式身份迁入")
 	}
-	if *web != "" && args[0] != "serve" && args[0] != "start" {
-		return fmt.Errorf("页面目录只用于serve/start")
+	if *web != "" && args[0] != "serve" && args[0] != "start" && args[0] != "serve-source-authorization" {
+		return fmt.Errorf("页面目录只用于serve/start或serve-source-authorization")
 	}
 	var invalidFlag string
 	fs.Visit(func(f *flag.Flag) {
@@ -504,6 +504,8 @@ func run(ctx context.Context, args []string) error {
 		return err
 	}
 	switch args[0] {
+	case "serve-source-authorization":
+		return serveSourceAuthorization(ctx, absolute, *port, *web)
 	case "bootstrap-link":
 		return bootstrapLink(ctx, absolute)
 	case "init":
