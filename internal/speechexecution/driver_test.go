@@ -382,9 +382,11 @@ func TestBrokerSpeechSuccessReplayAndPrivateFacts(t *testing.T) {
 	}
 	var result struct {
 		Resources []protocol.Resource `json:"resources"`
-		OK        bool                `json:"ok"`
+		Metrics   struct {
+			OK bool `json:"ok"`
+		} `json:"metrics"`
 	}
-	if json.Unmarshal(done.Result, &result) != nil || !result.OK || len(result.Resources) != 1 || result.Resources[0].Name != "speech.wav" || result.Resources[0].SHA256 != digest(pcmWAV()) {
+	if json.Unmarshal(done.Result, &result) != nil || !result.Metrics.OK || len(result.Resources) != 1 || result.Resources[0].Name != "speech.wav" || result.Resources[0].SHA256 != digest(pcmWAV()) {
 		t.Fatal("Source output contract")
 	}
 	evidence, e := f.store.ModelEvidence(f.ctx, task.ID)

@@ -145,8 +145,9 @@ func publicResult(resource protocol.Resource, metrics json.RawMessage) (json.Raw
 	if e != nil {
 		return nil, e
 	}
-	raw, _ := json.Marshal([]protocol.Resource{resource})
-	m["resources"] = raw
 	m["ok"] = json.RawMessage(`true`)
-	return json.Marshal(m)
+	return json.Marshal(struct {
+		Resources []protocol.Resource        `json:"resources"`
+		Metrics   map[string]json.RawMessage `json:"metrics"`
+	}{[]protocol.Resource{resource}, m})
 }

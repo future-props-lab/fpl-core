@@ -11,7 +11,7 @@
 
 `Runtime.Run` 接收原任务 Scope、冻结 Prepared 和一次性的 owned Job。结果的 `Observation/Original/Close` 与 `localspeech.Result` 相同；生产适配器直接委托已有 Supervisor。`ExecuteObserved` 只接受 Broker 发出的非 recovery `CurrentModelAuthority`。它先持久 `speech_prepared` 和 `speech_attempt`，然后用每次 fresh authority 的 Scope 调用引擎；每条 `speech_local` 包含原 task/app/JobID/prepared SHA 和小的原件摘要。prompt/参考文本仅在私有冻结记录中，不进入 public result；路径只保留根 SHA，worker 任意路径没有效力。
 
-完整的正向观察与晚失败可以并存。返回结果不能覆盖较新的回收未知观察。明确 worker failed 且无 cleanup unknown 可成为已知失败；中断、部分文件、晚撤权、观察失败、回收未知保留 unknown，不产生不可变的假终态，也不重发引擎。Source 指标按原字段公开，无费用字段，不生成 fee=0。
+完整的正向观察与晚失败可以并存。返回结果不能覆盖较新的回收未知观察。明确 worker failed 且无 cleanup unknown 可成为已知失败；中断、部分文件、晚撤权、观察失败、回收未知保留 unknown，不产生不可变的假终态，也不重发引擎。Source 指标按原字段在 `metrics` 对象中公开（包含 `ok:true`），顶层仅 `resources` 与 `metrics`，无费用字段，不生成 fee=0。
 
 `LocalSink` 复用 `videoresult.Stager` 的三个现有端口：`BindLocalOriginal`、`MaterializeLocal`、`RecoverIfPresent`。只接同任务固定 `speech.wav` FD、完整 bytes/SHA/MIME 摘要，再复用 PCM16 校验、私有暂存/回执和唯一发布事务。Driver 不实现另一个文件库或 publisher。返回资源需与原摘要及确定 ResourceID 一致，保留名称 speech.wav/audio/wav。
 
@@ -20,3 +20,5 @@
 Source 依据是 `python/dsh_core_worker/{runtime,local_models,models}.py`、已提取的 local_models DTO 与独立 workers；参数/环境/监督 Source 向量见相邻 `localspeech`。本包回归使用真实 Core Broker/TaskStore/Resources/Stager，以及 Kit StartDuplex 的合成 stdio 子进程和真实 PCM16 WAV。替身不会构造假的 production Attestation。覆盖准入未 ready、应用归属、幂等、已知失败、取消、晚撤权、丢失观察、未知资源提交、重启只读恢复、原件/marker/绑定变化和旧完成状态不能覆盖新 cleanup。
 
 本批不包含 Tenant/HTTP/native catalog 装配、安装器或平台真实推理验收。没有下载权重、启动旧 Python 业务服务、读取真实密钥或修改正式目标。真实安装证明及 Apple Silicon 三模型推理仍须独立验收，合成链路通过不会解除这些 blocker。
+
+`testdata/source_result.py` 只执行实际 Source `LocalModels.execute` 的 AST 方法，以 schema/runtime/resource 替身提取三个模型的返回封装向量，并绑定原文件 SHA；这层验证 resources/metrics 结构，不冒充 DTO 或真实推理验收。
