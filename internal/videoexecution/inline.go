@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 
 	"github.com/future-props-lab/fpl-core/internal/execution"
+	"github.com/future-props-lab/fpl-core/internal/modeldelivery"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/internal/videoprovider"
 	"github.com/future-props-lab/fpl-core/protocol"
@@ -22,6 +23,13 @@ type inlineRecovery interface {
 }
 
 func (d *Driver) bindInline(ctx context.Context, client *videoprovider.Client, application string, authority execution.ModelAuthority, observe func(taskstore.ModelObservation) error) (*videoprovider.Client, error) {
+	if sink, ok := d.Results.(modeldelivery.Sink); ok {
+		bound, err := deliveryScope(application, authority, observe).Bind(ctx, sink)
+		if err != nil {
+			return nil, err
+		}
+		return client.WithInlineSink(bound), nil
+	}
 	if sink, ok := d.Results.(inlineSink); ok {
 		bound, err := sink.BindInline(ctx, authority.TaskID(), application, authority.Check, observe)
 		if err != nil {
@@ -30,6 +38,9 @@ func (d *Driver) bindInline(ctx context.Context, client *videoprovider.Client, a
 		return client.WithInlineSink(bound), nil
 	}
 	return client, nil
+}
+func deliveryScope(application string, authority execution.ModelAuthority, observe func(taskstore.ModelObservation) error) modeldelivery.Scope {
+	return modeldelivery.Scope{TaskID: authority.TaskID(), ApplicationID: application, Authorize: authority.Check, Observe: observe}
 }
 func resourceResult(resource protocol.Resource) (json.RawMessage, error) {
 	return json.Marshal(struct {
@@ -43,6 +54,17 @@ func (d *Driver) materializeInline(ctx context.Context, application string, fact
 	}
 	var resource protocol.Resource
 	var err error
+	if sink, ok := d.Results.(modeldelivery.Sink); ok {
+		original := modeldelivery.Original{Inline: facts.inline}
+		if facts.inline == nil {
+			original.Selected = facts.InlineSummary
+		}
+		resource, err = deliveryScope(application, authority, observe).Deliver(ctx, sink, original)
+		if err != nil {
+			return nil, unknown("result_materialization_unconfirmed", "内联原件与观察保留，本地结果交付尚未确认")
+		}
+		return resourceResult(resource)
+	}
 	if facts.inline != nil {
 		sink, ok := d.Results.(inlineSink)
 		if !ok {

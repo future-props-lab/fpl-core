@@ -4,7 +4,8 @@ package sourceimport
 //
 //   - Obtain a live AssetsSnapshot and private AssetsPlan from the approved
 //     frozen source evidence. A JSON summary or closed snapshot is not a plan.
-//   - VisitCustodyFacts to durably archive complete typed source rows once.
+//   - VisitArchiveFacts (or sourcearchive.WriteAssets) to durably archive all
+//     typed source tables once, including global and unassigned facts.
 //     Preserve unknown intent states/large integers/invalid UTF-8 and old IDs;
 //     archive acknowledgement and unclassified/global rows are separate gates.
 //   - Explicitly BindCustodyOriginals with that same approved read request.
@@ -15,7 +16,7 @@ package sourceimport
 //
 // Copying does not attest that the separate history archive is complete. Each
 // RawHistory is a versioned reference to the plan/source plus the complete typed
-// asset row. Complete account history is streamed once through VisitCustodyFacts,
+// asset row. The complete typed history is streamed once through VisitArchiveFacts,
 // never guessed from the planner's conservative Services candidates or repeated
 // inside every alias. Copy returns no activation or grant capability. The caller
 // must require the independent complete archive/business/target receipts before

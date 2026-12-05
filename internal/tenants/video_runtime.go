@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/future-props-lab/fpl-core/internal/execution"
+	"github.com/future-props-lab/fpl-core/internal/imageexecution"
 	"github.com/future-props-lab/fpl-core/internal/resources"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/internal/videoexecution"
@@ -77,5 +78,6 @@ func newVideoDriver(t *Tenant) (*videoexecution.Driver, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &videoexecution.Driver{Fallback: execution.NewHTTPDriver(t.Catalog, t.Resources), Catalog: t.Catalog, References: t.Resources, Results: t.VideoResults, Temporary: uploader, Transport: transport}, nil
+	images := &imageexecution.Driver{Fallback: execution.NewHTTPDriver(t.Catalog, t.Resources), Catalog: t.Catalog, References: t.Resources, Results: t.VideoResults, Transport: transport}
+	return &videoexecution.Driver{Fallback: images, Catalog: t.Catalog, References: t.Resources, Results: t.VideoResults, Temporary: uploader, Transport: transport}, nil
 }

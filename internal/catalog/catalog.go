@@ -176,7 +176,7 @@ func (c Catalog) Save(ctx context.Context, d Document, expected int64, secretRef
 			ref = ""
 		} else {
 			if p.BaseURL == "" {
-				p.BaseURL = map[string]string{"deepseek": "https://api.deepseek.com", "openai": "https://api.openai.com/v1", "anthropic": "https://api.anthropic.com/v1", "volcengine_video": "https://ark.cn-beijing.volces.com/api/v3", "autodl_video": "https://www.autodl.art"}[p.Kind]
+				p.BaseURL = map[string]string{"deepseek": "https://api.deepseek.com", "openai": "https://api.openai.com/v1", "anthropic": "https://api.anthropic.com/v1", "volcengine_image": "https://ark.cn-beijing.volces.com/api/v3", "volcengine_video": "https://ark.cn-beijing.volces.com/api/v3", "autodl_video": "https://www.autodl.art"}[p.Kind]
 			}
 			var err error
 			p.BaseURL, err = NormalizeURL(p.BaseURL)

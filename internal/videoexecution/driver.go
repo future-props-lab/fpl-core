@@ -19,6 +19,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/catalog"
 	"github.com/future-props-lab/fpl-core/internal/execution"
+	"github.com/future-props-lab/fpl-core/internal/modeldelivery"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/internal/videoprovider"
 	"github.com/future-props-lab/fpl-core/protocol"
@@ -241,7 +242,13 @@ func (d *Driver) follow(ctx context.Context, r protocol.Execution, client *video
 			if err := authority.Check(ctx); err != nil {
 				return nil, unknown("model_authorization_unavailable", "已保留原结果观察；授权失效后未下载或发布")
 			}
-			resource, err := d.Results.Materialize(ctx, authority.TaskID(), r.ApplicationID, facts.ResultURL, authority.Check, observe)
+			var resource protocol.Resource
+			var err error
+			if sink, ok := d.Results.(modeldelivery.Sink); ok {
+				resource, err = deliveryScope(r.ApplicationID, authority, observe).Deliver(ctx, sink, modeldelivery.Original{URL: facts.ResultURL})
+			} else {
+				resource, err = d.Results.Materialize(ctx, authority.TaskID(), r.ApplicationID, facts.ResultURL, authority.Check, observe)
+			}
 			if err != nil {
 				return nil, unknown("result_materialization_unconfirmed", "供应商结果已保留，本地文件交付尚未确认")
 			}
