@@ -1,0 +1,6330 @@
+{
+  "source_sha256": {
+    "autodl_workflows.py": "1a47526648442eeef342dfad37b6cb3c49d195c0984b8e9e43e9b1431656a16a",
+    "zealman_workflows.py": "c30836cb401e2b1fad906ae4abfc553a0f2babe796a32e921e08b08b3c2cf8b3"
+  },
+  "vectors": [
+    {
+      "name": "minimax_h3_adl_int8/default",
+      "kind": "autodl_video",
+      "model": "minimax_h3_adl_int8",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_adl_int8/min",
+      "kind": "autodl_video",
+      "model": "minimax_h3_adl_int8",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 1,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 1,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_adl_int8/max",
+      "kind": "autodl_video",
+      "model": "minimax_h3_adl_int8",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 15,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 15,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_adl_int8/under",
+      "kind": "autodl_video",
+      "model": "minimax_h3_adl_int8",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 0,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_adl_int8/over",
+      "kind": "autodl_video",
+      "model": "minimax_h3_adl_int8",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 16,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_adl_int8/watermark",
+      "kind": "autodl_video",
+      "model": "minimax_h3_adl_int8",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "watermark": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_adl_int8/audioflag",
+      "kind": "autodl_video",
+      "model": "minimax_h3_adl_int8",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "generate_audio": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_adl_int8/resolution",
+      "kind": "autodl_video",
+      "model": "minimax_h3_adl_int8",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "resolution": "bogus"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_adl_int8/params",
+      "kind": "autodl_video",
+      "model": "minimax_h3_adl_int8",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "bogus": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_adl_int8/mode",
+      "kind": "autodl_video",
+      "model": "minimax_h3_adl_int8",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_adl_int8/seed/0",
+      "kind": "autodl_video",
+      "model": "minimax_h3_adl_int8",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 0
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 0,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_adl_int8/seed/999999999999999",
+      "kind": "autodl_video",
+      "model": "minimax_h3_adl_int8",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 999999999999999
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 999999999999999,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_adl_int8/seed/1000000000000000",
+      "kind": "autodl_video",
+      "model": "minimax_h3_adl_int8",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 1000000000000000
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_adl_int8/seed/-1",
+      "kind": "autodl_video",
+      "model": "minimax_h3_adl_int8",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": -1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_adl_int8/seed/True",
+      "kind": "autodl_video",
+      "model": "minimax_h3_adl_int8",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": true
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_titi/default",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titi",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 10,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {}
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 10,
+        "ref_image": "https://fixture.example/image0",
+        "ref_video": "https://fixture.example/video"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        },
+        {
+          "id": "video",
+          "kind": "video",
+          "role": "",
+          "mime": "video/mp4",
+          "size": 4,
+          "value": "https://fixture.example/video"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_titi/min",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titi",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {}
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "ref_image": "https://fixture.example/image0",
+        "ref_video": "https://fixture.example/video"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        },
+        {
+          "id": "video",
+          "kind": "video",
+          "role": "",
+          "mime": "video/mp4",
+          "size": 4,
+          "value": "https://fixture.example/video"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_titi/max",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titi",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 25,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {}
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 25,
+        "ref_image": "https://fixture.example/image0",
+        "ref_video": "https://fixture.example/video"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        },
+        {
+          "id": "video",
+          "kind": "video",
+          "role": "",
+          "mime": "video/mp4",
+          "size": 4,
+          "value": "https://fixture.example/video"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_titi/under",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titi",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 4,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {}
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_titi/over",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titi",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 26,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {}
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_titi/watermark",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titi",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 10,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {},
+        "watermark": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_titi/audioflag",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titi",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 10,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {},
+        "generate_audio": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_titi/resolution",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titi",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 10,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {},
+        "resolution": "bogus"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_titi/params",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titi",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 10,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {
+          "bogus": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_titi/mode",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titi",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 10,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {}
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_titim/default",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titim",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 10,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {}
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 10,
+        "ref_image_0": "https://fixture.example/image0",
+        "ref_video": "https://fixture.example/video"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        },
+        {
+          "id": "video",
+          "kind": "video",
+          "role": "",
+          "mime": "video/mp4",
+          "size": 4,
+          "value": "https://fixture.example/video"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_titim/min",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titim",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {}
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "ref_image_0": "https://fixture.example/image0",
+        "ref_video": "https://fixture.example/video"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        },
+        {
+          "id": "video",
+          "kind": "video",
+          "role": "",
+          "mime": "video/mp4",
+          "size": 4,
+          "value": "https://fixture.example/video"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_titim/max",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titim",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 25,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {}
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 25,
+        "ref_image_0": "https://fixture.example/image0",
+        "ref_video": "https://fixture.example/video"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        },
+        {
+          "id": "video",
+          "kind": "video",
+          "role": "",
+          "mime": "video/mp4",
+          "size": 4,
+          "value": "https://fixture.example/video"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_titim/under",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titim",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 4,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {}
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_titim/over",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titim",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 26,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {}
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_titim/watermark",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titim",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 10,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {},
+        "watermark": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_titim/audioflag",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titim",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 10,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {},
+        "generate_audio": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_titim/resolution",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titim",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 10,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {},
+        "resolution": "bogus"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_titim/params",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titim",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 10,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {
+          "bogus": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_titim/mode",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titim",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 10,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {}
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_nono/default",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_nono",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {}
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_nono/min",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_nono",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 1,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {}
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 1,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_nono/max",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_nono",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 15,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {}
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 15,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_nono/under",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_nono",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 0,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {}
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_nono/over",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_nono",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 16,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {}
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_nono/watermark",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_nono",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {},
+        "watermark": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_nono/audioflag",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_nono",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {},
+        "generate_audio": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_nono/resolution",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_nono",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {},
+        "resolution": "bogus"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_nono/params",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_nono",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "bogus": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_nono/mode",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_nono",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {}
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_nono/960/9:16",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_nono",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {},
+        "resolution": "960p",
+        "ratio": "9:16"
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "960p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_nono/960/16:9",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_nono",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {},
+        "resolution": "960p",
+        "ratio": "16:9"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u30/default",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u30",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_u30/min",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u30",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 1,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 1,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_u30/max",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u30",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 15,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 15,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_u30/under",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u30",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 0,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u30/over",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u30",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 16,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u30/watermark",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u30",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "watermark": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u30/audioflag",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u30",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "generate_audio": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u30/resolution",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u30",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "resolution": "bogus"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u30/params",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u30",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "bogus": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u30/mode",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u30",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u30/seed/0",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u30",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 0
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 0,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_u30/seed/999999999999999",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u30",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 999999999999999
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 999999999999999,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_u30/seed/1000000000000000",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u30",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 1000000000000000
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u30/seed/-1",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u30",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": -1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u30/seed/True",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u30",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": true
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u30/960/9:16",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u30",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "resolution": "960p",
+        "ratio": "9:16"
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "960p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_u30/960/16:9",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u30",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "resolution": "960p",
+        "ratio": "16:9"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u24/default",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u24",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_u24/min",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u24",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 1,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 1,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_u24/max",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u24",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 15,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 15,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_u24/under",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u24",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 0,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u24/over",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u24",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 16,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u24/watermark",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u24",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "watermark": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u24/audioflag",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u24",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "generate_audio": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u24/resolution",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u24",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "resolution": "bogus"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u24/params",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u24",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "bogus": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u24/mode",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u24",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u24/seed/0",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u24",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 0
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 0,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_u24/seed/999999999999999",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u24",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 999999999999999
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 999999999999999,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_u24/seed/1000000000000000",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u24",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 1000000000000000
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u24/seed/-1",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u24",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": -1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u24/seed/True",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u24",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": true
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u24/square",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u24",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "ratio": "1:1"
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p(1:1)",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_u08/default",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u08",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_u08/min",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u08",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 1,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 1,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_u08/max",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u08",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 15,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 15,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_u08/under",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u08",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 0,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u08/over",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u08",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 16,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u08/watermark",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u08",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "watermark": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u08/audioflag",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u08",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "generate_audio": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u08/resolution",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u08",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "resolution": "bogus"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u08/params",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u08",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "bogus": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u08/mode",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u08",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u08/seed/0",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u08",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 0
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 0,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_u08/seed/999999999999999",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u08",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 999999999999999
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 999999999999999,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_zm_u08/seed/1000000000000000",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u08",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 1000000000000000
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u08/seed/-1",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u08",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": -1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u08/seed/True",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u08",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": true
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_zm_u08/square",
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_u08",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "ratio": "1:1"
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p(1:1)",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2_15s/default",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2_15s",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 17
+      },
+      "references": []
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2_15s/min",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2_15s",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 1,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 1,
+        "seed": 17
+      },
+      "references": []
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2_15s/max",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2_15s",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 15,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 15,
+        "seed": 17
+      },
+      "references": []
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2_15s/under",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2_15s",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 0,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2_15s/over",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2_15s",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 16,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2_15s/watermark",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2_15s",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "watermark": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2_15s/audioflag",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2_15s",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "generate_audio": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2_15s/resolution",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2_15s",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "resolution": "bogus"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2_15s/params",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2_15s",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "bogus": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2_15s/mode",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2_15s",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2_15s/seed/1",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2_15s",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 1
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 1
+      },
+      "references": []
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2_15s/seed/999999999999999",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2_15s",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 999999999999999
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 999999999999999
+      },
+      "references": []
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2_15s/seed/1000000000000000",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2_15s",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 1000000000000000
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2_15s/seed/-1",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2_15s",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": -1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2_15s/seed/True",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2_15s",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": true
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5_15s/default",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5_15s",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5_15s/min",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5_15s",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 1,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 1,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5_15s/max",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5_15s",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 15,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 15,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5_15s/under",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5_15s",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 0,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5_15s/over",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5_15s",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 16,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5_15s/watermark",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5_15s",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "watermark": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5_15s/audioflag",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5_15s",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "generate_audio": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5_15s/resolution",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5_15s",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "resolution": "bogus"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5_15s/params",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5_15s",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "bogus": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5_15s/mode",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5_15s",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5_15s/seed/1",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5_15s",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 1
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 1,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5_15s/seed/999999999999999",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5_15s",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 999999999999999
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 999999999999999,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5_15s/seed/1000000000000000",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5_15s",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 1000000000000000
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5_15s/seed/-1",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5_15s",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": -1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5_15s/seed/True",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5_15s",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": true
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5_15s/square",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5_15s",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "ratio": "1:1"
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p(1:1)",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2/default",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 17
+      },
+      "references": []
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2/min",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 1,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 1,
+        "seed": 17
+      },
+      "references": []
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2/max",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 10,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 10,
+        "seed": 17
+      },
+      "references": []
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2/under",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 0,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2/over",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 11,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2/watermark",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "watermark": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2/audioflag",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "generate_audio": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2/resolution",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "resolution": "bogus"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2/params",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "bogus": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2/mode",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2/seed/1",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 1
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 1
+      },
+      "references": []
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2/seed/999999999999999",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 999999999999999
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 999999999999999
+      },
+      "references": []
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2/seed/1000000000000000",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 1000000000000000
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2/seed/-1",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": -1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video_v2/seed/True",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video_v2",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": true
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video/default",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [
+          "audio0"
+        ],
+        "video_asset_ids": [],
+        "workflow_parameters": {}
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "audio_duration": 5,
+        "ref_image_0": "https://fixture.example/image0",
+        "ref_audio_0": "https://fixture.example/audio0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        },
+        {
+          "id": "audio0",
+          "kind": "audio",
+          "role": "",
+          "mime": "audio/wav",
+          "size": 4,
+          "value": "https://fixture.example/audio0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video/min",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 1,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [
+          "audio0"
+        ],
+        "video_asset_ids": [],
+        "workflow_parameters": {}
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "audio_duration": 1,
+        "ref_image_0": "https://fixture.example/image0",
+        "ref_audio_0": "https://fixture.example/audio0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        },
+        {
+          "id": "audio0",
+          "kind": "audio",
+          "role": "",
+          "mime": "audio/wav",
+          "size": 4,
+          "value": "https://fixture.example/audio0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video/max",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 15,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [
+          "audio0"
+        ],
+        "video_asset_ids": [],
+        "workflow_parameters": {}
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "audio_duration": 15,
+        "ref_image_0": "https://fixture.example/image0",
+        "ref_audio_0": "https://fixture.example/audio0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        },
+        {
+          "id": "audio0",
+          "kind": "audio",
+          "role": "",
+          "mime": "audio/wav",
+          "size": 4,
+          "value": "https://fixture.example/audio0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video/under",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 0,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [
+          "audio0"
+        ],
+        "video_asset_ids": [],
+        "workflow_parameters": {}
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video/over",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 16,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [
+          "audio0"
+        ],
+        "video_asset_ids": [],
+        "workflow_parameters": {}
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video/watermark",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [
+          "audio0"
+        ],
+        "video_asset_ids": [],
+        "workflow_parameters": {},
+        "watermark": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video/audioflag",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [
+          "audio0"
+        ],
+        "video_asset_ids": [],
+        "workflow_parameters": {},
+        "generate_audio": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video/resolution",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [
+          "audio0"
+        ],
+        "video_asset_ids": [],
+        "workflow_parameters": {},
+        "resolution": "bogus"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video/params",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [
+          "audio0"
+        ],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "bogus": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_image_audio_to_video/mode",
+      "kind": "autodl_video",
+      "model": "minimax_h3_image_audio_to_video",
+      "payload": {
+        "mode": "frames",
+        "prompt": "",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [
+          "audio0"
+        ],
+        "video_asset_ids": [],
+        "workflow_parameters": {}
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5/default",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5/min",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 1,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 1,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5/max",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 10,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 10,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5/under",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 0,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5/over",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 11,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5/watermark",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "watermark": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5/audioflag",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "generate_audio": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5/resolution",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "resolution": "bogus"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5/params",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "bogus": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5/mode",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5/seed/1",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 1
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 1,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5/seed/999999999999999",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 999999999999999
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 999999999999999,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5/seed/1000000000000000",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 1000000000000000
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5/seed/-1",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": -1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5/seed/True",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": true
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_v5/square",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_v5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "ratio": "1:1"
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p(1:1)",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 17,
+        "ref_image_0": "https://fixture.example/image0"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_lightx2v_no_pic/default",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 17
+      },
+      "references": []
+    },
+    {
+      "name": "minimax_h3_lightx2v_no_pic/min",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 1,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 1,
+        "seed": 17
+      },
+      "references": []
+    },
+    {
+      "name": "minimax_h3_lightx2v_no_pic/max",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 15,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 15,
+        "seed": 17
+      },
+      "references": []
+    },
+    {
+      "name": "minimax_h3_lightx2v_no_pic/under",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 0,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_no_pic/over",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 16,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_no_pic/watermark",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "watermark": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_no_pic/audioflag",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "generate_audio": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_no_pic/resolution",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "resolution": "bogus"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_no_pic/params",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "bogus": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_no_pic/mode",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_no_pic/seed/1",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 1
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 1
+      },
+      "references": []
+    },
+    {
+      "name": "minimax_h3_lightx2v_no_pic/seed/999999999999999",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 999999999999999
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 999999999999999
+      },
+      "references": []
+    },
+    {
+      "name": "minimax_h3_lightx2v_no_pic/seed/1000000000000000",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 1000000000000000
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_no_pic/seed/-1",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": -1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_no_pic/seed/True",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": true
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v_no_pic/square",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "payload": {
+        "mode": "text",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "ratio": "1:1"
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p(1:1)",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 17
+      },
+      "references": []
+    },
+    {
+      "name": "minimax_h3_lightx2v/default",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "first_frame_asset_id": "first",
+        "last_frame_asset_id": "last"
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 17,
+        "first_frame": "https://fixture.example/first",
+        "last_frame": "https://fixture.example/last"
+      },
+      "references": [
+        {
+          "id": "first",
+          "kind": "image",
+          "role": "first_frame",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/first"
+        },
+        {
+          "id": "last",
+          "kind": "image",
+          "role": "last_frame",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/last"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_lightx2v/min",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 1,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "first_frame_asset_id": "first",
+        "last_frame_asset_id": "last"
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 1,
+        "seed": 17,
+        "first_frame": "https://fixture.example/first",
+        "last_frame": "https://fixture.example/last"
+      },
+      "references": [
+        {
+          "id": "first",
+          "kind": "image",
+          "role": "first_frame",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/first"
+        },
+        {
+          "id": "last",
+          "kind": "image",
+          "role": "last_frame",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/last"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_lightx2v/max",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 15,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "first_frame_asset_id": "first",
+        "last_frame_asset_id": "last"
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 15,
+        "seed": 17,
+        "first_frame": "https://fixture.example/first",
+        "last_frame": "https://fixture.example/last"
+      },
+      "references": [
+        {
+          "id": "first",
+          "kind": "image",
+          "role": "first_frame",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/first"
+        },
+        {
+          "id": "last",
+          "kind": "image",
+          "role": "last_frame",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/last"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_lightx2v/under",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 0,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "first_frame_asset_id": "first",
+        "last_frame_asset_id": "last"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v/over",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 16,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "first_frame_asset_id": "first",
+        "last_frame_asset_id": "last"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v/watermark",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "first_frame_asset_id": "first",
+        "last_frame_asset_id": "last",
+        "watermark": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v/audioflag",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "first_frame_asset_id": "first",
+        "last_frame_asset_id": "last",
+        "generate_audio": false
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v/resolution",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "first_frame_asset_id": "first",
+        "last_frame_asset_id": "last",
+        "resolution": "bogus"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v/params",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "bogus": 1
+        },
+        "first_frame_asset_id": "first",
+        "last_frame_asset_id": "last"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v/mode",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "first_frame_asset_id": "first",
+        "last_frame_asset_id": "last"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v/seed/1",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 1
+        },
+        "first_frame_asset_id": "first",
+        "last_frame_asset_id": "last"
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 1,
+        "first_frame": "https://fixture.example/first",
+        "last_frame": "https://fixture.example/last"
+      },
+      "references": [
+        {
+          "id": "first",
+          "kind": "image",
+          "role": "first_frame",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/first"
+        },
+        {
+          "id": "last",
+          "kind": "image",
+          "role": "last_frame",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/last"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_lightx2v/seed/999999999999999",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 999999999999999
+        },
+        "first_frame_asset_id": "first",
+        "last_frame_asset_id": "last"
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p竖",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 999999999999999,
+        "first_frame": "https://fixture.example/first",
+        "last_frame": "https://fixture.example/last"
+      },
+      "references": [
+        {
+          "id": "first",
+          "kind": "image",
+          "role": "first_frame",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/first"
+        },
+        {
+          "id": "last",
+          "kind": "image",
+          "role": "last_frame",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/last"
+        }
+      ]
+    },
+    {
+      "name": "minimax_h3_lightx2v/seed/1000000000000000",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 1000000000000000
+        },
+        "first_frame_asset_id": "first",
+        "last_frame_asset_id": "last"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v/seed/-1",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": -1
+        },
+        "first_frame_asset_id": "first",
+        "last_frame_asset_id": "last"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v/seed/True",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": true
+        },
+        "first_frame_asset_id": "first",
+        "last_frame_asset_id": "last"
+      },
+      "valid": false
+    },
+    {
+      "name": "minimax_h3_lightx2v/square",
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v",
+      "payload": {
+        "mode": "frames",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [],
+        "audio_asset_ids": [],
+        "video_asset_ids": [],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "first_frame_asset_id": "first",
+        "last_frame_asset_id": "last",
+        "ratio": "1:1"
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "768p(1:1)",
+        "prompt": "中文场景",
+        "duration": 5,
+        "seed": 17,
+        "first_frame": "https://fixture.example/first",
+        "last_frame": "https://fixture.example/last"
+      },
+      "references": [
+        {
+          "id": "first",
+          "kind": "image",
+          "role": "first_frame",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/first"
+        },
+        {
+          "id": "last",
+          "kind": "image",
+          "role": "last_frame",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/last"
+        }
+      ]
+    },
+    {
+      "name": "wan2.2animate-v4-motion_retargeting/default",
+      "kind": "autodl_video",
+      "model": "wan2.2animate-v4-motion_retargeting",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "464*832px(竖版)",
+        "seed": 17,
+        "ref_image": "https://fixture.example/image0",
+        "ref_video": "https://fixture.example/video"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        },
+        {
+          "id": "video",
+          "kind": "video",
+          "role": "",
+          "mime": "video/mp4",
+          "size": 4,
+          "value": "https://fixture.example/video"
+        }
+      ]
+    },
+    {
+      "name": "wan2.2animate-v4-motion_retargeting/min",
+      "kind": "autodl_video",
+      "model": "wan2.2animate-v4-motion_retargeting",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 1,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "464*832px(竖版)",
+        "seed": 17,
+        "ref_image": "https://fixture.example/image0",
+        "ref_video": "https://fixture.example/video"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        },
+        {
+          "id": "video",
+          "kind": "video",
+          "role": "",
+          "mime": "video/mp4",
+          "size": 4,
+          "value": "https://fixture.example/video"
+        }
+      ]
+    },
+    {
+      "name": "wan2.2animate-v4-motion_retargeting/max",
+      "kind": "autodl_video",
+      "model": "wan2.2animate-v4-motion_retargeting",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 15,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "464*832px(竖版)",
+        "seed": 17,
+        "ref_image": "https://fixture.example/image0",
+        "ref_video": "https://fixture.example/video"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        },
+        {
+          "id": "video",
+          "kind": "video",
+          "role": "",
+          "mime": "video/mp4",
+          "size": 4,
+          "value": "https://fixture.example/video"
+        }
+      ]
+    },
+    {
+      "name": "wan2.2animate-v4-motion_retargeting/under",
+      "kind": "autodl_video",
+      "model": "wan2.2animate-v4-motion_retargeting",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 0,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "464*832px(竖版)",
+        "seed": 17,
+        "ref_image": "https://fixture.example/image0",
+        "ref_video": "https://fixture.example/video"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        },
+        {
+          "id": "video",
+          "kind": "video",
+          "role": "",
+          "mime": "video/mp4",
+          "size": 4,
+          "value": "https://fixture.example/video"
+        }
+      ]
+    },
+    {
+      "name": "wan2.2animate-v4-motion_retargeting/over",
+      "kind": "autodl_video",
+      "model": "wan2.2animate-v4-motion_retargeting",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 16,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "464*832px(竖版)",
+        "seed": 17,
+        "ref_image": "https://fixture.example/image0",
+        "ref_video": "https://fixture.example/video"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        },
+        {
+          "id": "video",
+          "kind": "video",
+          "role": "",
+          "mime": "video/mp4",
+          "size": 4,
+          "value": "https://fixture.example/video"
+        }
+      ]
+    },
+    {
+      "name": "wan2.2animate-v4-motion_retargeting/watermark",
+      "kind": "autodl_video",
+      "model": "wan2.2animate-v4-motion_retargeting",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "watermark": false
+      },
+      "valid": false
+    },
+    {
+      "name": "wan2.2animate-v4-motion_retargeting/audioflag",
+      "kind": "autodl_video",
+      "model": "wan2.2animate-v4-motion_retargeting",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "generate_audio": false
+      },
+      "valid": false
+    },
+    {
+      "name": "wan2.2animate-v4-motion_retargeting/resolution",
+      "kind": "autodl_video",
+      "model": "wan2.2animate-v4-motion_retargeting",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {
+          "seed": 17
+        },
+        "resolution": "bogus"
+      },
+      "valid": false
+    },
+    {
+      "name": "wan2.2animate-v4-motion_retargeting/params",
+      "kind": "autodl_video",
+      "model": "wan2.2animate-v4-motion_retargeting",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {
+          "bogus": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "wan2.2animate-v4-motion_retargeting/mode",
+      "kind": "autodl_video",
+      "model": "wan2.2animate-v4-motion_retargeting",
+      "payload": {
+        "mode": "frames",
+        "prompt": "",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "wan2.2animate-v4-motion_retargeting/seed/1",
+      "kind": "autodl_video",
+      "model": "wan2.2animate-v4-motion_retargeting",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {
+          "seed": 1
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "464*832px(竖版)",
+        "seed": 1,
+        "ref_image": "https://fixture.example/image0",
+        "ref_video": "https://fixture.example/video"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        },
+        {
+          "id": "video",
+          "kind": "video",
+          "role": "",
+          "mime": "video/mp4",
+          "size": 4,
+          "value": "https://fixture.example/video"
+        }
+      ]
+    },
+    {
+      "name": "wan2.2animate-v4-motion_retargeting/seed/999999999999999",
+      "kind": "autodl_video",
+      "model": "wan2.2animate-v4-motion_retargeting",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {
+          "seed": 999999999999999
+        }
+      },
+      "valid": true,
+      "wire": {
+        "resolution": "464*832px(竖版)",
+        "seed": 999999999999999,
+        "ref_image": "https://fixture.example/image0",
+        "ref_video": "https://fixture.example/video"
+      },
+      "references": [
+        {
+          "id": "image0",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "https://fixture.example/image0"
+        },
+        {
+          "id": "video",
+          "kind": "video",
+          "role": "",
+          "mime": "video/mp4",
+          "size": 4,
+          "value": "https://fixture.example/video"
+        }
+      ]
+    },
+    {
+      "name": "wan2.2animate-v4-motion_retargeting/seed/1000000000000000",
+      "kind": "autodl_video",
+      "model": "wan2.2animate-v4-motion_retargeting",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {
+          "seed": 1000000000000000
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "wan2.2animate-v4-motion_retargeting/seed/-1",
+      "kind": "autodl_video",
+      "model": "wan2.2animate-v4-motion_retargeting",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {
+          "seed": -1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "wan2.2animate-v4-motion_retargeting/seed/True",
+      "kind": "autodl_video",
+      "model": "wan2.2animate-v4-motion_retargeting",
+      "payload": {
+        "mode": "reference",
+        "prompt": "",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image0"
+        ],
+        "audio_asset_ids": [],
+        "video_asset_ids": [
+          "video"
+        ],
+        "workflow_parameters": {
+          "seed": true
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "U17-9图1视频3音频V1-api/default",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {}
+      },
+      "valid": true,
+      "wire": {
+        "workflow_id": "U17-9图1视频3音频V1-api",
+        "input_values": {
+          "prompt": "中文场景",
+          "value": 5,
+          "aspect_ratio": "16:9 (Widescreen)",
+          "megapixels": 0.9,
+          "value_2": 1.5,
+          "ref_image_0": "uploaded/image",
+          "ref_audio_0": "uploaded/audio"
+        },
+        "source": "api",
+        "client_id": "fpl-fixture"
+      },
+      "references": [
+        {
+          "id": "image",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "uploaded/image"
+        },
+        {
+          "id": "audio",
+          "kind": "audio",
+          "role": "",
+          "mime": "audio/wav",
+          "size": 4,
+          "value": "uploaded/audio"
+        }
+      ]
+    },
+    {
+      "name": "U17-9图1视频3音频V1-api/min",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 4,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {}
+      },
+      "valid": true,
+      "wire": {
+        "workflow_id": "U17-9图1视频3音频V1-api",
+        "input_values": {
+          "prompt": "中文场景",
+          "value": 4,
+          "aspect_ratio": "16:9 (Widescreen)",
+          "megapixels": 0.9,
+          "value_2": 1.5,
+          "ref_image_0": "uploaded/image",
+          "ref_audio_0": "uploaded/audio"
+        },
+        "source": "api",
+        "client_id": "fpl-fixture"
+      },
+      "references": [
+        {
+          "id": "image",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "uploaded/image"
+        },
+        {
+          "id": "audio",
+          "kind": "audio",
+          "role": "",
+          "mime": "audio/wav",
+          "size": 4,
+          "value": "uploaded/audio"
+        }
+      ]
+    },
+    {
+      "name": "U17-9图1视频3音频V1-api/max",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 15,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {}
+      },
+      "valid": true,
+      "wire": {
+        "workflow_id": "U17-9图1视频3音频V1-api",
+        "input_values": {
+          "prompt": "中文场景",
+          "value": 15,
+          "aspect_ratio": "16:9 (Widescreen)",
+          "megapixels": 0.9,
+          "value_2": 1.5,
+          "ref_image_0": "uploaded/image",
+          "ref_audio_0": "uploaded/audio"
+        },
+        "source": "api",
+        "client_id": "fpl-fixture"
+      },
+      "references": [
+        {
+          "id": "image",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "uploaded/image"
+        },
+        {
+          "id": "audio",
+          "kind": "audio",
+          "role": "",
+          "mime": "audio/wav",
+          "size": 4,
+          "value": "uploaded/audio"
+        }
+      ]
+    },
+    {
+      "name": "U17-9图1视频3音频V1-api/under",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 3,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {}
+      },
+      "valid": false
+    },
+    {
+      "name": "U17-9图1视频3音频V1-api/over",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 16,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {}
+      },
+      "valid": false
+    },
+    {
+      "name": "U17-9图1视频3音频V1-api/watermark",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {},
+        "watermark": false
+      },
+      "valid": false
+    },
+    {
+      "name": "U17-9图1视频3音频V1-api/resolution",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {},
+        "resolution": "720p"
+      },
+      "valid": false
+    },
+    {
+      "name": "U17-9图1视频3音频V1-api/unknownnull",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "unknown": null
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "U17-9图1视频3音频V1-api/boolseed",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "seed": true
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "U17-9图1视频3音频V1-api/video",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {},
+        "video_asset_ids": [
+          "video"
+        ]
+      },
+      "valid": true,
+      "wire": {
+        "workflow_id": "U17-9图1视频3音频V1-api",
+        "input_values": {
+          "prompt": "中文场景",
+          "value": 5,
+          "aspect_ratio": "16:9 (Widescreen)",
+          "megapixels": 0.9,
+          "value_2": 1.5,
+          "ref_image_0": "uploaded/image",
+          "ref_audio_0": "uploaded/audio",
+          "ref_video_0": "uploaded/video"
+        },
+        "source": "api",
+        "client_id": "fpl-fixture"
+      },
+      "references": [
+        {
+          "id": "image",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "uploaded/image"
+        },
+        {
+          "id": "audio",
+          "kind": "audio",
+          "role": "",
+          "mime": "audio/wav",
+          "size": 4,
+          "value": "uploaded/audio"
+        },
+        {
+          "id": "video",
+          "kind": "video",
+          "role": "",
+          "mime": "video/mp4",
+          "size": 4,
+          "value": "uploaded/video"
+        }
+      ]
+    },
+    {
+      "name": "U17-9图1视频3音频V1-api/parameters/225",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "width": 256,
+          "height": 2048,
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "U17-9图1视频3音频V1-api/parameters/226",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "width": 257,
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "U17-9图1视频3音频V1-api/parameters/227",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "megapixels": 0.1,
+          "upscale_factor": 2
+        }
+      },
+      "valid": true,
+      "wire": {
+        "workflow_id": "U17-9图1视频3音频V1-api",
+        "input_values": {
+          "prompt": "中文场景",
+          "value": 5,
+          "aspect_ratio": "16:9 (Widescreen)",
+          "megapixels": 0.1,
+          "value_2": 2,
+          "ref_image_0": "uploaded/image",
+          "ref_audio_0": "uploaded/audio"
+        },
+        "source": "api",
+        "client_id": "fpl-fixture"
+      },
+      "references": [
+        {
+          "id": "image",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "uploaded/image"
+        },
+        {
+          "id": "audio",
+          "kind": "audio",
+          "role": "",
+          "mime": "audio/wav",
+          "size": 4,
+          "value": "uploaded/audio"
+        }
+      ]
+    },
+    {
+      "name": "U17-9图1视频3音频V1-api/parameters/228",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "megapixels": 2.1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "U17-9图1视频3音频V1-api/parameters/229",
+      "kind": "zealman_video",
+      "model": "U17-9图1视频3音频V1-api",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "width": null,
+          "height": null,
+          "seed": null,
+          "megapixels": 0.9
+        }
+      },
+      "valid": true,
+      "wire": {
+        "workflow_id": "U17-9图1视频3音频V1-api",
+        "input_values": {
+          "prompt": "中文场景",
+          "value": 5,
+          "aspect_ratio": "16:9 (Widescreen)",
+          "megapixels": 0.9,
+          "value_2": 1.5,
+          "ref_image_0": "uploaded/image",
+          "ref_audio_0": "uploaded/audio"
+        },
+        "source": "api",
+        "client_id": "fpl-fixture"
+      },
+      "references": [
+        {
+          "id": "image",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "uploaded/image"
+        },
+        {
+          "id": "audio",
+          "kind": "audio",
+          "role": "",
+          "mime": "audio/wav",
+          "size": 4,
+          "value": "uploaded/audio"
+        }
+      ]
+    },
+    {
+      "name": "U06-9图3音频-V5/default",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "seed": 1125899906842624
+        }
+      },
+      "valid": true,
+      "wire": {
+        "workflow_id": "U06-9图3音频-V5",
+        "input_values": {
+          "prompt": "中文场景",
+          "value": 5,
+          "param_4": 1344,
+          "param_5": 768,
+          "seed": 1125899906842624,
+          "ref_image_0": "uploaded/image",
+          "ref_audio_0": "uploaded/audio"
+        },
+        "source": "api",
+        "client_id": "fpl-fixture"
+      },
+      "references": [
+        {
+          "id": "image",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "uploaded/image"
+        },
+        {
+          "id": "audio",
+          "kind": "audio",
+          "role": "",
+          "mime": "audio/wav",
+          "size": 4,
+          "value": "uploaded/audio"
+        }
+      ]
+    },
+    {
+      "name": "U06-9图3音频-V5/min",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 4,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "seed": 1125899906842624
+        }
+      },
+      "valid": true,
+      "wire": {
+        "workflow_id": "U06-9图3音频-V5",
+        "input_values": {
+          "prompt": "中文场景",
+          "value": 4,
+          "param_4": 1344,
+          "param_5": 768,
+          "seed": 1125899906842624,
+          "ref_image_0": "uploaded/image",
+          "ref_audio_0": "uploaded/audio"
+        },
+        "source": "api",
+        "client_id": "fpl-fixture"
+      },
+      "references": [
+        {
+          "id": "image",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "uploaded/image"
+        },
+        {
+          "id": "audio",
+          "kind": "audio",
+          "role": "",
+          "mime": "audio/wav",
+          "size": 4,
+          "value": "uploaded/audio"
+        }
+      ]
+    },
+    {
+      "name": "U06-9图3音频-V5/max",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 15,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "seed": 1125899906842624
+        }
+      },
+      "valid": true,
+      "wire": {
+        "workflow_id": "U06-9图3音频-V5",
+        "input_values": {
+          "prompt": "中文场景",
+          "value": 15,
+          "param_4": 1344,
+          "param_5": 768,
+          "seed": 1125899906842624,
+          "ref_image_0": "uploaded/image",
+          "ref_audio_0": "uploaded/audio"
+        },
+        "source": "api",
+        "client_id": "fpl-fixture"
+      },
+      "references": [
+        {
+          "id": "image",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "uploaded/image"
+        },
+        {
+          "id": "audio",
+          "kind": "audio",
+          "role": "",
+          "mime": "audio/wav",
+          "size": 4,
+          "value": "uploaded/audio"
+        }
+      ]
+    },
+    {
+      "name": "U06-9图3音频-V5/under",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 3,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "seed": 1125899906842624
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "U06-9图3音频-V5/over",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 16,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "seed": 1125899906842624
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "U06-9图3音频-V5/watermark",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "seed": 1125899906842624
+        },
+        "watermark": false
+      },
+      "valid": false
+    },
+    {
+      "name": "U06-9图3音频-V5/resolution",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "seed": 1125899906842624
+        },
+        "resolution": "720p"
+      },
+      "valid": false
+    },
+    {
+      "name": "U06-9图3音频-V5/unknownnull",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "unknown": null
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "U06-9图3音频-V5/boolseed",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "seed": true
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "U06-9图3音频-V5/video",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "seed": 1125899906842624
+        },
+        "video_asset_ids": [
+          "video"
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "U06-9图3音频-V5/parameters/240",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "width": 256,
+          "height": 2048,
+          "seed": 17
+        }
+      },
+      "valid": true,
+      "wire": {
+        "workflow_id": "U06-9图3音频-V5",
+        "input_values": {
+          "prompt": "中文场景",
+          "value": 5,
+          "param_4": 256,
+          "param_5": 2048,
+          "seed": 17,
+          "ref_image_0": "uploaded/image",
+          "ref_audio_0": "uploaded/audio"
+        },
+        "source": "api",
+        "client_id": "fpl-fixture"
+      },
+      "references": [
+        {
+          "id": "image",
+          "kind": "image",
+          "role": "",
+          "mime": "image/png",
+          "size": 4,
+          "value": "uploaded/image"
+        },
+        {
+          "id": "audio",
+          "kind": "audio",
+          "role": "",
+          "mime": "audio/wav",
+          "size": 4,
+          "value": "uploaded/audio"
+        }
+      ]
+    },
+    {
+      "name": "U06-9图3音频-V5/parameters/241",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "width": 257,
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "U06-9图3音频-V5/parameters/242",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "megapixels": 0.1,
+          "upscale_factor": 2,
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "U06-9图3音频-V5/parameters/243",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "megapixels": 2.1,
+          "seed": 17
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "U06-9图3音频-V5/parameters/244",
+      "kind": "zealman_video",
+      "model": "U06-9图3音频-V5",
+      "payload": {
+        "mode": "reference",
+        "prompt": "中文场景",
+        "duration": 5,
+        "reference_asset_ids": [
+          "image"
+        ],
+        "audio_asset_ids": [
+          "audio"
+        ],
+        "workflow_parameters": {
+          "width": null,
+          "height": null,
+          "seed": 17,
+          "megapixels": 0.9
+        }
+      },
+      "valid": false
+    }
+  ]
+}
