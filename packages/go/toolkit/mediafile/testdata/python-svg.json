@@ -1,0 +1,390 @@
+{
+  "source_sha256": "23bd2f5626c3ebb364ac688e0161b275cda0294373be006c613cca77618d718d",
+  "cases": [
+    {
+      "name": "paint red",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"red\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><path d=\"M0 0h10v10z\" fill=\"#ff0000\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "paint RebeccaPurple",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"RebeccaPurple\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><path d=\"M0 0h10v10z\" fill=\"#663399\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "paint #ABC",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"#ABC\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><path d=\"M0 0h10v10z\" fill=\"#aabbcc\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "paint #aBcDeF",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"#aBcDeF\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><path d=\"M0 0h10v10z\" fill=\"#abcdef\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "paint rgb(1, 2, 3)",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"rgb(1, 2, 3)\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><path d=\"M0 0h10v10z\" fill=\"#010203\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "paint rgb(10%,20%,30%)",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"rgb(10%,20%,30%)\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><path d=\"M0 0h10v10z\" fill=\"#1a334d\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "paint rgb(10.5%,20%,30%)",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"rgb(10.5%,20%,30%)\"/></svg>",
+      "valid": false
+    },
+    {
+      "name": "paint hsl(120,100%,50%)",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"hsl(120,100%,50%)\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><path d=\"M0 0h10v10z\" fill=\"#00ff00\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "paint hsv(240,100%,100%)",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"hsv(240,100%,100%)\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><path d=\"M0 0h10v10z\" fill=\"#0000ff\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "paint hsb(60,50%,50%)",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"hsb(60,50%,50%)\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><path d=\"M0 0h10v10z\" fill=\"#808040\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "paint hsl(360,0%,0%)",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"hsl(360,0%,0%)\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><path d=\"M0 0h10v10z\" fill=\"#000000\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "paint hsl(480,100%,50%)",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"hsl(480,100%,50%)\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><path d=\"M0 0h10v10z\" fill=\"#00ff00\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "paint none",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"none\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><path d=\"M0 0h10v10z\" fill=\"none\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": false
+      }
+    },
+    {
+      "name": "paint currentColor",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"currentColor\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><path d=\"M0 0h10v10z\" fill=\"currentColor\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "paint inherit",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"inherit\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><path d=\"M0 0h10v10z\" fill=\"inherit\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "paint transparent",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"transparent\"/></svg>",
+      "valid": false
+    },
+    {
+      "name": "paint rgba(1,2,3,4)",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"rgba(1,2,3,4)\"/></svg>",
+      "valid": false
+    },
+    {
+      "name": "paint #12345678",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"#12345678\"/></svg>",
+      "valid": false
+    },
+    {
+      "name": "paint unknown",
+      "source": "<svg width=\"10\" height=\"20\"><path d=\"M0 0h10v10z\" fill=\"unknown\"/></svg>",
+      "valid": false
+    },
+    {
+      "name": "viewBox only",
+      "source": "<svg viewBox=\"-5 -10 40 60\"><rect width=\"4\" height=\"5\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-5 -10 40 60\" width=\"40.0\" height=\"60.0\"><rect width=\"4\" height=\"5\" /></svg>",
+        "width": 40.0,
+        "height": 60.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "fractional dimensions",
+      "source": "<svg width=\"1e-7\" height=\"1e-6\"><path d=\"M0 0h1\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1e-07\" height=\"1e-06\" viewBox=\"0 0 1e-07 1e-06\"><path d=\"M0 0h1\" /></svg>",
+        "width": 1e-07,
+        "height": 1e-06,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "pixel dimensions",
+      "source": "<svg width=\"10px\" height=\"20px\"/>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\" />",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": false
+      }
+    },
+    {
+      "name": "styles inherit current color",
+      "source": "<svg width=\"10\" height=\"20\"><g style=\"fill:currentColor;color:rebeccapurple\"><path d=\"M0 0h1\"/><g fill=\"inherit\"><circle r=\"1\"/></g></g></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><g fill=\"currentColor\" color=\"#663399\"><path d=\"M0 0h1\" /><g fill=\"inherit\"><circle r=\"1\" /></g></g></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "two colors",
+      "source": "<svg width=\"10\" height=\"20\"><path fill=\"red\"/><rect stroke=\"blue\" fill=\"none\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><path fill=\"#ff0000\" /><rect stroke=\"#0000ff\" fill=\"none\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": false
+      }
+    },
+    {
+      "name": "no painted shape",
+      "source": "<svg width=\"10\" height=\"20\"><title>中文 &amp; title</title><desc>Description</desc></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><title>中文 &amp; title</title><desc>Description</desc></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": false
+      }
+    },
+    {
+      "name": "shape text whitespace",
+      "source": "<svg width=\"10\" height=\"20\">  <g>between<path fill=\"red\"/>tail</g>  </svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\">  <g>between<path fill=\"#ff0000\" />tail</g>  </svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "local use and xlink",
+      "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"10\" height=\"20\"><defs><path id=\"shape\"/></defs><use xlink:href=\"#shape\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><defs><path id=\"shape\" /></defs><use href=\"#shape\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "gradient",
+      "source": "<svg width=\"10\" height=\"20\"><defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"red\"/></linearGradient></defs><path fill=\"url(#g)\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"#ff0000\" /></linearGradient></defs><path fill=\"url(#g)\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": false
+      }
+    },
+    {
+      "name": "clip",
+      "source": "<svg width=\"10\" height=\"20\"><defs><clipPath id=\"clip\"><rect width=\"2\" height=\"2\"/></clipPath></defs><g clip-path=\"url(#clip)\"><path/></g></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><defs><clipPath id=\"clip\"><rect width=\"2\" height=\"2\" /></clipPath></defs><g clip-path=\"url(#clip)\"><path /></g></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "Unicode identifiers",
+      "source": "<svg width=\"10\" height=\"20\"><defs><path id=\"图形\"/></defs><use href=\"#图形\"/></svg>",
+      "valid": true,
+      "expected": {
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10.0\" height=\"20.0\" viewBox=\"0 0 10.0 20.0\"><defs><path id=\"图形\" /></defs><use href=\"#图形\" /></svg>",
+        "width": 10.0,
+        "height": 20.0,
+        "monochrome": true
+      }
+    },
+    {
+      "name": "duplicate identifier",
+      "source": "<svg width=\"10\" height=\"20\"><path id=\"duplicate\"/><path id=\"duplicate\"/></svg>",
+      "valid": false
+    },
+    {
+      "name": "missing local reference",
+      "source": "<svg width=\"10\" height=\"20\"><use href=\"#missing\"/></svg>",
+      "valid": false
+    },
+    {
+      "name": "cycle",
+      "source": "<svg width=\"10\" height=\"20\"><g id=\"cycle\"><use href=\"#cycle\"/></g></svg>",
+      "valid": false
+    },
+    {
+      "name": "active script",
+      "source": "<svg width=\"10\" height=\"20\"><script>alert(1)</script></svg>",
+      "valid": false
+    },
+    {
+      "name": "external reference",
+      "source": "<svg width=\"10\" height=\"20\"><use href=\"https://example.invalid/a.svg\"/></svg>",
+      "valid": false
+    },
+    {
+      "name": "external image",
+      "source": "<svg width=\"10\" height=\"20\"><image href=\"data:bad\"/></svg>",
+      "valid": false
+    },
+    {
+      "name": "event attribute",
+      "source": "<svg width=\"10\" height=\"20\"><path onclick=\"alert(1)\"/></svg>",
+      "valid": false
+    },
+    {
+      "name": "unknown attribute",
+      "source": "<svg width=\"10\" height=\"20\"><path unsupported=\"x\"/></svg>",
+      "valid": false
+    },
+    {
+      "name": "unknown style",
+      "source": "<svg width=\"10\" height=\"20\"><path style=\"filter:blur(1px)\"/></svg>",
+      "valid": false
+    },
+    {
+      "name": "DTD",
+      "source": "<!DOCTYPE svg><svg width=\"10\" height=\"20\"/>",
+      "valid": false
+    },
+    {
+      "name": "entity",
+      "source": "<!DOCTYPE svg [<!ENTITY x \"secret\">]><svg width=\"10\" height=\"20\"><title>&x;</title></svg>",
+      "valid": false
+    },
+    {
+      "name": "nonfinite",
+      "source": "<svg width=\"NaN\" height=\"20\"/>",
+      "valid": false
+    },
+    {
+      "name": "capacity",
+      "source": "<svg width=\"10001\" height=\"20\"/>",
+      "valid": false
+    },
+    {
+      "name": "negative viewBox",
+      "source": "<svg viewBox=\"0 0 -1 2\"/>",
+      "valid": false
+    },
+    {
+      "name": "too many nodes",
+      "source": "<svg width=\"10\" height=\"20\"><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/><path/></svg>",
+      "valid": false
+    },
+    {
+      "name": "too deep",
+      "source": "<svg width=\"10\" height=\"20\"><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><g><path/></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></g></svg>",
+      "valid": false
+    },
+    {
+      "name": "foreign namespace",
+      "source": "<svg xmlns=\"https://example.invalid/svg\" width=\"10\" height=\"20\"/>",
+      "valid": false
+    }
+  ]
+}
