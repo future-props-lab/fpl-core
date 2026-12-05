@@ -2,8 +2,6 @@ package dispatch
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"time"
 
@@ -27,65 +25,25 @@ type Runner struct {
 
 func unknown(detail string) error { return fault.New(503, "dispatch_unconfirmed", detail) }
 
-// Start sends each new phase once. Uncertain uploads and submissions are queried by their original receipt.
+// Start issues only a newly committed admission. Existing durable records are
+// observation-only; possession of a Record is never execution permission.
 func (r Runner) Start(ctx context.Context, session, owner, id, fingerprint string, envelope Envelope, content []byte) (Record, error) {
 	if r.Store == nil || r.Core == nil {
 		return Record{}, unknown("Core 调用组件尚未连接")
 	}
 	envelope.Request.ApplicationID = r.Core.ApplicationID()
-	record, _, err := r.Store.Admit(ctx, owner, id, fingerprint, envelope)
+	record, permit, err := r.Store.AdmitOwned(ctx, owner, id, fingerprint, envelope, nil)
 	if err != nil {
 		return record, err
 	}
-	for {
-		if record.Envelope.Schema != 2 {
-			return record, fault.New(409, "legacy_dispatch_requires_reconcile", "旧调用需要显式核对，不会自动重新提交")
-		}
-		switch record.Status {
-		case "erased":
-			return record, fault.New(410, "dispatch_result_erased", "此调用所属内容已永久删除，原结果已清除")
-		case "completed", "bound":
-			return record, nil
-		case "uploading", "sending":
-			record, err = r.Reconcile(ctx, session, owner, id)
-			if err != nil {
-				return record, err
-			}
-			continue
-		case "prepared":
-			if record.Envelope.Input.Bytes > 0 && record.Envelope.ResourceID == "" {
-				input := record.Envelope.Input
-				sum := sha256.Sum256(content)
-				if int64(len(content)) != input.Bytes || hex.EncodeToString(sum[:]) != input.SHA256 {
-					return record, fault.New(409, "input_conflict", "输入内容与原调用不匹配")
-				}
-				record, err = r.Store.BeginUpload(ctx, owner, id)
-				if err != nil {
-					return record, err
-				}
-				resource, err := r.Core.PutResource(ctx, session, input.Name, input.MIME, content)
-				if err != nil {
-					return record, unknown("输入上传结果未确认，请查询原调用；没有自动重新上传")
-				}
-				record, err = r.Store.BindResource(ctx, owner, id, resource)
-				if err != nil {
-					return record, err
-				}
-				continue
-			}
-			record, err = r.Store.BeginSubmit(ctx, owner, id)
-			if err != nil {
-				return record, err
-			}
-			task, err := r.Core.Submit(ctx, session, record.Envelope.Request)
-			if err != nil {
-				return record, unknown("Core 提交结果未确认，请查询原调用；没有自动重新提交")
-			}
-			return r.Store.BindTask(ctx, owner, id, task)
-		default:
-			return record, unknown("调用阶段需要显式核对")
-		}
+	if permit != nil {
+		return r.StartOwned(ctx, session, permit, content)
 	}
+	record, err = r.Reconcile(ctx, session, owner, id)
+	if err == nil && record.Status == "prepared" {
+		return r.Reconcile(ctx, session, owner, id)
+	}
+	return record, err
 }
 
 // Reconcile only queries known immutable resources and the original task request scope.
@@ -112,7 +70,7 @@ func (r Runner) Reconcile(ctx context.Context, session, owner, id string) (Recor
 			return record, unknown("未查到原上传回执，输入仍保留，尚未提交模型任务")
 		}
 		return r.Store.BindResource(ctx, owner, id, *resource)
-	case "sending":
+	case "sending", "prepared":
 		request := record.Envelope.Request
 		task, err := r.Core.FindTask(ctx, session, request.SessionID, request.RequestID)
 		if err != nil {
@@ -121,7 +79,7 @@ func (r Runner) Reconcile(ctx context.Context, session, owner, id string) (Recor
 		if task == nil {
 			return record, unknown("尚未确认原 Core 任务；不会自动重复模型提交")
 		}
-		return r.Store.BindTask(ctx, owner, id, *task)
+		return r.Store.bindTask(ctx, owner, id, record.Status, *task)
 	default:
 		return record, nil
 	}
@@ -133,6 +91,9 @@ func (r Runner) Wait(ctx context.Context, session string, record Record) (protoc
 	ticker := time.NewTicker(200 * time.Millisecond)
 	defer ticker.Stop()
 	for {
+		if err := ctx.Err(); err != nil {
+			return protocol.Task{}, err
+		}
 		task, err := r.Core.Task(ctx, session, record.TaskID)
 		if err != nil {
 			return task, err
@@ -145,9 +106,6 @@ func (r Runner) Wait(ctx context.Context, session string, record Record) (protoc
 		}
 		select {
 		case <-ctx.Done():
-			cancel, cancelled := context.WithTimeout(context.Background(), 5*time.Second)
-			_, _ = r.Core.CancelTask(cancel, session, record.TaskID)
-			cancelled()
 			return task, ctx.Err()
 		case <-ticker.C:
 		}

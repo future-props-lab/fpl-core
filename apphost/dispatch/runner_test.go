@@ -14,10 +14,10 @@ import (
 )
 
 type fakeCore struct {
-	puts, submits, finds         int
-	loseUpload, loseSubmit, hide bool
-	resource                     protocol.Resource
-	task                         protocol.Task
+	puts, submits, finds, cancels int
+	loseUpload, loseSubmit, hide  bool
+	resource                      protocol.Resource
+	task                          protocol.Task
 }
 
 func (f *fakeCore) ApplicationID() string { return "dsh-audio-annotation" }
@@ -53,6 +53,7 @@ func (f *fakeCore) FindTask(context.Context, string, string, string) (*protocol.
 }
 func (f *fakeCore) Task(context.Context, string, string) (protocol.Task, error) { return f.task, nil }
 func (f *fakeCore) CancelTask(context.Context, string, string) (protocol.Task, error) {
+	f.cancels++
 	return f.task, nil
 }
 func fixture(t *testing.T) (*Store, Envelope, []byte, string) {
@@ -85,15 +86,19 @@ func TestLostAcknowledgementsAreQueriedWithoutRepeatingSideEffects(t *testing.T)
 			core := &fakeCore{loseUpload: phase == "upload", loseSubmit: phase == "submit"}
 			runner := Runner{store, core}
 			ctx := context.Background()
-			if _, err := runner.Start(ctx, "token", "owner", "attempt", fp, envelope, b); err == nil {
+			_, permit, err := store.AdmitOwned(ctx, "owner", "attempt", fp, envelope, nil)
+			if err != nil || permit == nil {
+				t.Fatal("admission", err)
+			}
+			if _, err := runner.StartOwned(ctx, "token", permit, b); err == nil {
 				t.Fatal("lost acknowledgement accepted")
 			}
 			core.hide = true
-			if _, err := runner.Start(ctx, "token", "owner", "attempt", fp, envelope, b); err == nil {
+			if _, err := runner.StartOwned(ctx, "token", permit, b); err == nil {
 				t.Fatal("missing receipt must stay unknown")
 			}
 			core.hide = false
-			record, err := runner.Start(ctx, "token", "owner", "attempt", fp, envelope, b)
+			record, err := runner.StartOwned(ctx, "token", permit, b)
 			if err != nil {
 				t.Fatal(err)
 			}

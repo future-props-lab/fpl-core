@@ -194,11 +194,14 @@ func AdmitTx(ctx context.Context, tx *sql.Tx, owner, id, fingerprint string, env
 		if err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, "INSERT INTO dispatch(id,owner,fingerprint,status,task_id,result) VALUES(?,?,?,'prepared',NULL,?)", id, owner, fingerprint, string(raw))
+		written, err := tx.ExecContext(ctx, "INSERT INTO dispatch(id,owner,fingerprint,status,task_id,result) VALUES(?,?,?,'prepared',NULL,?)", id, owner, fingerprint, string(raw))
+		if err := wroteOne(written, err); err != nil {
+			return err
+		}
+		result, err = read(tx.QueryRowContext(ctx, "SELECT * FROM dispatch WHERE id=? AND owner=?", id, owner))
 		if err != nil {
 			return err
 		}
-		result = Record{ID: id, Owner: owner, Fingerprint: fingerprint, Status: "prepared", Envelope: envelope}
 		created = true
 		return nil
 	}()
@@ -229,8 +232,8 @@ func (s *Store) update(ctx context.Context, owner, id, expected string, change f
 		if result.TaskID != "" {
 			task = result.TaskID
 		}
-		_, err = tx.ExecContext(ctx, "UPDATE dispatch SET status=?,task_id=?,result=? WHERE id=? AND owner=? AND status=?", result.Status, task, string(raw), id, owner, expected)
-		return err
+		written, err := tx.ExecContext(ctx, "UPDATE dispatch SET status=?,task_id=?,result=? WHERE id=? AND owner=? AND status=?", result.Status, task, string(raw), id, owner, expected)
+		return wroteOne(written, err)
 	})
 	return result, err
 }
@@ -265,7 +268,13 @@ func (s *Store) BeginSubmit(ctx context.Context, owner, id string) (Record, erro
 	})
 }
 func (s *Store) BindTask(ctx context.Context, owner, id string, task protocol.Task) (Record, error) {
-	return s.update(ctx, owner, id, "sending", func(r *Record) error {
+	return s.bindTask(ctx, owner, id, "sending", task)
+}
+
+// bindTask accepts a prepared row only for a positively observed original task.
+// This records evidence; it never grants permission to send a request.
+func (s *Store) bindTask(ctx context.Context, owner, id, expected string, task protocol.Task) (Record, error) {
+	return s.update(ctx, owner, id, expected, func(r *Record) error {
 		request := r.Envelope.Request
 		if task.ID == "" || task.Request.ApplicationID != request.ApplicationID || task.Request.RequestID != request.RequestID || task.Request.SessionID != request.SessionID {
 			return fault.New(409, "dispatch_scope_conflict", "Core 任务回执与当前调用不匹配")
@@ -308,4 +317,18 @@ func (s *Store) Complete(ctx context.Context, owner, id string, value json.RawMe
 		r.Status = "completed"
 		return nil
 	})
+}
+
+func wroteOne(result sql.Result, err error) error {
+	if err != nil {
+		return err
+	}
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows != 1 {
+		return fault.New(503, "dispatch_write_unconfirmed", "调用阶段没有完整写入，不会发起外部操作")
+	}
+	return nil
 }
