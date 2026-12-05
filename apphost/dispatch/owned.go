@@ -42,9 +42,7 @@ func (s *Store) AdmitOwned(ctx context.Context, owner, id, fingerprint string, e
 		if err != nil || !created {
 			return err
 		}
-		// Record is detached from the private frozen capability before exposing it
-		// to the provider callback (map/slice fields must never confer mutable rights).
-		before, err := json.Marshal(record.Envelope)
+		snapshot, err := snapshotOwnedAdmission(record, Admission{Owner: owner, ID: id, Fingerprint: fingerprint, Envelope: envelope})
 		if err != nil {
 			return err
 		}
@@ -53,35 +51,14 @@ func (s *Store) AdmitOwned(ctx context.Context, owner, id, fingerprint string, e
 				return err
 			}
 		}
-		record, err = read(tx.QueryRowContext(ctx, "SELECT * FROM dispatch WHERE id=? AND owner=?", id, owner))
-		if err != nil {
-			return err
-		}
-		after, err := json.Marshal(record.Envelope)
-		if err != nil {
-			return err
-		}
-		if record.Status != "prepared" || record.TaskID != "" || record.Fingerprint != fingerprint || !bytes.Equal(before, after) {
-			return fault.New(409, "dispatch_scope_conflict", "业务事务改变了原调用范围")
-		}
-		return nil
+		record, err = readOwnedAdmission(ctx, tx, snapshot)
+		return err
 	})
 	if err != nil || !created {
 		return record, nil, err
 	}
-	// Re-read into an independent object: callers can mutate the returned record.
-	raw, err := json.Marshal(record.Envelope)
-	if err != nil {
-		return record, nil, err
-	}
-	frozen := record
-	frozen.Envelope = Envelope{}
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	if err := decoder.Decode(&frozen.Envelope); err != nil {
-		return record, nil, err
-	}
-	return record, &IssuePermit{state: &issuePermitState{store: s, original: frozen}}, nil
+	permit, err := s.mintIssuePermit(record)
+	return record, permit, err
 }
 
 func (p *issuePermitState) matches(record Record) bool {
