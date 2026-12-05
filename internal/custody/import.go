@@ -79,12 +79,13 @@ func (s *Store) importOriginal(ctx context.Context, input ImportRequest, source 
 		if err == nil && prior.Fingerprint != binding {
 			return Receipt{}, fault.New(409, "custody_request_conflict", "稳定请求已绑定其他来源事实")
 		}
-		return prior, err
+		return s.importReceipt(ctx, r, prior, quarantine, err)
 	}
 	receipt, created, err := s.admit(ctx, r, binding, raw)
 	if err != nil || !created {
-		return receipt, err
+		return s.importReceipt(ctx, r, receipt, quarantine, err)
 	}
+
 	return s.importAdmitted(ctx, r, binding, source, quarantine, nil)
 }
 
@@ -115,16 +116,28 @@ func (s *Store) importAdmitted(ctx context.Context, r ImportRequest, binding str
 		if prior.bytes != r.ByteSize {
 			return receipt, fault.New(409, "custody_blob_conflict", "同摘要原件长度不符")
 		}
-		if err = verifySource(ctx, source, r); err != nil {
-			return receipt, err
-		}
-		file, _, openErr := s.originals.Content(ctx, r.Owner, prior.id)
+		file, record, openErr := s.originals.Content(ctx, r.Owner, prior.id)
 		if openErr != nil {
 			return receipt, openErr
 		}
-		err = verifySource(ctx, file, r)
-		closeErr := file.Close()
-		if err = errors.Join(err, closeErr); err != nil {
+		checkErr := func() error {
+			opaque, e := archiveBlobPolicy(ctx, s.db, r.Owner, r.SHA256, prior.id, record.Kind)
+			if e != nil {
+				return e
+			}
+			if !quarantine && opaque {
+				return fault.New(403, "custody_archive_only", "严格导入不能复用未验证的隔离原件")
+			}
+			verify := verifySource
+			if quarantine {
+				verify = verifySourceBytes
+			}
+			if e = verify(ctx, source, r); e != nil {
+				return e
+			}
+			return verify(ctx, file, r)
+		}()
+		if err = errors.Join(checkErr, file.Close()); err != nil {
 			return receipt, err
 		}
 	} else {
@@ -169,10 +182,14 @@ func (s *Store) importAdmitted(ctx context.Context, r ImportRequest, binding str
 			if err := writeOne(ctx, tx, "INSERT INTO custody_blobs(owner,sha256,asset_id,byte_size) VALUES(?,?,?,?)", r.Owner, r.SHA256, physical.ID, r.ByteSize); err != nil {
 				return err
 			}
-			if physical.Kind == "opaque" {
-				if err := writeOne(ctx, tx, "INSERT INTO custody_archive_only_blobs(owner,sha256,asset_id,policy,binding_sha256) VALUES(?,?,?,'opaque-original-v1',?)", r.Owner, r.SHA256, physical.ID, archivePolicyBinding(r.Owner, r.SHA256, physical.ID)); err != nil {
-					return err
-				}
+		}
+		if quarantine {
+			id := prior.id
+			if staged != nil {
+				id = physical.ID
+			}
+			if err := recordArchivePolicy(ctx, tx, r.Owner, r.SHA256, id); err != nil {
+				return err
 			}
 		}
 		if err := writeOne(ctx, tx, "INSERT INTO custody_aliases(owner,asset_id,blob_sha256,value) VALUES(?,?,?,?)", r.Owner, r.AssetID, r.SHA256, aliasRaw); err != nil {

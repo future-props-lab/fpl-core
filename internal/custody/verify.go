@@ -5,15 +5,27 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
+	"math"
 	"os"
 	"reflect"
 
 	"github.com/future-props-lab/fpl-kit/mediafile"
 )
 
-// Read-only duplicate verification reuses the format validator and never
-// writes another canonical file. Source descriptors retain their offset.
+// Strict duplicate verification retains the ordinary format contract.
 func verifySource(ctx context.Context, file *os.File, r ImportRequest) error {
+	return verifySourceMode(ctx, file, r, true)
+}
+
+// Opaque archive verification checks every original byte and both FD versions,
+// but never normalizes/interprets the caller's immutable historical MIME/name.
+func verifySourceBytes(ctx context.Context, file *os.File, r ImportRequest) error {
+	return verifySourceMode(ctx, file, r, false)
+}
+func verifySourceMode(ctx context.Context, file *os.File, r ImportRequest, format bool) error {
+	if r.ByteSize <= 0 || r.MaxBytes <= 0 || r.ByteSize > r.MaxBytes || r.ByteSize >= math.MaxInt64 {
+		return invalid("原件明确容量范围无效")
+	}
 	if file == nil {
 		return invalid("原件描述符缺失")
 	}
@@ -25,8 +37,10 @@ func verifySource(ctx context.Context, file *os.File, r ImportRequest) error {
 		return invalid("原件类型或长度不符")
 	}
 	reader := readerAt{ctx, file}
-	if _, err = mediafile.ValidateOriginalReader(ctx, r.Filename, r.MIME, reader, r.ByteSize, r.MaxBytes); err != nil {
-		return err
+	if format {
+		if _, err = mediafile.ValidateOriginalReader(ctx, r.Filename, r.MIME, reader, r.ByteSize, r.MaxBytes); err != nil {
+			return err
+		}
 	}
 	h := sha256.New()
 	n, err := io.CopyBuffer(h, io.NewSectionReader(reader, 0, r.ByteSize), make([]byte, 64<<10))
