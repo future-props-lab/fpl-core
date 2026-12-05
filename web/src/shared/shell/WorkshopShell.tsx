@@ -52,6 +52,7 @@ export function WorkshopShell({
               definition.brandImage ? (
                 <ResponsiveImage
                   src={definition.brandImage}
+                  fallback={<BrandIcon aria-hidden />}
                   width={34}
                   height={34}
                   alt=""
