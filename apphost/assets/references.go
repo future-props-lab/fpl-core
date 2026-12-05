@@ -21,29 +21,31 @@ import (
 // ReferenceChange is the library-asset subset of the existing retention protocol.
 // Project-owned files, community publication and scoped canvas/story changes use their own policies.
 type ReferenceChange struct {
-	RequestID      string               `json:"request_id"`
-	Kind           string               `json:"resource_kind"`
-	ResourceID     string               `json:"resource_id"`
-	Expected       int64                `json:"expected_resource_revision"`
-	Assets         []string             `json:"asset_ids"`
-	CarriedAssets  *[]string            `json:"carried_asset_ids,omitempty"`
-	MetadataAssets *[]string            `json:"metadata_asset_ids,omitempty"`
-	FileMutation   *GalgameFileMutation `json:"galgame_file_mutation,omitempty"`
-	ProjectRemoval *bool                `json:"galgame_project_removal,omitempty"`
+	ProviderFields map[string]json.RawMessage `json:"-"`
+	RequestID      string                     `json:"request_id"`
+	Kind           string                     `json:"resource_kind"`
+	ResourceID     string                     `json:"resource_id"`
+	Expected       int64                      `json:"expected_resource_revision"`
+	Assets         []string                   `json:"asset_ids"`
+	CarriedAssets  *[]string                  `json:"carried_asset_ids,omitempty"`
+	MetadataAssets *[]string                  `json:"metadata_asset_ids,omitempty"`
+	FileMutation   *GalgameFileMutation       `json:"galgame_file_mutation,omitempty"`
+	ProjectRemoval *bool                      `json:"galgame_project_removal,omitempty"`
 }
 type GalgameFileMutation struct {
 	ProjectID   string  `json:"project_id"`
 	DisplayName *string `json:"display_name"`
 }
 type ReferenceReceipt struct {
-	IntentID          string               `json:"intent_id"`
-	State             string               `json:"state"`
-	Revision          int64                `json:"revision"`
-	ResourceRevision  *int64               `json:"resource_revision,omitempty"`
-	UnavailableAssets *[]string            `json:"unavailable_asset_ids,omitempty"`
-	Metadata          *[]Description       `json:"metadata,omitempty"`
-	FileMutation      *GalgameFileMutation `json:"galgame_file_mutation,omitempty"`
-	ProjectRemoval    *bool                `json:"galgame_project_removal,omitempty"`
+	ProviderFields    map[string]json.RawMessage `json:"-"`
+	IntentID          string                     `json:"intent_id"`
+	State             string                     `json:"state"`
+	Revision          int64                      `json:"revision"`
+	ResourceRevision  *int64                     `json:"resource_revision,omitempty"`
+	UnavailableAssets *[]string                  `json:"unavailable_asset_ids,omitempty"`
+	Metadata          *[]Description             `json:"metadata,omitempty"`
+	FileMutation      *GalgameFileMutation       `json:"galgame_file_mutation,omitempty"`
+	ProjectRemoval    *bool                      `json:"galgame_project_removal,omitempty"`
 }
 
 var referenceID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
@@ -51,6 +53,9 @@ var libraryKinds = map[string][]string{"annotation": {"project", "history", "exp
 
 func referenceError(code, detail string) error { return fault.New(409, code, detail) }
 func (c *ReferenceChange) normalize(service string) error {
+	if len(c.ProviderFields) > 0 {
+		return referenceError("reference_policy_required", "提供方变更扩展需要原属策略")
+	}
 	if c.CarriedAssets != nil {
 		return fault.New(422, "reference_policy_required", "保留素材需要提供方策略")
 	}
@@ -137,7 +142,11 @@ func (c ReferenceChange) Digest() (string, error) {
 		slices.Sort(ids)
 		c.CarriedAssets = &ids
 	}
-	raw, err := jsonio.PythonJSONASCIICompact(c)
+	value, err := providerDigestValue(c)
+	if err != nil {
+		return "", err
+	}
+	raw, err := jsonio.PythonJSONASCIICompact(value)
 	if err != nil {
 		return "", err
 	}
@@ -188,8 +197,8 @@ func (s *Store) PreparedReference(ctx context.Context, owner, service string, ch
 	if err != nil {
 		return nil, err
 	}
-	var prior, raw string
-	err = s.db.QueryRowContext(ctx, "SELECT payload_sha256,prepared_result FROM asset_reference_intents WHERE owner_user_id=? AND service_id=? AND request_id=?", owner, service, change.RequestID).Scan(&prior, &raw)
+	var identity, prior, raw string
+	err = s.db.QueryRowContext(ctx, "SELECT id,payload_sha256,prepared_result FROM asset_reference_intents WHERE owner_user_id=? AND service_id=? AND request_id=?", owner, service, change.RequestID).Scan(&identity, &prior, &raw)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -201,6 +210,9 @@ func (s *Store) PreparedReference(ctx context.Context, owner, service string, ch
 	}
 	var result ReferenceReceipt
 	err = json.Unmarshal([]byte(raw), &result)
+	if err == nil && len(change.ProviderFields) > 0 {
+		_, _, err = s.restoreProviderFileIntent(service, identity, refIntent{RequestID: change.RequestID, Kind: change.Kind, ResourceID: change.ResourceID, Expected: change.Expected, Digest: digest}, []byte(raw))
+	}
 	return &result, err
 }
 func refTime() string {
@@ -225,7 +237,7 @@ func readSet(ctx context.Context, tx *sql.Tx, owner, service, id string) (refSet
 // PrepareLibraryReferences pins proposed files until a source-owned durable outcome settles them.
 // Prepared pins have no expiry and are never cleared by a timer or an uncertain source error.
 func (s *Store) PrepareLibraryReferences(ctx context.Context, owner, service string, change ReferenceChange) (ReferenceReceipt, error) {
-	if service == "galgame" || change.FileMutation != nil || change.ProjectRemoval != nil || (change.MetadataAssets != nil || change.CarriedAssets != nil) && s.policies[service] == nil {
+	if len(change.ProviderFields) > 0 || providerFileKind(change.Kind) || service == "galgame" || change.FileMutation != nil || change.ProjectRemoval != nil || (change.MetadataAssets != nil || change.CarriedAssets != nil) && s.policies[service] == nil {
 		return ReferenceReceipt{}, referenceError("reference_policy_required", "项目剧情必须使用剧情素材策略")
 	}
 	return s.prepareReferences(ctx, owner, service, change)
@@ -337,7 +349,7 @@ func (s *Store) prepareReferences(ctx context.Context, owner, service string, ch
 			if service == "presentation" && !slices.Contains([]string{"image", "audio", "video"}, kind) {
 				return fault.New(404, "not_found", "演示素材不存在")
 			}
-			if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM asset_prepared_pins p JOIN asset_reference_intents i ON i.id=p.intent_id JOIN asset_reference_sets r ON r.id=i.reference_set_id WHERE p.owner_user_id=? AND p.asset_id=? AND i.state='prepared' AND r.service_id IN ('galgame','video') AND r.resource_kind='file-removal'", owner, id).Scan(&count); err != nil {
+			if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM asset_prepared_pins p JOIN asset_reference_intents i ON i.id=p.intent_id JOIN asset_reference_sets r ON r.id=i.reference_set_id WHERE p.owner_user_id=? AND p.asset_id=? AND i.state='prepared' AND r.resource_kind='file-removal'", owner, id).Scan(&count); err != nil {
 				return err
 			}
 			if count > 0 {
@@ -383,6 +395,8 @@ type refIntent struct {
 	FileMutation                   *GalgameFileMutation
 	RequestID, Digest              string
 	ProjectRemoval                 bool
+	ProviderChange                 *ReferenceChange
+	ProviderMutation               *FileMutationSpec
 }
 
 func (s *Store) readIntent(ctx context.Context, tx *sql.Tx, owner, service, id string) (refIntent, error) {
@@ -425,6 +439,15 @@ func (s *Store) readIntent(ctx context.Context, tx *sql.Tx, owner, service, id s
 		return value, err
 	}
 	_, selectedPolicy := s.policies[service].(SelectedReferencePolicy)
+	if providerFileKind(value.Kind) && service != "galgame" {
+		change, spec, e := s.restoreProviderFileIntent(service, id, value, []byte(prepared))
+		if e != nil {
+			return value, e
+		}
+		value.ProviderChange = &change
+		value.ProviderMutation = &spec
+		return value, nil
+	}
 	for key := range fields {
 		if !slices.Contains([]string{"intent_id", "state", "revision"}, key) && !(selectedPolicy && (key == "metadata" || key == "unavailable_asset_ids")) && !(service == "galgame" && ((value.Kind == "story" && (key == "metadata" || key == "galgame_project_removal")) || (value.Kind != "story" && key == "galgame_file_mutation"))) {
 			return value, referenceError("reference_policy_required", "该引用变更需要其原属业务策略恢复")
@@ -510,6 +533,11 @@ func (s *Store) CommitReferences(ctx context.Context, owner, service, id string,
 		}
 		if revision <= intent.Expected {
 			return fault.New(422, "invalid_resource_revision", "源提交必须推进资源版本")
+		}
+		if intent.ProviderMutation != nil {
+			if err := s.commitProviderFile(ctx, tx, owner, service, id, intent, revision, deleted); err != nil {
+				return err
+			}
 		}
 		if intent.FileMutation != nil {
 			if err := s.commitGalgameFile(ctx, tx, owner, id, intent, revision, deleted); err != nil {

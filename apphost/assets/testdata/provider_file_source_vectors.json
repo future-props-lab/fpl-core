@@ -1,0 +1,107 @@
+{
+  "source_sha256": {
+    "contracts": "61da66d50a750fce18afbc1dcee639bb8205f06ed0a7713ad813356ef06825ea",
+    "digest": "95b078cd46abc2c018594bf7d74bd78959191f6eba59106edd5fc4d9d29daa6c",
+    "receipt": "c30bc9e722a2862c1f0b42dcfdfdb234e3581ca7a01466a0b4190164ca366238"
+  },
+  "vectors": [
+    {
+      "change": {
+        "request_id": "source-0",
+        "resource_kind": "file-name",
+        "resource_id": "audio",
+        "expected_resource_revision": 11,
+        "asset_ids": [],
+        "video_file_rename": {
+          "project_id": "project",
+          "display_name": "中文 新名😀"
+        }
+      },
+      "digest": "5ec35cc38b037904b7ae57b1516c1f6ccd48f971ed67f1187196ba68217bc125",
+      "receipt_fields": {
+        "video_file_rename": {
+          "project_id": "project",
+          "display_name": "中文 新名😀"
+        }
+      }
+    },
+    {
+      "change": {
+        "request_id": "source-1",
+        "resource_kind": "file-name",
+        "resource_id": "audio",
+        "expected_resource_revision": 11,
+        "asset_ids": [],
+        "video_file_rename": {
+          "project_id": "project",
+          "display_name": "quote\"/line\n"
+        }
+      },
+      "digest": "6412e7b7f7ab0cfa9b339b581d0c30aca3758dec1418260d1c2729403c2ddafd",
+      "receipt_fields": {
+        "video_file_rename": {
+          "project_id": "project",
+          "display_name": "quote\"/line\n"
+        }
+      }
+    },
+    {
+      "change": {
+        "request_id": "source-2",
+        "resource_kind": "file-removal",
+        "resource_id": "audio",
+        "expected_resource_revision": 11,
+        "asset_ids": [],
+        "video_file_removal": {
+          "project_id": "project"
+        }
+      },
+      "digest": "6e96d761127f88b35423b1e3852aba51d3802f642fe6376b984a0c79f2298bff",
+      "receipt_fields": {
+        "video_file_removal": {
+          "project_id": "project",
+          "render_id": null
+        }
+      }
+    },
+    {
+      "change": {
+        "request_id": "source-3",
+        "resource_kind": "file-removal",
+        "resource_id": "audio",
+        "expected_resource_revision": 11,
+        "asset_ids": [],
+        "video_file_removal": {
+          "project_id": "project"
+        }
+      },
+      "digest": "2ee71b7e741bf12bf9af89b5d828c624120f7c1b0ca85e9808fbf698b0e35643",
+      "receipt_fields": {
+        "video_file_removal": {
+          "project_id": "project",
+          "render_id": null
+        }
+      }
+    },
+    {
+      "change": {
+        "request_id": "source-4",
+        "resource_kind": "file-removal",
+        "resource_id": "audio",
+        "expected_resource_revision": 11,
+        "asset_ids": [],
+        "video_file_removal": {
+          "project_id": "project",
+          "render_id": "11111111-1111-4111-8111-111111111111"
+        }
+      },
+      "digest": "7bc6e323677e819a166154fde85315db298c1c438241108092112c4b827b2dc0",
+      "receipt_fields": {
+        "video_file_removal": {
+          "project_id": "project",
+          "render_id": "11111111-1111-4111-8111-111111111111"
+        }
+      }
+    }
+  ]
+}

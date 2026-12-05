@@ -23,6 +23,9 @@ type AssetReferences interface {
 	CommitReferences(context.Context, string, string, string, int64, bool) (assets.ReferenceReceipt, error)
 	AbortReferences(context.Context, string, string, string) (assets.ReferenceReceipt, error)
 }
+type FileAssetReferences interface {
+	PrepareFileMutation(context.Context, string, string, assets.ReferenceChange) (assets.ReferenceReceipt, error)
+}
 type StoryAssetReferences interface {
 	PrepareStoryReferences(context.Context, string, assets.ReferenceChange) (assets.ReferenceReceipt, error)
 }
@@ -147,7 +150,7 @@ func (s *Source) prepareLocked(ctx context.Context, owner string, change assets.
 		return result, err
 	}
 	if result.IntentID != "" {
-		if canonical.MetadataAssets == nil && canonical.CarriedAssets == nil {
+		if canonical.MetadataAssets == nil && canonical.CarriedAssets == nil && len(canonical.ProviderFields) == 0 {
 			return result, nil
 		}
 		receipt, err := s.assets.PreparedReference(ctx, owner, s.service, canonical)
@@ -157,10 +160,17 @@ func (s *Source) prepareLocked(ctx context.Context, owner string, change assets.
 		if receipt == nil {
 			return result, fault.New(503, "retention_unconfirmed", "已接受的素材回执缺失")
 		}
-		return preparedMetadata(result, *receipt)
+		return s.preparedReceipt(result, *receipt)
 	}
 	var receipt assets.ReferenceReceipt
-	if s.service == "galgame" && canonical.FileMutation != nil {
+	if len(canonical.ProviderFields) > 0 {
+		policy, ok := s.assets.(FileAssetReferences)
+		_, declared := s.policy.(assets.FileMutationPolicy)
+		if !ok || !declared {
+			return result, fault.New(503, "reference_policy_required", "提供方文件策略不可用")
+		}
+		receipt, err = policy.PrepareFileMutation(ctx, owner, s.service, canonical)
+	} else if s.service == "galgame" && canonical.FileMutation != nil {
 		policy, ok := s.assets.(GalgameFileReferences)
 		if !ok {
 			return result, fault.New(503, "reference_policy_required", "项目素材策略不可用")
@@ -180,7 +190,7 @@ func (s *Source) prepareLocked(ctx context.Context, owner string, change assets.
 	if err != nil {
 		return result, err
 	}
-	result, err = preparedMetadata(result, receipt)
+	result, err = s.preparedReceipt(result, receipt)
 	if err != nil {
 		return result, err
 	}
@@ -361,4 +371,31 @@ func (s *Source) ResumePending(ctx context.Context) error {
 		}
 	}
 	return result
+}
+
+func (s *Source) preparedReceipt(prepared Prepared, receipt assets.ReferenceReceipt) (Prepared, error) {
+	if len(prepared.Change.ProviderFields) > 0 {
+		probe := prepared.Change
+		probe.ProviderFields = receipt.ProviderFields
+		raw, e := json.Marshal(probe)
+		if e != nil {
+			return prepared, e
+		}
+		parsed, e := s.parse(raw)
+		if e != nil {
+			return prepared, e
+		}
+		parsed, e = s.canonical(parsed)
+		if e != nil {
+			return prepared, e
+		}
+		digest, e := parsed.Digest()
+		if e != nil {
+			return prepared, e
+		}
+		if digest != prepared.Digest {
+			return prepared, fault.New(503, "retention_unconfirmed", "原件回执范围不符")
+		}
+	}
+	return preparedMetadata(prepared, receipt)
 }

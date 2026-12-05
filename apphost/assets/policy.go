@@ -23,7 +23,27 @@ type PolicyDeclaration struct {
 
 func (s *Store) canonicalReference(service string, change ReferenceChange) (ReferenceChange, error) {
 	if p := s.policies[service]; p != nil {
-		return p.Canonical(change)
+		if len(change.ProviderFields) > 0 {
+			if _, ok := p.(FileMutationPolicy); !ok || !providerFileKind(change.Kind) {
+				return change, referenceError("reference_policy_required", "提供方文件策略不可用")
+			}
+		}
+		fields, e := cloneProviderFields(change.ProviderFields)
+		if e != nil {
+			return change, e
+		}
+		change.ProviderFields = fields
+		canonical, e := p.Canonical(change)
+		if e != nil {
+			return canonical, e
+		}
+		if len(canonical.ProviderFields) > 0 {
+			if _, ok := p.(FileMutationPolicy); !ok || !providerFileKind(canonical.Kind) {
+				return canonical, referenceError("reference_policy_required", "提供方文件策略不可用")
+			}
+		}
+		canonical.ProviderFields, e = cloneProviderFields(canonical.ProviderFields)
+		return canonical, e
 	}
 	return change.Canonical(service)
 }
@@ -31,7 +51,7 @@ func (s *Store) canonicalReference(service string, change ReferenceChange) (Refe
 // CanonicalBasicReference validates common protocol fields. Provider code owns
 // allowedKinds; extensions must use their provider's own parser and policy.
 func CanonicalBasicReference(change ReferenceChange, allowedKinds []string) (ReferenceChange, error) {
-	if !referenceID.MatchString(change.RequestID) || !referenceID.MatchString(change.ResourceID) || change.Expected < -1 || len(change.Assets) > 10000 || !slices.Contains(allowedKinds, change.Kind) || change.MetadataAssets != nil || change.CarriedAssets != nil || change.FileMutation != nil || change.ProjectRemoval != nil {
+	if len(change.ProviderFields) > 0 || !referenceID.MatchString(change.RequestID) || !referenceID.MatchString(change.ResourceID) || change.Expected < -1 || len(change.Assets) > 10000 || !slices.Contains(allowedKinds, change.Kind) || change.MetadataAssets != nil || change.CarriedAssets != nil || change.FileMutation != nil || change.ProjectRemoval != nil {
 		return change, fault.New(422, "invalid_reference_kind", "引用变更的资源范围无效")
 	}
 	change.Assets = slices.Clone(change.Assets)
