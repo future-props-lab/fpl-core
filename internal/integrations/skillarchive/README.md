@@ -1,0 +1,9 @@
+# Skill upload parsing
+
+This package prepares Skill archive validation independently of HTTP, SQLite, authentication and execution. It currently exposes only the bounded Markdown metadata parser; no upload or version-write route is installed by this batch.
+
+`Metadata` uses `go.yaml.in/yaml/v4` v4.0.0, with the original safe-load scalar resolution rules generated from the retained Python implementation. Only the required name/description strings are returned. Other metadata is checked but is not persisted or returned as a reconstructed YAML document; compatibility normalization of non-text scalars therefore retains their type rather than promising their numeric values. The original uploaded Markdown bytes remain the future archive's original content.
+
+The generated 73-case corpus calls the actual `SkillArchiveStager._metadata`, covering block/flow YAML, multiline values, aliases, merge order, duplicate keys, typed extra metadata, Unicode, exact character limits, invalid tags and implicit scalar forms. It includes source behavior that differs from default Go YAML processing. Unknown safe-load constructors remain rejected. Markdown is bounded at 256 KiB, YAML depth at 128 and aliases at 10,000; cyclic/excessive alias construction is rejected by the loader. Required strings retain original trim and 120/4000 Unicode character limits.
+
+Regenerate with the source Python dependency environment and `PYTHONPATH=python`, running `scripts/extract-skill-metadata-contracts.py`. This extraction used PyYAML 6.0.4. The source rules and metadata outcomes are generated together, rather than editing Go-specific expected results. `go test -race ./internal/integrations/skillarchive` verifies them. The [YAML organization library](https://github.com/yaml/go-yaml) is a pinned parser dependency, not a service or external process.
