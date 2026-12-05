@@ -18,22 +18,30 @@ type LegacyDecrypter interface{ Decrypt(string) (string, error) }
 // LegacyImportSummary is safe for progress and review. It contains no account ID,
 // catalog contents, credential plaintext or ciphertext, and claims no import.
 type LegacyImportSummary struct {
-	State             string                `json:"state"`
-	Scope             string                `json:"scope"`
-	Source            LegacySourceEvidence  `json:"source"`
-	SnapshotSHA256    string                `json:"snapshot_sha256"`
-	OwnerSHA256       string                `json:"owner_sha256"`
-	SelectionSHA256   string                `json:"selection_sha256"`
-	PlanSHA256        string                `json:"plan_sha256"`
-	CatalogRevision   int64                 `json:"catalog_revision"`
-	Suppliers         int                   `json:"supplier_count"`
-	Providers         int                   `json:"provider_count"`
-	Models            int                   `json:"model_count"`
-	Credentials       int                   `json:"credential_count"`
-	ExcludedSuppliers int                   `json:"excluded_supplier_count"`
-	ExcludedProviders int                   `json:"excluded_provider_count"`
-	ExcludedModels    int                   `json:"excluded_model_count"`
-	Blockers          []LegacyImportBlocker `json:"blockers"`
+	State                string                `json:"state"`
+	Scope                string                `json:"scope"`
+	Source               LegacySourceEvidence  `json:"source"`
+	SnapshotSHA256       string                `json:"snapshot_sha256"`
+	OwnerSHA256          string                `json:"owner_sha256"`
+	SelectionSHA256      string                `json:"selection_sha256"`
+	PlanSHA256           string                `json:"plan_sha256"`
+	CatalogRevision      int64                 `json:"catalog_revision"`
+	Suppliers            int                   `json:"supplier_count"`
+	Providers            int                   `json:"provider_count"`
+	Models               int                   `json:"model_count"`
+	Credentials          int                   `json:"credential_count"`
+	ActiveProviders      int                   `json:"active_provider_count"`
+	ActiveModels         int                   `json:"active_model_count"`
+	ActiveCredentials    int                   `json:"active_credential_count"`
+	RetiredProviders     int                   `json:"retired_provider_count"`
+	RetiredModels        int                   `json:"retired_model_count"`
+	RetiredCredentials   int                   `json:"retired_credential_count"`
+	RetiredDefaults      int                   `json:"retired_default_count"`
+	RetiredArchiveSHA256 string                `json:"retired_archive_sha256,omitempty"`
+	ExcludedSuppliers    int                   `json:"excluded_supplier_count"`
+	ExcludedProviders    int                   `json:"excluded_provider_count"`
+	ExcludedModels       int                   `json:"excluded_model_count"`
+	Blockers             []LegacyImportBlocker `json:"blockers"`
 }
 type LegacyImportBlocker struct {
 	Code  string `json:"code"`
@@ -52,6 +60,7 @@ type legacyImportPayload struct {
 	SnapshotSHA256  string               `json:"snapshot_sha256"`
 	SelectionSHA256 string               `json:"selection_sha256"`
 	Configs         []legacyImportConfig `json:"configs"`
+	RetiredArchive  json.RawMessage      `json:"retired_catalog_archive,omitempty"`
 	// Original known fields, including source ordering/revisions/timestamps, are
 	// retained inside the catalog's extension storage rather than discarded.
 }
@@ -62,6 +71,7 @@ type LegacyImportPlan struct {
 	summary  LegacyImportSummary
 	document []byte
 	payload  []byte
+	archive  RetiredCatalogArchive
 }
 
 func (p *LegacyImportPlan) String() string               { return "private planned Models catalog import" }
@@ -76,8 +86,9 @@ func (p *LegacyImportPlan) Summary() LegacyImportSummary {
 	return out
 }
 
-// Document returns a detached catalog without any credential material. This is
-// a review projection; it is not permission to write an active account store.
+// Document returns the detached active projection without any credential material.
+// Retired providers remain exclusively in the immutable archive. This review
+// projection is not permission to publish an account or execute its models.
 func (p *LegacyImportPlan) Document() (Document, error) {
 	var out Document
 	if p == nil || len(p.document) == 0 {
@@ -107,11 +118,11 @@ func PlanLegacyImport(ctx context.Context, snapshot SourceSnapshot, owner string
 		return nil, err
 	}
 	doc := Document{Providers: []Provider{}, Suppliers: []Supplier{}, Defaults: map[string]string{}, extra: map[string]json.RawMessage{}}
-	summary := LegacyImportSummary{State: "planned", Scope: "models-catalog-only", Source: snapshot.source, SnapshotSHA256: snapshot.digest, OwnerSHA256: legacyHash([]byte(owner)), Blockers: []LegacyImportBlocker{}}
+	summary := LegacyImportSummary{State: "planned", Scope: "models-catalog-and-retired-archive", Source: snapshot.source, SnapshotSHA256: snapshot.digest, OwnerSHA256: legacyHash([]byte(owner)), Blockers: []LegacyImportBlocker{}}
 	selection, _ := jsonio.Bytes(struct {
 		Version         int
 		Snapshot, Owner string
-	}{1, snapshot.digest, owner})
+	}{2, snapshot.digest, owner})
 	summary.SelectionSHA256 = legacyHash(selection)
 	blockers := map[string]int{"account_full_import_gate_required": 1}
 	if !snapshot.readerVerified {
@@ -179,6 +190,24 @@ func PlanLegacyImport(ctx context.Context, snapshot SourceSnapshot, owner string
 		}
 		grouped[row.ProviderID] = append(grouped[row.ProviderID], row)
 	}
+	archive, retiredModels, err := planRetiredCatalogArchive(ctx, snapshot, owner, suppliers, providers, grouped, source, target)
+	if err != nil {
+		return nil, err
+	}
+	a := archive.Summary()
+	summary.RetiredProviders, summary.RetiredModels, summary.RetiredCredentials, summary.RetiredDefaults = a.Providers, a.Models, a.Credentials, a.Defaults
+	summary.RetiredArchiveSHA256 = a.SHA256
+	summary.Credentials = a.Credentials
+	if a.Providers > 0 {
+		blockers["retired_archive_publication_required"] = a.Providers
+		// Match retire_providers: remove only retired model references from the
+		// active default map. Original maps/revisions stay frozen in the archive.
+		for purpose, id := range doc.Defaults {
+			if retiredModels[id] {
+				delete(doc.Defaults, purpose)
+			}
+		}
+	}
 	configs := map[string]legacyImportConfig{}
 	connections := []Connection{}
 	selections := map[string]Selection{}
@@ -189,6 +218,15 @@ func PlanLegacyImport(ctx context.Context, snapshot SourceSnapshot, owner string
 		}
 		if err := ctx.Err(); err != nil {
 			return nil, err
+		}
+		if retiredCatalogKind(row.Kind) {
+			continue
+		}
+		if row.Kind == "autodl_video" || row.Kind == "zealman_video" {
+			blockers["video_provider_driver_migration_required"]++
+			if len(grouped[row.ID]) > 0 {
+				blockers["video_model_driver_migration_required"] += len(grouped[row.ID])
+			}
 		}
 		managed := []string{}
 		if row.Origin == "role_template" {
@@ -203,12 +241,14 @@ func PlanLegacyImport(ctx context.Context, snapshot SourceSnapshot, owner string
 			if row.BaseURL != "" {
 				blockers["provider_endpoint_review_required"]++
 			}
+			if row.Ciphertext != "" {
+				blockers["local_credential_review_required"]++
+			}
+		} else if normalized, err := NormalizeURL(row.BaseURL); err != nil || normalized != row.BaseURL {
+			blockers["provider_endpoint_review_required"]++
 		}
 		if _, supported := capabilities[row.Kind]; !supported {
 			blockers["provider_protocol_unsupported"]++
-		}
-		if normalized, err := NormalizeURL(row.BaseURL); err != nil || normalized != row.BaseURL {
-			blockers["provider_endpoint_review_required"]++
 		}
 		if strings.TrimSpace(row.Name) == "" {
 			blockers["provider_descriptor_review_required"]++
@@ -227,8 +267,10 @@ func PlanLegacyImport(ctx context.Context, snapshot SourceSnapshot, owner string
 			data, _ := json.Marshal(encoded)
 			configs["credential:"+ref] = legacyImportConfig{ID: "credential:" + ref, Revision: revision, Value: data}
 			summary.Credentials++
+			summary.ActiveCredentials++
 		}
 		for _, entry := range grouped[row.ID] {
+			summary.ActiveModels++
 			if strings.TrimSpace(entry.Slug) == "" {
 				blockers["model_descriptor_review_required"]++
 			}
@@ -270,7 +312,8 @@ func PlanLegacyImport(ctx context.Context, snapshot SourceSnapshot, owner string
 	}
 	summary.CatalogRevision = revision
 	summary.Suppliers = len(doc.Suppliers)
-	summary.Providers = len(doc.Providers)
+	summary.ActiveProviders = len(doc.Providers)
+	summary.Providers = summary.ActiveProviders + summary.RetiredProviders
 	summary.Models = len(entries) - summary.ExcludedModels
 	document, err := jsonio.Bytes(doc)
 	if err != nil {
@@ -293,7 +336,7 @@ func PlanLegacyImport(ctx context.Context, snapshot SourceSnapshot, owner string
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
-	payload := legacyImportPayload{FormatVersion: 1, State: "planned", Owner: owner, Source: snapshot.source, SnapshotSHA256: snapshot.digest, SelectionSHA256: summary.SelectionSHA256, Configs: []legacyImportConfig{}}
+	payload := legacyImportPayload{FormatVersion: 2, State: "planned", Owner: owner, Source: snapshot.source, SnapshotSHA256: snapshot.digest, SelectionSHA256: summary.SelectionSHA256, Configs: []legacyImportConfig{}, RetiredArchive: archive.payload}
 	for _, key := range keys {
 		payload.Configs = append(payload.Configs, configs[key])
 	}
@@ -313,7 +356,7 @@ func PlanLegacyImport(ctx context.Context, snapshot SourceSnapshot, owner string
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	return &LegacyImportPlan{summary: summary, document: document, payload: encoded}, nil
+	return &LegacyImportPlan{summary: summary, document: document, payload: encoded, archive: archive}, nil
 }
 
 func legacyReencrypt(source LegacyDecrypter, target *secrets.Cipher, ciphertext string) (encoded string, err error) {
