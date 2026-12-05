@@ -15,6 +15,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/future-props-lab/fpl-core/apphost/assets"
 	"github.com/future-props-lab/fpl-kit/sqlite"
 	"github.com/google/uuid"
 )
@@ -494,5 +495,48 @@ func TestSourceVersionAndEvidenceTamperingFailClosed(t *testing.T) {
 	mustExec(t, s, `UPDATE visual_assets SET project_id='must-not-be-granted'`)
 	if _, err = s.ImportStatus(background, r.Owner, r.RequestID); err == nil {
 		t.Fatal("scope mutation accepted as original custody")
+	}
+}
+
+// Custody evidence cannot be accidentally supplied as the ordinary Assets
+// registry/retention port: old aliases are not its physical internal identities.
+func TestHistoricalCustodyDoesNotMintCurrentPinsAndPhysicalDeletionIsRestricted(t *testing.T) {
+	s, _ := fixture(t)
+	body := []byte("immutable shared bytes\n")
+	var canonical string
+	for _, disposition := range []Disposition{Quarantined, Historical, Deferred, Unassigned, Owned} {
+		r := request(body)
+		r.Disposition = disposition
+		if _, err := s.Import(background, r, source(t, body)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.originals.Describe(background, r.Owner, r.AssetID); err == nil {
+			t.Fatal("old alias exposed as public library asset", disposition)
+		}
+		change := assets.ReferenceChange{RequestID: uuid.NewString(), Kind: "note", ResourceID: uuid.NewString(), Expected: -1, Assets: []string{r.AssetID}}
+		if _, err := s.originals.PrepareLibraryReferences(background, r.Owner, "thought", change); err == nil {
+			t.Fatal("history became live retention", disposition)
+		}
+	}
+	if countRows(t, s, "asset_reference_pins") != 0 || countRows(t, s, "asset_prepared_pins") != 0 || countRows(t, s, "asset_reference_intents") != 0 {
+		t.Fatal("custody granted current/prepared reference authority")
+	}
+	if err := s.db.QueryRow("SELECT asset_id FROM custody_blobs").Scan(&canonical); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.originals.DeleteLibraryFile(background, "owner", canonical, 0); err == nil {
+		t.Fatal("generic cleanup deleted held shared original")
+	}
+	if countRows(t, s, "asset_file_deletions") != 0 || countRows(t, s, "visual_assets") != 1 || countRows(t, s, "custody_holds") != 5 {
+		t.Fatal("failed deletion leaked cleanup intent or lost custody hold")
+	}
+	f, _, err := s.originals.Content(background, "owner", canonical)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	actual, err := io.ReadAll(f)
+	if err != nil || !bytes.Equal(actual, body) {
+		t.Fatal("held original changed", err)
 	}
 }
