@@ -110,6 +110,15 @@ func (o *Operation) Prepare(ctx context.Context, options PreparationOptions, sou
 	if !o.preparing.CompareAndSwap(false, true) {
 		return nil, problem("install_prepare_already_issued")
 	}
+	defer close(o.prepareDone)
+	ctx, cancelPrepare := context.WithCancel(ctx)
+	defer cancelPrepare()
+	stopCancel := context.AfterFunc(o.life, cancelPrepare)
+	defer stopCancel()
+	if e := o.check(); e != nil {
+		return nil, e
+	}
+
 	if e := availableDisk(o.absolute(), o.contract.Definition.RequiredDiskBytes); e != nil {
 		return nil, e
 	}

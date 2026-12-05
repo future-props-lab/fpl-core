@@ -38,6 +38,12 @@ repair 要求 Begin 前取得同 Store/同模型的 Installation，随后 `Prepa
 
 组合测试覆盖真实合成工具 Qwen/Zonos 安装、缺离线依赖失败、修复不获取权重且保留旧环境、owner 失 ack 后重启 Lookup、state 已落而 publication 观察丢失、错误 owner 回执/坏命令/坏权重拒绝、Verify 无第二次 self-test、缓存能力/旧 Installation 失效。这里的合成可执行文件不是真实 MLX 推理依赖；没有正式 Installed/Attestation 或在线安装交付。
 
-剩余明确边界：uninstall 必须在原子 disabled 回执后持久精确 deletion receipt，安全清理已登记该模型权重，保共享环境与已批准 cache；未知/额外文件不删，cleanup_pending 不报 completed 或磁盘已释放。本批没有实现这个端口，也没有把只摘当前指针当作卸载。已失败/中断准备仍保原件和 intent，尚无绕过 owned-child/owner unknown 的通用 abandon/release；根后续维护控制器需显式核对再收口。调用方关闭顺序是 Operation（取消并 join owned child）后 Store；不用 Store.Close 代替 Operation.Close。运行时若出现未列 executable/环境文件（例如依赖自行新建缓存），Verify 会拒绝；不能以忽略未知代码来使其 ready。
+剩余明确边界：uninstall 必须在原子 disabled 回执后持久精确 deletion receipt，安全清理已登记该模型权重，保共享环境与已批准 cache；未知/额外文件不删，cleanup_pending 不报 completed 或磁盘已释放。本批没有实现这个端口，也没有把只摘当前指针当作卸载。已失败准备可以用下述精确 RetainFailure 收口；无 durable joined proof 的崩溃或 owner unknown 仍保 gate，不提供通用 release。调用方关闭顺序是 Operation（取消并 join owned child）后 Store；不用 Store.Close 代替 Operation.Close。运行时若出现未列 executable/环境文件（例如依赖自行新建缓存），Verify 会拒绝；不能以忽略未知代码来使其 ready。
 
 权限证据（只读 Source 核对，未改 RBAC）：identity_permissions.py 普通 user 包含 configuration.manage；identity_gateway.py 对 v1/local-models 写入和 RPC local.manage、bridges.py 对 local.manage 有独立 admin gate。但实际 /v1/platform/local-models/{model_id}/actions 未命中该前缀；web_routes.local_models/runtime.invoke 没有第二 role check。UI LocalModelDetails 明写平台管理员维护，attach 则按 canWrite；LocalModelsPanel 默认 allowHostManagement=false，当前 ModelServicePage 未传该开关。此处是原入口/可见性不一致的隔离缺口，不授权新 Go 保留漏检；canonical HTTP/RBAC 由 root 明确决定，本叶 Scope 不硬编码角色，也不把配置权限当下载/进程批准。
+
+失败准备的显式收口：`Operation.RetainFailure(ctx,OwnerCommit,Scope)` 只接受本次活 Operation，先与提交互斥，取消整个 Prepare，并等待其全部文件工作和 owned child 退出，再持久完整保留快照（流式64 GiB总量/原200,000项限制）与 failed-retained 回执。不删除文件、不把环境变成 Installed、不调用 owner.Commit、不改变模型指针/enabled。已登记失败目录仅作为不可执行的私有保留事实；下次安装仍是新的明确请求。未知顶层文件、坏命令回执、cleanup_unconfirmed 均阻塞。
+
+`Store.ReconcileFailure` 在重启后只接受已经落盘的本次 joined/no-owner proof，重新核完整保留快照、命令摘要与原 intent 后续登记/清 gate；不依据‘当前没有 session’推断旧 child 已停。失观察/已登记未清 gate 可按同请求重试。任何 owner-commit-issued 均先 Lookup，且即便 Lookup 暂无回执也不会放行失败收口：没有回执并不能排除晚提交，应沿原发布 reconciliation 或提供方明确终结证据处理。先普通 Close 而未留下 failure proof 的操作不能在重启后自动收养。Runtime/文件验证码不能把 failed 映射为当前模型或环境。
+
+该批合成回归覆盖真实非零退出、完整准备被显式取消并 join、失败原件不改、owner unknown 与 Lookup absent 不释放、重启无 durable cleanup proof 拒绝、失观察重启续收口、未知文件/cleanup 未确认拒绝。没有付费请求、真实 MLX load 或真实来源安装。

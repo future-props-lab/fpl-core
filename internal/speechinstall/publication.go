@@ -53,10 +53,11 @@ type installedState struct {
 	Models       map[string]string `json:"models"`
 	Environments map[string]string `json:"environments"`
 	History      map[string]string `json:"history"`
+	Failed       map[string]string `json:"failed,omitempty"`
 }
 
 func (s *Store) loadState() (installedState, []byte, error) {
-	initial := installedState{Version: 1, RootID: s.marker.ID, Models: map[string]string{}, Environments: map[string]string{}, History: map[string]string{}}
+	initial := installedState{Version: 1, RootID: s.marker.ID, Models: map[string]string{}, Environments: map[string]string{}, History: map[string]string{}, Failed: map[string]string{}}
 	raw, e := read(s.dir, stateName)
 	if os.IsNotExist(e) {
 		return initial, nil, nil
@@ -65,8 +66,16 @@ func (s *Store) loadState() (installedState, []byte, error) {
 		return initial, nil, problem("install_state_invalid")
 	}
 	var state installedState
-	if decode(raw, &state) != nil || state.Version != 1 || state.RootID != s.marker.ID || state.Sequence <= 0 || state.Sequence > maxGenerations || len(state.History) != int(state.Sequence) || state.Models == nil || state.Environments == nil || len(state.Models) > 3 || len(state.Environments) > 2 {
+	if decode(raw, &state) != nil || state.Version != 1 || state.RootID != s.marker.ID || state.Sequence <= 0 || state.Sequence > maxGenerations || len(state.History)+len(state.Failed) != int(state.Sequence) || state.Models == nil || state.Environments == nil || len(state.Models) > 3 || len(state.Environments) > 2 {
 		return initial, nil, problem("install_state_invalid")
+	}
+	if state.Failed == nil {
+		state.Failed = map[string]string{}
+	}
+	for id, digest := range state.Failed {
+		if !validID(id) || !validSHA(digest) || state.History[id] != "" {
+			return initial, nil, problem("install_state_invalid")
+		}
 	}
 	for id, digest := range state.History {
 		if !validID(id) || !validSHA(digest) {
@@ -104,6 +113,9 @@ func (p *Prepared) Commit(ctx context.Context, owner OwnerCommit, scope Scope) (
 		return empty, e
 	}
 	o := p.operation
+	if !o.publicationPhase.CompareAndSwap(0, 1) {
+		return empty, problem("install_publication_already_issued")
+	}
 	state, base, e := o.store.loadState()
 	if e != nil {
 		return empty, e
@@ -173,7 +185,7 @@ func (s *Store) finishPublication(ctx context.Context, o *Operation, p Publicati
 	digest := sha(raw)
 	already := state.History[p.OperationID] == digest
 	if !already {
-		if sha(base) != p.BaseStateSHA256 || len(state.History) >= maxGenerations {
+		if sha(base) != p.BaseStateSHA256 || state.Sequence >= maxGenerations {
 			return problem("install_state_conflict")
 		}
 		state.Sequence++
@@ -331,6 +343,9 @@ func (s *Store) registeredNames(operation string) error {
 		allowed[operation] = true
 		allowed[intentName] = true
 	}
+	for id := range state.Failed {
+		allowed["operation-"+id] = true
+	}
 	for id := range state.History {
 		allowed["operation-"+id] = true
 	}
@@ -351,10 +366,28 @@ func (s *Store) registeredNames(operation string) error {
 			return problem("install_unknown_files")
 		}
 	}
+	all := map[string]bool{}
 	for id := range state.History {
+		all[id] = true
+	}
+	for id := range state.Failed {
+		all[id] = true
+	}
+	for id := range all {
 		info, e := s.root.Lstat("operation-" + id)
 		if e != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 || info.Mode().Perm() != 0700 {
 			return problem("install_registered_generation_missing")
+		}
+	}
+	for id, digest := range state.Failed {
+		dir, e := s.dir.Child("operation-"+id, false)
+		if e != nil {
+			return problem("install_failed_generation_missing")
+		}
+		raw, e := read(dir, "failure.json")
+		dir.Close()
+		if e != nil || sha(raw) != digest {
+			return problem("install_failed_generation_changed")
 		}
 	}
 	return nil

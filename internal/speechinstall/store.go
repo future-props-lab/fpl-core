@@ -326,22 +326,24 @@ func (s *Store) CheckGate(ctx context.Context) error {
 }
 
 type Operation struct {
-	store      *Store
-	record     intent
-	intentRaw  []byte
-	contract   localspeech.InstallContract
-	root       *os.Root
-	dir        *privatefile.Directory
-	info       os.FileInfo
-	closed     atomic.Bool
-	preparing  atomic.Bool
-	once       sync.Once
-	serial     chan struct{}
-	closeErr   error
-	life       context.Context
-	cancelLife context.CancelFunc
-	childMu    sync.Mutex
-	child      *process.DuplexSession
+	store            *Store
+	record           intent
+	intentRaw        []byte
+	contract         localspeech.InstallContract
+	root             *os.Root
+	dir              *privatefile.Directory
+	info             os.FileInfo
+	closed           atomic.Bool
+	preparing        atomic.Bool
+	publicationPhase atomic.Uint32
+	prepareDone      chan struct{}
+	once             sync.Once
+	serial           chan struct{}
+	closeErr         error
+	life             context.Context
+	cancelLife       context.CancelFunc
+	childMu          sync.Mutex
+	child            *process.DuplexSession
 }
 
 func (*Operation) Format(s fmt.State, _ rune)   { fmt.Fprint(s, "<private live speech installation>") }
@@ -407,7 +409,7 @@ func (s *Store) begin(ctx context.Context, r Request, scope Scope, c localspeech
 		root.Close()
 		return nil, problem("install_operation_unconfirmed")
 	}
-	op := &Operation{store: s, record: v, intentRaw: raw, contract: c, root: root, dir: dir, serial: make(chan struct{}, 1)}
+	op := &Operation{store: s, record: v, intentRaw: raw, contract: c, root: root, dir: dir, serial: make(chan struct{}, 1), prepareDone: make(chan struct{})}
 	op.life, op.cancelLife = context.WithCancel(context.Background())
 	op.info, e = root.Stat(".")
 	if e != nil {
@@ -442,7 +444,11 @@ func (o *Operation) Close() error {
 	})
 	return o.closeErr
 }
-func (o *Operation) check() error {
+func (o *Operation) check() error { return o.checkCurrent(false) }
+func (o *Operation) checkCurrent(allowClosing bool) error {
+	if !allowClosing && o != nil && o.publicationPhase.Load() == 2 {
+		return problem("install_operation_closing")
+	}
 	if o == nil || o.closed.Load() || o.root == nil || o.dir == nil {
 		return problem("install_operation_closed")
 	}
@@ -466,7 +472,7 @@ func (o *Operation) check() error {
 	return nil
 }
 func (o *Operation) enter(ctx context.Context) error {
-	if o == nil || o.closed.Load() || o.serial == nil || o.root == nil {
+	if o == nil || o.closed.Load() || o.serial == nil || o.root == nil || o.publicationPhase.Load() == 2 {
 		return problem("install_operation_closed")
 	}
 	select {
