@@ -398,9 +398,8 @@ func (s *Store) registeredNames(operation string) error {
 func generationPaths(record preparedRecord) []string {
 	paths := []string{"engine", "environment", "extracted-python", "extracted-uv", "weights"}
 	for _, item := range record.Inventory.Entries {
-		if item.Path == "extracted-source" {
-			paths = append(paths, "extracted-source")
-			break
+		if item.Path == "extracted-source" || item.Path == "build-source" {
+			paths = append(paths, item.Path)
 		}
 	}
 	sort.Strings(paths)

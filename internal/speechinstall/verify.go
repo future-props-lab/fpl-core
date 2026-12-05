@@ -103,6 +103,9 @@ func readPreparedRemaining(ctx context.Context, o *Operation, expectedSHA string
 	return &Prepared{o, record, raw, actual}, nil
 }
 func validatePreparedManifest(o *Operation, r preparedRecord) error {
+	if e := o.checkPreparedNames(r); e != nil {
+		return e
+	}
 	entries := map[string]installedFile{}
 	for _, item := range r.Inventory.Entries {
 		if entries[item.Path].Path != "" || !privateRelative(item.Path) {
@@ -213,7 +216,7 @@ func (g *verifiedGeneration) check(ctx context.Context, scope Scope) error {
 	if e = verifyCommandProofs(o, g.prepared.record.Commands); e != nil {
 		return e
 	}
-	if e = o.checkGenerationNames(); e != nil {
+	if e = o.checkPreparedNames(g.prepared.record); e != nil {
 		return e
 	}
 	if g.deletion != nil {

@@ -57,3 +57,9 @@ repair 要求 Begin 前取得同 Store/同模型的 Installation，随后 `Prepa
 共享环境的后续 Verify 不忽略 tombstone：必须从唯一已登记 publication history 找到相应 uninstall 请求、原 owner 回执、完整计划、全部 deleted 进度与 completed 结果；实际剩余整棵树重新全 SHA 必须等于该精确清单。持有私有回执 FD 后，后续 Check 核 inode/ctime/mtime/size 和完整目录；重新出现原文件或任何新文件都失效。Qwen 大模型卸载后，小模型仍可使用其当前共享环境，但只读取小模型自己的原权重。
 
 卸载正式合成测试覆盖：owner 前零删除、unknown owner/Lookup、首文件删除后失观察重启、实际删除到进度确认之间的崩溃点、全删后 publication 观察丢失、Kit 隔离后撤权恢复原 inode、额外文件/同 SHA 替换拒绝、部分删除后出现未知原件不继续、共享 Qwen 环境的完整证明及复活文件拒绝、并发 Proof 不读可变清理树。来源文件只用固定合成归档/工具；真实模型、真实权重、正式目标和网络调用仍为零。
+
+Zonos 官方包构建使用独立 `build-source` 私有副本：复制前重新流式扫描已核 source 归档，逐项比对提取回执及原提取树，再以 held root/FD 版本与 SHA 复制。原归档、原 `extracted-source`、engine/runtime/weights 在全部命令前后持续固定；只有本次 `official_packages` 的实际 owned child 窗口允许该副本产生修改与派生文件，原根身份不变、退出确认后全量盘点（2 GiB 原源码/派生上限及现有项数/名称限额），链接不得逃出该副本的完整登记闭包。之后依赖检查、模型检查与发布均重核冻结版本，不能用重建 inventory 收养被改的原源码。失败/未知仍保留原件与 gate。
+
+旧 prepared record 没有 `build-source` 时继续按原精确清单读取；新目录只有确实包含在该 record 的 inventory 才可读取，旧目录突然出现这个名字也拒绝。新构建副本最终纳入同一个 prepared/publication/卸载保留环境的完整证明，不新增 Installed 或 enabled 来源。命令超时按 Source `environment.command` 默认900秒，仅 Zonos `pip sync`1800秒；model check300秒仍取固定 Source 合同。
+
+该窄批合成工具实际改写构建副本、生成代码，再验证原提取文件不变；覆盖原归档/原提取树改写、逃逸链接、构建前新增代码及冻结后未知文件拒绝、伪造提取回执、EXCL不覆盖、旧清单无副本兼容。这里未运行真实 uv 构建、未装真实依赖、未下载或加载真实权重，不能据合成通过宣称实际 MLX 安装已验证。

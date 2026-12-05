@@ -112,19 +112,25 @@ func (o *Operation) copyCache(ctx context.Context, c *DependencyCache, scope Sco
 	if e := c.check(ctx, scope); e != nil {
 		return "", e
 	}
+	return o.copyBoundTree(ctx, c.root, c.tree, "dependency-cache", func(cctx context.Context) error { return c.check(cctx, scope) }, scope)
+}
+func (o *Operation) copyBoundTree(ctx context.Context, source *os.Root, tree capturedTree, destination string, checkSource func(context.Context) error, scope Scope) (string, error) {
+	if e := checkSource(ctx); e != nil {
+		return "", e
+	}
 	if e := o.check(); e != nil {
 		return "", e
 	}
-	if e := o.root.Mkdir("dependency-cache", 0700); e != nil {
-		return "", problem("install_cache_exists")
+	if e := o.root.Mkdir(destination, 0700); e != nil {
+		return "", problem("install_copy_exists")
 	}
-	target, e := o.root.OpenRoot("dependency-cache")
+	target, e := o.root.OpenRoot(destination)
 	if e != nil {
-		return "", problem("install_cache_unconfirmed")
+		return "", problem("install_copy_unconfirmed")
 	}
 	defer target.Close()
-	// No callbacks while holding the cache's mutex: a callback may close it.
-	for _, item := range c.tree.inventory.Entries {
+	// Callbacks run without a source lock and may revoke/close its capability.
+	for _, item := range tree.inventory.Entries {
 		if e = check(ctx, scope); e != nil {
 			return "", e
 		}
@@ -138,9 +144,9 @@ func (o *Operation) copyCache(ctx context.Context, c *DependencyCache, scope Sco
 			e = target.Symlink(item.Link, item.Path)
 		case "file":
 			var input, output *os.File
-			input, e = c.root.Open(item.Path)
+			input, e = source.Open(item.Path)
 			if e != nil {
-				return "", problem("install_cache_changed")
+				return "", problem("install_copy_changed")
 			}
 			mode := os.FileMode(0600)
 			if item.Mode&0111 != 0 {
@@ -149,33 +155,33 @@ func (o *Operation) copyCache(ctx context.Context, c *DependencyCache, scope Sco
 			output, e = target.OpenFile(item.Path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
 			if e != nil {
 				input.Close()
-				return "", problem("install_cache_unconfirmed")
+				return "", problem("install_copy_unconfirmed")
 			}
 			before, be := input.Stat()
 			digest, ce := copyHash(ctx, io.NewSectionReader(input, 0, item.Bytes), output, item.Bytes, scope)
 			after, ae := input.Stat()
 			se := output.Sync()
 			e = errors.Join(output.Close(), input.Close(), be, ce, ae, se)
-			if e == nil && (!sameVersion(before, after) || !sameVersion(before, c.tree.versions[item.Path]) || digest != item.SHA256) {
-				e = problem("install_cache_changed")
+			if e == nil && (!sameVersion(before, after) || !sameVersion(before, tree.versions[item.Path]) || digest != item.SHA256) {
+				e = problem("install_copy_changed")
 			}
 		default:
-			e = problem("install_cache_type")
+			e = problem("install_copy_type")
 		}
 		if e != nil {
-			return "", problem("install_cache_unconfirmed")
+			return "", problem("install_copy_unconfirmed")
 		}
 	}
-	if e = c.check(ctx, scope); e != nil {
+	if e = checkSource(ctx); e != nil {
 		return "", e
 	}
-	if e = syncTreeDirectories(target, c.tree.inventory); e != nil {
+	if e = syncTreeDirectories(target, tree.inventory); e != nil {
 		return "", e
 	}
 	if e = syncRoot(o.root); e != nil {
 		return "", e
 	}
-	return c.tree.inventory.SHA256, nil
+	return tree.inventory.SHA256, nil
 }
 func syncTreeDirectories(root *os.Root, inventory fileInventory) error {
 	for i := len(inventory.Entries) - 1; i >= 0; i-- {

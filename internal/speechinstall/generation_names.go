@@ -2,6 +2,7 @@ package speechinstall
 
 import (
 	"io"
+	"os"
 )
 
 // Only named installer artifacts/control files and explicitly isolated mutable
@@ -14,6 +15,7 @@ func (o *Operation) checkGenerationNames() error {
 	if len(o.contract.OfficialSourcePackages) > 0 {
 		roles = append(roles, "source")
 		allowed["extracted-source"] = true
+		allowed["build-source"] = true
 		allowed["extracted-source.json"] = true
 	}
 	if o.contract.Action == "install" {
@@ -58,6 +60,34 @@ func (o *Operation) checkGenerationNames() error {
 		if e != nil {
 			return problem("install_generation_changed")
 		}
+	}
+	return nil
+}
+
+// Legacy frozen generations predate the build copy. They remain readable, but
+// an unrecorded build tree can never be silently adopted into their proof.
+func (o *Operation) checkPreparedNames(record preparedRecord) error {
+	if e := o.checkGenerationNames(); e != nil {
+		return e
+	}
+	recorded := false
+	for _, item := range record.Inventory.Entries {
+		if item.Path == "build-source" {
+			if item.Kind != "directory" || len(o.contract.OfficialSourcePackages) == 0 {
+				return problem("install_build_source_shape")
+			}
+			recorded = true
+		}
+	}
+	info, e := o.root.Lstat("build-source")
+	if !recorded {
+		if !os.IsNotExist(e) {
+			return problem("install_unregistered_build_source")
+		}
+		return nil
+	}
+	if e != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return problem("install_build_source_changed")
 	}
 	return nil
 }

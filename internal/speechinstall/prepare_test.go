@@ -66,6 +66,26 @@ func syntheticInstallerTool(name string) {
 					if _, e := os.Stat(filepath.Join(p, "pyproject.toml")); e != nil {
 						fail()
 					}
+					if !strings.Contains(p, string(filepath.Separator)+"build-source"+string(filepath.Separator)) {
+						fail()
+					}
+					// A real build backend may modify its working copy and
+					// produce metadata. The pristine extraction must survive.
+					if os.WriteFile(filepath.Join(p, "pyproject.toml"), []byte("synthetic build mutation"), 0600) != nil || os.Mkdir(filepath.Join(p, "build"), 0700) != nil || os.WriteFile(filepath.Join(p, "build", "generated.py"), []byte("synthetic derived code"), 0600) != nil {
+						fail()
+					}
+					mode, _ := os.ReadFile(filepath.Join(os.Getenv("HOME"), "build-test-mode"))
+					switch string(mode) {
+					case "original":
+						original := strings.Replace(p, "/build-source/", "/extracted-source/", 1)
+						if os.WriteFile(filepath.Join(original, "pyproject.toml"), []byte("untrusted replacement"), 0600) != nil {
+							fail()
+						}
+					case "escape":
+						if os.Symlink("/etc/passwd", filepath.Join(p, "build", "escaped")) != nil {
+							fail()
+						}
+					}
 				}
 			}
 		}

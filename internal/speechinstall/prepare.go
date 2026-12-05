@@ -72,7 +72,7 @@ func (p *Prepared) check(ctx context.Context, scope Scope) error {
 	if e = checkTreeVersions(ctx, p.operation.root, p.operation.absolute(), p.tree, scope); e != nil {
 		return e
 	}
-	if e = p.operation.checkGenerationNames(); e != nil {
+	if e = p.operation.checkPreparedNames(p.record); e != nil {
 		return e
 	}
 	return verifyCommandProofs(p.operation, p.record.Commands)
@@ -152,6 +152,8 @@ func (o *Operation) Prepare(ctx context.Context, options PreparationOptions, sou
 	if len(o.contract.OfficialSourcePackages) > 0 {
 		roles = append(roles, "source")
 	}
+	var archives []*VerifiedArtifact
+	var sourceArchive *VerifiedArtifact
 	for _, role := range roles {
 		artifact, e := o.StageArtifact(ctx, role, source, scope)
 		if artifact != nil {
@@ -159,6 +161,10 @@ func (o *Operation) Prepare(ctx context.Context, options PreparationOptions, sou
 		}
 		if e != nil {
 			return nil, e
+		}
+		archives = append(archives, artifact)
+		if role == "source" {
+			sourceArchive = artifact
 		}
 		if _, e = o.ExtractTar(ctx, artifact, scope); e != nil {
 			return nil, e
@@ -180,6 +186,14 @@ func (o *Operation) Prepare(ctx context.Context, options PreparationOptions, sou
 	if e != nil {
 		return nil, e
 	}
+	var buildTree capturedTree
+	buildMutable := false
+	if sourceArchive != nil {
+		buildTree, e = o.copyBuildSource(ctx, sourceArchive, scope)
+		if e != nil {
+			return nil, e
+		}
+	}
 	py := filepath.Join(o.absolute(), "extracted-python", "python", "bin", "python3")
 	uv := filepath.Join(o.absolute(), "extracted-uv", "uv-aarch64-apple-darwin", "uv")
 	envRoot := filepath.Join(o.absolute(), "environment")
@@ -192,6 +206,22 @@ func (o *Operation) Prepare(ctx context.Context, options PreparationOptions, sou
 	}
 	environment := fixedEnvironment(o.absolute(), options.DependencyPolicy)
 	commonCheck := func(c context.Context) error {
+		for _, archive := range archives {
+			if e := archive.check(); e != nil {
+				return e
+			}
+		}
+		if sourceArchive != nil {
+			named, err := o.root.Lstat("build-source")
+			if err != nil || !os.SameFile(named, buildTree.versions["build-source"]) {
+				return problem("install_build_source_changed")
+			}
+		}
+		if sourceArchive != nil && !buildMutable {
+			if e := checkTreeVersions(c, o.root, o.absolute(), buildTree, scope); e != nil {
+				return e
+			}
+		}
 		if e := engine.check(); e != nil {
 			return e
 		}
@@ -203,7 +233,7 @@ func (o *Operation) Prepare(ctx context.Context, options PreparationOptions, sou
 		}
 		return ownedExecutable(venvPython, filepath.Join(o.absolute(), "extracted-python"))
 	}
-	specs := []commandSpec{{Step: "venv", Executable: uv, Args: []string{"venv", "--python", py, envRoot}, Env: environment, Timeout: time.Duration(o.contract.DependencyTimeoutSeconds) * time.Second, Check: commonCheck}}
+	specs := []commandSpec{{Step: "venv", Executable: uv, Args: []string{"venv", "--python", py, envRoot}, Env: environment, Timeout: 900 * time.Second, Check: commonCheck}}
 	args := []string{"pip", "sync", "--python", venvPython, "--require-hashes", "--default-index", "https://pypi.org/simple"}
 	if o.contract.OnlyBinaryDependencies {
 		args = append(args, "--only-binary", ":all:")
@@ -228,17 +258,37 @@ func (o *Operation) Prepare(ctx context.Context, options PreparationOptions, sou
 			}
 			args = append(args, filepath.Join(sourceRoot, filepath.FromSlash(pkg)))
 		}
-		specs = append(specs, commandSpec{"official_packages", uv, args, environment, time.Duration(o.contract.DependencyTimeoutSeconds) * time.Second, commandCheck})
+		specs = append(specs, commandSpec{"official_packages", uv, args, environment, 900 * time.Second, commandCheck})
 	}
 	imports := "import mlx.core, mlx_audio, soundfile"
 	if o.contract.Definition.EnvironmentFamily == "zonos" {
 		imports = "from zonos3_mlx.engine import Engine; from zonos3_mlx.scheduler import Scheduler"
 	}
-	specs = append(specs, commandSpec{"dependency_check", venvPython, []string{"-I", "-B", "-c", imports}, environment, time.Duration(o.contract.DependencyTimeoutSeconds) * time.Second, commandCheck}, commandSpec{"model_check", venvPython, []string{"-I", "-B", filepath.Join(o.absolute(), "engine", o.contract.Definition.EnvironmentFamily, "worker.py"), "--check", filepath.Join(o.absolute(), "weights")}, environment, time.Duration(o.contract.ModelSelfTestTimeoutSeconds) * time.Second, commandCheck})
+	specs = append(specs, commandSpec{"dependency_check", venvPython, []string{"-I", "-B", "-c", imports}, environment, 900 * time.Second, commandCheck}, commandSpec{"model_check", venvPython, []string{"-I", "-B", filepath.Join(o.absolute(), "engine", o.contract.Definition.EnvironmentFamily, "worker.py"), "--check", filepath.Join(o.absolute(), "weights")}, environment, time.Duration(o.contract.ModelSelfTestTimeoutSeconds) * time.Second, commandCheck})
 	commands := map[string]string{}
 	for _, spec := range specs {
+		if spec.Step == "official_packages" {
+			if e = commonCheck(ctx); e != nil {
+				return nil, e
+			}
+			buildMutable = true
+		}
 		if _, e = o.command(ctx, spec, scope); e != nil {
 			return nil, e
+		}
+		if spec.Step == "official_packages" {
+			built, err := inventoryTree(ctx, o.root, o.absolute(), []string{"build-source"}, maxExpandedBytes, scope)
+			if err != nil {
+				return nil, err
+			}
+			if !os.SameFile(buildTree.versions["build-source"], built.versions["build-source"]) {
+				return nil, problem("install_build_source_changed")
+			}
+			buildTree = built
+			buildMutable = false
+			if e = commonCheck(ctx); e != nil {
+				return nil, e
+			}
 		}
 		raw, e := read(o.dir, "command-"+spec.Step+".json")
 		if e != nil {
@@ -252,12 +302,22 @@ func (o *Operation) Prepare(ctx context.Context, options PreparationOptions, sou
 	if e = o.root.Chmod("environment", 0700); e != nil {
 		return nil, problem("install_environment_permissions")
 	}
+	if e = commonCheck(ctx); e != nil {
+		return nil, e
+	}
+	if sourceArchive != nil {
+		prefixes = append(prefixes, "build-source")
+	}
 	prefixes = append(prefixes, "environment")
 	inventory, e := inventoryTree(ctx, o.root, o.absolute(), prefixes, o.inventoryLimit(), scope)
 	if e != nil {
 		return nil, e
 	}
 	if e = syncTreeDirectories(o.root, inventory.inventory); e != nil {
+		return nil, e
+	}
+	// A new final inventory cannot bless changes to any already frozen input.
+	if e = commonCheck(ctx); e != nil {
 		return nil, e
 	}
 	pythonResolved, e := filepath.EvalSymlinks(venvPython)
@@ -358,7 +418,7 @@ func ownedExecutable(executable, root string) error {
 	return nil
 }
 func (o *Operation) officialSourceRoot() (string, error) {
-	root, e := o.root.Open("extracted-source")
+	root, e := o.root.Open("build-source")
 	if e != nil {
 		return "", problem("install_official_source_missing")
 	}
@@ -367,12 +427,12 @@ func (o *Operation) officialSourceRoot() (string, error) {
 	if e != nil && e != io.EOF || len(names) != 1 || !privateRelative(names[0]) {
 		return "", problem("install_official_source_shape")
 	}
-	candidate := filepath.Join(o.absolute(), "extracted-source", names[0])
+	candidate := filepath.Join(o.absolute(), "build-source", names[0])
 	for _, pkg := range o.contract.OfficialSourcePackages {
 		if !privateRelative(pkg) {
 			return "", problem("install_official_source_shape")
 		}
-		f, e := openCodeFile(o.root, path.Join("extracted-source", names[0], pkg, "pyproject.toml"))
+		f, e := openCodeFile(o.root, path.Join("build-source", names[0], pkg, "pyproject.toml"))
 		if e != nil {
 			return "", problem("install_official_source_shape")
 		}
