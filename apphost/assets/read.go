@@ -36,6 +36,7 @@ type Store struct {
 	root       string
 	uploadGate chan struct{}
 	policies   map[string]ReferencePolicy
+	imported   ImportedOriginals
 }
 
 func New(ctx context.Context, db *sql.DB, root string, policies ...PolicyDeclaration) (*Store, error) {
@@ -82,6 +83,9 @@ func segment(value string) bool {
 	return value != "" && value != "." && value != ".." && filepath.Base(value) == value && !strings.ContainsAny(value, "/\\\x00")
 }
 func (s *Store) candidate(a Asset) (string, error) {
+	if a.StorageVersion > 2 {
+		return "", fault.New(503, "imported_original_unavailable", "迁入原件不能按本地存储路径读取或删除")
+	}
 	if !segment(a.OwnerID) || !segment(a.StorageKey) {
 		return "", fmt.Errorf("资源存储标识无效")
 	}
@@ -132,6 +136,9 @@ func (s *Store) Content(ctx context.Context, owner, id string) (*os.File, Asset,
 	a, err := s.Describe(ctx, owner, id)
 	if err != nil {
 		return nil, a, err
+	}
+	if a.StorageVersion == ImportedStorageVersion {
+		return s.importedContent(ctx, a)
 	}
 	path, err := s.path(a)
 	if err != nil {
