@@ -2,6 +2,8 @@ package tenants
 
 import (
 	"context"
+	"os"
+	"strings"
 
 	"github.com/future-props-lab/fpl-core/internal/integrationrun"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
@@ -11,13 +13,20 @@ import (
 func (m *Manager) newIntegrationJobs(t *Tenant) (*integrationrun.Manager, error) {
 	// Provider deployment policy, not a request or inherited host PATH. macOS
 	// Apple Silicon is the first supported platform; absolute paths still work.
-	resolve, err := integrationrun.NewExecutableResolver("/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin")
+	directories := integrationExecutableDirectories()
+	resolve, err := integrationrun.NewExecutableResolver(directories...)
 	if err != nil {
 		return nil, err
 	}
-	return integrationrun.New(integrationrun.Dependencies{Tasks: t.Store, Repository: t.Integrations, Preparer: integrationrun.Native{Cipher: t.Cipher, ResolveExecutable: resolve}, Admit: func(ctx context.Context, request taskstore.Request, binding taskstore.IntegrationBinding) (taskstore.Task, *taskstore.OwnedIntegration, error) {
+	return integrationrun.New(integrationrun.Dependencies{Tasks: t.Store, Repository: t.Integrations, Preparer: integrationrun.Native{Cipher: t.Cipher, ResolveExecutable: resolve, BaseEnvironment: map[string]string{"PATH": strings.Join(directories, string(os.PathListSeparator))}}, Admit: func(ctx context.Context, request taskstore.Request, binding taskstore.IntegrationBinding) (taskstore.Task, *taskstore.OwnedIntegration, error) {
 		return m.AdmitIntegration(ctx, t.AccountID, request, binding)
 	}}), nil
+}
+
+// Keep executable discovery and env-based shebang lookup under one deployment
+// policy. Neither source is derived from the desktop host environment.
+func integrationExecutableDirectories() []string {
+	return []string{"/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"}
 }
 
 // AdmitIntegration shares the global account/stop fence. Preparation and fresh
