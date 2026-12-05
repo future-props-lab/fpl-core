@@ -22,6 +22,9 @@ func Terminal(status string) bool {
 
 // Recover records uncertainty; it never submits work or retries a paid operation.
 func (s *Store) Recover(ctx context.Context) error {
+	if err := s.CheckLegacyModelConversions(ctx); err != nil {
+		return err
+	}
 	if err := s.FlushOutcomes(ctx); err != nil {
 		return err
 	}
