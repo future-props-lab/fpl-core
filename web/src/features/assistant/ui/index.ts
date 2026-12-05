@@ -27,3 +27,8 @@ export type * from "./windowPorts";
 export * from "./AvatarPlaceholder";
 
 export * from "./useConversationAttachments";
+export * from "../application/approval";
+export * from "../adapters/approvalHttp";
+export * from "../adapters/approvalStream";
+export * from "./useAssistantActionExecution";
+export * from "./ActionExecution";

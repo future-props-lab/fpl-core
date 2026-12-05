@@ -22,6 +22,7 @@ import type { ComposerActionControls } from "./ComposerActions";
 import type { ComposerModelControls } from "./ComposerModels";
 import type { ActivityFeed } from "./ActivityFeed";
 import type { useMessageActions } from "./useMessageActions";
+import type { ActionExecutionState } from "../application/approval";
 export type AssistantAvatarState =
   "idle" | "listening" | "thinking" | "tool" | "success" | "error" | "paused";
 export type AssistantProjectReference = {
@@ -90,6 +91,8 @@ export type AssistantWindowController = Omit<
     open: (id: string) => Promise<unknown>;
     openCapabilities: () => Promise<unknown>;
     decideApproval: Feed["onApproval"];
+    actionExecution?: ActionExecutionState | null;
+    cancelApproval?: (actionId: string) => Promise<void>;
     reviseApproval: NonNullable<Feed["onReviseApproval"]>;
     reviseArtifact: NonNullable<Feed["onReviseArtifact"]>;
     answerQuestion: Feed["onAnswer"];

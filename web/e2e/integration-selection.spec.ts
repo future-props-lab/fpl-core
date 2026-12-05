@@ -1,37 +1,15 @@
 import { test, expect, type Page } from "@playwright/test";
-import { spawn, type ChildProcess } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { createServer } from "node:net";
-import { dirname, resolve, relative } from "node:path";
-import { fileURLToPath } from "node:url";
-
-// Component-level browser regression: the original shared component and API
-// adapter run in Chrome; synthetic deferred HTTP responses isolate selection.
-// This does not claim that an external MCP server or native service was tested.
-const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-let child: ChildProcess;
-let fixture: string;
-let origin: string;
+import { startComponentFixture } from "./component-fixture";
+// The original shared component runs in Chrome; deferred synthetic HTTP only isolates selection.
+let fixture: Awaited<ReturnType<typeof startComponentFixture>>;
 test.beforeAll(async () => {
-  await mkdir(resolve(web, ".local/integration-selection"), {
-    recursive: true,
-  });
-  fixture = await mkdtemp(resolve(web, ".local/integration-selection/case-"));
-  const component = relative(
-    fixture,
-    resolve(web, "src/features/integrations/McpPanel"),
-  );
-  await writeFile(
-    resolve(fixture, "index.html"),
-    '<div id="root"></div><script type="module" src="./main.tsx"></script>',
-  );
-  await writeFile(
-    resolve(fixture, "main.tsx"),
+  fixture = await startComponentFixture(
+    "integration-selection",
     `
 import React from "react";
 import {createRoot} from "react-dom/client";
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
-import {McpPanel} from ${JSON.stringify(component)};
+import {McpPanel} from "@features/integrations/McpPanel";
 const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
 Reflect.set(window,"integrationClient",client);
 createRoot(document.getElementById("root")!).render(
@@ -40,56 +18,8 @@ createRoot(document.getElementById("root")!).render(
   </QueryClientProvider>);
 `,
   );
-  const reservation = createServer();
-  await new Promise<void>((done) => reservation.listen(0, "127.0.0.1", done));
-  const { port } = reservation.address() as { port: number };
-  await new Promise<void>((done) => reservation.close(() => done()));
-  origin = `http://127.0.0.1:${port}`;
-  child = spawn(
-    process.execPath,
-    [
-      resolve(web, "node_modules/vite/bin/vite.js"),
-      "--host",
-      "127.0.0.1",
-      "--port",
-      String(port),
-      "--strictPort",
-    ],
-    { cwd: web, stdio: ["ignore", "pipe", "pipe"] },
-  );
-  let startup = "";
-  child.stdout?.on("data", (data) => {
-    startup = (startup + String(data)).slice(-8000);
-  });
-  child.stderr?.on("data", (data) => {
-    startup = (startup + String(data)).slice(-8000);
-  });
-  try {
-    await expect
-      .poll(
-        async () => {
-          try {
-            return (await fetch(origin)).ok;
-          } catch {
-            return false;
-          }
-        },
-        { timeout: 20000 },
-      )
-      .toBe(true);
-  } catch (error) {
-    throw new Error("Component Vite server was not ready: " + startup, {
-      cause: error,
-    });
-  }
 });
-test.afterAll(async () => {
-  if (child && child.exitCode === null) {
-    child.kill("SIGTERM");
-    await new Promise<void>((done) => child.once("exit", () => done()));
-  }
-  if (fixture) await rm(fixture, { recursive: true, force: true });
-});
+test.afterAll(async () => fixture?.close());
 
 const server = (id: string) => ({
   id,
@@ -173,7 +103,7 @@ async function prepare(page: Page) {
       },
     });
   });
-  await page.goto(origin + "/" + relative(web, resolve(fixture, "index.html")));
+  await page.goto(fixture.url);
   await page.getByRole("button", { name: "验证 A", exact: true }).click();
   await started;
   return { release };

@@ -24,6 +24,8 @@ import { TranscriptViewport } from "./TranscriptViewport";
 import { useMessageActions } from "./useMessageActions";
 import { AssistantMediaProvider } from "./media";
 import type { AssistantWindowProps } from "./windowPorts";
+import { ActionExecution } from "./ActionExecution";
+import type { ActionExecutionState } from "../application/approval";
 /** Account-keyed view lifetime; controllers, persistence and host actions remain outside. */
 export function AssistantWindow(props: AssistantWindowProps) {
   return (
@@ -126,9 +128,45 @@ function AssistantWindowContent({
       }
     },
   });
+  const actionExecution =
+    controller.actionExecution?.conversationId === detail?.conversation.id
+      ? controller.actionExecution
+      : null;
+  const actionViews = useMemo(() => {
+    const items = new Map<string, ActionExecutionState>();
+    for (const action of detail?.actions ?? []) {
+      if (action.status === "running")
+        items.set(action.id, {
+          conversationId: detail!.conversation.id,
+          actionId: action.id,
+          toolName: action.tool_name,
+          status: "running",
+          cancelling: false,
+          output:
+            typeof action.result?.output === "string"
+              ? action.result.output
+              : "",
+        });
+    }
+    if (actionExecution) items.set(actionExecution.actionId, actionExecution);
+    return [...items.values()];
+  }, [detail, actionExecution]);
+  const presentedDetail = useMemo(() => {
+    if (!detail || !actionExecution || actionExecution.status !== "running")
+      return detail;
+    return {
+      ...detail,
+      actions: detail.actions.map((action) =>
+        action.id === actionExecution.actionId
+          ? { ...action, status: "running" }
+          : action,
+      ),
+    };
+  }, [detail, actionExecution]);
   const display = useMemo(
-    () => (detail ? buildDisplayTimeline(detail, runs) : null),
-    [detail, runs],
+    () =>
+      presentedDetail ? buildDisplayTimeline(presentedDetail, runs) : null,
+    [presentedDetail, runs],
   );
   const hasExecution = !!display?.tools.length;
   const attachSelection = () => {
@@ -257,7 +295,7 @@ function AssistantWindowContent({
             )}
             {detail && (
               <ActivityFeed
-                detail={detail}
+                detail={presentedDetail!}
                 owner={owner}
                 runs={runs}
                 display={display || undefined}
@@ -295,6 +333,13 @@ function AssistantWindowContent({
                 }}
               />
             )}
+            {actionViews.map((execution) => (
+              <ActionExecution
+                key={execution.actionId}
+                execution={execution}
+                onCancel={controller.cancelApproval}
+              />
+            ))}
             <div className="amadeus-thinking-status" role="status">
               {thinking ? "正在思考…" : null}
             </div>
