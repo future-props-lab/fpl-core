@@ -34,9 +34,9 @@ func (a *executionTestAuthority) CallIntegration(_ context.Context, token, kind,
 	a.observed(token)
 	return protocol.Task{ID: "core-owned-integration", Status: "completed"}, nil
 }
-func (a *executionTestAuthority) ReconcileIntegrationValidation(_ context.Context, token, id string) error {
+func (a *executionTestAuthority) ReconcileIntegrationValidation(_ context.Context, token, id string) (protocol.ValidationReconcile, error) {
 	a.observed(token)
-	return nil
+	return protocol.ValidationReconcile{ID: id, Status: "completed", Released: true}, nil
 }
 func (a *executionTestAuthority) IntegrationTask(_ context.Context, token, id string) (protocol.Task, error) {
 	a.observed(token)

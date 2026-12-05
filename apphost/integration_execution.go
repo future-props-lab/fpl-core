@@ -15,7 +15,7 @@ import (
 type integrationExecutionAuthority interface {
 	ValidateIntegration(context.Context, string, string, string, json.RawMessage) (json.RawMessage, error)
 	CallIntegration(context.Context, string, string, string, json.RawMessage) (protocol.Task, error)
-	ReconcileIntegrationValidation(context.Context, string, string) error
+	ReconcileIntegrationValidation(context.Context, string, string) (protocol.ValidationReconcile, error)
 	IntegrationTask(context.Context, string, string) (protocol.Task, error)
 	IntegrationTaskEvents(context.Context, string, string, int64) ([]protocol.TaskEvent, error)
 	CancelIntegrationTask(context.Context, string, string) (protocol.Task, error)
@@ -78,13 +78,14 @@ func (h *Host) installIntegrationExecution(mux *http.ServeMux) {
 			if err != nil {
 				return err
 			}
-			if err = core.ReconcileIntegrationValidation(r.Context(), p.Token, r.PathValue("id")); err != nil {
+			out, err := core.ReconcileIntegrationValidation(r.Context(), p.Token, r.PathValue("id"))
+			if err != nil {
 				return err
 			}
 			if err = p.Refresh(r.Context()); err != nil {
 				return err
 			}
-			jsonio.Write(w, 200, map[string]bool{"reconciled": true})
+			jsonio.Write(w, 200, out)
 			return nil
 		}))
 		mux.HandleFunc("GET "+prefix+"/tasks/{id}", endpoint(func(w http.ResponseWriter, r *http.Request) error {

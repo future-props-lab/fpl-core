@@ -9,6 +9,12 @@ type IntegrationCallInput struct {
 	ToolName         string          `json:"tool_name,omitempty"`
 }
 
+type ValidationReconcile struct {
+	ID       string `json:"id"`
+	Status   string `json:"status"`
+	Released bool   `json:"released"`
+}
+
 type IntegrationCheck struct {
 	ID           string `json:"id"`
 	ResourceKind string `json:"resource_kind"`

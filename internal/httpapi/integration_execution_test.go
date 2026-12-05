@@ -14,6 +14,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/client"
 	"github.com/future-props-lab/fpl-core/internal/identity"
+	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/protocol"
 )
 
@@ -227,5 +228,40 @@ func TestLateBrowserRevocationRetainsKnownFactWithoutExposingValidationPreview(t
 	}
 	if !found {
 		t.Fatal("original validation receipt missing")
+	}
+}
+
+func TestValidationReconcileReturnsOriginalReleasedContractForPrivateUnissuedAttempt(t *testing.T) {
+	b, h, user := businessFixture(t)
+	ctx := context.Background()
+	account, err := b.Identity.Store.LocalOwner(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile, err := b.Tenants.Open(ctx, account)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, err := b.Identity.Store.Session(ctx, user.Token, "core")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := taskstore.Request{RequestID: "unissued-validation-contract", ApplicationID: "core", Kind: "integration", Capability: "tools", ConnectionID: "synthetic-unissued-api", Model: "tool_api", Prompt: "Synthetic unissued validation", Parameters: map[string]any{"operation": "validate", "revision": 0}}
+	task, _, err := profile.Store.BeginIntegration(taskstore.WithCredential(ctx, session.Digest), r, taskstore.IntegrationBinding{Version: 1, Kind: "tool_api", Operation: "validate", ResourceID: r.ConnectionID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = profile.Store.Recover(ctx); err != nil {
+		t.Fatal(err)
+	}
+	path := "/v1/integrations/validation-attempts/" + task.ID + "/reconcile"
+	w := request(t, h, "POST", path, `{}`, &user, b.Identity.Origin)
+	var released protocol.ValidationReconcile
+	if err = json.Unmarshal(w.Body.Bytes(), &released); err != nil || w.Code != 200 || released.ID != task.ID || released.Status != "not-started" || !released.Released {
+		t.Fatal("source released receipt not preserved", w.Code, w.Body.String(), err)
+	}
+	w = request(t, h, "POST", path, `{}`, &user, b.Identity.Origin)
+	if err = json.Unmarshal(w.Body.Bytes(), &released); err != nil || w.Code != 200 || !released.Released || released.Status != "not-started" {
+		t.Fatal("reconcile response not idempotent", w.Code, w.Body.String(), err)
 	}
 }

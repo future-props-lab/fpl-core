@@ -144,7 +144,15 @@ func (b Business) installIntegrationExecution(mux *http.ServeMux) {
 			if err = t.IntegrationJobs.Reconcile(r.Context(), authority, r.PathValue("id")); err != nil {
 				return err
 			}
-			jsonio.Write(w, 200, map[string]bool{"reconciled": true})
+			task, err := t.IntegrationJobs.Task(r.Context(), authority, r.PathValue("id"))
+			if err != nil {
+				return err
+			}
+			status := "completed"
+			if task.Outcome != nil && task.Outcome.Error != nil && task.Outcome.Error.Code == "integration_not_issued" {
+				status = "not-started"
+			}
+			jsonio.Write(w, 200, protocol.ValidationReconcile{ID: task.ID, Status: status, Released: true})
 			return nil
 		}))
 		mux.HandleFunc("GET "+prefix+"/tasks/{id}", handle(func(w http.ResponseWriter, r *http.Request) error {

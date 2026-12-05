@@ -36,12 +36,19 @@ func (c *Client) CallIntegration(ctx context.Context, session, kind, id string, 
 	return c.integrationTaskRequest(ctx, session, "POST", path, input, 150*time.Second)
 }
 
-func (c *Client) ReconcileIntegrationValidation(ctx context.Context, session, id string) error {
+func (c *Client) ReconcileIntegrationValidation(ctx context.Context, session, id string) (protocol.ValidationReconcile, error) {
 	if !configurationID(id) {
-		return fmt.Errorf("验证标识无效")
+		return protocol.ValidationReconcile{}, fmt.Errorf("验证标识无效")
 	}
-	_, err := c.configurationRequest(ctx, session, "POST", "/v1/applications/"+c.application+"/integrations/validation-attempts/"+url.PathEscape(id)+"/reconcile", json.RawMessage(`{}`))
-	return err
+	raw, err := c.configurationRequest(ctx, session, "POST", "/v1/applications/"+c.application+"/integrations/validation-attempts/"+url.PathEscape(id)+"/reconcile", json.RawMessage(`{}`))
+	var out protocol.ValidationReconcile
+	if err != nil {
+		return out, err
+	}
+	if json.Unmarshal(raw, &out) != nil || out.ID != id || !out.Released || out.Status != "completed" && out.Status != "not-started" {
+		return out, fmt.Errorf("Core 验证核对回执无效")
+	}
+	return out, nil
 }
 
 func (c *Client) IntegrationTask(ctx context.Context, session, id string) (protocol.Task, error) {
