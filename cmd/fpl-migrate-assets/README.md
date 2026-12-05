@@ -105,3 +105,23 @@ output always has `activated:false`. Copy's `OriginalsComplete` describes only t
 owner's exact copy-receipt closure plus full archive verification, not continuous
 storage health, provider business closure, current application access or account
 activation. Final migration publishing/activation remains an independent owner.
+
+## Explicit read-only frozen-original policy
+
+`read_request.original_mode_policy` is optional. Absent, `""` and `"manifest"`
+keep the original strict manifest permission comparison and the original custody
+history bytes. `"strip-write-bits-v1"` is an explicit maintenance declaration for
+snapshots frozen by removing write permissions: every original must have exactly
+`manifest_mode & ~0222` (for example 0600→0400 or 0644→0444). It does not accept
+both forms or ignore permission mismatches. The held Source root and every
+relative directory must have no write bits; directory FDs/versions remain held
+and are checked again after delivery. Symlink rejection, full byte/SHA and file
+version checks remain mandatory. No Source chmod or manifest rewrite occurs.
+
+The new declaration is included only for the nondefault policy in the immutable
+per-original input history, hence in the full custody fingerprint. Existing
+receipts cannot be switched between default and stripped modes by retry. It does
+not change the Source/plan/global-fact archive identity, so an already confirmed
+complete fact archive can be reused. Select it only by creating a new explicit
+approved evidence file; unknown modes, nulls, alternate field casing and duplicate
+mode fields fail. It grants no account/application access or activation.

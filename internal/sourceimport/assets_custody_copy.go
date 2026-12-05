@@ -52,7 +52,7 @@ func (s AssetsCustodySource) CopyCustodyOriginals(ctx context.Context, maximum i
 		if err := verify(); err != nil {
 			return err
 		}
-		input, relative, e, err := v.plan.custodyInput(f, planned, maximum)
+		input, relative, e, err := v.plan.custodyInputMode(f, planned, maximum, v.modePolicy)
 		if err != nil {
 			return err
 		}
@@ -80,7 +80,7 @@ func (s AssetsCustodySource) CopyCustodyOriginals(ctx context.Context, maximum i
 		if err != nil {
 			return err
 		}
-		defer held.file.Close()
+		defer held.Close()
 		if err = hashCustodyFD(ctx, held.file, e.Bytes, e.SHA256); err != nil {
 			return err
 		}
@@ -122,6 +122,9 @@ func custodyReceiptMatches(r AssetsCustodyInput, receipt AssetsCustodyReceipt) b
 	return false
 }
 func (p AssetsPlan) custodyInput(f assetsFact, planned map[string]assetsCandidate, maximum int64) (AssetsCustodyInput, string, assetsManifestEntry, error) {
+	return p.custodyInputMode(f, planned, maximum, "")
+}
+func (p AssetsPlan) custodyInputMode(f assetsFact, planned map[string]assetsCandidate, maximum int64, modePolicy string) (AssetsCustodyInput, string, assetsManifestEntry, error) {
 	var input AssetsCustodyInput
 	empty := assetsManifestEntry{}
 	id := f.text("id")
@@ -162,7 +165,8 @@ func (p AssetsPlan) custodyInput(f assetsFact, planned map[string]assetsCandidat
 		Format, PlanSHA256 string
 		Source             AssetsSourceFingerprint
 		AssetRow           json.RawMessage
-	}{"source-assets-custody-evidence-v1", p.state.summary.PlanSHA256, p.state.source, raw})
+		OriginalModePolicy string `json:",omitempty"`
+	}{"source-assets-custody-evidence-v1", p.state.summary.PlanSHA256, p.state.source, raw, modePolicy})
 	if err != nil || len(history) > 16<<20 {
 		return input, "", empty, assetsInvalid()
 	}

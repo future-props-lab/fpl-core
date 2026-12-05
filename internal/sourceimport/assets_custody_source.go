@@ -26,6 +26,7 @@ type assetsCustodySourceState struct {
 	rootFile    *os.File
 	rootVersion unix.Stat_t
 	evidence    []*credentialsHeld
+	modePolicy  string
 }
 
 func (AssetsCustodySource) Format(s fmt.State, _ rune) {
@@ -43,6 +44,10 @@ func BindCustodyOriginals(ctx context.Context, p AssetsPlan, r AssetsReadRequest
 		}
 		return out, assetsInvalid()
 	}
+	policy, err := originalModePolicy(r.OriginalModePolicy)
+	if err != nil {
+		return out, err
+	}
 	d := p.state.snapshot.disk
 	d.mu.RLock()
 	defer d.mu.RUnlock()
@@ -53,6 +58,21 @@ func BindCustodyOriginals(ctx context.Context, p AssetsPlan, r AssetsReadRequest
 	if err != nil || root != filepath.Clean(r.SnapshotRoot) {
 		return out, assetsInvalid()
 	}
+	rootFile, err := credentialsOpenPath(root)
+	if err != nil {
+		return out, assetsInvalid()
+	}
+	var rootVersion unix.Stat_t
+	if unix.Fstat(int(rootFile.Fd()), &rootVersion) != nil || rootVersion.Mode&unix.S_IFMT != unix.S_IFDIR || (policy == AssetsOriginalModeStripWriteBitsV1 && rootVersion.Mode&0222 != 0) {
+		rootFile.Close()
+		return out, assetsInvalid()
+	}
+	transferred := false
+	defer func() {
+		if !transferred {
+			rootFile.Close()
+		}
+	}()
 	fresh, err := ReadAssetsSnapshot(ctx, r)
 	if err != nil {
 		return out, err
@@ -69,20 +89,14 @@ func BindCustodyOriginals(ctx context.Context, p AssetsPlan, r AssetsReadRequest
 		return out, assetsInvalid()
 	}
 	child, cancel := context.WithCancel(context.Background())
-	s := &assetsCustodySourceState{plan: p, root: root, ctx: child, cancel: cancel}
+	s := &assetsCustodySourceState{plan: p, root: root, ctx: child, cancel: cancel, rootFile: rootFile, rootVersion: rootVersion, modePolicy: policy}
+	transferred = true
 	good := false
 	defer func() {
 		if !good {
 			s.close()
 		}
 	}()
-	s.rootFile, err = credentialsOpenPath(root)
-	if err != nil {
-		return out, assetsInvalid()
-	}
-	if unix.Fstat(int(s.rootFile.Fd()), &s.rootVersion) != nil || s.rootVersion.Mode&unix.S_IFMT != unix.S_IFDIR {
-		return out, assetsInvalid()
-	}
 	for _, e := range []AssetsFileEvidence{r.Manifest, r.Identity, r.Assets} {
 		if e.Bytes <= 0 || e.Bytes == math.MaxInt64 {
 			return out, assetsInvalid()
@@ -107,7 +121,7 @@ func (s *assetsCustodySourceState) verify() error {
 		return assetsInvalid()
 	}
 	var st unix.Stat_t
-	if unix.Fstat(int(s.rootFile.Fd()), &st) != nil || st.Dev != s.rootVersion.Dev || st.Ino != s.rootVersion.Ino || st.Mode != s.rootVersion.Mode {
+	if unix.Fstat(int(s.rootFile.Fd()), &st) != nil || st.Dev != s.rootVersion.Dev || st.Ino != s.rootVersion.Ino || st.Mode != s.rootVersion.Mode || (s.modePolicy == AssetsOriginalModeStripWriteBitsV1 && !credentialsSameVersion(st, s.rootVersion)) {
 		return assetsInvalid()
 	}
 	current, err := credentialsOpenPath(s.root)
@@ -115,7 +129,7 @@ func (s *assetsCustodySourceState) verify() error {
 		return assetsInvalid()
 	}
 	defer current.Close()
-	if unix.Fstat(int(current.Fd()), &st) != nil || st.Dev != s.rootVersion.Dev || st.Ino != s.rootVersion.Ino || st.Mode != s.rootVersion.Mode {
+	if unix.Fstat(int(current.Fd()), &st) != nil || st.Dev != s.rootVersion.Dev || st.Ino != s.rootVersion.Ino || st.Mode != s.rootVersion.Mode || (s.modePolicy == AssetsOriginalModeStripWriteBitsV1 && !credentialsSameVersion(st, s.rootVersion)) {
 		return assetsInvalid()
 	}
 	for i, h := range s.evidence {
@@ -166,53 +180,32 @@ func hashCustodyFD(ctx context.Context, f *os.File, size int64, expected string)
 // Open relative to the held root. No string path lookup can redirect a later
 // descendant after an ancestor swap. The final named path is independently
 // checked against the FD before and after target delivery.
-func (s *assetsCustodySourceState) openOriginal(relative string, e assetsManifestEntry) (*credentialsHeld, error) {
+func (s *assetsCustodySourceState) openOriginal(relative string, e assetsManifestEntry) (*custodyOriginal, error) {
 	if s.verify() != nil || e.Bytes <= 0 || e.Bytes == math.MaxInt64 {
 		return nil, assetsInvalid()
 	}
-	file, err := custodyOpenRelative(s.rootFile, relative)
+	file, dirs, err := custodyOpenRelativeMode(s.rootFile, relative, s.modePolicy == AssetsOriginalModeStripWriteBitsV1)
 	if err != nil {
 		return nil, err
 	}
+	held := &custodyOriginal{credentialsHeld: &credentialsHeld{file: file, path: filepath.Join(s.root, filepath.FromSlash(relative))}, directories: dirs}
+	expected := e.Mode
+	if s.modePolicy == AssetsOriginalModeStripWriteBitsV1 {
+		expected &^= 0222
+	}
 	var st unix.Stat_t
-	if unix.Fstat(int(file.Fd()), &st) != nil || st.Mode&unix.S_IFMT != unix.S_IFREG || st.Size != e.Bytes || uint32(st.Mode)&0777 != e.Mode {
-		file.Close()
+	if unix.Fstat(int(file.Fd()), &st) != nil || st.Mode&unix.S_IFMT != unix.S_IFREG || st.Size != e.Bytes || uint32(st.Mode)&0777 != expected {
+		held.Close()
 		return nil, assetsInvalid()
 	}
-	h := &credentialsHeld{file: file, path: filepath.Join(s.root, filepath.FromSlash(relative)), version: st}
-	if h.verify() != nil {
-		file.Close()
+	held.version = st
+	if held.verify() != nil {
+		held.Close()
 		return nil, assetsInvalid()
 	}
-	return h, nil
+	return held, nil
 }
 func custodyOpenRelative(root *os.File, relative string) (*os.File, error) {
-	if relative == "" || filepath.IsAbs(relative) || filepath.ToSlash(filepath.Clean(relative)) != relative {
-		return nil, assetsInvalid()
-	}
-	parts := splitCustodyRelative(relative)
-	if len(parts) == 0 {
-		return nil, assetsInvalid()
-	}
-	fd, err := unix.FcntlInt(root.Fd(), unix.F_DUPFD_CLOEXEC, 0)
-	if err != nil {
-		return nil, assetsInvalid()
-	}
-	for i, part := range parts {
-		if !assetsSegment(part) {
-			unix.Close(fd)
-			return nil, assetsInvalid()
-		}
-		flags := unix.O_RDONLY | unix.O_CLOEXEC | unix.O_NOFOLLOW | unix.O_NONBLOCK
-		if i < len(parts)-1 {
-			flags |= unix.O_DIRECTORY
-		}
-		next, err := unix.Openat(fd, part, flags, 0)
-		unix.Close(fd)
-		if err != nil {
-			return nil, assetsInvalid()
-		}
-		fd = next
-	}
-	return os.NewFile(uintptr(fd), "private-frozen-original"), nil
+	file, _, err := custodyOpenRelativeMode(root, relative, false)
+	return file, err
 }

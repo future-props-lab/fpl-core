@@ -20,7 +20,11 @@ func encodeEvidence(e evidence) []byte {
 	f := func(f sourceimport.AssetsFileEvidence) any {
 		return map[string]any{"path": f.Path, "bytes": f.Bytes, "sha256": f.SHA256}
 	}
-	raw, _ := json.Marshal(map[string]any{"version": e.Version, "owner_id": e.Owner, "maximum_bytes": e.Maximum, "read_request": map[string]any{"snapshot_root": e.Read.SnapshotRoot, "source_revision": e.Read.SourceRevision, "manifest": f(e.Read.Manifest), "identity": f(e.Read.Identity), "assets": f(e.Read.Assets), "temp_dir": e.Read.TempDir}})
+	request := map[string]any{"snapshot_root": e.Read.SnapshotRoot, "source_revision": e.Read.SourceRevision, "manifest": f(e.Read.Manifest), "identity": f(e.Read.Identity), "assets": f(e.Read.Assets), "temp_dir": e.Read.TempDir}
+	if e.Read.OriginalModePolicy != "" {
+		request["original_mode_policy"] = e.Read.OriginalModePolicy
+	}
+	raw, _ := json.Marshal(map[string]any{"version": e.Version, "owner_id": e.Owner, "maximum_bytes": e.Maximum, "read_request": request})
 	return raw
 }
 

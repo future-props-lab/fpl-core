@@ -27,11 +27,17 @@ type evidence struct {
 }
 
 func object(raw []byte, fields ...string) (map[string]json.RawMessage, error) {
+	return objectOptional(raw, fields, nil)
+}
+func objectOptional(raw []byte, fields, optional []string) (map[string]json.RawMessage, error) {
 	if !utf8.Valid(raw) {
 		return nil, fail("evidence_invalid")
 	}
 	allowed := map[string]bool{}
 	for _, f := range fields {
+		allowed[f] = true
+	}
+	for _, f := range optional {
 		allowed[f] = true
 	}
 	d := json.NewDecoder(bytes.NewReader(raw))
@@ -53,8 +59,13 @@ func object(raw []byte, fields ...string) (map[string]json.RawMessage, error) {
 		out[s] = value
 	}
 	end, e := d.Token()
-	if e != nil || end != json.Delim('}') || d.Decode(new(any)) != io.EOF || len(out) != len(fields) {
+	if e != nil || end != json.Delim('}') || d.Decode(new(any)) != io.EOF {
 		return nil, fail("evidence_invalid")
+	}
+	for _, required := range fields {
+		if out[required] == nil {
+			return nil, fail("evidence_invalid")
+		}
 	}
 	return out, nil
 }
@@ -122,9 +133,21 @@ func decodeEvidence(raw []byte) (out evidence, err error) {
 	if e != nil {
 		return out, e
 	}
-	r, e := object(m["read_request"], "snapshot_root", "source_revision", "manifest", "identity", "assets", "temp_dir")
+	r, e := objectOptional(m["read_request"], []string{"snapshot_root", "source_revision", "manifest", "identity", "assets", "temp_dir"}, []string{"original_mode_policy"})
 	if e != nil {
 		return out, e
+	}
+	if raw, exists := r["original_mode_policy"]; exists {
+		var policy string
+		if len(raw) == 0 || raw[0] != '"' || json.Unmarshal(raw, &policy) != nil {
+			return out, fail("evidence_invalid")
+		}
+		switch policy {
+		case "", sourceimport.AssetsOriginalModeManifest, sourceimport.AssetsOriginalModeStripWriteBitsV1:
+		default:
+			return out, fail("evidence_invalid")
+		}
+		out.Read.OriginalModePolicy = policy
 	}
 	out.Read.SnapshotRoot, e = text(r["snapshot_root"])
 	if e != nil {

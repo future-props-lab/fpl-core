@@ -31,6 +31,8 @@ type AssetsReadRequest struct {
 	Manifest, Identity, Assets AssetsFileEvidence
 	SourceRevision             string
 	TempDir                    string
+	// OriginalModePolicy is explicit maintenance evidence, never a grant.
+	OriginalModePolicy string
 }
 type AssetsSourceFingerprint struct {
 	Revision       string `json:"source_revision"`
