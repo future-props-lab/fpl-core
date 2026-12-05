@@ -13,3 +13,14 @@ func sameVersion(a, b os.FileInfo) bool {
 	y, yok := b.Sys().(*syscall.Stat_t)
 	return xok && yok && x.Ctimespec == y.Ctimespec
 }
+
+func removalIdentityOf(info os.FileInfo) (removalIdentity, error) {
+	if info == nil || !info.Mode().IsRegular() {
+		return removalIdentity{}, problem("install_deletion_identity_invalid")
+	}
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	if !ok {
+		return removalIdentity{}, problem("install_deletion_identity_invalid")
+	}
+	return removalIdentity{uint64(stat.Dev), uint64(stat.Ino), info.Size(), info.ModTime().UnixNano(), stat.Ctimespec.Sec, stat.Ctimespec.Nsec, uint32(info.Mode().Perm())}, nil
+}

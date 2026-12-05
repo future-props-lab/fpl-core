@@ -1,6 +1,6 @@
 # 离线语音安装基础
 
-当前批次提供固定来源文件、持久 intent、受限 tar.gz 解包、内部 owned-child 命令叶组件及完整文件清单。公开 Prepare 执行安装/修复私有准备，OwnerCommit/Lookup 控制发布，Verify 只读核完整安装证据；尚无在线原件下载、生产业务配置适配、HTTP 入口或卸载完成能力。解包成功仅证明归档原件和展开清单已核对，不代表模型已安装。
+当前批次提供固定来源文件、持久 intent、受限 tar.gz 解包、内部 owned-child 命令叶组件及完整文件清单。公开 Prepare 执行安装/修复私有准备，OwnerCommit/Lookup 控制发布，Verify 只读核完整安装证据；尚无在线原件下载、生产业务配置适配、或 HTTP 入口。卸载只处理已经发布且有精确清单的本地模型权重。解包成功仅证明归档原件和展开清单已核对，不代表模型已安装。
 
 `Initialize(path)` 只在已初始化私有父目录中独占创建新根；既有空目录亦不收养。`Open` 只读原 marker，不补目录。`Begin(ctx,Request,Scope)` 绑定原 task UUID/request ID、model/action、ExpectedConfigRevision 和精确 `localspeech.MaintenanceContract` 摘要；先 fsync intent，再观察、创建 operation，只有这一调用获得活的 Operation。业务提供方的 `Scope.Check` 必须核原管理入口权限、原配置 revision 和运行时维护锁/idle；本包不复制 enabled 状态。
 
@@ -26,7 +26,7 @@ EngineArtifacts 只投影已维护的嵌入来源清单，不复制维护另一�
 
 本期离线缓存输入为 `OpenDependencyCache(ctx,root,approvedInventorySHA256,Scope)`：完整实际目录/文件 SHA 与已批准清单摘要比对，8 GiB总量、200,000项，禁止外链/绝对缓存链接；独占复制到 operation 下的 UV cache，原 cache 不写。完整已核输入不等于依赖足够：实际 `uv ... --offline` 仍必须成功，缺任一依赖便停止，无 PyPI 回退。`source_pinned_pypi` 只固定官方 index，与离线 cache 参数互斥；Enum 本身不授权网络，生产须由 root 的原维护任务显式批准。uv/pip config、代理、PATH/PYTHONPATH/Host HOME 不继承，临时/缓存/HF 路径显式属于本 operation。
 
-Prepare 实测使用固定合成 Python/uv 归档中的真实可执行文件，实际进程分别核参数、环境、锁和权重并写 trace；覆盖 Qwen/Zonos 路径、离线完整/不足缓存、真实 exit 和已准备晚失观察、重复请求、未知 executable、私有 JSON/fmt。工具替身不是实际 MLX/权重自检，也没有声称正式模型已安装。install/repair 的准备与发布见下；uninstall 尚未开放，不能拿未知旧目录补出能力。
+Prepare 实测使用固定合成 Python/uv 归档中的真实可执行文件，实际进程分别核参数、环境、锁和权重并写 trace；覆盖 Qwen/Zonos 路径、离线完整/不足缓存、真实 exit 和已准备晚失观察、重复请求、未知 executable、私有 JSON/fmt。工具替身不是实际 MLX/权重自检，也没有声称正式模型已安装。install/repair 的准备与发布见下；uninstall 见下，不能拿未知旧目录补出能力。
 
 `Prepared.Commit(ctx,OwnerCommit,Scope)` 先持久 owner-commit-issued，然后只调用一次 owner.Commit。Publication 绑定原 Request（task/request/model/action/expected revision）、RootID/OperationID、完整 PreparedSHA256/ContractSHA256 和前一私有状态摘要。OwnerReceipt 必须返回同一绑定、原 revision + 1 与不透明提供方回执 ID；提供方必须原子写自己的模型配置和请求回执，本包不存 enabled。正向回执与 late error 可并存，但任何未知均保持 gate。`Store.Reconcile(ctx,OwnerCommit,Scope)` 只全量复核原 Prepared 和调用 Lookup，不 Commit、不下载、不重新运行任何命令；观察丢失/进程重启/已写本地 state 未清 intent 均沿原请求完成。owner 的 Scope 在业务 commit 后须能按同一原请求回执继续授权收口，不能把已提交 revision 当原请求失权而另造任务。
 
@@ -38,7 +38,7 @@ repair 要求 Begin 前取得同 Store/同模型的 Installation，随后 `Prepa
 
 组合测试覆盖真实合成工具 Qwen/Zonos 安装、缺离线依赖失败、修复不获取权重且保留旧环境、owner 失 ack 后重启 Lookup、state 已落而 publication 观察丢失、错误 owner 回执/坏命令/坏权重拒绝、Verify 无第二次 self-test、缓存能力/旧 Installation 失效。这里的合成可执行文件不是真实 MLX 推理依赖；没有正式 Installed/Attestation 或在线安装交付。
 
-剩余明确边界：uninstall 必须在原子 disabled 回执后持久精确 deletion receipt，安全清理已登记该模型权重，保共享环境与已批准 cache；未知/额外文件不删，cleanup_pending 不报 completed 或磁盘已释放。本批没有实现这个端口，也没有把只摘当前指针当作卸载。已失败准备可以用下述精确 RetainFailure 收口；无 durable joined proof 的崩溃或 owner unknown 仍保 gate，不提供通用 release。调用方关闭顺序是 Operation（取消并 join owned child）后 Store；不用 Store.Close 代替 Operation.Close。运行时若出现未列 executable/环境文件（例如依赖自行新建缓存），Verify 会拒绝；不能以忽略未知代码来使其 ready。
+卸载明确边界：仅原子 disabled 回执确认后，才能按持久 deletion receipt 清理已登记模型权重，保共享环境与已批准 cache；未知/额外文件不删，cleanup_pending 不报 completed。下述端口完成的是精确本地删除闭包，不是只摘当前指针。已失败准备可以用下述精确 RetainFailure 收口；无 durable joined proof 的崩溃或 owner unknown 仍保 gate，不提供通用 release。调用方关闭顺序是 Operation（取消并 join owned child）后 Store；不用 Store.Close 代替 Operation.Close。运行时若出现未列 executable/环境文件（例如依赖自行新建缓存），Verify 会拒绝；不能以忽略未知代码来使其 ready。
 
 权限证据（只读 Source 核对，未改 RBAC）：identity_permissions.py 普通 user 包含 configuration.manage；identity_gateway.py 对 v1/local-models 写入和 RPC local.manage、bridges.py 对 local.manage 有独立 admin gate。但实际 /v1/platform/local-models/{model_id}/actions 未命中该前缀；web_routes.local_models/runtime.invoke 没有第二 role check。UI LocalModelDetails 明写平台管理员维护，attach 则按 canWrite；LocalModelsPanel 默认 allowHostManagement=false，当前 ModelServicePage 未传该开关。此处是原入口/可见性不一致的隔离缺口，不授权新 Go 保留漏检；canonical HTTP/RBAC 由 root 明确决定，本叶 Scope 不硬编码角色，也不把配置权限当下载/进程批准。
 
@@ -47,3 +47,13 @@ repair 要求 Begin 前取得同 Store/同模型的 Installation，随后 `Prepa
 `Store.ReconcileFailure` 在重启后只接受已经落盘的本次 joined/no-owner proof，重新核完整保留快照、命令摘要与原 intent 后续登记/清 gate；不依据‘当前没有 session’推断旧 child 已停。失观察/已登记未清 gate 可按同请求重试。任何 owner-commit-issued 均先 Lookup，且即便 Lookup 暂无回执也不会放行失败收口：没有回执并不能排除晚提交，应沿原发布 reconciliation 或提供方明确终结证据处理。先普通 Close 而未留下 failure proof 的操作不能在重启后自动收养。Runtime/文件验证码不能把 failed 映射为当前模型或环境。
 
 该批合成回归覆盖真实非零退出、完整准备被显式取消并 join、失败原件不改、owner unknown 与 Lookup absent 不释放、重启无 durable cleanup proof 拒绝、失观察重启续收口、未知文件/cleanup 未确认拒绝。没有付费请求、真实 MLX load 或真实来源安装。
+
+`Operation.PrepareUninstall(ctx,existing Installation,Scope)` 在 Begin 前 Verify 的同模型状态上，固定全部尚未删除、已发布 install/repair generation 的精确 weights 文件清单。失败或未登记的目录不成为删除候选。清单绑定原 Prepared SHA、原/剩余完整 inventory SHA、原 dev/inode/size/mtime/ctime/mode；最多256个 generation、200,000个文件、32 MiB计划、16 TiB累计逻辑字节（单 generation 仍限64 GiB）。这不是驻留媒体内存预算，内容始终流式。
+
+`Removal.Commit(ctx,OwnerCommit,Scope)` 先持久 owner-commit-issued，原子 disabled 回执确认前一字节权重都不删。之后逐文件先持久 issued，再用 Kit RemoveFile 的 held-parent/隔离/前后完整 SHA 与身份核对安全删除，成功再落 deleted；无递归删除，空目录保留，原 cache/env/engine/解释器均保持。每一步 fresh Scope；晚撤权、断确认或额外文件只留下 cleanup_pending。最后全部文件确实缺失且完整剩余 inventory 一致，才落 deletion-results、更新本地权重指针并清 gate。LogicalBytes 是已核对删除的文件逻辑字节，不承诺底层磁盘实际回收量。
+
+`Store.ReconcileUninstall` 以及 `Store.Reconcile` 的 uninstall 分派，只 Lookup 原 owner 回执，并核对原计划与进度后继续本地清理；零 pip、取件、自检或推理。未 issued 的缺失文件拒绝。issued 后缺失可据该原请求确认；若 Kit 晚失败已经把原 inode 恢复原名，只有同 dev/inode/size/mtime/mode 且重新全 SHA 的原件才可沿该 issued 请求继续，ctime 变化会被新的 held snapshot 接管并再次严格核对；替换 inode、改内容/权限/mtime、未知 quarantine 或额外文件一律阻塞。恢复不会重放 owner.Commit，末次观察丢失也不新增 publication。
+
+共享环境的后续 Verify 不忽略 tombstone：必须从唯一已登记 publication history 找到相应 uninstall 请求、原 owner 回执、完整计划、全部 deleted 进度与 completed 结果；实际剩余整棵树重新全 SHA 必须等于该精确清单。持有私有回执 FD 后，后续 Check 核 inode/ctime/mtime/size 和完整目录；重新出现原文件或任何新文件都失效。Qwen 大模型卸载后，小模型仍可使用其当前共享环境，但只读取小模型自己的原权重。
+
+卸载正式合成测试覆盖：owner 前零删除、unknown owner/Lookup、首文件删除后失观察重启、实际删除到进度确认之间的崩溃点、全删后 publication 观察丢失、Kit 隔离后撤权恢复原 inode、额外文件/同 SHA 替换拒绝、部分删除后出现未知原件不继续、共享 Qwen 环境的完整证明及复活文件拒绝、并发 Proof 不读可变清理树。来源文件只用固定合成归档/工具；真实模型、真实权重、正式目标和网络调用仍为零。

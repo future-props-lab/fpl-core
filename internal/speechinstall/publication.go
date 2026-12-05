@@ -263,6 +263,9 @@ func (s *Store) Reconcile(ctx context.Context, owner OwnerCommit, scope Scope) (
 	if e != nil {
 		return empty, problem("install_pending_missing")
 	}
+	if record.Request.Action == "uninstall" {
+		return s.ReconcileUninstall(ctx, owner, scope)
+	}
 	o, e := s.openOperation(record, raw)
 	if e != nil {
 		return empty, e

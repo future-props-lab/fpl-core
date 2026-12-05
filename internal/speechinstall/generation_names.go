@@ -9,6 +9,7 @@ import (
 // beneath every executable root are covered by the complete inventory.
 func (o *Operation) checkGenerationNames() error {
 	allowed := map[string]bool{"operation.json": true, "prepare-issued.json": true, "prepared.json": true, "engine": true, "environment": true, "weights": true, "extracted-python": true, "extracted-uv": true, "extracted-python.json": true, "extracted-uv.json": true, "maintenance-home": true, "maintenance-tmp": true, "maintenance-cache": true, "dependency-cache": true, "owner-commit-issued.json": true, "owner-receipt.json": true, "publication.json": true}
+
 	roles := []string{"python", "uv"}
 	if len(o.contract.OfficialSourcePackages) > 0 {
 		roles = append(roles, "source")
@@ -30,6 +31,9 @@ func (o *Operation) checkGenerationNames() error {
 	}
 	if len(o.contract.OfficialSourcePackages) > 0 {
 		allowed["command-official_packages.json"] = true
+	}
+	if o.record.Request.Action == "uninstall" {
+		allowed = map[string]bool{"operation.json": true, "removal-plan.json": true, "deletion-progress.json": true, "deletion-results.json": true, "owner-commit-issued.json": true, "owner-receipt.json": true, "publication.json": true}
 	}
 	dir, e := o.root.Open(".")
 	if e != nil {

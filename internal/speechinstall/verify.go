@@ -26,25 +26,76 @@ func decodeLarge(raw []byte, out any) error {
 	return nil
 }
 func readPrepared(ctx context.Context, o *Operation, expectedSHA string, scope Scope) (*Prepared, error) {
+	return readPreparedRemaining(ctx, o, expectedSHA, nil, scope)
+}
+func readPreparedRecord(o *Operation, expectedSHA string) (preparedRecord, []byte, error) {
 	raw, e := readLarge(o.root, "prepared.json", maxInventoryBytes)
 	if e != nil || !validSHA(expectedSHA) || sha(raw) != expectedSHA {
-		return nil, problem("install_prepared_integrity")
+		return preparedRecord{}, nil, problem("install_prepared_integrity")
 	}
 	var record preparedRecord
 	if decodeLarge(raw, &record) != nil || record.Version != 1 || record.RootID != o.store.marker.ID || record.OperationID != o.record.OperationID || record.RequestSHA256 != o.record.RequestSHA256 || record.ContractSHA256 != o.record.ContractSHA256 || !record.DependencyPolicy.valid() || record.DependencyPolicy == ApprovedOfflineCache && !validSHA(record.ApprovedCacheSHA256) || record.DependencyPolicy == SourcePinnedPyPI && record.ApprovedCacheSHA256 != "" || !validSHA(record.ExecutableSHA256) {
-		return nil, problem("install_prepared_invalid")
+		return preparedRecord{}, nil, problem("install_prepared_invalid")
+	}
+	entriesRaw, _ := json.Marshal(record.Inventory.Entries)
+	if len(record.Inventory.Entries) == 0 || len(record.Inventory.Entries) > maxInstalledEntries || sha(entriesRaw) != record.Inventory.SHA256 {
+		return preparedRecord{}, nil, problem("install_inventory_invalid")
+	}
+	var total int64
+	prior := ""
+	for _, entry := range record.Inventory.Entries {
+		if entry.Path <= prior || entry.Bytes < 0 || entry.Bytes > o.inventoryLimit()-total {
+			return preparedRecord{}, nil, problem("install_inventory_invalid")
+		}
+		prior = entry.Path
+		if entry.Kind == "file" {
+			total += entry.Bytes
+		}
+	}
+	if total != record.Inventory.Bytes {
+		return preparedRecord{}, nil, problem("install_inventory_invalid")
 	}
 	if e = validatePreparedManifest(o, record); e != nil {
-		return nil, e
+		return preparedRecord{}, nil, e
 	}
 	if e = verifyCommandProofs(o, record.Commands); e != nil {
+		return preparedRecord{}, nil, e
+	}
+	return record, raw, nil
+}
+func readPreparedRemaining(ctx context.Context, o *Operation, expectedSHA string, removed *removalTarget, scope Scope) (*Prepared, error) {
+	record, raw, e := readPreparedRecord(o, expectedSHA)
+	if e != nil {
 		return nil, e
 	}
 	actual, e := inventoryTree(ctx, o.root, o.absolute(), generationPaths(record), o.inventoryLimit(), scope)
 	if e != nil {
 		return nil, e
 	}
-	want, _ := json.Marshal(record.Inventory)
+	expected := record.Inventory
+	if removed != nil {
+		if removed.GenerationID != o.record.OperationID || removed.PreparedSHA256 != expectedSHA || removed.OriginalInventorySHA256 != record.Inventory.SHA256 {
+			return nil, problem("install_deletion_binding")
+		}
+		all := map[string]bool{}
+		count := 0
+		for _, entry := range record.Inventory.Entries {
+			if entry.Kind == "file" && strings.HasPrefix(entry.Path, "weights/") {
+				count++
+			}
+		}
+		if len(removed.Files) != count {
+			return nil, problem("install_deletion_incomplete")
+		}
+		for _, file := range removed.Files {
+			all[file.Path] = true
+		}
+		expected, e = remainingInventory(record.Inventory, removed.Files, all)
+		if e != nil || expected.SHA256 != removed.RemainingInventorySHA256 {
+			return nil, problem("install_deletion_binding")
+		}
+	}
+	want, _ := json.Marshal(expected)
 	got, _ := json.Marshal(actual.inventory)
 	if !bytes.Equal(want, got) {
 		return nil, problem("install_environment_integrity")
@@ -117,8 +168,19 @@ type verifiedGeneration struct {
 	prepared                 *Prepared
 	publication              Publication
 	publicationRaw, ownerRaw []byte
+	deletion                 *deletionProof
 }
 
+func (g *verifiedGeneration) Close() error {
+	if g == nil {
+		return nil
+	}
+	var e error
+	if g.deletion != nil {
+		e = g.deletion.Close()
+	}
+	return errors.Join(e, g.operation.Close())
+}
 func (g *verifiedGeneration) check(ctx context.Context, scope Scope) error {
 	if g == nil {
 		return problem("install_generation_missing")
@@ -153,6 +215,11 @@ func (g *verifiedGeneration) check(ctx context.Context, scope Scope) error {
 	}
 	if e = o.checkGenerationNames(); e != nil {
 		return e
+	}
+	if g.deletion != nil {
+		if e = g.deletion.check(ctx, scope); e != nil {
+			return e
+		}
 	}
 	return checkTreeVersions(ctx, o.root, o.absolute(), g.prepared.tree, scope)
 }
@@ -201,15 +268,30 @@ func (s *Store) verifyGeneration(ctx context.Context, id, digest string, scope S
 	if e != nil || decode(ownerRaw, &receipt) != nil || !receiptMatches(receipt, p) {
 		return nil, problem("install_owner_receipt_invalid")
 	}
-	prepared, e := readPrepared(ctx, o, p.PreparedSHA256, scope)
+	deletion, e := s.findCompletedDeletion(ctx, id, scope)
 	if e != nil {
 		return nil, e
 	}
-	g := &verifiedGeneration{o, prepared, p, pubRaw, ownerRaw}
+	deletionAccepted := false
+	defer func() {
+		if !deletionAccepted && deletion != nil {
+			deletion.Close()
+		}
+	}()
+	var target *removalTarget
+	if deletion != nil {
+		target = &deletion.target
+	}
+	prepared, e := readPreparedRemaining(ctx, o, p.PreparedSHA256, target, scope)
+	if e != nil {
+		return nil, e
+	}
+	g := &verifiedGeneration{o, prepared, p, pubRaw, ownerRaw, deletion}
 	if e = g.check(ctx, scope); e != nil {
 		return nil, e
 	}
 	accepted = true
+	deletionAccepted = true
 	return g, nil
 }
 
@@ -239,10 +321,10 @@ func (i *Installation) Close() error {
 	i.once.Do(func() {
 		i.closed.Store(true)
 		if i.weights != nil {
-			i.closeErr = i.weights.operation.Close()
+			i.closeErr = i.weights.Close()
 		}
 		if i.environment != nil && i.environment != i.weights {
-			i.closeErr = errors.Join(i.closeErr, i.environment.operation.Close())
+			i.closeErr = errors.Join(i.closeErr, i.environment.Close())
 		}
 	})
 	return i.closeErr

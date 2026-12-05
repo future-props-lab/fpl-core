@@ -127,6 +127,9 @@ func prepareFixture(t *testing.T, model string) (*Operation, PreparationOptions,
 		c.OfficialSource = localspeech.Artifact{URL: "https://fixture.invalid/source", Size: int64(len(source)), SHA256: sha(source)}
 	}
 	c.Definition.Weights = []localspeech.Artifact{{Path: "model.safetensors", URL: "https://fixture.invalid/weights", Size: int64(len(weights)), SHA256: sha(weights)}}
+	config := []byte("{\"synthetic\":true}")
+	artifacts = append(artifacts, config)
+	c.Definition.Weights = append(c.Definition.Weights, localspeech.Artifact{Path: "config.json", URL: "https://fixture.invalid/config", Size: int64(len(config)), SHA256: sha(config)})
 	c.Definition.RequiredDiskBytes = 512 << 20
 	c.DependencyTimeoutSeconds = 30
 	c.ModelSelfTestTimeoutSeconds = 30
@@ -151,9 +154,11 @@ func prepareFixture(t *testing.T, model string) (*Operation, PreparationOptions,
 	s.engineFiles = func() ([]localspeech.EngineArtifact, error) {
 		return append([]localspeech.EngineArtifact(nil), metadata...), nil
 	}
-	s.contractFor = func(_ string, action string) (localspeech.InstallContract, error) {
-		value, e := localspeech.MaintenanceContract(model, action)
-		value.Definition = c.Definition
+	s.contractFor = func(id string, action string) (localspeech.InstallContract, error) {
+		value, e := localspeech.MaintenanceContract(id, action)
+		value.Definition.Weights = append([]localspeech.Artifact(nil), c.Definition.Weights...)
+		value.Definition.RequiredDiskBytes = c.Definition.RequiredDiskBytes
+		value.Definition.RequirementsSHA256 = c.Definition.RequirementsSHA256
 		value.PythonArchive = c.PythonArchive
 		value.UVArchive = c.UVArchive
 		value.OfficialSource = c.OfficialSource
