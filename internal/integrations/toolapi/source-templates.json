@@ -1,0 +1,377 @@
+[
+  {
+    "label": "plain",
+    "template": {
+      "nested": [
+        null,
+        true,
+        12,
+        "plain"
+      ]
+    },
+    "input": {},
+    "value": {
+      "nested": [
+        null,
+        true,
+        12,
+        "plain"
+      ]
+    }
+  },
+  {
+    "label": "typed-object",
+    "template": "{{value}}",
+    "input": {
+      "value": {
+        "nested": [
+          1,
+          null,
+          false
+        ]
+      }
+    },
+    "value": {
+      "nested": [
+        1,
+        null,
+        false
+      ]
+    }
+  },
+  {
+    "label": "typed-list",
+    "template": "{{value}}",
+    "input": {
+      "value": [
+        1,
+        "text"
+      ]
+    },
+    "value": [
+      1,
+      "text"
+    ]
+  },
+  {
+    "label": "typed-null",
+    "template": "{{value}}",
+    "input": {
+      "value": null
+    },
+    "value": null
+  },
+  {
+    "label": "typed-braces",
+    "template": "{{value}}",
+    "input": {
+      "value": "{{unexpanded}}"
+    },
+    "value": "{{unexpanded}}"
+  },
+  {
+    "label": "embedded-braces",
+    "template": "prefix{{value}}",
+    "input": {
+      "value": "{{unexpanded}}"
+    },
+    "error": "模板仅支持 {{field}} 占位符"
+  },
+  {
+    "label": "missing",
+    "template": "{{missing}}",
+    "input": {},
+    "error": "缺少输入字段：missing"
+  },
+  {
+    "label": "embedded-map",
+    "template": "prefix{{value}}",
+    "input": {
+      "value": {
+        "a": 1
+      }
+    },
+    "error": "字段 value 不能嵌入字符串"
+  },
+  {
+    "label": "embedded-list",
+    "template": "prefix{{value}}",
+    "input": {
+      "value": [
+        1
+      ]
+    },
+    "error": "字段 value 不能嵌入字符串"
+  },
+  {
+    "label": "nested",
+    "template": {
+      "x": [
+        "{{a}}",
+        {
+          "nested": "prefix{{b}}"
+        }
+      ]
+    },
+    "input": {
+      "a": 2,
+      "b": null
+    },
+    "value": {
+      "x": [
+        2,
+        {
+          "nested": "prefixNone"
+        }
+      ]
+    }
+  },
+  {
+    "label": "scalar-0",
+    "template": "before{{value}}after",
+    "input": {
+      "value": null
+    },
+    "value": "beforeNoneafter"
+  },
+  {
+    "label": "scalar-1",
+    "template": "before{{value}}after",
+    "input": {
+      "value": true
+    },
+    "value": "beforeTrueafter"
+  },
+  {
+    "label": "scalar-2",
+    "template": "before{{value}}after",
+    "input": {
+      "value": false
+    },
+    "value": "beforeFalseafter"
+  },
+  {
+    "label": "scalar-3",
+    "template": "before{{value}}after",
+    "input": {
+      "value": 0
+    },
+    "value": "before0after"
+  },
+  {
+    "label": "scalar-4",
+    "template": "before{{value}}after",
+    "input": {
+      "value": -2
+    },
+    "value": "before-2after"
+  },
+  {
+    "label": "scalar-5",
+    "template": "before{{value}}after",
+    "input": {
+      "value": 1.0
+    },
+    "value": "before1.0after"
+  },
+  {
+    "label": "scalar-6",
+    "template": "before{{value}}after",
+    "input": {
+      "value": -0.0
+    },
+    "value": "before-0.0after"
+  },
+  {
+    "label": "scalar-7",
+    "template": "before{{value}}after",
+    "input": {
+      "value": 1e-05
+    },
+    "value": "before1e-05after"
+  },
+  {
+    "label": "scalar-8",
+    "template": "before{{value}}after",
+    "input": {
+      "value": 0.0001
+    },
+    "value": "before0.0001after"
+  },
+  {
+    "label": "scalar-9",
+    "template": "before{{value}}after",
+    "input": {
+      "value": 1000000000000000.0
+    },
+    "value": "before1000000000000000.0after"
+  },
+  {
+    "label": "scalar-10",
+    "template": "before{{value}}after",
+    "input": {
+      "value": 1e+16
+    },
+    "value": "before1e+16after"
+  },
+  {
+    "label": "scalar-11",
+    "template": "before{{value}}after",
+    "input": {
+      "value": 9007199254740993
+    },
+    "value": "before9007199254740993after"
+  },
+  {
+    "label": "scalar-12",
+    "template": "before{{value}}after",
+    "input": {
+      "value": "中文"
+    },
+    "value": "before中文after"
+  },
+  {
+    "label": "whitespace-0",
+    "template": "{{ value }}",
+    "input": {
+      "value": "ok"
+    },
+    "value": "ok"
+  },
+  {
+    "label": "whitespace-1",
+    "template": "{{\t\nvalue\t\n}}",
+    "input": {
+      "value": "ok"
+    },
+    "value": "ok"
+  },
+  {
+    "label": "whitespace-2",
+    "template": "{{\u000b\f\rvalue\u000b\f\r}}",
+    "input": {
+      "value": "ok"
+    },
+    "value": "ok"
+  },
+  {
+    "label": "whitespace-3",
+    "template": "{{\u001c\u001fvalue\u001c\u001f}}",
+    "input": {
+      "value": "ok"
+    },
+    "value": "ok"
+  },
+  {
+    "label": "whitespace-4",
+    "template": "{{value}}",
+    "input": {
+      "value": "ok"
+    },
+    "value": "ok"
+  },
+  {
+    "label": "whitespace-5",
+    "template": "{{ value }}",
+    "input": {
+      "value": "ok"
+    },
+    "value": "ok"
+  },
+  {
+    "label": "whitespace-6",
+    "template": "{{ value }}",
+    "input": {
+      "value": "ok"
+    },
+    "value": "ok"
+  },
+  {
+    "label": "whitespace-7",
+    "template": "{{ value }}",
+    "input": {
+      "value": "ok"
+    },
+    "value": "ok"
+  },
+  {
+    "label": "whitespace-8",
+    "template": "{{ value }}",
+    "input": {
+      "value": "ok"
+    },
+    "value": "ok"
+  },
+  {
+    "label": "whitespace-9",
+    "template": "{{ value }}",
+    "input": {
+      "value": "ok"
+    },
+    "value": "ok"
+  },
+  {
+    "label": "whitespace-10",
+    "template": "{{ value }}",
+    "input": {
+      "value": "ok"
+    },
+    "value": "ok"
+  },
+  {
+    "label": "whitespace-11",
+    "template": "{{　value　}}",
+    "input": {
+      "value": "ok"
+    },
+    "value": "ok"
+  },
+  {
+    "label": "syntax-0",
+    "template": "{{value.x}}",
+    "input": {
+      "value": "ok"
+    },
+    "error": "模板仅支持 {{field}} 占位符"
+  },
+  {
+    "label": "syntax-1",
+    "template": "{{0value}}",
+    "input": {
+      "value": "ok"
+    },
+    "error": "模板仅支持 {{field}} 占位符"
+  },
+  {
+    "label": "syntax-2",
+    "template": "{{中文}}",
+    "input": {
+      "value": "ok"
+    },
+    "error": "模板仅支持 {{field}} 占位符"
+  },
+  {
+    "label": "syntax-3",
+    "template": "{{value",
+    "input": {
+      "value": "ok"
+    },
+    "error": "模板仅支持 {{field}} 占位符"
+  },
+  {
+    "label": "syntax-4",
+    "template": "value}}",
+    "input": {
+      "value": "ok"
+    },
+    "error": "模板仅支持 {{field}} 占位符"
+  },
+  {
+    "label": "syntax-5",
+    "template": "prefix{{value}}/{{value}}",
+    "input": {
+      "value": "ok"
+    },
+    "value": "prefixok/ok"
+  }
+]

@@ -3,12 +3,10 @@ package integrations
 import (
 	"bytes"
 	"encoding/json"
+	"github.com/future-props-lab/fpl-core/internal/integrations/httpendpoint"
 	"github.com/future-props-lab/fpl-kit/textutil"
-	"net/netip"
-	"net/url"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 )
 
@@ -32,23 +30,8 @@ func cleanTags(tags []string) []string {
 // Configuration accepts explicitly configured local services. Saving never
 // resolves DNS, follows redirects, contacts the URL or starts a stdio process.
 func normalizeURL(value string) (string, error) {
-	value = textutil.Trim(value)
-	u, err := url.Parse(value)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil || u.Fragment != "" || strings.Contains(value, "\\") || u.Port() == "0" {
-		return "", invalid()
-	}
-	if port := u.Port(); port != "" {
-		n, err := strconv.Atoi(port)
-		if err != nil || n < 1 || n > 65535 {
-			return "", invalid()
-		}
-	}
-	for _, r := range value {
-		if r < 33 {
-			return "", invalid()
-		}
-	}
-	if ip, err := netip.ParseAddr(u.Hostname()); err == nil && (ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified()) {
+	value, err := httpendpoint.Normalize(value)
+	if err != nil {
 		return "", invalid()
 	}
 	return value, nil

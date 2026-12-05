@@ -1,0 +1,322 @@
+[
+  {
+    "label": "empty-query-replaces-url-none",
+    "definition": {
+      "method": "POST",
+      "url": "https://synthetic.invalid/中文?original=present",
+      "auth_kind": "none",
+      "auth_header_name": "X-Synthetic-Key",
+      "query_template": {},
+      "body_template": null,
+      "parameters_schema": {
+        "type": "object"
+      },
+      "sensitive_result": false
+    },
+    "input": {},
+    "expected": {
+      "url": "https://synthetic.invalid/%E4%B8%AD%E6%96%87",
+      "body": "",
+      "authorization": "",
+      "api_key": "",
+      "content_type": ""
+    }
+  },
+  {
+    "label": "empty-query-replaces-url-bearer",
+    "definition": {
+      "method": "POST",
+      "url": "https://synthetic.invalid/中文?original=present",
+      "auth_kind": "bearer",
+      "auth_header_name": "X-Synthetic-Key",
+      "query_template": {},
+      "body_template": null,
+      "parameters_schema": {
+        "type": "object"
+      },
+      "sensitive_result": false
+    },
+    "input": {},
+    "expected": {
+      "url": "https://synthetic.invalid/%E4%B8%AD%E6%96%87",
+      "body": "",
+      "authorization": "Bearer synthetic-source-proof",
+      "api_key": "",
+      "content_type": ""
+    }
+  },
+  {
+    "label": "empty-query-replaces-url-api_key",
+    "definition": {
+      "method": "POST",
+      "url": "https://synthetic.invalid/中文?original=present",
+      "auth_kind": "api_key",
+      "auth_header_name": "X-Synthetic-Key",
+      "query_template": {},
+      "body_template": null,
+      "parameters_schema": {
+        "type": "object"
+      },
+      "sensitive_result": false
+    },
+    "input": {},
+    "expected": {
+      "url": "https://synthetic.invalid/%E4%B8%AD%E6%96%87",
+      "body": "",
+      "authorization": "",
+      "api_key": "synthetic-source-proof",
+      "content_type": ""
+    }
+  },
+  {
+    "label": "scalars-none",
+    "definition": {
+      "method": "POST",
+      "url": "https://synthetic.invalid/中文?original=present",
+      "auth_kind": "none",
+      "auth_header_name": "X-Synthetic-Key",
+      "query_template": {
+        "t": true,
+        "f": false,
+        "none": null,
+        "float": 1e+16,
+        "unicode": "中文 +/?&~"
+      },
+      "body_template": null,
+      "parameters_schema": {
+        "type": "object"
+      },
+      "sensitive_result": false
+    },
+    "input": {},
+    "expected": {
+      "url": "https://synthetic.invalid/%E4%B8%AD%E6%96%87?t=true&f=false&none=&float=1e%2B16&unicode=%E4%B8%AD%E6%96%87+%2B%2F%3F%26~",
+      "body": "",
+      "authorization": "",
+      "api_key": "",
+      "content_type": ""
+    }
+  },
+  {
+    "label": "arrays-none",
+    "definition": {
+      "method": "POST",
+      "url": "https://synthetic.invalid/中文?original=present",
+      "auth_kind": "none",
+      "auth_header_name": "X-Synthetic-Key",
+      "query_template": {
+        "many": [
+          1,
+          null,
+          false,
+          "中文"
+        ],
+        "empty": [],
+        "nested": [
+          [
+            1,
+            true
+          ],
+          {
+            "z": 0,
+            "a": null
+          }
+        ]
+      },
+      "body_template": null,
+      "parameters_schema": {
+        "type": "object"
+      },
+      "sensitive_result": false
+    },
+    "input": {},
+    "expected": {
+      "url": "https://synthetic.invalid/%E4%B8%AD%E6%96%87?many=1&many=&many=false&many=%E4%B8%AD%E6%96%87&nested=%5B1%2C+True%5D&nested=%7B%27z%27%3A+0%2C+%27a%27%3A+None%7D",
+      "body": "",
+      "authorization": "",
+      "api_key": "",
+      "content_type": ""
+    }
+  },
+  {
+    "label": "object-order-none",
+    "definition": {
+      "method": "POST",
+      "url": "https://synthetic.invalid/中文?original=present",
+      "auth_kind": "none",
+      "auth_header_name": "X-Synthetic-Key",
+      "query_template": {
+        "object": {
+          "z": 1,
+          "a": {
+            "second": 2,
+            "first": 1
+          }
+        }
+      },
+      "body_template": null,
+      "parameters_schema": {
+        "type": "object"
+      },
+      "sensitive_result": false
+    },
+    "input": {},
+    "expected": {
+      "url": "https://synthetic.invalid/%E4%B8%AD%E6%96%87?object=%7B%27z%27%3A+1%2C+%27a%27%3A+%7B%27second%27%3A+2%2C+%27first%27%3A+1%7D%7D",
+      "body": "",
+      "authorization": "",
+      "api_key": "",
+      "content_type": ""
+    }
+  },
+  {
+    "label": "object-quotes-none",
+    "definition": {
+      "method": "POST",
+      "url": "https://synthetic.invalid/中文?original=present",
+      "auth_kind": "none",
+      "auth_header_name": "X-Synthetic-Key",
+      "query_template": {
+        "object": {
+          "one'quote": "two\"quotes",
+          "both'\"": "\n\u0007\u000b ​中文"
+        }
+      },
+      "body_template": null,
+      "parameters_schema": {
+        "type": "object"
+      },
+      "sensitive_result": false
+    },
+    "input": {},
+    "expected": {
+      "url": "https://synthetic.invalid/%E4%B8%AD%E6%96%87?object=%7B%22one%27quote%22%3A+%27two%22quotes%27%2C+%27both%5C%27%22%27%3A+%27%5Cn%5Cx07%5Cx0b%5Cxa0%5Cu200b%E4%B8%AD%E6%96%87%27%7D",
+      "body": "",
+      "authorization": "",
+      "api_key": "",
+      "content_type": ""
+    }
+  },
+  {
+    "label": "typed-query-input-none",
+    "definition": {
+      "method": "POST",
+      "url": "https://synthetic.invalid/中文?original=present",
+      "auth_kind": "none",
+      "auth_header_name": "X-Synthetic-Key",
+      "query_template": {
+        "object": "{{value}}"
+      },
+      "body_template": null,
+      "parameters_schema": {
+        "type": "object"
+      },
+      "sensitive_result": false
+    },
+    "input": {
+      "value": {
+        "last": 2,
+        "first": 1
+      }
+    },
+    "expected": {
+      "url": "https://synthetic.invalid/%E4%B8%AD%E6%96%87?object=%7B%27last%27%3A+2%2C+%27first%27%3A+1%7D",
+      "body": "",
+      "authorization": "",
+      "api_key": "",
+      "content_type": ""
+    }
+  },
+  {
+    "label": "typed-body-none",
+    "definition": {
+      "method": "POST",
+      "url": "https://synthetic.invalid/中文?original=present",
+      "auth_kind": "none",
+      "auth_header_name": "X-Synthetic-Key",
+      "query_template": {},
+      "body_template": "{{value}}",
+      "parameters_schema": {
+        "type": "object"
+      },
+      "sensitive_result": false
+    },
+    "input": {
+      "value": {
+        "last": [
+          true,
+          null,
+          1e+16,
+          -0.0
+        ],
+        "first": "<中文>&"
+      }
+    },
+    "expected": {
+      "url": "https://synthetic.invalid/%E4%B8%AD%E6%96%87",
+      "body": "{\"last\":[true,null,1e+16,-0.0],\"first\":\"<中文>&\"}",
+      "authorization": "",
+      "api_key": "",
+      "content_type": "application/json"
+    }
+  },
+  {
+    "label": "null-body-none",
+    "definition": {
+      "method": "POST",
+      "url": "https://synthetic.invalid/中文?original=present",
+      "auth_kind": "none",
+      "auth_header_name": "X-Synthetic-Key",
+      "query_template": {},
+      "body_template": "{{value}}",
+      "parameters_schema": {
+        "type": "object"
+      },
+      "sensitive_result": false
+    },
+    "input": {
+      "value": null
+    },
+    "expected": {
+      "url": "https://synthetic.invalid/%E4%B8%AD%E6%96%87",
+      "body": "",
+      "authorization": "",
+      "api_key": "",
+      "content_type": ""
+    }
+  },
+  {
+    "label": "nested-body-none",
+    "definition": {
+      "method": "POST",
+      "url": "https://synthetic.invalid/中文?original=present",
+      "auth_kind": "none",
+      "auth_header_name": "X-Synthetic-Key",
+      "query_template": {},
+      "body_template": {
+        "last": "prefix{{value}}",
+        "first": [
+          "{{array}}"
+        ]
+      },
+      "parameters_schema": {
+        "type": "object"
+      },
+      "sensitive_result": false
+    },
+    "input": {
+      "value": false,
+      "array": [
+        1,
+        null
+      ]
+    },
+    "expected": {
+      "url": "https://synthetic.invalid/%E4%B8%AD%E6%96%87",
+      "body": "{\"last\":\"prefixFalse\",\"first\":[[1,null]]}",
+      "authorization": "",
+      "api_key": "",
+      "content_type": "application/json"
+    }
+  }
+]
