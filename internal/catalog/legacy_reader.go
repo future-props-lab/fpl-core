@@ -458,6 +458,9 @@ func legacyReadRows(ctx context.Context, db *sql.DB, table string, cols []string
 		obj := map[string]any{}
 		for i, col := range cols {
 			value := values[i]
+			if text, ok := value.(string); ok && !utf8.ValidString(text) {
+				return nil, legacyReadError()
+			}
 			switch col {
 			case "sort_order", "revision":
 				if _, ok := value.(int64); !ok {
