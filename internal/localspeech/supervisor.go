@@ -130,8 +130,8 @@ func (s *Supervisor) session(ctx context.Context, a *Attestation) (*process.Dupl
 	if s.child == nil {
 		// No inherited os.Environ, API keys, PYTHONPATH, user site or implicit host
 		// interpreter. HOME is the explicit isolated environment, not the host home.
-		env := []string{"PATH=" + filepath.Dir(a.executableLink) + ":/usr/bin:/bin", "LANG=en_US.UTF-8", "HOME=" + a.environment, "PYTHONNOUSERSITE=1", "HF_HUB_OFFLINE=1", "TRANSFORMERS_OFFLINE=1"}
-		child, e := process.StartDuplex(s.ctx, process.DuplexOptions{Executable: a.executableLink, Args: []string{"-I", a.worker, a.modelRoot()}, Dir: a.environment, Env: env, GracePeriod: 250 * time.Millisecond})
+		env := []string{"PATH=" + filepath.Dir(a.executableLink) + ":/usr/bin:/bin", "LANG=en_US.UTF-8", "HOME=" + a.environment, "PYTHONNOUSERSITE=1", "PYTHONDONTWRITEBYTECODE=1", "HF_HUB_OFFLINE=1", "TRANSFORMERS_OFFLINE=1"}
+		child, e := process.StartDuplex(s.ctx, process.DuplexOptions{Executable: a.executableLink, Args: []string{"-I", "-B", a.worker, a.modelRoot()}, Dir: a.environment, Env: env, GracePeriod: 250 * time.Millisecond})
 		if e != nil {
 			return nil, nil, problem("speech_process_start_failed")
 		}

@@ -20,6 +20,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/localspeech"
 	"github.com/future-props-lab/fpl-kit/fault"
 	"github.com/future-props-lab/fpl-kit/privatefile"
+	"github.com/future-props-lab/fpl-kit/process"
 	"github.com/google/uuid"
 )
 
@@ -85,6 +86,7 @@ type Store struct {
 	once        sync.Once
 	closeErr    error
 	contractFor func(string, string) (localspeech.InstallContract, error)
+	engineFiles func() ([]localspeech.EngineArtifact, error)
 }
 
 func (*Store) Format(s fmt.State, _ rune)   { fmt.Fprint(s, "<private speech installation store>") }
@@ -197,7 +199,7 @@ func Open(path string) (*Store, error) {
 		r.Close()
 		return nil, problem("install_root_invalid")
 	}
-	s := &Store{path: path, root: r, dir: d, contractFor: localspeech.MaintenanceContract}
+	s := &Store{path: path, root: r, dir: d, contractFor: localspeech.MaintenanceContract, engineFiles: localspeech.EngineArtifacts}
 	accepted := false
 	defer func() {
 		if !accepted {
@@ -342,17 +344,21 @@ func (s *Store) CheckGate(ctx context.Context) error {
 }
 
 type Operation struct {
-	store     *Store
-	record    intent
-	intentRaw []byte
-	contract  localspeech.InstallContract
-	root      *os.Root
-	dir       *privatefile.Directory
-	info      os.FileInfo
-	closed    atomic.Bool
-	once      sync.Once
-	serial    chan struct{}
-	closeErr  error
+	store      *Store
+	record     intent
+	intentRaw  []byte
+	contract   localspeech.InstallContract
+	root       *os.Root
+	dir        *privatefile.Directory
+	info       os.FileInfo
+	closed     atomic.Bool
+	once       sync.Once
+	serial     chan struct{}
+	closeErr   error
+	life       context.Context
+	cancelLife context.CancelFunc
+	childMu    sync.Mutex
+	child      *process.DuplexSession
 }
 
 func (*Operation) Format(s fmt.State, _ rune)   { fmt.Fprint(s, "<private live speech installation>") }
@@ -419,6 +425,7 @@ func (s *Store) begin(ctx context.Context, r Request, scope Scope, c localspeech
 		return nil, problem("install_operation_unconfirmed")
 	}
 	op := &Operation{store: s, record: v, intentRaw: raw, contract: c, root: root, dir: dir, serial: make(chan struct{}, 1)}
+	op.life, op.cancelLife = context.WithCancel(context.Background())
 	op.info, e = root.Stat(".")
 	if e != nil {
 		op.Close()
@@ -440,6 +447,7 @@ func (o *Operation) Close() error {
 	}
 	o.once.Do(func() {
 		o.closed.Store(true)
+		childErr := o.stopChild()
 		var a, b error
 		if o.dir != nil {
 			a = o.dir.Close()
@@ -447,7 +455,7 @@ func (o *Operation) Close() error {
 		if o.root != nil {
 			b = o.root.Close()
 		}
-		o.closeErr = errors.Join(a, b)
+		o.closeErr = errors.Join(a, b, childErr)
 	})
 	return o.closeErr
 }

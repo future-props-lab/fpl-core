@@ -20,6 +20,7 @@ const protocolWorker = `import json,os,pathlib,sys,time,wave
 root=pathlib.Path(sys.argv[-1]);trace=root/'starts'
 with trace.open('a') as f: f.write(str(os.getpid())+'\n')
 assert not os.environ.get('SYNTHETIC_HOST_SECRET')
+assert os.environ['PYTHONDONTWRITEBYTECODE']=='1' and sys.dont_write_bytecode
 assert os.environ['HF_HUB_OFFLINE']=='1' and os.environ['TRANSFORMERS_OFFLINE']=='1'
 for line in sys.stdin:
  b=json.loads(line);out=pathlib.Path(b['output_path']);text=b['text']
