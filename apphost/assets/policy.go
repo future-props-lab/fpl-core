@@ -51,6 +51,9 @@ func (s *Store) canonicalReference(service string, change ReferenceChange) (Refe
 // CanonicalBasicReference validates common protocol fields. Provider code owns
 // allowedKinds; extensions must use their provider's own parser and policy.
 func CanonicalBasicReference(change ReferenceChange, allowedKinds []string) (ReferenceChange, error) {
+	if change.ScopeID != "" {
+		return change, fault.New(422, "reference_policy_required", "独立保留身份需要提供方明确的范围策略")
+	}
 	if len(change.ProviderFields) > 0 || !referenceID.MatchString(change.RequestID) || !referenceID.MatchString(change.ResourceID) || change.Expected < -1 || len(change.Assets) > 10000 || !slices.Contains(allowedKinds, change.Kind) || change.MetadataAssets != nil || change.CarriedAssets != nil || change.FileMutation != nil || change.ProjectRemoval != nil {
 		return change, fault.New(422, "invalid_reference_kind", "引用变更的资源范围无效")
 	}

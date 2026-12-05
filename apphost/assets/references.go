@@ -25,12 +25,15 @@ type ReferenceChange struct {
 	RequestID      string                     `json:"request_id"`
 	Kind           string                     `json:"resource_kind"`
 	ResourceID     string                     `json:"resource_id"`
-	Expected       int64                      `json:"expected_resource_revision"`
-	Assets         []string                   `json:"asset_ids"`
-	CarriedAssets  *[]string                  `json:"carried_asset_ids,omitempty"`
-	MetadataAssets *[]string                  `json:"metadata_asset_ids,omitempty"`
-	FileMutation   *GalgameFileMutation       `json:"galgame_file_mutation,omitempty"`
-	ProjectRemoval *bool                      `json:"galgame_project_removal,omitempty"`
+	// ScopeID is admitted only by a provider's explicit scoped selection policy.
+	// It separates a per-operation retention identity from its current scope.
+	ScopeID        string               `json:"scope_id,omitempty"`
+	Expected       int64                `json:"expected_resource_revision"`
+	Assets         []string             `json:"asset_ids"`
+	CarriedAssets  *[]string            `json:"carried_asset_ids,omitempty"`
+	MetadataAssets *[]string            `json:"metadata_asset_ids,omitempty"`
+	FileMutation   *GalgameFileMutation `json:"galgame_file_mutation,omitempty"`
+	ProjectRemoval *bool                `json:"galgame_project_removal,omitempty"`
 }
 type GalgameFileMutation struct {
 	ProjectID   string  `json:"project_id"`
@@ -53,7 +56,7 @@ var libraryKinds = map[string][]string{"annotation": {"project", "history", "exp
 
 func referenceError(code, detail string) error { return fault.New(409, code, detail) }
 func (c *ReferenceChange) normalize(service string) error {
-	if len(c.ProviderFields) > 0 {
+	if len(c.ProviderFields) > 0 || c.ScopeID != "" {
 		return referenceError("reference_policy_required", "提供方变更扩展需要原属策略")
 	}
 	if c.CarriedAssets != nil {

@@ -10,7 +10,7 @@ import (
 
 const maxProviderFieldBytes = 64 << 10
 
-var commonChangeFields = []string{"request_id", "resource_kind", "resource_id", "expected_resource_revision", "asset_ids", "carried_asset_ids", "metadata_asset_ids", "galgame_file_mutation", "galgame_project_removal"}
+var commonChangeFields = []string{"request_id", "resource_kind", "resource_id", "scope_id", "expected_resource_revision", "asset_ids", "carried_asset_ids", "metadata_asset_ids", "galgame_file_mutation", "galgame_project_removal"}
 var commonReceiptFields = []string{"intent_id", "state", "revision", "resource_revision", "unavailable_asset_ids", "metadata", "galgame_file_mutation", "galgame_project_removal"}
 
 // ProviderFields are flattened into the original protocol, never a new wrapper.
