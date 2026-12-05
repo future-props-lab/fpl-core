@@ -108,3 +108,34 @@ func TestUnopenedControllerProbeNeverInitializesOrTakesWorkerLock(t *testing.T) 
 		t.Fatal("missing database recreated", err)
 	}
 }
+
+func TestControllerCompletionRequiresConfirmedNativeOutcomeOrExactLegacyStatus(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		protocol int
+		outcome  *protocol.TaskOutcome
+		blocked  bool
+	}{
+		{"legacy-completed", 0, nil, false},
+		{"native-missing", 2, nil, true},
+		{"native-interrupted", 2, &protocol.TaskOutcome{Status: "interrupted", RecordedAt: 1, Error: &protocol.TaskError{Code: "unknown"}}, true},
+		{"native-invalid-failed", 2, &protocol.TaskOutcome{Status: "failed", RecordedAt: 1}, true},
+		{"native-no-timestamp", 2, &protocol.TaskOutcome{Status: "completed", Result: json.RawMessage(`{}`)}, true},
+		{"native-confirmed", 2, &protocol.TaskOutcome{Status: "completed", RecordedAt: 1, Result: json.RawMessage(`{}`)}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, _ := testStore(t)
+			request, binding := integrationRequest(tc.name)
+			connection, _ := NewIntegrationConnection(binding)
+			task := Task{ID: "imported", Request: request, Connection: connection, ExecutionProtocol: tc.protocol, Status: "completed", Outcome: tc.outcome}
+			raw, _ := json.Marshal(task)
+			if _, err := s.db.Exec("INSERT INTO tasks VALUES('imported','scope','request','fingerprint','completed',?)", string(raw)); err != nil {
+				t.Fatal(err)
+			}
+			items, err := s.ControllerBlockers(context.Background())
+			if err != nil || (len(items) > 0) != tc.blocked {
+				t.Fatal("invalid completion classification", items, err)
+			}
+		})
+	}
+}

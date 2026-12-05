@@ -59,12 +59,12 @@ func controllerBlockers(ctx context.Context, db *sql.DB) ([]protocol.LifecycleBl
 		if task.Request.Kind != "integration" && !(task.ExecutionProtocol == 2 && owner != ModelOwner) {
 			continue
 		}
-		if task.Outcome != nil && (task.Outcome.Status == "completed" || task.Outcome.Status == "failed") {
+		if task.Outcome != nil && (task.Outcome.Status == "completed" || task.Outcome.Status == "failed") && validateOutcome(*task.Outcome) == nil && task.Outcome.RecordedAt > 0 && !hasOutcomePrecisionReview(task) {
 			continue
 		}
 		// Historical completed records are confirmed legacy facts. A failed,
 		// cancelled or interrupted status alone carries no such confirmation.
-		if task.Status == "completed" {
+		if task.ExecutionProtocol < 2 && task.Status == "completed" && task.Outcome == nil {
 			continue
 		}
 		result = append(result, protocol.LifecycleBlocker{Kind: "core_controller_result_unconfirmed", ID: task.ID})
