@@ -15,3 +15,7 @@
 本层没有公共 endpoint、Catalog/TaskStore owner、模型安装管理、重启自动推理或历史任务重放。Job 历史保留并不提供重启重发权；显式模型恢复和可信观察读取由 root driver 后续接入。环境证明缺失时保持 runtime blocker，合成子进程通过不代表真实模型验收完成。
 
 98 个 Source 参数向量由 `testdata/source_parameters.py` 在 Python3.13/Pydantic2.14.4 生成，覆盖 Qwen/Zonos 参数 DTO 的选定接受/拒绝/规范化；不是全部 Execution、资源或平台合同覆盖。文件引用、监督、保留与资源发布另有独立测试。
+
+纯管理端口不读取文件或创建管理器：`SpeechDefinitions` 投影三个精确模型定义、manifest revision、权重下载量与原安装预算；`ProjectModelStatus` 保留 Source active 管理任务→installing、否则已核安装→installed、否则 latest failed→failed、否则 not_installed 的显示优先级。enabled、weights/environment 五态证据、compatible、loaded 与全局 busy 分开；未知核验有独立 reason code，不能因 enabled 推导 installed。ReadyToExecute 只是输入事实的投影，不代替 fresh authority 或 Attestation。Source manifest 的三项省略 capability，按 runtime.resolve 的默认 speech_synthesis；ModelRevision 取实际 manifest revision，不重复旧 status 对不存在 model_revision 字段取空值的遗漏。
+
+`MaintenanceContract` 仅返回 Source 动作条件与固定来源清单：install 可显式取权重/runtime，repair 必须先验证完整原权重且不能重新下载/改写权重，旧环境保留到新环境和模型自检通过；enable/status/stop 不触发下载；uninstall 只允许指定模型子树，共享 Qwen 环境和下载缓存保留。Qwen 使用 hash lock + only-binary；Zonos 另按固定官方源码包 model/servers/mlx、no-deps/no-build-isolation 合同构建。计划的依赖/模型自检要求不会实际启动进程，EnableAfter 也不是已发生的配置更改；root 仍需原 request replay、local revision CAS、fresh 管理员授权与既有 controller 维护栅栏。cancel 只能路由原 management 任务，不创建第二队列；不以整个 apphost daemon 控制端口代替模型维护。
