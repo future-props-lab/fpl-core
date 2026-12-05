@@ -1,0 +1,1242 @@
+{
+  "layer": "real Source Pydantic local speech parameter DTO, not all Execution/reference/runtime fields",
+  "pydantic": "2.14.4",
+  "source": "python/dsh_core_worker/extracted/contracts/model_service/schemas/local_models.py",
+  "source_sha256": "311152a182e36aa432e99a5f83b750506d151515d5f657d5f24d3ea04ffa9762",
+  "vectors": [
+    {
+      "name": "default",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {},
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "reference",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考"
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "参考"
+      }
+    },
+    {
+      "name": "empty_reference",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": ""
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "null_reference",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": null
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "whitespace_reference",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": " \t"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "bad_language",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "language": "auto"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "null_language",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "language": null
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "Italian",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "language": "Italian"
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Italian",
+        "reference_text": "参考"
+      }
+    },
+    {
+      "name": "unknown",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "dynamic": {
+          "precise": 9007199254740993
+        }
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:true",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": true
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:false",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": false
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:0",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": 0
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:1",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": 1
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:1.0",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": 1.0
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:\"1\"",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": "1"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:\"1.0\"",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": "1.0"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:\"1e0\"",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": "1e0"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:\" 1 \"",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": " 1 "
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:\"1_0\"",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": "1_0"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:1.5",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": 1.5
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:-1",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": -1
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:4294967295",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": 4294967295
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:4294967296",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": 4294967296
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:null",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": null
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:\"NaN\"",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": "NaN"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:{}",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": {}
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:[]",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "seed": []
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:true",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": true
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:false",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": false
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:0",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": 0
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:1",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": 1
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:1.0",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": 1.0
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:\"1\"",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": "1"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:\"1.0\"",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": "1.0"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:\"1e0\"",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": "1e0"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:\" 1 \"",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": " 1 "
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:\"1_0\"",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": "1_0"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:1.5",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": 1.5
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:-1",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": -1
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:4294967295",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": 4294967295
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:4294967296",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": 4294967296
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:null",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": null
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:\"NaN\"",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": "NaN"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:{}",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": {}
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:[]",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion_strength": []
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "clone",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "clone_mode": "reference"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion": "scared",
+        "emotion_strength": "0.3"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "unknown_clone",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "clone_mode": "other"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "null_emotion",
+      "model": "qwen3-tts-0.6b-base",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考",
+        "emotion": null
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "default",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {},
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 0.5,
+        "seed": 42
+      }
+    },
+    {
+      "name": "reference",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": "参考"
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "参考",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 0.5,
+        "seed": 42
+      }
+    },
+    {
+      "name": "empty_reference",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": ""
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 0.5,
+        "seed": 42
+      }
+    },
+    {
+      "name": "null_reference",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": null
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "whitespace_reference",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "reference_text": " \t"
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": " \t",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 0.5,
+        "seed": 42
+      }
+    },
+    {
+      "name": "bad_language",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "language": "auto"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "null_language",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "language": null
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "Italian",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "language": "Italian"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "unknown",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "dynamic": {
+          "precise": 9007199254740993
+        }
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:true",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": true
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 0.5,
+        "seed": 1
+      }
+    },
+    {
+      "name": "seed:false",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": false
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 0.5,
+        "seed": 0
+      }
+    },
+    {
+      "name": "seed:0",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": 0
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 0.5,
+        "seed": 0
+      }
+    },
+    {
+      "name": "seed:1",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": 1
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 0.5,
+        "seed": 1
+      }
+    },
+    {
+      "name": "seed:1.0",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": 1.0
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 0.5,
+        "seed": 1
+      }
+    },
+    {
+      "name": "seed:\"1\"",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": "1"
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 0.5,
+        "seed": 1
+      }
+    },
+    {
+      "name": "seed:\"1.0\"",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": "1.0"
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 0.5,
+        "seed": 1
+      }
+    },
+    {
+      "name": "seed:\"1e0\"",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": "1e0"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:\" 1 \"",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": " 1 "
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 0.5,
+        "seed": 1
+      }
+    },
+    {
+      "name": "seed:\"1_0\"",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": "1_0"
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 0.5,
+        "seed": 10
+      }
+    },
+    {
+      "name": "seed:1.5",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": 1.5
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:-1",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": -1
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:4294967295",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": 4294967295
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 0.5,
+        "seed": 4294967295
+      }
+    },
+    {
+      "name": "seed:4294967296",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": 4294967296
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:null",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": null
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:\"NaN\"",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": "NaN"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:{}",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": {}
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "seed:[]",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "seed": []
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:true",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": true
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 1.0,
+        "seed": 42
+      }
+    },
+    {
+      "name": "emotion_strength:false",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": false
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 0.0,
+        "seed": 42
+      }
+    },
+    {
+      "name": "emotion_strength:0",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": 0
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 0.0,
+        "seed": 42
+      }
+    },
+    {
+      "name": "emotion_strength:1",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": 1
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 1.0,
+        "seed": 42
+      }
+    },
+    {
+      "name": "emotion_strength:1.0",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": 1.0
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 1.0,
+        "seed": 42
+      }
+    },
+    {
+      "name": "emotion_strength:\"1\"",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": "1"
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 1.0,
+        "seed": 42
+      }
+    },
+    {
+      "name": "emotion_strength:\"1.0\"",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": "1.0"
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 1.0,
+        "seed": 42
+      }
+    },
+    {
+      "name": "emotion_strength:\"1e0\"",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": "1e0"
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 1.0,
+        "seed": 42
+      }
+    },
+    {
+      "name": "emotion_strength:\" 1 \"",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": " 1 "
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "neutral",
+        "emotion_strength": 1.0,
+        "seed": 42
+      }
+    },
+    {
+      "name": "emotion_strength:\"1_0\"",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": "1_0"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:1.5",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": 1.5
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:-1",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": -1
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:4294967295",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": 4294967295
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:4294967296",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": 4294967296
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:null",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": null
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:\"NaN\"",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": "NaN"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:{}",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": {}
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "emotion_strength:[]",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion_strength": []
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "clone",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "clone_mode": "reference"
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "reference",
+        "emotion": "neutral",
+        "emotion_strength": 0.5,
+        "seed": 42
+      }
+    },
+    {
+      "name": "emotion",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion": "scared",
+        "emotion_strength": "0.3"
+      },
+      "accepted": true,
+      "output": {
+        "text": "你好",
+        "language": "Chinese",
+        "reference_text": "",
+        "clone_mode": "embedding",
+        "emotion": "scared",
+        "emotion_strength": 0.3,
+        "seed": 42
+      }
+    },
+    {
+      "name": "unknown_clone",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "clone_mode": "other"
+      },
+      "accepted": false,
+      "output": null
+    },
+    {
+      "name": "null_emotion",
+      "model": "zonos3-mini",
+      "prompt": "你好",
+      "parameters": {
+        "emotion": null
+      },
+      "accepted": false,
+      "output": null
+    }
+  ]
+}

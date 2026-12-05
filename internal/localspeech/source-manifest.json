@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "authority": "Core standalone Source speech workers; no application or database",
+  "files": [
+    {
+      "source": "host/local_models/worker.py",
+      "output": "qwen/worker.py",
+      "size": 1832,
+      "sha256": "033449b9f1dcfcce13c551e9cc36be2ab44e7a0d5218c66b88ecd177e5d964dc"
+    },
+    {
+      "source": "host/local_models/requirements.txt",
+      "output": "qwen/requirements.txt",
+      "size": 60197,
+      "sha256": "5a41e2fbcc73e2328b04ec527a79e4b9547cd351a77247936eca2083e11a9200"
+    },
+    {
+      "source": "host/local_models/zonos_worker.py",
+      "output": "zonos/worker.py",
+      "size": 4519,
+      "sha256": "03af99fc444b83034cdafb81fb8ce6bfcb32bd21455d8a791b170b6bedfeeffa"
+    },
+    {
+      "source": "host/local_models/zonos_requirements.txt",
+      "output": "zonos/requirements.txt",
+      "size": 116191,
+      "sha256": "90541c01d3d428f13b1225f2ba5b670c09a1ce9cbc49aa80ba68d5c0fef67ae2"
+    },
+    {
+      "source": "config/local_models.json",
+      "output": "manifest.json",
+      "size": 12987,
+      "sha256": "bac76b8d9f0a2e527274d865817c3ef0a391ab5035f9f959680659ef6732510c"
+    }
+  ],
+  "models_called": 0,
+  "databases_opened": 0
+}
