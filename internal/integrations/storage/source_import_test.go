@@ -59,6 +59,8 @@ func sourceTestInsert(t *testing.T, db *sql.DB, table string, values map[string]
 				value = 0
 			case "JSON":
 				value = "{}"
+			case "DATETIME":
+				value = "2026-12-05 12:34:56.000000"
 			default:
 				value = "synthetic"
 			}
@@ -171,6 +173,9 @@ func TestSourceIntegrationPlanReadsActual19TablesAndProjectsOneOwnerPrivately(t 
 			t.Fatal("owner not mapped")
 		}
 		if r.Table == "integration_tool_apis" {
+			if sourceImportText(r, "created_at") != "2026-12-05 12:34:56.000000" {
+				t.Fatal("valid DATETIME original lexical text lost")
+			}
 			if sourceImportText(r, "parameters_schema") != `{"id":9007199254740993,"whole":1.0,"future":{"preserved":true}}` {
 				t.Fatal("JSON original lost")
 			}

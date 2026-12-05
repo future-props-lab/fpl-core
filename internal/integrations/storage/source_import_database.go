@@ -76,7 +76,12 @@ func checkSourceIntegrationSchema(ctx context.Context, db *sql.DB) (map[string]b
 	}
 	return known, nil
 }
-func sourceImportPragma(ctx context.Context, db *sql.DB, pragma, table string) ([][]any, error) {
+
+type sourceImportRowsQuery interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}
+
+func sourceImportPragma(ctx context.Context, db sourceImportRowsQuery, pragma, table string) ([][]any, error) {
 	rows, e := db.QueryContext(ctx, "PRAGMA "+pragma+"("+sourceImportQuote(table)+")")
 	if e != nil {
 		return nil, e
@@ -175,7 +180,16 @@ func (r SourceAccountReader) readSourceProjection(ctx context.Context, db *sql.D
 		return nil, ErrSourceIntegrations
 	}
 	*remaining -= total
-	rows, e := db.QueryContext(ctx, query, owner)
+	// CASE removes the declared DATETIME driver's conversion while preserving
+	// each actual SQLite value. A valid timestamp must retain its source lexical
+	// bytes, just like other TEXT, rather than become a Go time.Time/UTC rewrite.
+	var projection []string
+	for _, column := range columns {
+		qc := "c." + sourceImportQuote(column)
+		projection = append(projection, "CASE WHEN typeof("+qc+")='text' THEN CAST("+qc+" AS TEXT) ELSE "+qc+" END AS "+sourceImportQuote(column))
+	}
+	readQuery := strings.Replace(query, "SELECT c.* FROM ", "SELECT "+strings.Join(projection, ",")+" FROM ", 1)
+	rows, e := db.QueryContext(ctx, readQuery, owner)
 	if e != nil {
 		return nil, e
 	}
