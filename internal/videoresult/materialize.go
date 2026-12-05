@@ -11,6 +11,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/resources"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
+	"github.com/future-props-lab/fpl-core/internal/videoprovider"
 	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-kit/fault"
 )
@@ -18,6 +19,15 @@ import (
 // Materialize can download once for a new task binding. Any existing receipt,
 // including partial/downloading, disables network continuation; use Recover.
 func (s *Stager) Materialize(ctx context.Context, taskID, applicationID, privateURL string, authorizeNow func(context.Context) error, observe func(taskstore.ModelObservation) error) (protocol.Resource, error) {
+	return s.materialize(ctx, taskID, applicationID, privateURL, authorizeNow, observe, false)
+}
+
+// MaterializeMedia follows Source models.generate's generic supported-media
+// HTTPS branch. Its persistent policy is independently verified on recovery.
+func (s *Stager) MaterializeMedia(ctx context.Context, taskID, applicationID, privateURL string, authorizeNow func(context.Context) error, observe func(taskstore.ModelObservation) error) (protocol.Resource, error) {
+	return s.materialize(ctx, taskID, applicationID, privateURL, authorizeNow, observe, true)
+}
+func (s *Stager) materialize(ctx context.Context, taskID, applicationID, privateURL string, authorizeNow func(context.Context) error, observe func(taskstore.ModelObservation) error, media bool) (protocol.Resource, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	if e := s.checkRoot(); e != nil {
@@ -31,7 +41,7 @@ func (s *Stager) Materialize(ctx context.Context, taskID, applicationID, private
 	}
 	existing, _, e := s.load(taskID, applicationID)
 	if e == nil {
-		if existing.URLSHA256 != digest([]byte(privateURL)) {
+		if existing.URLSHA256 != digest([]byte(privateURL)) || (existing.DownloadPolicy == "media_any") != media {
 			return protocol.Resource{}, problem("staging_binding_conflict")
 		}
 		return s.recover(ctx, taskID, applicationID, authorizeNow, observe)
@@ -39,7 +49,10 @@ func (s *Stager) Materialize(ctx context.Context, taskID, applicationID, private
 	if !os.IsNotExist(e) {
 		return protocol.Resource{}, problem("staging_record_unavailable")
 	}
-	r := record{Version: 1, RootID: s.marker.ID, TaskID: taskID, ApplicationID: applicationID, ResourceID: ResourceID(taskID), URLSHA256: digest([]byte(privateURL)), Token: taskID + ".media", Phase: "downloading"}
+	r := record{NamePolicy: "source_mime_subtype_v1", Version: 1, RootID: s.marker.ID, TaskID: taskID, ApplicationID: applicationID, ResourceID: ResourceID(taskID), URLSHA256: digest([]byte(privateURL)), Token: taskID + ".media", Phase: "downloading"}
+	if media {
+		r.DownloadPolicy = "media_any"
+	}
 	prior, e := s.save(ctx, r, nil)
 	if e != nil {
 		return protocol.Resource{}, e
@@ -58,14 +71,18 @@ func (s *Stager) Materialize(ctx context.Context, taskID, applicationID, private
 	if e = authorize(ctx, authorizeNow); e != nil {
 		return protocol.Resource{}, e
 	}
-	downloaded, downloadErr := s.download(ctx, privateURL, &boundedStagingWriter{file: output}, authorizeNow)
+	download := s.download
+	if media {
+		download = s.downloadMedia
+	}
+	downloaded, downloadErr := download(ctx, privateURL, &boundedStagingWriter{file: output}, authorizeNow)
 	syncErr := output.Sync()
 	closeErr := output.Close()
 	r.Download = &downloaded
 	r.Phase = "partial"
 	// Complete is only a retained transfer claim. Recover reopens and fully hashes
 	// the original; this does not create task success or permission to execute.
-	if downloadErr == nil && syncErr == nil && closeErr == nil && downloaded.TransferVerified && downloaded.StreamComplete && downloaded.MediaValid && downloaded.Authorized && downloaded.Kind == "video" && downloaded.ReadBytes == downloaded.WrittenBytes && downloaded.ReadSHA256 == downloaded.WrittenSHA256 {
+	if downloadErr == nil && syncErr == nil && closeErr == nil && downloaded.TransferVerified && downloaded.StreamComplete && downloaded.MediaValid && downloaded.Authorized && (downloaded.Kind == "video" || media && contains(downloaded.Kind, "image", "audio")) && downloaded.ReadBytes == downloaded.WrittenBytes && downloaded.ReadSHA256 == downloaded.WrittenSHA256 {
 		r.Phase = "complete"
 	}
 	durable, cancel := saveContext(ctx)
@@ -116,17 +133,30 @@ func expectedResource(r record) (protocol.Resource, error) {
 		return protocol.Resource{}, problem("download_receipt_invalid")
 	}
 	d := r.Download
-	if !d.TransferVerified || !d.StreamComplete || !d.MediaValid || (!d.Authorized && d.Transport != "data_uri") || (d.Kind != "video" && !(d.Transport == "data_uri" && d.Kind == "inline")) || d.WrittenBytes < 0 || (d.WrittenBytes == 0 && d.Transport != "data_uri") || d.WrittenBytes > resources.MaxBytes || d.ReadBytes != d.WrittenBytes || d.ReadSHA256 != d.WrittenSHA256 || !shaValid(d.WrittenSHA256) {
+	if !d.TransferVerified || !d.StreamComplete || !d.MediaValid || (!d.Authorized && d.Transport != "data_uri") || (d.Kind != "video" && !(d.Transport == "data_uri" && d.Kind == "inline") && !(d.Transport == "media_any" && contains(d.Kind, "image", "audio"))) || d.WrittenBytes < 0 || (d.WrittenBytes == 0 && d.Transport != "data_uri") || d.WrittenBytes > resources.MaxBytes || d.ReadBytes != d.WrittenBytes || d.ReadSHA256 != d.WrittenSHA256 || !shaValid(d.WrittenSHA256) {
 		return protocol.Resource{}, problem("download_receipt_invalid")
 	}
 	name := "video-" + r.TaskID + d.Extension
 	if d.Transport == "data_uri" {
-		if d.URL != "" || !inlineMIME.MatchString(d.MIME) || len(d.MIME) > 160 || d.Extension != "."+strings.SplitN(d.MIME, "/", 2)[1] {
+		if r.DownloadPolicy != "" || d.URL != "" || !inlineMIME.MatchString(d.MIME) || len(d.MIME) > 160 || d.Extension != "."+strings.SplitN(d.MIME, "/", 2)[1] {
 			return protocol.Resource{}, problem("download_receipt_invalid")
 		}
 		name = "generated" + d.Extension
-	} else if d.Transport != "" || d.MIME == "video/mp4" && d.Extension != ".mp4" || d.MIME == "video/quicktime" && d.Extension != ".mov" || d.MIME == "video/webm" && d.Extension != ".webm" || !contains(d.MIME, "video/mp4", "video/quicktime", "video/webm") {
+	} else if d.Transport == "media_any" {
+		if r.DownloadPolicy != "media_any" || !inlineMIME.MatchString(d.MIME) || len(d.MIME) > 160 || !contains(d.Kind, "image", "audio", "video") {
+			return protocol.Resource{}, problem("download_receipt_invalid")
+		}
+		name = "generated." + strings.SplitN(d.MIME, "/", 2)[1]
+	} else if d.Transport != "" || r.DownloadPolicy != "" || d.MIME == "video/mp4" && d.Extension != ".mp4" || d.MIME == "video/quicktime" && d.Extension != ".mov" || d.MIME == "video/webm" && d.Extension != ".webm" || !contains(d.MIME, "video/mp4", "video/quicktime", "video/webm") {
 		return protocol.Resource{}, problem("download_receipt_invalid")
+	}
+	if r.NamePolicy != "" && r.NamePolicy != "source_mime_subtype_v1" {
+		return protocol.Resource{}, problem("name_policy_invalid")
+	}
+	if r.NamePolicy == "source_mime_subtype_v1" {
+		name = "generated." + strings.SplitN(d.MIME, "/", 2)[1]
+	} else if r.Resource != nil {
+		name = r.Resource.Name
 	}
 	expected := protocol.Resource{ID: r.ResourceID, Name: name, MIMEType: d.MIME, ByteSize: d.WrittenBytes, ApplicationID: r.ApplicationID, SHA256: d.WrittenSHA256}
 	if r.Resource != nil && *r.Resource != expected {
@@ -154,7 +184,7 @@ func (s *Stager) publish(ctx context.Context, r record, prior []byte, authorizeN
 		return protocol.Resource{}, problem("original_unavailable")
 	}
 	defer original.Close()
-	version, e := verifyOriginal(ctx, original, expected, authorizeNow, r.Download.Transport == "data_uri")
+	version, e := verifyOriginal(ctx, original, expected, authorizeNow, mediaPolicy{inline: r.Download.Transport == "data_uri", generic: r.Download.Transport == "media_any", kind: r.Download.Kind, extension: r.Download.Extension})
 	if e != nil {
 		return protocol.Resource{}, e
 	}
@@ -242,7 +272,7 @@ func (s *Stager) confirm(ctx context.Context, r record, prior []byte, got protoc
 	}
 	return got, nil
 }
-func verifyOriginal(ctx context.Context, f *os.File, expected protocol.Resource, authorizeNow func(context.Context) error, inline ...bool) (os.FileInfo, error) {
+func verifyOriginal(ctx context.Context, f *os.File, expected protocol.Resource, authorizeNow func(context.Context) error, policy ...mediaPolicy) (os.FileInfo, error) {
 	before, e := f.Stat()
 	if e != nil || !before.Mode().IsRegular() || before.Mode().Perm() != 0600 || before.Size() != expected.ByteSize {
 		return nil, problem("original_integrity")
@@ -254,8 +284,13 @@ func verifyOriginal(ctx context.Context, f *os.File, expected protocol.Resource,
 		return nil, problem("original_integrity")
 	}
 	head = head[:n]
-	if len(inline) > 0 && inline[0] {
+	if len(policy) > 0 && policy[0].inline {
 		// Source data URI resources validate MIME syntax and size, not magic.
+	} else if len(policy) > 0 && policy[0].generic {
+		kind, mime, ext := videoprovider.GeneratedMediaType(head, expected.MIMEType)
+		if kind == "" || kind != policy[0].kind || mime != expected.MIMEType || ext != policy[0].extension {
+			return nil, problem("original_media_invalid")
+		}
 	} else if expected.MIMEType == "video/webm" {
 		if !strings.HasPrefix(string(head), "\x1aE\xdf\xa3") {
 			return nil, problem("original_media_invalid")
@@ -274,4 +309,9 @@ func verifyOriginal(ctx context.Context, f *os.File, expected protocol.Resource,
 		return nil, problem("original_integrity")
 	}
 	return before, nil
+}
+
+type mediaPolicy struct {
+	inline, generic bool
+	kind, extension string
 }

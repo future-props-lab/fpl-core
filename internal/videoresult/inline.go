@@ -88,7 +88,7 @@ func (x *inlineSession) RetainInline(ctx context.Context, input io.Reader) (vide
 		return nil, problem("inline_original_unavailable")
 	}
 	defer f.Close()
-	r := inlineRecord{Record: record{Version: 1, RootID: s.marker.ID, TaskID: x.task, ApplicationID: x.application, ResourceID: ResourceID(x.task), Token: token, Phase: "partial"}}
+	r := inlineRecord{Record: record{NamePolicy: "source_mime_subtype_v1", Version: 1, RootID: s.marker.ID, TaskID: x.task, ApplicationID: x.application, ResourceID: ResourceID(x.task), Token: token, Phase: "partial"}}
 	if e = syncRoot(s.root); e != nil {
 		return nil, e
 	}
@@ -234,7 +234,7 @@ func (s *Stager) recoverSelectedInline(ctx context.Context, task, application st
 	if e != nil {
 		return protocol.Resource{}, problem("original_unavailable")
 	}
-	_, e = verifyOriginal(ctx, original, resource, auth, true)
+	_, e = verifyOriginal(ctx, original, resource, auth, mediaPolicy{inline: true})
 	original.Close()
 	if e != nil {
 		return protocol.Resource{}, e

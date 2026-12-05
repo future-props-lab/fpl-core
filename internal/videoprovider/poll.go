@@ -3,6 +3,7 @@ package videoprovider
 import (
 	"context"
 	"encoding/json"
+	"github.com/future-props-lab/fpl-core/internal/providerresult"
 	"net/http"
 	"net/url"
 	"strings"
@@ -145,8 +146,8 @@ func videoResult(m map[string]any) any {
 	for _, v := range items {
 		item := object(v)
 		if item["type"] == "video" {
-			if inline, ok := item["url"].(*inlineValue); ok {
-				return inline
+			if providerresult.IsInline(item["url"]) {
+				return item["url"]
 			}
 			if u := textValue(item["url"]); u != "" && len(u) <= 16384 {
 				return u
@@ -161,7 +162,7 @@ func (c *Client) zealmanResult(m map[string]any, id string) *Observation {
 	}
 	o := Observation{data: observationData{TaskID: id, State: "unknown"}}
 	if result := videoResult(m); result != "" {
-		if _, ok := result.(*inlineValue); ok {
+		if providerresult.IsInline(result) {
 			o.setResult(result)
 			return &o
 		}

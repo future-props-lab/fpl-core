@@ -1,0 +1,1433 @@
+{
+  "source": "python/dsh_core_worker/extracted/apps/model_service/providers/volcengine_image.py",
+  "sha256": "217f4a0ae52200afe83f6d23471abd89c96dc81b472cdb4b585f67c05c2b503c",
+  "vectors": [
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 0,
+      "seed": null,
+      "accepted": true,
+      "result": "https://cdn.example/output.png",
+      "request": {
+        "url": "https://ark.example/api/v3/images/generations",
+        "body": {
+          "model": "doubao-seedream-4-5-251128",
+          "prompt": "中文人物与清晨场景",
+          "size": "2048x2048",
+          "response_format": "url",
+          "sequential_image_generation": "disabled",
+          "watermark": true
+        }
+      }
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 0,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 0,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 1,
+      "seed": null,
+      "accepted": true,
+      "result": "https://cdn.example/output.png",
+      "request": {
+        "url": "https://ark.example/api/v3/images/generations",
+        "body": {
+          "model": "doubao-seedream-4-5-251128",
+          "prompt": "中文人物与清晨场景",
+          "size": "2048x2048",
+          "response_format": "url",
+          "sequential_image_generation": "disabled",
+          "watermark": true,
+          "image": [
+            "data:image/png;base64,QUJD"
+          ]
+        }
+      }
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 1,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 1,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 14,
+      "seed": null,
+      "accepted": true,
+      "result": "https://cdn.example/output.png",
+      "request": {
+        "url": "https://ark.example/api/v3/images/generations",
+        "body": {
+          "model": "doubao-seedream-4-5-251128",
+          "prompt": "中文人物与清晨场景",
+          "size": "2048x2048",
+          "response_format": "url",
+          "sequential_image_generation": "disabled",
+          "watermark": true,
+          "image": [
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD"
+          ]
+        }
+      }
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 14,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 14,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 15,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 15,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 15,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 0,
+      "seed": null,
+      "accepted": true,
+      "result": "https://cdn.example/output.png",
+      "request": {
+        "url": "https://ark.example/api/v3/images/generations",
+        "body": {
+          "model": "doubao-seedream-4-5-251128",
+          "prompt": "中文人物与清晨场景",
+          "size": "2560x1440",
+          "response_format": "url",
+          "sequential_image_generation": "disabled",
+          "watermark": true
+        }
+      }
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 0,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 0,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 1,
+      "seed": null,
+      "accepted": true,
+      "result": "https://cdn.example/output.png",
+      "request": {
+        "url": "https://ark.example/api/v3/images/generations",
+        "body": {
+          "model": "doubao-seedream-4-5-251128",
+          "prompt": "中文人物与清晨场景",
+          "size": "2560x1440",
+          "response_format": "url",
+          "sequential_image_generation": "disabled",
+          "watermark": true,
+          "image": [
+            "data:image/png;base64,QUJD"
+          ]
+        }
+      }
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 1,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 1,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 14,
+      "seed": null,
+      "accepted": true,
+      "result": "https://cdn.example/output.png",
+      "request": {
+        "url": "https://ark.example/api/v3/images/generations",
+        "body": {
+          "model": "doubao-seedream-4-5-251128",
+          "prompt": "中文人物与清晨场景",
+          "size": "2560x1440",
+          "response_format": "url",
+          "sequential_image_generation": "disabled",
+          "watermark": true,
+          "image": [
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD"
+          ]
+        }
+      }
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 14,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 14,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 15,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 15,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 15,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 0,
+      "seed": null,
+      "accepted": true,
+      "result": "https://cdn.example/output.png",
+      "request": {
+        "url": "https://ark.example/api/v3/images/generations",
+        "body": {
+          "model": "doubao-seedream-4-5-251128",
+          "prompt": "中文人物与清晨场景",
+          "size": "1440x2560",
+          "response_format": "url",
+          "sequential_image_generation": "disabled",
+          "watermark": true
+        }
+      }
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 0,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 0,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 1,
+      "seed": null,
+      "accepted": true,
+      "result": "https://cdn.example/output.png",
+      "request": {
+        "url": "https://ark.example/api/v3/images/generations",
+        "body": {
+          "model": "doubao-seedream-4-5-251128",
+          "prompt": "中文人物与清晨场景",
+          "size": "1440x2560",
+          "response_format": "url",
+          "sequential_image_generation": "disabled",
+          "watermark": true,
+          "image": [
+            "data:image/png;base64,QUJD"
+          ]
+        }
+      }
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 1,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 1,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 14,
+      "seed": null,
+      "accepted": true,
+      "result": "https://cdn.example/output.png",
+      "request": {
+        "url": "https://ark.example/api/v3/images/generations",
+        "body": {
+          "model": "doubao-seedream-4-5-251128",
+          "prompt": "中文人物与清晨场景",
+          "size": "1440x2560",
+          "response_format": "url",
+          "sequential_image_generation": "disabled",
+          "watermark": true,
+          "image": [
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD"
+          ]
+        }
+      }
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 14,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 14,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 15,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 15,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 15,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 0,
+      "seed": null,
+      "accepted": true,
+      "result": "https://cdn.example/output.png",
+      "request": {
+        "url": "https://ark.example/api/v3/images/generations",
+        "body": {
+          "model": "doubao-seedream-4-5-251128",
+          "prompt": "中文人物与清晨场景",
+          "size": "2304x1728",
+          "response_format": "url",
+          "sequential_image_generation": "disabled",
+          "watermark": true
+        }
+      }
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 0,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 0,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 1,
+      "seed": null,
+      "accepted": true,
+      "result": "https://cdn.example/output.png",
+      "request": {
+        "url": "https://ark.example/api/v3/images/generations",
+        "body": {
+          "model": "doubao-seedream-4-5-251128",
+          "prompt": "中文人物与清晨场景",
+          "size": "2304x1728",
+          "response_format": "url",
+          "sequential_image_generation": "disabled",
+          "watermark": true,
+          "image": [
+            "data:image/png;base64,QUJD"
+          ]
+        }
+      }
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 1,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 1,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 14,
+      "seed": null,
+      "accepted": true,
+      "result": "https://cdn.example/output.png",
+      "request": {
+        "url": "https://ark.example/api/v3/images/generations",
+        "body": {
+          "model": "doubao-seedream-4-5-251128",
+          "prompt": "中文人物与清晨场景",
+          "size": "2304x1728",
+          "response_format": "url",
+          "sequential_image_generation": "disabled",
+          "watermark": true,
+          "image": [
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD"
+          ]
+        }
+      }
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 14,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 14,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 15,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 15,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 15,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 0,
+      "seed": null,
+      "accepted": true,
+      "result": "https://cdn.example/output.png",
+      "request": {
+        "url": "https://ark.example/api/v3/images/generations",
+        "body": {
+          "model": "doubao-seedream-4-5-251128",
+          "prompt": "中文人物与清晨场景",
+          "size": "1728x2304",
+          "response_format": "url",
+          "sequential_image_generation": "disabled",
+          "watermark": true
+        }
+      }
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 0,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 0,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 1,
+      "seed": null,
+      "accepted": true,
+      "result": "https://cdn.example/output.png",
+      "request": {
+        "url": "https://ark.example/api/v3/images/generations",
+        "body": {
+          "model": "doubao-seedream-4-5-251128",
+          "prompt": "中文人物与清晨场景",
+          "size": "1728x2304",
+          "response_format": "url",
+          "sequential_image_generation": "disabled",
+          "watermark": true,
+          "image": [
+            "data:image/png;base64,QUJD"
+          ]
+        }
+      }
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 1,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 1,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 14,
+      "seed": null,
+      "accepted": true,
+      "result": "https://cdn.example/output.png",
+      "request": {
+        "url": "https://ark.example/api/v3/images/generations",
+        "body": {
+          "model": "doubao-seedream-4-5-251128",
+          "prompt": "中文人物与清晨场景",
+          "size": "1728x2304",
+          "response_format": "url",
+          "sequential_image_generation": "disabled",
+          "watermark": true,
+          "image": [
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD",
+            "data:image/png;base64,QUJD"
+          ]
+        }
+      }
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 14,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 14,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 15,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 15,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 15,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 0,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 0,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 0,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 1,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 1,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 1,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 14,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 14,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 14,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 15,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 15,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "doubao-seedream-4-5-251128",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 15,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 0,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 0,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 0,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 1,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 1,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 1,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 14,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 14,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 14,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 15,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 15,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2048x2048",
+      "references": 15,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 0,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 0,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 0,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 1,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 1,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 1,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 14,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 14,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 14,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 15,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 15,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2560x1440",
+      "references": 15,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 0,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 0,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 0,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 1,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 1,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 1,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 14,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 14,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 14,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 15,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 15,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1440x2560",
+      "references": 15,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 0,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 0,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 0,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 1,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 1,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 1,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 14,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 14,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 14,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 15,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 15,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "2304x1728",
+      "references": 15,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 0,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 0,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 0,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 1,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 1,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 1,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 14,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 14,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 14,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 15,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 15,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1728x2304",
+      "references": 15,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 0,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 0,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 0,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 1,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 1,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 1,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 14,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 14,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 14,
+      "seed": 9007199254740993,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 15,
+      "seed": null,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 15,
+      "seed": 0,
+      "accepted": false
+    },
+    {
+      "model": "unsupported-model",
+      "prompt": "中文人物与清晨场景",
+      "size": "1024x1024",
+      "references": 15,
+      "seed": 9007199254740993,
+      "accepted": false
+    }
+  ]
+}

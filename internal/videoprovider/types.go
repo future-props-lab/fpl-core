@@ -87,9 +87,10 @@ type observationData struct {
 // Observation carries positive facts even when returned with late authorization
 // failure. Only the owner may persist PrivateJSON; it is never a TaskOutcome.
 type Observation struct {
-	data      observationData
-	inline    InlineResult
-	resultErr error
+	data          observationData
+	inline        InlineResult
+	inlinePresent bool
+	resultErr     error
 }
 
 func (Observation) Format(s fmt.State, _ rune) { fmt.Fprint(s, "videoprovider.Observation(private)") }
@@ -104,7 +105,7 @@ func (o Observation) PrivateJSON() ([]byte, error) {
 }
 func (o Observation) State() string      { return o.data.State }
 func (o Observation) HasTaskID() bool    { return o.data.TaskID != "" }
-func (o Observation) HasResultURL() bool { return o.data.ResultURL != "" || o.inline.retained != nil }
+func (o Observation) HasResultURL() bool { return o.data.ResultURL != "" || o.inlinePresent }
 
 // Prepared is immutable. Snapshot contains normalized input, including explicit
 // seed/client ID; persist it before issuing any upload or paid submission.

@@ -38,15 +38,16 @@ type rootMarker struct {
 	ID      string `json:"id"`
 }
 type Stager struct {
-	mu        sync.RWMutex
-	path      string
-	root      *os.Root
-	dir       *privatefile.Directory
-	info      os.FileInfo
-	marker    rootMarker
-	resources Resources
-	download  func(context.Context, string, io.Writer, func(context.Context) error) (downloadFacts, error)
-	closed    bool
+	mu            sync.RWMutex
+	path          string
+	root          *os.Root
+	dir           *privatefile.Directory
+	info          os.FileInfo
+	marker        rootMarker
+	resources     Resources
+	download      func(context.Context, string, io.Writer, func(context.Context) error) (downloadFacts, error)
+	downloadMedia func(context.Context, string, io.Writer, func(context.Context) error) (downloadFacts, error)
+	closed        bool
 }
 
 func (*Stager) Format(s fmt.State, _ rune)   { fmt.Fprint(s, "videoresult.Stager(private)") }
@@ -127,7 +128,7 @@ func Open(root string, library Resources) (*Stager, error) {
 		held.Close()
 		return nil, problem("staging_root_unavailable")
 	}
-	s := &Stager{path: path, root: held, dir: dir, resources: library, download: downloadPrivate}
+	s := &Stager{path: path, root: held, dir: dir, resources: library, download: downloadPrivate, downloadMedia: downloadAllMedia}
 	s.info, e = held.Stat(".")
 	if e != nil {
 		s.Close()
@@ -260,17 +261,30 @@ func downloadPrivate(ctx context.Context, url string, writer io.Writer, authoriz
 	return facts, e
 }
 
+func downloadAllMedia(ctx context.Context, url string, writer io.Writer, authorize func(context.Context) error) (downloadFacts, error) {
+	receipt, e := videoprovider.DownloadResult(ctx, url, writer, videoprovider.DownloadOptions{MaxBytes: resources.MaxBytes, Authorize: authorize, Transport: videoprovider.NewResultTransport()})
+	raw, jsonErr := receipt.PrivateJSON()
+	var facts downloadFacts
+	if jsonErr != nil || decode(raw, &facts) != nil {
+		return facts, problem("download_receipt_invalid")
+	}
+	facts.Transport = "media_any"
+	return facts, e
+}
+
 type record struct {
-	Version       int                `json:"version"`
-	RootID        string             `json:"root_id"`
-	TaskID        string             `json:"task_id"`
-	ApplicationID string             `json:"application_id"`
-	ResourceID    string             `json:"resource_id"`
-	URLSHA256     string             `json:"source_url_sha256"`
-	Token         string             `json:"local_token"`
-	Phase         string             `json:"phase"`
-	Download      *downloadFacts     `json:"download,omitempty"`
-	Resource      *protocol.Resource `json:"resource,omitempty"`
+	NamePolicy     string             `json:"name_policy,omitempty"`
+	DownloadPolicy string             `json:"download_policy,omitempty"`
+	Version        int                `json:"version"`
+	RootID         string             `json:"root_id"`
+	TaskID         string             `json:"task_id"`
+	ApplicationID  string             `json:"application_id"`
+	ResourceID     string             `json:"resource_id"`
+	URLSHA256      string             `json:"source_url_sha256"`
+	Token          string             `json:"local_token"`
+	Phase          string             `json:"phase"`
+	Download       *downloadFacts     `json:"download,omitempty"`
+	Resource       *protocol.Resource `json:"resource,omitempty"`
 }
 
 func (s *Stager) load(taskID, applicationID string) (record, []byte, error) {
@@ -288,7 +302,7 @@ func (s *Stager) load(taskID, applicationID string) (record, []byte, error) {
 	if e != nil || decode(raw, &r) != nil {
 		return r, nil, problem("staging_record_invalid")
 	}
-	if r.Version != 1 || r.RootID != s.marker.ID || r.TaskID != taskID || r.ApplicationID != applicationID || r.ResourceID != ResourceID(taskID) || (r.Token != taskID+".media" && !inlineToken(taskID, r.Token)) || !shaValid(r.URLSHA256) || !contains(r.Phase, "downloading", "partial", "complete", "publication_started", "published") || r.Resource != nil && r.Phase != "published" {
+	if (r.NamePolicy != "" && r.NamePolicy != "source_mime_subtype_v1") || (r.DownloadPolicy != "" && r.DownloadPolicy != "media_any") || r.Version != 1 || r.RootID != s.marker.ID || r.TaskID != taskID || r.ApplicationID != applicationID || r.ResourceID != ResourceID(taskID) || (r.Token != taskID+".media" && !inlineToken(taskID, r.Token)) || !shaValid(r.URLSHA256) || !contains(r.Phase, "downloading", "partial", "complete", "publication_started", "published") || r.Resource != nil && r.Phase != "published" {
 		return r, nil, problem("staging_binding_conflict")
 	}
 	return r, raw, nil

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/future-props-lab/fpl-core/internal/providerresult"
 	"io"
 	"mime/multipart"
 	"net"
@@ -122,6 +123,9 @@ func (c *Client) request(ctx context.Context, a Access, method, path, contentTyp
 	var parseErr, readErr error
 	if c.inline != nil && method == http.MethodGet && resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		parsed, parseErr = readInlineResponse(ctx, resp.Body, c.inline)
+		if f, ok := parseErr.(*providerresult.Error); ok && f.Code == "response_interrupted" {
+			readErr = parseErr
+		}
 	} else {
 		raw, e := io.ReadAll(io.LimitReader(resp.Body, (2<<20)+1))
 		readErr = e

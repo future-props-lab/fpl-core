@@ -30,6 +30,10 @@ decoded boundary and 350 MiB encoded boundary without allocating the media.
 
 ## Complete connection
 
+The generic reader/capability types now live in `internal/providerresult`;
+`videoprovider` retains compatible aliases. The image provider selects its native
+`data[0].url` through the same mechanism.
+
 1. Owner calls `Stager.BindInline(ctx, task, app, authorize, observe)` and supplies
    the returned sink to a per-task `Client.WithInlineSink` copy.
 2. Provider GET JSON is parsed incrementally. A candidate URL string is unescaped
@@ -58,7 +62,12 @@ decoded boundary and 350 MiB encoded boundary without allocating the media.
    adopted directly by the same main-record and resource publisher used by HTTPS
    results: no media copy, second publisher or separate task queue. Library Put
    acknowledgement rules, late revocation, immutable resources and local-only
-   recovery are unchanged. HTTPS still uses its existing MIME/magic policy.
+   recovery are unchanged. HTTPS still verifies MIME/magic. `Materialize` retains video-only validation;
+   `MaterializeMedia` follows Source's generic image/audio/video downloader and
+   persists `download_policy=media_any` for exact recovery. New records persist
+   `name_policy=source_mime_subtype_v1` and use `generated.<MIME subtype>`; old
+   started/published Go receipts retain their prior exact naming contract without
+   another Put.
 
 Each partial or complete original is retained. No automatic cleanup, RemoveAll,
 provider cancellation, paid resubmission, credential forwarding, or public result

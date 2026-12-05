@@ -43,6 +43,23 @@ func TestInlineFullValueBeforeReadFailureKeepsSelectedFact(t *testing.T) {
 		t.Fatal("complete positive result lost")
 	}
 }
+func TestInlineTransportFailureStillUsesSourceReadOnlyZealmanRecovery(t *testing.T) {
+	calls := []string{}
+	c, _ := NewClient(Zealman, "https://provider.example", roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		calls = append(calls, r.URL.Path)
+		var body io.Reader
+		if len(calls) == 1 {
+			body = finalErrorReader{strings.NewReader(`{"pending":`)}
+		} else {
+			body = strings.NewReader(`{"task":{"results":[{"type":"video","url":"https://cdn.example/confirmed.mp4"}]}}`)
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(body)}, nil
+	}))
+	o, e := c.WithInlineSink(&collectingInline{}).Poll(context.Background(), access(), "task")
+	if e != nil || o.State() != "completed" || len(calls) != 2 || calls[0] != "/api/workflow/result" || calls[1] != "/api/tasks/task" {
+		t.Fatal("transport failure lost Source GET-only recovery", e, calls)
+	}
+}
 func TestInlineRejectedZealmanCandidateStopsFinitePoll(t *testing.T) {
 	calls := 0
 	c, _ := NewClient(Zealman, "https://provider.example", roundTripFunc(func(*http.Request) (*http.Response, error) {
@@ -64,22 +81,6 @@ func TestInlineCandidateCountBudget(t *testing.T) {
 		}
 		if count == 17 && (e == nil || m != nil || len(sink.values) != 16) {
 			t.Fatal("candidate budget not bounded")
-		}
-	}
-}
-func TestInlineAggregateBudgetCountsUnescapedEncoding(t *testing.T) {
-	for _, extra := range []int{0, 1} {
-		p := &inlineJSON{media: (700 << 20) - 4}
-		reader := &inlineBudgetReader{input: strings.NewReader("data:video/mp4;base64," + strings.Repeat("A", 4+extra)), parser: p, header: true}
-		_, e := io.Copy(io.Discard, reader)
-		if extra == 0 && (e != nil || p.media != 700<<20) {
-			t.Fatal("exact aggregate encoding limit rejected")
-		}
-		if extra == 1 && e == nil {
-			t.Fatal("aggregate overflow accepted")
-		}
-		if p.metadata != int64(len("data:video/mp4;base64,")) {
-			t.Fatal("header counted as media")
 		}
 	}
 }

@@ -20,7 +20,7 @@ resource, err := stager.Recover(ctx, taskID, applicationID, authorize, observe)
 1. 初始化必须创建一个全新目录，已有空目录也不收养。Open 只接受已注册、0700 私有目录；同时持有 `os.Root` 与 Kit `privatefile.Directory`，用私有 marker 文件的 inode 核对两个锚定句柄，后续根替换／marker 改变即拒绝。它们不会跟随相对原件软链，也不通过递归删除清理任何内容。
 2. 写入精确 task/application/root/URL 摘要绑定的 intent，再以 0600、EXCL 创建 `<task UUID>.media`。这个相对 token 和确定的资源 UUID5 在下载前写入私有观察。生产下载只使用 `videoprovider.DownloadResult` 的受控公网 HTTPS 能力；不把模型凭据传给结果 URL。
 3. 部分字节、完整字节和每次实际下载回执都保留。下载后 fsync 并关闭写 FD，再用独立的 NOFOLLOW 读 FD 检查格式、完整 SHA256、长度、权限及文件版本。未能完整确认的阶段保持 `downloading`／`partial`，不会因为原件存在或看起来像视频而自动升级。
-4. 完整媒体固定使用 `resources.MaxBytes` 的 256 MiB 限制；确定 ID 为 `uuid.NewSHA1(uuid.NameSpaceURL, "fpl-core/model-video-result/v1/" + taskID)`。名称是生成的 task UUID，不来自供应商 URL 或旧文件名。元数据包括完整 SHA、MIME、字节数及应用归属。
+4. 完整媒体固定使用 `resources.MaxBytes` 的 256 MiB 限制；确定 ID 为 `uuid.NewSHA1(uuid.NameSpaceURL, "fpl-core/model-video-result/v1/" + taskID)`。新资源名称按 Source 使用 `generated.` 加 MIME 子类型（如 `generated.quicktime`），不来自供应商 URL。名称策略持久记录；旧 Go 回执维持原名称，禁止为改名重放 Put。元数据包括完整 SHA、MIME、字节数及应用归属。
 5. 先 fsync 私有完整记录并 Observe，再重新授权。若资源库已存在该 ID，必须核对全部元数据和实际内容，不能借用别的应用或冲突原件。首次 Put 前先持久化 `publication_started` 并 Observe。传给资源库的 reader 在 EOF 时再次验证完整 hash、文件版本和 fresh 授权，避免“先 hash、再不受检地重读”留下变更窗口。
 6. Put 无论成功还是报回执不明，都由 Content 和完整字节 SHA 核对真实回执。确认后再持久化本地 `published` 从属记录、Observe，并在返回前重新检查授权。晚撤权返回零 Resource 和错误，保留私有原件／真实回执；不公开 partial 结果，不假造成功。
 
