@@ -21,8 +21,11 @@ type ExecutableResolver func(context.Context, string) (string, error)
 type Native struct {
 	Cipher            Decrypter
 	ResolveExecutable ExecutableResolver
-	HTTP              toolapi.HTTPInvoker
-	MCP               mcpclient.Invoker
+	// Provider-owned immutable baseline, never populated from an HTTP payload.
+	// Configured MCP environment explicitly overrides it; host env is not read.
+	BaseEnvironment map[string]string
+	HTTP            toolapi.HTTPInvoker
+	MCP             mcpclient.Invoker
 }
 
 func (n Native) Prepare(ctx context.Context, snapshot integrations.ExecutionSnapshot, request Request) (Invocation, error) {
@@ -85,14 +88,25 @@ func (n Native) prepare(ctx context.Context, snapshot integrations.ExecutionSnap
 	}
 	// An explicit empty environment never inherits host account credentials.
 	config.Environment = []string{}
-	keys := make([]string, 0, len(environment))
-	for key := range environment {
+	childEnvironment := map[string]string{}
+	if d.Transport == "stdio" {
+		for key, value := range n.BaseEnvironment {
+			childEnvironment[key] = value
+		}
+	}
+	for key, value := range environment {
+		childEnvironment[key] = value
+	}
+	keys := make([]string, 0, len(childEnvironment))
+	for key := range childEnvironment {
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
 	for _, key := range keys {
-		config.Environment = append(config.Environment, key+"="+environment[key])
-		config.Secrets = append(config.Secrets, environment[key])
+		config.Environment = append(config.Environment, key+"="+childEnvironment[key])
+	}
+	for _, value := range environment {
+		config.Secrets = append(config.Secrets, value)
 	}
 	if d.Transport == "stdio" {
 		if n.ResolveExecutable == nil {
