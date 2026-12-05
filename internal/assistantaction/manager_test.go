@@ -15,6 +15,9 @@ import (
 )
 
 func actionFixture(t *testing.T) (Scope, assistant.Records, string) {
+	return approvedActionFixture(t, json.RawMessage(`{"tool_name":"write_work_file","arguments":{"name":"out.txt","content":"committed output"}}`))
+}
+func approvedActionFixture(t *testing.T, proposal json.RawMessage) (Scope, assistant.Records, string) {
 	t.Helper()
 	ctx := context.Background()
 	root, _ := filepath.EvalSymlinks(t.TempDir())
@@ -26,7 +29,7 @@ func actionFixture(t *testing.T) (Scope, assistant.Records, string) {
 	t.Cleanup(func() { store.Close() })
 	records, _ := store.Records("owner", "owner")
 	c, _ := records.Create(ctx)
-	raw, err := records.Propose(ctx, c.ID, json.RawMessage(`{"tool_name":"write_work_file","arguments":{"name":"out.txt","content":"committed output"}}`))
+	raw, err := records.Propose(ctx, c.ID, proposal)
 	if err != nil {
 		t.Fatal(err)
 	}

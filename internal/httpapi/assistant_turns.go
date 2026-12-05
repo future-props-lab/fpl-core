@@ -6,7 +6,6 @@ import (
 	"sort"
 
 	"github.com/future-props-lab/fpl-core/internal/assistant"
-	"github.com/future-props-lab/fpl-core/internal/assistantaction"
 	"github.com/future-props-lab/fpl-core/internal/assistantturn"
 	"github.com/future-props-lab/fpl-core/internal/identity"
 	"github.com/future-props-lab/fpl-core/internal/peer"
@@ -22,15 +21,8 @@ func assistantTurnMethod(method string) bool {
 // The background worker retains an opaque session digest, never the incoming
 // HTTP request, bearer token, CSRF proof or request cancellation context.
 func (b Business) assistantTurn(ctx context.Context, t *tenants.Tenant, s identity.Session, method string, q protocol.AssistantRequest) (any, error) {
-	actor := protocol.Actor{UserID: s.AccountID, PlatformRole: s.Role, AuthKind: "session", SessionID: &s.Digest, Scopes: []string{"studio:private_read"}, Purpose: "studio"}
-	authorize := func(ctx context.Context) error {
-		if s.AccountID != t.AccountID {
-			return fault.New(403, "forbidden", "助手账号已改变")
-		}
-		_, err := b.Identity.Store.BrowserActor(ctx, s.Audience, actor)
-		return err
-	}
-	if err := authorize(ctx); err != nil {
+	records, authorize, err := b.assistantBrowser(ctx, t, s)
+	if err != nil {
 		return nil, err
 	}
 	checked := func(value any, err error) (any, error) {
@@ -42,12 +34,6 @@ func (b Business) assistantTurn(ctx context.Context, t *tenants.Tenant, s identi
 		}
 		return value, nil
 	}
-
-	records, err := assistantRecords(t)
-	if err != nil {
-		return nil, err
-	}
-	records = records.WithAuthorization(authorize).WithProjectReader(b.assistantProjectReader(s))
 	pins := conversationSkills{records: records, conversation: q.ConversationID, source: integrationSkills{store: t.Integrations, authorize: authorize}}
 	if method == "assistant.skill-load" {
 		return checked(pins.Load(ctx, q.SkillID))
@@ -56,12 +42,9 @@ func (b Business) assistantTurn(ctx context.Context, t *tenants.Tenant, s identi
 		return checked(pins.Read(ctx, q.SkillID, q.SkillVersion, q.RelativePath))
 	}
 	if method == "assistant.execute" || method == "assistant.action-cancel" {
-		if b.Actions == nil {
-			return nil, fault.New(503, "action_unavailable", "审批操作执行器未连接")
-		}
-		scope := assistantaction.Scope{AccountID: t.AccountID, Conversation: q.ConversationID, Authorize: authorize}
-		scope.Claim = func(ctx context.Context, id string, available func(string) bool) (assistant.OwnedAction, json.RawMessage, error) {
-			return b.Tenants.ClaimAssistantAction(ctx, t.AccountID, q.ConversationID, id, authorize, available)
+		scope, err := b.assistantActionScope(t, q.ConversationID, authorize)
+		if err != nil {
+			return nil, err
 		}
 		if method == "assistant.action-cancel" {
 			return checked(b.Actions.Cancel(ctx, scope, q.ActionID))

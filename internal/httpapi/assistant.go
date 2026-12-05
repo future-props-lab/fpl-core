@@ -21,6 +21,7 @@ func assistantRecords(t *tenants.Tenant) (assistant.Records, error) {
 }
 func (b Business) installAssistant(mux *http.ServeMux) {
 	b.installAssistantFiles(mux)
+	b.installAssistantActionStreams(mux)
 	for _, route := range protocol.AssistantRoutes() {
 		mux.HandleFunc(route.Pattern, handle(func(w http.ResponseWriter, r *http.Request) error {
 			t, err := b.tenant(r)

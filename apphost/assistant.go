@@ -16,6 +16,7 @@ type assistantAuthority interface {
 
 func (h *Host) installAssistant(mux *http.ServeMux) {
 	h.installAssistantFiles(mux)
+	h.installAssistantActionStreams(mux)
 	for _, route := range protocol.AssistantRoutes() {
 		mux.HandleFunc(route.Pattern, endpoint(func(w http.ResponseWriter, r *http.Request) error {
 			p, err := h.authenticate(r)

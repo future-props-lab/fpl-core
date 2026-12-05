@@ -91,3 +91,11 @@ func (o OwnedAction) PrepareScript(ctx context.Context) (protocol.AssistantScrip
 	}
 	return out, nil
 }
+
+// ValidateScriptResult checks the original result DTO at the consumer boundary.
+func ValidateScriptResult(raw json.RawMessage) error {
+	if err := scriptContracts().Validate("ScriptResult", raw); err != nil {
+		return fault.New(503, "operation_unconfirmed", "脚本结果不符合原契约")
+	}
+	return nil
+}

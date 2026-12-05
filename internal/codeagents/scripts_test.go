@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -173,5 +175,68 @@ func TestActualScriptShellBuiltinsAndExplicitMediaDeployment(t *testing.T) {
 	out, err = p.RunScript(context.Background(), media, nil, func(context.Context) error { return nil })
 	if err != nil || out.ExitCode != 0 || out.Output != "declared-media-proof\n" {
 		t.Fatal(out, err)
+	}
+}
+
+func TestScriptLeaderExitReapsRemainingOwnedGroupBeforeReturning(t *testing.T) {
+	p := agentEngine(t)
+	if !p.ScriptAvailable() {
+		t.Skip("native script engine unavailable")
+	}
+	plan := scriptPlan(t, "import os,time\nchild=os.fork()\nif child==0:\n    time.sleep(20)\n    os._exit(0)\nprint(child,flush=True)\n")
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	var child int
+	defer func() {
+		if child > 0 {
+			_ = syscall.Kill(child, syscall.SIGKILL)
+		}
+	}()
+	out, err := p.RunScript(ctx, plan, func(_ context.Context, text string) error {
+		pid, parseErr := strconv.Atoi(strings.TrimSpace(text))
+		if parseErr != nil {
+			return parseErr
+		}
+		child = pid
+		return nil
+	}, func(context.Context) error { return nil })
+	if err != nil || out.ExitCode != 0 || child == 0 {
+		t.Fatal("normal leader exit left group/output open", out.ExitCode, err)
+	}
+	deadline := time.Now().Add(time.Second)
+	for time.Now().Before(deadline) {
+		if errors.Is(syscall.Kill(child, 0), syscall.ESRCH) {
+			child = 0
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("owned descendant remained after leader exit")
+}
+
+func TestDarwinSupervisorOnlyAcceptsConfirmedZombieGroup(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("Darwin libproc contract")
+	}
+	p := agentEngine(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, p.Python, "-c", `import importlib.util,os,subprocess,sys,time
+from unittest.mock import patch
+spec=importlib.util.spec_from_file_location('owned',sys.argv[1])
+module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+process=subprocess.Popen([sys.executable,'-c',"import sys;sys.stdin.read()"],stdin=subprocess.PIPE,start_new_session=True)
+try:
+    assert not module.darwin_group_is_zombie_only(process.pid), 'live group accepted'
+    process.stdin.close()
+    os.waitid(os.P_PID,process.pid,os.WEXITED|os.WNOWAIT)
+    assert module.darwin_group_is_zombie_only(process.pid), 'owned zombie not recognized'
+    with patch('ctypes.CDLL',side_effect=OSError('denied')):
+        assert not module.darwin_group_is_zombie_only(process.pid), 'query failure accepted'
+finally:
+    process.kill();process.wait()
+`, filepath.Join(filepath.Dir(p.Script), "supervisor.py"))
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("Darwin group confirmation: %v %s", err, output)
 	}
 }

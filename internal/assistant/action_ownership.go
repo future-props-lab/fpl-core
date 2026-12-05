@@ -171,7 +171,7 @@ func (o OwnedAction) Finish(ctx context.Context, status string, result json.RawM
 	if status != "completed" && status != "failed" && status != "unknown" && status != "cancelled" {
 		return nil, invalidInput()
 	}
-	if len(result) > 1<<20 || !json.Valid(result) {
+	if len(result) > 8<<20 || !json.Valid(result) {
 		return nil, invalidInput()
 	}
 	var out json.RawMessage

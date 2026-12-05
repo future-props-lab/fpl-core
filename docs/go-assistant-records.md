@@ -12,7 +12,7 @@
 
 审批提案、参数指纹批准/拒绝、问题回答也通过同一账号端口处理。审批指纹保持 Python 排序 JSON 的空格、Unicode、浮点与大整数语义；并发决定仅一次成功，失效运行拒绝批准。回答检查原问题的选项与自由输入策略，并用状态 CAS 防止覆盖。决定与回答本身只更新记录，不续跑或重放任务；文件效果须由下述独立 execute 入口明确提交。
 
-Code Agent 目录与受控探测已接入，见 `go-code-agents.md`。Go 自有 Code Agent 运行、工作文件、补充指令与跨提供方只读核验已接入下述端口；审批后的工作文件写入已接入下述独立执行端口；业务写入、脚本运行、完整集成执行和原数据显式导入仍待完成。现有记录接口通过不代表这些执行能力已交付，也不代表正式安装或默认产品已切换。
+Code Agent 目录与受控探测已接入，见 `go-code-agents.md`。Go 自有 Code Agent 运行、工作文件、补充指令与跨提供方只读核验已接入下述端口；审批后的工作文件写入与隔离脚本运行已接入下述独立执行端口；业务写入、完整集成执行和原数据显式导入仍待完成。现有记录接口通过不代表这些执行能力已交付，也不代表正式安装或默认产品已切换。
 
 验证覆盖：五段迁移/旧版本升级与漂移拒绝、缺失库不创建、跨账号/受众/撤销隔离、消息并发 CAS 与重启持久化、原 Pydantic 默认值对照、非空历史/审批/问题/事件/指令读取、未知原生任务不改动、真实回环 HTTP 与公开 SDK。
 
@@ -125,7 +125,7 @@ Go 自有运行可通过 `SaveGeneratedImage` 保存经解码的 PNG/JPEG/WebP �
 
 ## 批准后的工作文件效果
 
-`POST .../actions/{action_id}/execute` / `.../cancel` 和应用 SDK 的 `assistant.execute` / `assistant.action-cancel` 使用原浏览器身份。当前仅声明 write_work_file（outputs）与 write_script（scripts 文件保存），不运行脚本。其他业务写操作、run_script、工具 API 与 MCP 执行器未接通时，明确返回 action_unavailable，保留 approved 而不领取或伪造成功。
+`POST .../actions/{action_id}/execute` / `.../cancel` 和应用 SDK 的 `assistant.execute` / `assistant.action-cancel` 使用原浏览器身份。当前声明 write_work_file（outputs）、write_script（scripts 文件保存）及 run_script（显式独立 Python 沙箱）。其他业务写操作、工具 API 与 MCP 执行器未接通时，明确返回 action_unavailable，保留 approved 而不领取或伪造成功。
 
 新增第八段 `amadeus-go-action-ownership-v1`，保留原五段 SQL 与已有 Go 迁移。旧七段根须停服显式 upgrade；正常 Open 不迁移。只有服务内 OwnedAction 私有句柄能执行与结算，领取时重新计算原 Python 参数指纹、核对批准状态/原运行状态、写 running 与私有租约摘要，同事务提交。COMMIT 回执不明须经独立 SQLite 连接确认；未提交或已退役租约不能取得执行权。
 
@@ -134,3 +134,12 @@ Go 自有运行可通过 `SaveGeneratedImage` 保存经解码的 PNG/JPEG/WebP �
 操作领取与服务停机共用短门禁，running action 进入 stop blocker，执行期间会话删除也被拒绝。验证覆盖八并发单次领取、迟撤销/文件冲突、SQL 结算回滚后原件保留、独立提交确认、仅 Go-owned 恢复、断连后完成、关闭期间准备取消、停机竞争，以及普通账号真实 HTTP/SDK 批准→执行→文件读取与插件拒绝。没有外部模型或脚本调用。
 
 本批八个 Go 模块 race 通过；五个实际 Go 二进制以新建合成根完成 57 项公开 CLI/API 检查，包含演示应用批准文件→Core 保存→UTF-8 完整字节读取→重复执行拒绝，测试服务全部正常停止，0 模型。原始 working-tree 构建摘要与报告位于联合工作区 `.local/go-native-acceptance/native-setup-report.json`，不代表冻结业务数据或正式默认安装已切换。
+
+
+## 批准后的脚本流式执行
+
+`POST .../actions/{action_id}/execute/stream` 输出 `application/x-ndjson`：`output` 帧包含增量文本，`end` 帧包含实际最终 action；流中错误用 `error` 帧返回。有限 SDK `AssistantActionStream` 仅此请求延长到 150 秒，普通 RPC 的超时不变，始终不自动重试。Core 与应用壳都校验原浏览器身份，插件或管理凭据不能借流式接口执行脚本。应用壳不转发任意 Core 路由，逐帧重查授权，核对帧类型、容量、最终 action ID 和终态。
+
+脚本执行复用同一私有 action 领取与后台槽位。普通请求和流式请求都保留完整持久结果；断连仅停止输出等待，显式取消才取消自有执行。脚本非零退出或超限为 failed，取消或结果未确认为 unknown，并保留部分输出；两者都不能以相同 action 再执行。输出 DTO 仍按原生成 Schema 核对。
+
+实际独立 Python 引擎 + 普通账号 + Core HTTP/公开 SDK 已验证：批准脚本、实时首段输出时 action 仍 running、写入真实继续信号后完成、UTF-8 原件完整读取、取消后部分输出、插件拒绝和重复执行拒绝。主进程先退出但子进程持有 stdout 的回归也已通过；八模块完整 race 通过，0 模型。五个实际 Go 二进制已完成 77 项公开 CLI/API 检查，其中四应用均通过真实 SSO 身份批准脚本→原生 stream→持久 action 结果→UTF-8 原件→重复执行拒绝，测试服务正常停止。报告仍位于 `.local/go-native-acceptance/native-setup-report.json`，标明 working-tree 二进制摘要。第一次新用例的脚本未创建 outputs，实际回报 failed；按原脚本需自行创建目录的契约修正合成脚本后通过，失败报告保留。正式载荷覆盖另记录，不能把这些测试当作冻结业务迁入或默认版本切换。
