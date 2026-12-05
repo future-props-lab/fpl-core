@@ -12,7 +12,7 @@ import (
 )
 
 func (c *Client) MutateIntegration(ctx context.Context, session string, change protocol.IntegrationMutation) (json.RawMessage, error) {
-	if change.Kind != "tool-apis" && change.Kind != "mcp" && !(change.Kind == "skills" && change.Action == "update") {
+	if change.Kind != "tool-apis" && change.Kind != "mcp" && !(change.Kind == "skills" && (change.Action == "update" || change.Action == "delete")) {
 		return nil, fmt.Errorf("集成类别无效")
 	}
 	method := map[string]string{"create": "POST", "update": "PATCH", "delete": "DELETE"}[change.Action]

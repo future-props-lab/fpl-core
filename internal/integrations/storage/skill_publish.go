@@ -37,7 +37,7 @@ func (p *preparedSkill) Commit(ctx context.Context) (map[string]any, error) {
 			if err != nil {
 				return err
 			}
-			if err = checkIntegrationRevision(current, *p.input.ExpectedRevision); err != nil {
+			if err = checkIntegrationRevision(current, *p.input.ExpectedRevision, true); err != nil {
 				return err
 			}
 			if current["name"] != p.plan.Name {

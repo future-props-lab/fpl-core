@@ -21,6 +21,7 @@ import (
 )
 
 type preparedSkill struct {
+	release                               func()
 	mu                                    sync.Mutex
 	store                                 *Store
 	input                                 protocol.SkillUploadMetadata
@@ -40,6 +41,21 @@ func (s *Store) PrepareSkill(ctx context.Context, q protocol.SkillUploadMetadata
 	}
 	plan.Files = slices.Clone(plan.Files)
 	p := &preparedSkill{store: s, input: q, plan: plan, id: q.ID, version: "v1", versionID: uuid.NewString()}
+	if q.ID != "" && (!validSkillSegment(q.ID) || q.ExpectedRevision == nil) {
+		return nil, fault.New(422, "invalid_skill_archive", "Skill 标识或修订无效")
+	}
+	if p.id == "" {
+		p.id = uuid.NewString()
+	}
+	p.release, err = s.skillOperations.Acquire(ctx, p.id)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, p.Close())
+		}
+	}()
 	if q.ID == "" {
 		var exists int
 		if err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM integration_skills WHERE owner_user_id=? AND name=?`, "local-owner", plan.Name).Scan(&exists); err != nil {
@@ -48,16 +64,12 @@ func (s *Store) PrepareSkill(ctx context.Context, q protocol.SkillUploadMetadata
 		if exists != 0 {
 			return nil, fault.New(409, "duplicate_integration", "集成名称已存在")
 		}
-		p.id = uuid.NewString()
 	} else {
-		if !validSkillSegment(q.ID) || q.ExpectedRevision == nil {
-			return nil, fault.New(422, "invalid_skill_archive", "Skill 标识或修订无效")
-		}
 		current, e := s.Record(ctx, "skills", q.ID)
 		if e != nil {
 			return nil, e
 		}
-		if e = checkIntegrationRevision(current, *q.ExpectedRevision); e != nil {
+		if e = checkIntegrationRevision(current, *q.ExpectedRevision, true); e != nil {
 			return nil, e
 		}
 		if current["name"] != plan.Name {
@@ -89,11 +101,6 @@ func (s *Store) PrepareSkill(ctx context.Context, q protocol.SkillUploadMetadata
 		return nil, err
 	}
 	dir.Close()
-	defer func() {
-		if err != nil {
-			err = errors.Join(err, p.Close())
-		}
-	}()
 	for _, file := range plan.Files {
 		relative := p.stage
 		if parent := path.Dir(file.Path); parent != "." {
@@ -137,6 +144,9 @@ func (p *preparedSkill) Close() error {
 		return nil
 	}
 	p.closed = true
+	if p.release != nil {
+		defer p.release()
+	}
 	if p.published {
 		if p.retain {
 			return nil

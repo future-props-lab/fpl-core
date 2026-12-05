@@ -743,7 +743,7 @@ export function SkillPanel({
       <ConfirmDialog
         open={Boolean(removing)}
         title="删除 Skill？"
-        description="所有本地版本将移入回收区，数据库记录和版本历史将被删除。"
+        description="将删除此 Skill 的记录、版本历史及所有本地版本文件。此操作无法撤销。"
         confirmLabel="删除"
         pending={remove.isPending}
         onCancel={() => setRemoving(null)}

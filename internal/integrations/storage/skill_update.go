@@ -20,7 +20,7 @@ func (s *Store) updateSkill(ctx context.Context, change integrations.Change) (ma
 		if err != nil {
 			return err
 		}
-		if err := checkIntegrationRevision(current, change.Expected); err != nil {
+		if err := checkIntegrationRevision(current, change.Expected, true); err != nil {
 			return err
 		}
 		var exists int

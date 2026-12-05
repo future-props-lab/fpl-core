@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/future-props-lab/fpl-core/internal/lockset"
 	"os"
 	"path/filepath"
 	"strings"
@@ -39,9 +40,10 @@ func schema() (schemaPlan, error) {
 }
 
 type Store struct {
-	db   *sql.DB
-	root string
-	now  func() time.Time
+	skillOperations lockset.Locker
+	db              *sql.DB
+	root            string
+	now             func() time.Time
 }
 
 // Create operates only on a new explicitly prepared directory. It never

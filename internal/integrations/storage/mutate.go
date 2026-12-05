@@ -24,6 +24,9 @@ func integrationTable(kind string) (string, string, error) {
 }
 func (s *Store) MutateIntegration(ctx context.Context, change integrations.Change) (map[string]any, error) {
 	if change.Kind == "skills" {
+		if change.Action == "delete" {
+			return nil, s.deleteSkill(ctx, change.ID, change.Expected)
+		}
 		return s.updateSkill(ctx, change)
 	}
 	table, history, err := integrationTable(change.Kind)
@@ -45,7 +48,7 @@ func (s *Store) MutateIntegration(ctx context.Context, change integrations.Chang
 			if err != nil {
 				return err
 			}
-			if err := checkIntegrationRevision(current, change.Expected); err != nil {
+			if err := checkIntegrationRevision(current, change.Expected, change.Action != "delete"); err != nil {
 				return err
 			}
 		}

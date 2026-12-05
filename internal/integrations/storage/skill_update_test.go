@@ -68,8 +68,8 @@ func TestSkillMetadataPreservesOmittedTagsAndActualVersionFiles(t *testing.T) {
 	if _, err := service.Mutate(ctx, "skills", "update", "foreign", json.RawMessage(`{"expected_revision":0,"enabled":false,"default_version":"v1"}`)); err == nil {
 		t.Fatal("foreign Skill updated")
 	}
-	if _, err := service.Mutate(ctx, "skills", "delete", "skill", json.RawMessage(`{"expected_revision":3}`)); err == nil {
-		t.Fatal("unimplemented deletion advertised")
+	if _, err := service.Mutate(ctx, "skills", "delete", "skill", json.RawMessage(`{"expected_revision":2}`)); err == nil {
+		t.Fatal("stale deletion accepted")
 	}
 	if _, err := service.Mutate(ctx, "skills", "create", "", json.RawMessage(`{}`)); err == nil {
 		t.Fatal("unimplemented creation advertised")

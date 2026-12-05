@@ -106,13 +106,11 @@ func (c Configuration) Mutate(ctx context.Context, kind, action, id string, raw 
 }
 func prepareChange(kind, action, id string, raw json.RawMessage, cipher CredentialCipher) (Change, error) {
 	change := Change{Kind: kind, Action: action, ID: id}
-	if kind == "skills" {
-		if action != "update" || id == "" || len(id) > 200 {
-			return change, invalid()
-		}
-		return prepareSkill(change, raw)
+
+	if (kind != "tool-apis" && kind != "mcp" && kind != "skills") || (action != "create" && action != "update" && action != "delete") || (action != "create" && (id == "" || len(id) > 200)) {
+		return change, invalid()
 	}
-	if (kind != "tool-apis" && kind != "mcp") || (action != "create" && action != "update" && action != "delete") || (action != "create" && (id == "" || len(id) > 200)) {
+	if kind == "skills" && action == "create" {
 		return change, invalid()
 	}
 	if action == "delete" {
@@ -124,6 +122,9 @@ func prepareChange(kind, action, id string, raw json.RawMessage, cipher Credenti
 		}
 		change.Expected = *value.Expected
 		return change, nil
+	}
+	if kind == "skills" {
+		return prepareSkill(change, raw)
 	}
 	if kind == "tool-apis" {
 		return prepareTool(change, raw, cipher)

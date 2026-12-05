@@ -12,6 +12,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/client"
 	"github.com/future-props-lab/fpl-core/internal/identity"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 func TestSkillUploadPublicSDKKeepsServiceAndAudienceCredentialsSeparate(t *testing.T) {
@@ -63,6 +64,15 @@ func TestSkillUploadPublicSDKKeepsServiceAndAudienceCredentialsSeparate(t *testi
 	var problem *client.Error
 	if !errors.As(err, &problem) || problem.Status != 403 || problem.Code != "browser_session_required" {
 		t.Fatal("plugin promoted to uploader", err)
+	}
+	change := protocol.IntegrationMutation{Kind: "skills", Action: "delete", ID: row.ID, Input: json.RawMessage(`{"expected_revision":1}`)}
+	if _, err = sdk.MutateIntegration(ctx, plugin.Token, change); err == nil {
+		t.Fatal("plugin promoted to deleter")
+	}
+	for range 2 {
+		if _, err = sdk.MutateIntegration(ctx, browser.Token, change); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if err = b.Identity.Store.RevokeApplication(ctx, owner.Account.ID, app.ID); err != nil {
 		t.Fatal(err)

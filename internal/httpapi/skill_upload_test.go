@@ -111,4 +111,18 @@ func TestNativeSkillUploadRequiresOriginalBrowserCSRFAndPreservesOwnedVersionCAS
 	if w.Code != 200 || !bytes.Contains(w.Body.Bytes(), []byte("真实上传正文")) {
 		t.Fatal(w.Code, w.Body.String())
 	}
+	if w := request(t, handler, "DELETE", path+"?expected_revision=0", "", &user, b.Identity.Origin); w.Code != 409 {
+		t.Fatal("stale deletion accepted", w.Code)
+	}
+	if w := request(t, handler, "DELETE", path+"?expected_revision=1", "", &admin, b.Identity.Origin); w.Code != 404 {
+		t.Fatal("foreign deletion accepted", w.Code)
+	}
+	for range 2 {
+		if w := request(t, handler, "DELETE", path+"?expected_revision=1", "", &user, b.Identity.Origin); w.Code != 200 {
+			t.Fatal(w.Code, w.Body.String())
+		}
+	}
+	if w := request(t, handler, "GET", path+"/versions", "", &user, ""); w.Code != 404 {
+		t.Fatal("deleted versions visible", w.Code)
+	}
 }

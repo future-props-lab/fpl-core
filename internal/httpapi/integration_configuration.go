@@ -65,7 +65,7 @@ func (b Business) installIntegrationConfiguration(mux *http.ServeMux) {
 		}))
 		for _, kind := range []string{"tool-apis", "mcp", "skills"} {
 			for _, route := range []struct{ method, action, suffix string }{{"POST", "create", ""}, {"PATCH", "update", "/{id}"}, {"DELETE", "delete", "/{id}"}} {
-				if kind == "skills" && route.action != "update" {
+				if kind == "skills" && route.action == "create" {
 					continue
 				}
 				mux.HandleFunc(route.method+" "+prefix+"/"+kind+route.suffix, handle(func(w http.ResponseWriter, r *http.Request) error {
