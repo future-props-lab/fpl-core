@@ -41,6 +41,7 @@ export const nativeServiceManifestSchema = z
             directory: relative,
             script: relative,
             export_script: z.literal("export_engine.py").optional(),
+            media_script: z.literal("media_engine.py").optional(),
             python: z.literal("3.13.15"),
           })
           .strict(),
@@ -116,7 +117,10 @@ export const nativeServiceManifestSchema = z
         !(engine.directory + "/pyproject.toml" in value.files) ||
         (engine.export_script !== undefined &&
           (engine.kind !== "video" ||
-            !(engine.directory + "/" + engine.export_script in value.files)))
+            !(engine.directory + "/" + engine.export_script in value.files))) ||
+        (engine.media_script !== undefined &&
+          (engine.kind !== "video" ||
+            !(engine.directory + "/" + engine.media_script in value.files)))
       )
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

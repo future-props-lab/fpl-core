@@ -108,7 +108,7 @@ test("verified unpack preserves executable-only modes and rejects changed bytes 
   );
 });
 
-test("media and video export declarations bind complete same-payload tools and scripts", () => {
+test("media and video export/asset declarations bind complete same-payload tools and scripts", () => {
   const { manifest: base } = fixture();
   const manifest = {
     ...base,
@@ -125,6 +125,7 @@ test("media and video export declarations bind complete same-payload tools and s
         directory: "engines/video",
         script: "engine.py",
         export_script: "export_engine.py",
+        media_script: "media_engine.py",
         python: "3.13.15",
       },
     ],
@@ -135,6 +136,7 @@ test("media and video export declarations bind complete same-payload tools and s
         "web/index.html",
         "engines/video/engine.py",
         "engines/video/export_engine.py",
+        "engines/video/media_engine.py",
         "engines/video/uv.lock",
         "engines/video/pyproject.toml",
         "media/manifest.json",
@@ -166,9 +168,12 @@ test("media and video export declarations bind complete same-payload tools and s
       files: Object.fromEntries(
         Object.entries(manifest.files).filter(
           ([name]) => name !== "engines/video/export_engine.py",
+        "engines/video/media_engine.py",
         ),
       ),
     },
+    { files: Object.fromEntries(Object.entries(manifest.files).filter(([name]) => name !== "engines/video/media_engine.py")) },
+    { engines: [{...manifest.engines[0], media_script: "../outside.py"}] },
     { engines: [] },
   ])
     assert(

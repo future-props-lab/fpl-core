@@ -224,6 +224,7 @@ test("setup init, browser connection and bootstrap mask Host engine overrides ev
     "FPL_VIDEO_ENGINE_SCRIPT",
     "FPL_VIDEO_ENGINE_TOOL_DIRECTORY",
     "FPL_VIDEO_EXPORT_ENGINE_SCRIPT",
+    "FPL_VIDEO_MEDIA_ENGINE_SCRIPT",
     "FPL_AGENT_ENGINE_PYTHON",
     "FPL_AGENT_ENGINE_SCRIPT",
     "FPL_AGENT_ENGINE_TOOL_DIRECTORY",
@@ -285,7 +286,7 @@ test("launch derives media and export engines from verified payload inventory, i
         "engines/" + kind + "/engine.py",
         "engines/" + kind + "/uv.lock",
         "engines/" + kind + "/pyproject.toml",
-        ...(kind === "video" ? ["engines/video/export_engine.py"] : []),
+        ...(kind === "video" ? ["engines/video/export_engine.py", "engines/video/media_engine.py"] : []),
         "media/manifest.json",
         "media/bin/ffmpeg",
         "media/bin/ffprobe",
@@ -318,7 +319,7 @@ test("launch derives media and export engines from verified payload inventory, i
           directory: "engines/" + kind,
           script: "engine.py",
           python: "3.13.15",
-          ...(kind === "video" ? { export_script: "export_engine.py" } : {}),
+          ...(kind === "video" ? { export_script: "export_engine.py", media_script: "media_engine.py" } : {}),
         },
       ],
       media: { directory: "media/bin", tools: ["ffmpeg", "ffprobe"] },
@@ -358,6 +359,14 @@ test("launch derives media and export engines from verified payload inventory, i
         launch.environment.FPL_VIDEO_EXPORT_ENGINE_SCRIPT,
         join(directory, "engines/video/export_engine.py"),
       );
+    if (kind === "video") {
+      assert.equal(launch.environment.FPL_VIDEO_MEDIA_ENGINE_SCRIPT, join(directory, "engines/video/media_engine.py"));
+      const declaredScript = record.native.manifest.engines[0].media_script;
+      delete record.native.manifest.engines[0].media_script;
+      await privateJson(join(f.root, "records", id + ".json"), record);
+      assert.equal((await f.manager.configuration(id)).nativeGo.environment.FPL_VIDEO_MEDIA_ENGINE_SCRIPT, undefined, "missing manifest declaration enabled media engine");
+      record.native.manifest.engines[0].media_script = declaredScript;
+    }
     const declaredMedia = manifest.media;
     delete record.native.manifest.media;
     await privateJson(join(f.root, "records", id + ".json"), record);

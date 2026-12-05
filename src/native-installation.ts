@@ -63,6 +63,12 @@ export function nativeLaunch(
         engine.directory,
         engine.export_script,
       );
+    if (engine.kind === "video" && engine.media_script)
+      environment.FPL_VIDEO_MEDIA_ENGINE_SCRIPT = join(
+        directory,
+        engine.directory,
+        engine.media_script,
+      );
   }
   if (manifest.media) {
     const key =
