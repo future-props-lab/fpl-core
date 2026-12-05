@@ -25,6 +25,16 @@ type BackgroundJobs struct {
 func (*BackgroundJobs) Format(s fmt.State, _ rune)   { fmt.Fprint(s, "<private provider job authority>") }
 func (*BackgroundJobs) MarshalJSON() ([]byte, error) { return nil, backgroundDenied() }
 
+// BackgroundJobs derives the same authority supplied to this Host. It creates
+// no session and exposes no local pairing file. Custom provider hosts may pass
+// it to owning job use cases, just as Definition.Open receives Runtime.Jobs.
+func (h *Host) BackgroundJobs() *BackgroundJobs {
+	if h == nil {
+		return nil
+	}
+	return &BackgroundJobs{core: h.cfg.Core, plugin: h.cfg.Plugin}
+}
+
 type backgroundBinding struct {
 	Version      int              `json:"version"`
 	Application  string           `json:"application"`
@@ -36,6 +46,12 @@ type backgroundBinding struct {
 // BackgroundJobAuthorization retains the original actor of one application
 // job. The credential remains separately in the provider's private storage.
 type BackgroundJobAuthorization struct{ binding backgroundBinding }
+
+// MatchesIdentity compares metadata only. It does not refresh a session,
+// authorize a read or replace Refresh before IO/publication.
+func (p BackgroundJobAuthorization) MatchesIdentity(owner, application string) bool {
+	return p.binding.valid() && p.binding.Identity.OwnerID == owner && p.binding.Application == application
+}
 
 func (BackgroundJobAuthorization) Format(s fmt.State, _ rune) {
 	fmt.Fprint(s, "<private original background actor>")
@@ -81,6 +97,9 @@ func checkBackgroundSession(ctx context.Context, authority Authority, token stri
 	s, err := authority.Introspect(ctx, token)
 	if err != nil {
 		return s, upstream(err)
+	}
+	if s.Kind == "" || s.Audience == "" {
+		return s, fault.New(503, "background_actor_provenance_unavailable", "Core 暂不能核验原始会话来源，请保留输入后更新连接")
 	}
 	j := b.Identity
 	if s.Kind != b.Kind || s.Audience != b.Application || s.ID != j.SessionID || !s.Account.Active || s.Account.MustChangePassword || s.Account.ID != j.AccountID || s.Account.Role != j.Role || s.Expires <= time.Now().Unix() {

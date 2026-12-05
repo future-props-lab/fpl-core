@@ -3,8 +3,10 @@ package apphost
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"github.com/future-props-lab/fpl-core/client"
 	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-kit/fault"
 	"strings"
 	"testing"
 )
@@ -90,5 +92,28 @@ func TestBackgroundCaptureRejectsMisclassifiedBrowserAndOtherApplication(t *test
 	a.change = func(s *client.Session) { s.Kind = "plugin" }
 	if _, e = p.CaptureBackgroundJob(ctx); e == nil {
 		t.Fatal("plugin Core session captured as browser")
+	}
+}
+
+func TestBackgroundActorMissingProvenanceIsUnavailableRatherThanReclassified(t *testing.T) {
+	authority := &backgroundDriftAuthority{}
+	ctx := context.Background()
+	session, err := authority.Introspect(ctx, "synthetic-token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	principal := Principal{Account: session.Account, OwnerID: session.Account.ID, Token: "synthetic-token", authority: authority, Actor: protocol.Actor{AuthKind: "session", SessionID: &session.ID, Scopes: []string{"studio:write"}}}
+	proof, err := principal.CaptureBackgroundJob(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !proof.MatchesIdentity(principal.OwnerID, authority.ApplicationID()) || proof.MatchesIdentity("other", authority.ApplicationID()) {
+		t.Fatal("identity comparison")
+	}
+	authority.change = func(s *client.Session) { s.Kind = "" }
+	err = proof.Refresh(ctx, (&Host{cfg: Config{Core: authority}}).BackgroundJobs(), principal.Token)
+	var problem *fault.Error
+	if !errors.As(err, &problem) || problem.Status != 503 || problem.Code != "background_actor_provenance_unavailable" {
+		t.Fatal("missing provenance silently reclassified", err)
 	}
 }

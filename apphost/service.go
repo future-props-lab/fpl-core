@@ -218,7 +218,7 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (
 	if err != nil {
 		return err
 	}
-	api, closeBusiness, err := d.Open(ctx, Runtime{Root: root, Origin: origin, Core: core, Peers: peers, Editors: editors, Jobs: &BackgroundJobs{core: core, plugin: plug}})
+	api, closeBusiness, err := d.Open(ctx, Runtime{Root: root, Origin: origin, Core: core, Peers: peers, Editors: editors, Jobs: host.BackgroundJobs()})
 	if err != nil {
 		return err
 	}
