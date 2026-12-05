@@ -17,6 +17,15 @@ import (
 type PythonEngine struct{ Python, Script string }
 
 func (e PythonEngine) Thumbnail(ctx context.Context, source io.ReaderAt, size int64, width int) (Image, error) {
+	return e.render(ctx, "thumbnail", source, size, width)
+}
+
+// VideoCover encodes the already bounded PNG selected by the owned FFmpeg
+// process. It does not run a tool or select a video frame itself.
+func (e PythonEngine) VideoCover(ctx context.Context, source io.ReaderAt, size int64, width int) (Image, error) {
+	return e.render(ctx, "video_cover", source, size, width)
+}
+func (e PythonEngine) render(ctx context.Context, operation string, source io.ReaderAt, size int64, width int) (Image, error) {
 	var out Image
 	if !filepath.IsAbs(e.Python) || !filepath.IsAbs(e.Script) {
 		return out, fault.New(503, "media_engine_unavailable", "图片预览引擎尚未配置")
@@ -27,7 +36,7 @@ func (e PythonEngine) Thumbnail(ctx context.Context, source io.ReaderAt, size in
 	if err := (Variant{width, 1}).Validate(); err != nil {
 		return out, err
 	}
-	header, _ := json.Marshal(map[string]any{"schema_version": 1, "operation": "thumbnail", "bytes": size, "size": width})
+	header, _ := json.Marshal(map[string]any{"schema_version": 1, "operation": operation, "bytes": size, "size": width})
 	run, err := process.Run(ctx, process.Options{Executable: e.Python, Args: []string{"-I", "-B", e.Script}, Input: io.MultiReader(bytes.NewReader(append(header, '\n')), contextReader{ctx, io.NewSectionReader(source, 0, size)}), MaxStdout: 24 << 20, Timeout: 30 * time.Second})
 	if err != nil {
 		if ctx.Err() != nil {
@@ -51,6 +60,9 @@ func (e PythonEngine) Thumbnail(ctx context.Context, source io.ReaderAt, size in
 	if response.Error != "" {
 		if response.Error == "media_engine_unavailable" {
 			return out, fault.New(503, "media_engine_unavailable", "图片预览引擎暂时不可用")
+		}
+		if response.Error == "preview_failed" {
+			return out, videoPreviewFailed()
 		}
 		if response.Error == "thumbnail_too_large" {
 			return out, fault.New(422, "thumbnail_too_large", "图片超过缩略图解码限制")

@@ -58,7 +58,10 @@ class MediaEngineTests(unittest.TestCase):
             run = self.call(json.dumps(request).encode() + b"\n", input_data)
             self.assertEqual(json.loads(run.stdout)["error"], "thumbnail_unsupported")
         self.assertNotEqual(self.call(b"x" * 1025 + b"\n").returncode, 0)
-        duplicate = b'{"schema_version":1,"schema_version":1,"operation":"thumbnail","bytes":1,"size":128}\n'
+        duplicate = (
+            b'{"schema_version":1,"schema_version":1,'
+            b'"operation":"thumbnail","bytes":1,"size":128}\n'
+        )
         self.assertNotEqual(self.call(duplicate, b"x").returncode, 0)
 
     def test_missing_pillow_or_webp_is_unavailable_not_a_bad_original(self):
@@ -84,6 +87,36 @@ class MediaEngineTests(unittest.TestCase):
                 engine.render(b"not decoded", 128),
                 {"error": "media_engine_unavailable"},
             )
+
+    def test_video_cover_encodes_png_with_source_quality_and_checks_bounds(self):
+        with Image.new("RGB", (128, 72), (12, 34, 56)) as image:
+            png = io.BytesIO()
+            image.save(png, format="PNG")
+            expected = io.BytesIO()
+            image.save(expected, format="WEBP", quality=80)
+        data = png.getvalue()
+        header = {
+            "schema_version": 1,
+            "operation": "video_cover",
+            "bytes": len(data),
+            "size": 128,
+        }
+        run = self.call(json.dumps(header).encode() + b"\n", data)
+        result = json.loads(run.stdout)
+        self.assertEqual(base64.b64decode(result["content"]), expected.getvalue())
+        self.assertEqual((result["width"], result["height"]), (128, 72))
+        for bad in (data[:20], b"not PNG"):
+            run = self.call(
+                json.dumps({**header, "bytes": len(bad)}).encode() + b"\n", bad
+            )
+            self.assertEqual(json.loads(run.stdout)["error"], "preview_failed")
+        with Image.new("RGB", (129, 72)) as image:
+            oversized = io.BytesIO()
+            image.save(oversized, format="PNG")
+        self.assertEqual(
+            engine.encode_video_cover(oversized.getvalue(), 128),
+            {"error": "preview_failed"},
+        )
 
     def test_pixel_limit_before_decode_and_non_image_rejection(self):
         def chunk(kind, data):

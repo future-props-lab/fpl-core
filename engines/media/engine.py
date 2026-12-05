@@ -1,4 +1,4 @@
-"""Bounded image-only derivations. No accounts, SQL, paths, tools or network input."""
+"""Bounded raster derivations/PNG video-cover encoding; no tool or network input."""
 
 import base64
 import hashlib
@@ -12,6 +12,10 @@ try:
 except ImportError:
     Image = ImageOps = features = None
     UnidentifiedImageError = OSError
+
+DecompressionBombError = (
+    Image.DecompressionBombError if Image is not None else ValueError
+)
 
 logging.disable(logging.CRITICAL)
 MAX_BYTES = 256 * 1024 * 1024
@@ -45,6 +49,32 @@ def render(data, size):
         }
 
 
+def encode_video_cover(data, size):
+    if Image is None or not features.check("webp"):
+        return {"error": "media_engine_unavailable"}
+    # Source _cover: PNG pixels selected by FFmpeg, WebP quality 80. Do not
+    # apply the raster resize/EXIF/RGBA/quality76 sequence to a video poster.
+    with Image.open(io.BytesIO(data), formats=("PNG",)) as image:
+        if (
+            image.width < 1
+            or image.height < 1
+            or image.width > size
+            or image.height > size
+        ):
+            return {"error": "preview_failed"}
+        output = io.BytesIO()
+        image.save(output, format="WEBP", quality=80)
+        content = output.getvalue()
+        if len(content) > MAX_OUTPUT:
+            return {"error": "preview_failed"}
+        return {
+            "content": base64.b64encode(content).decode("ascii"),
+            "width": image.width,
+            "height": image.height,
+            "sha256": hashlib.sha256(data).hexdigest(),
+        }
+
+
 def unique_object(pairs):
     result = {}
     for key, value in pairs:
@@ -64,7 +94,7 @@ def main():
         or set(request) != {"schema_version", "operation", "bytes", "size"}
         or type(request["schema_version"]) is not int
         or request["schema_version"] != 1
-        or request["operation"] != "thumbnail"
+        or request["operation"] not in {"thumbnail", "video_cover"}
         or type(request["bytes"]) is not int
         or not 0 < request["bytes"] <= MAX_BYTES
         or type(request["size"]) is not int
@@ -75,15 +105,21 @@ def main():
     try:
         if len(data) != request["bytes"]:
             raise ValueError("invalid media input")
-        result = render(data, request["size"])
+        result = (
+            render if request["operation"] == "thumbnail" else encode_video_cover
+        )(data, request["size"])
     except (
         UnidentifiedImageError,
         OSError,
         ValueError,
         SyntaxError,
-        Image.DecompressionBombError,
+        DecompressionBombError,
     ):
-        result = {"error": "thumbnail_unsupported"}
+        result = {
+            "error": "thumbnail_unsupported"
+            if request["operation"] == "thumbnail"
+            else "preview_failed"
+        }
     print(json.dumps({"schema_version": 1, **result}, separators=(",", ":")))
 
 

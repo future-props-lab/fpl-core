@@ -1,9 +1,8 @@
-# Authorized image derivations
+# Authorized media thumbnails
 
-This leaf handles images needed by ordinary file thumbnails and Thought community
-covers. It does not select a source, read a sibling database, authorize a
-publication, publish an asset, or release a retention hold. Non-image
-thumbnail/preview/media-info/crop/frames contracts remain separate.
+This leaf handles images and explicitly configured video posters needed by ordinary
+file thumbnails. Thought community covers retain their image-only Source contract. It does not select a source, read a sibling database, authorize a
+publication, publish an asset, or release a retention hold. Audio/PDF previews, media-info/crop/frames contracts remain separate.
 
 An application first opens its own authorized original, then constructs `Source`
 with the borrowed FD, exact metadata and mandatory `Revalidate`. The callback
@@ -53,3 +52,39 @@ go test -race ./apphost/mediarender
 ```
 
 The leaf's passing tests do not imply HTTP/main/payload installation is wired.
+
+## Video posters
+
+`NewWithVideo(imageEngine, VideoEngine{FFmpeg: absoluteVerifiedTool, Encoder: imageEngine})`
+adds video support. Image-only `New` does not discover or borrow tools. Applications
+read the verified deployment `FPL_MEDIA_ENGINE_TOOL_DIRECTORY`; no Host PATH
+lookup or account override is used. Both executable and independent media Python
+must be available, otherwise the request is 503. MP4/MOV and WebM/Matroska cover
+all video extensions in Source `contracts/asset_library/file_types.py`. AVI/MPEG
+were not declared uploads there. A video-kind Matroska octet-stream alias must
+also have the actual EBML signature; image-kind opaque custody stays unsupported.
+The owning adapter remains responsible for its custody projection gates.
+
+Source `rendering/local/file_previews.py::video_cover` seeks to second 1, falls
+back to 0 after confirmed failure/empty output, scales to the requested box
+(including enlargement), then encodes WebP quality 80. PNG decode/encoding failure
+can also trigger that confirmed fallback. Deployment failure or unconfirmed
+process-group cleanup never starts a second process. The cache uses independent
+`source-video-cover-webp-v1` keys; image keys are unchanged.
+
+The bounded private copy uses a 0700 temporary root and 0600 original, then
+explicit finite `mov`/`matroska` demuxers and file/pipe protocol only. Kit's private
+duplex session owns FFmpeg's group, deadline and output limit. Removal waits for
+confirmed cleanup. Unconfirmed cleanup preserves the private original and returns
+503; no unsafe PID operations or timed directory scavenging are used. The borrowed
+FD retains full hashing/version/authorization checks before every return/cache hit.
+Only the resulting bounded PNG goes to the independent Python `video_cover`
+encoder, which does not spawn tools.
+
+`video-sources.json` freezes eight synthetic short/long clips in four containers;
+`video.json` records 32 actual Source results. `scripts/export-go-media-video.py`
+executes Source functions via AST and checks the full WebP SHA/dimensions/pixels
+and seek/fallback sequence. Tests independently decode actual WebP pixels and
+exercise aliases, bounded stdout/cancellation, missing tools and cleanup unknown.
+Set `FPL_TEST_MEDIA_FFMPEG` to the explicit verified FFmpeg path along with the
+existing independent Python/script variables. Audio and PDF remain unsupported.

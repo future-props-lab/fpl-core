@@ -1,0 +1,537 @@
+{
+  "source_revision": "64f49c544102db61ca86b2b252cc9ac36ddfcb54",
+  "source_file": "python/fpl_presentation/rendering/local/file_previews.py",
+  "source_sha256": "396debf3fabcd04c305db1a7a454049a75fc6e4663cbe3bddc44b8de0547f701",
+  "ffmpeg_version": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+  "pillow": "12.3.0",
+  "vectors": [
+    {
+      "case": "mp4-short",
+      "size": 128,
+      "sha256": "cb6ca5ff0ac74a608651b0ef05fa377ea4b2aa9701e590e2155c2d6c34c0400a",
+      "width": 128,
+      "height": 72,
+      "pixel": [
+        253,
+        0,
+        1,
+        255
+      ],
+      "positions": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "case": "mp4-short",
+      "size": 320,
+      "sha256": "9fcf85da0145e607e225afddd5b1b6b20260980bfa624238425695bcd11d0815",
+      "width": 320,
+      "height": 180,
+      "pixel": [
+        253,
+        0,
+        1,
+        255
+      ],
+      "positions": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "case": "mp4-short",
+      "size": 640,
+      "sha256": "63e06313d4671d96fef873c794ea4438a8059d3c5590aa50b0338286a08dbd11",
+      "width": 640,
+      "height": 360,
+      "pixel": [
+        253,
+        0,
+        1,
+        255
+      ],
+      "positions": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "case": "mp4-short",
+      "size": 1280,
+      "sha256": "47b5ba9d0ea69097028f9f380e6ac99eb412559ba6a827b24189d7b2247cf87a",
+      "width": 1280,
+      "height": 720,
+      "pixel": [
+        253,
+        0,
+        1,
+        255
+      ],
+      "positions": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "case": "mp4-long",
+      "size": 128,
+      "sha256": "37fbf0520e8336fbe88507ab647f5bb95f25b1f73c60e8339f275e6c4fd0a1aa",
+      "width": 128,
+      "height": 72,
+      "pixel": [
+        0,
+        0,
+        253,
+        255
+      ],
+      "positions": [
+        "1"
+      ]
+    },
+    {
+      "case": "mp4-long",
+      "size": 320,
+      "sha256": "5ba3eb5f8952da1d5ee495e693a88a8957a682f9287b6b5827cde396aa645881",
+      "width": 320,
+      "height": 180,
+      "pixel": [
+        0,
+        0,
+        253,
+        255
+      ],
+      "positions": [
+        "1"
+      ]
+    },
+    {
+      "case": "mp4-long",
+      "size": 640,
+      "sha256": "9fba77f2acb746ca18238b5a256b32eaae70e0d70c6d365a80d59c1b531fceae",
+      "width": 640,
+      "height": 360,
+      "pixel": [
+        0,
+        0,
+        253,
+        255
+      ],
+      "positions": [
+        "1"
+      ]
+    },
+    {
+      "case": "mp4-long",
+      "size": 1280,
+      "sha256": "63ffcc5f72672c7c18a6cc332623bc70043be7694e44c9766dd23a74ae5f54a4",
+      "width": 1280,
+      "height": 720,
+      "pixel": [
+        0,
+        0,
+        253,
+        255
+      ],
+      "positions": [
+        "1"
+      ]
+    },
+    {
+      "case": "mov-short",
+      "size": 128,
+      "sha256": "cb6ca5ff0ac74a608651b0ef05fa377ea4b2aa9701e590e2155c2d6c34c0400a",
+      "width": 128,
+      "height": 72,
+      "pixel": [
+        253,
+        0,
+        1,
+        255
+      ],
+      "positions": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "case": "mov-short",
+      "size": 320,
+      "sha256": "9fcf85da0145e607e225afddd5b1b6b20260980bfa624238425695bcd11d0815",
+      "width": 320,
+      "height": 180,
+      "pixel": [
+        253,
+        0,
+        1,
+        255
+      ],
+      "positions": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "case": "mov-short",
+      "size": 640,
+      "sha256": "63e06313d4671d96fef873c794ea4438a8059d3c5590aa50b0338286a08dbd11",
+      "width": 640,
+      "height": 360,
+      "pixel": [
+        253,
+        0,
+        1,
+        255
+      ],
+      "positions": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "case": "mov-short",
+      "size": 1280,
+      "sha256": "47b5ba9d0ea69097028f9f380e6ac99eb412559ba6a827b24189d7b2247cf87a",
+      "width": 1280,
+      "height": 720,
+      "pixel": [
+        253,
+        0,
+        1,
+        255
+      ],
+      "positions": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "case": "mov-long",
+      "size": 128,
+      "sha256": "37fbf0520e8336fbe88507ab647f5bb95f25b1f73c60e8339f275e6c4fd0a1aa",
+      "width": 128,
+      "height": 72,
+      "pixel": [
+        0,
+        0,
+        253,
+        255
+      ],
+      "positions": [
+        "1"
+      ]
+    },
+    {
+      "case": "mov-long",
+      "size": 320,
+      "sha256": "5ba3eb5f8952da1d5ee495e693a88a8957a682f9287b6b5827cde396aa645881",
+      "width": 320,
+      "height": 180,
+      "pixel": [
+        0,
+        0,
+        253,
+        255
+      ],
+      "positions": [
+        "1"
+      ]
+    },
+    {
+      "case": "mov-long",
+      "size": 640,
+      "sha256": "9fba77f2acb746ca18238b5a256b32eaae70e0d70c6d365a80d59c1b531fceae",
+      "width": 640,
+      "height": 360,
+      "pixel": [
+        0,
+        0,
+        253,
+        255
+      ],
+      "positions": [
+        "1"
+      ]
+    },
+    {
+      "case": "mov-long",
+      "size": 1280,
+      "sha256": "63ffcc5f72672c7c18a6cc332623bc70043be7694e44c9766dd23a74ae5f54a4",
+      "width": 1280,
+      "height": 720,
+      "pixel": [
+        0,
+        0,
+        253,
+        255
+      ],
+      "positions": [
+        "1"
+      ]
+    },
+    {
+      "case": "webm-short",
+      "size": 128,
+      "sha256": "cb6ca5ff0ac74a608651b0ef05fa377ea4b2aa9701e590e2155c2d6c34c0400a",
+      "width": 128,
+      "height": 72,
+      "pixel": [
+        253,
+        0,
+        1,
+        255
+      ],
+      "positions": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "case": "webm-short",
+      "size": 320,
+      "sha256": "1838ec9bceca12b7b10af38de16a39ab8c5baaefa56cf9de01395629a589e200",
+      "width": 320,
+      "height": 180,
+      "pixel": [
+        253,
+        0,
+        1,
+        255
+      ],
+      "positions": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "case": "webm-short",
+      "size": 640,
+      "sha256": "63e06313d4671d96fef873c794ea4438a8059d3c5590aa50b0338286a08dbd11",
+      "width": 640,
+      "height": 360,
+      "pixel": [
+        253,
+        0,
+        1,
+        255
+      ],
+      "positions": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "case": "webm-short",
+      "size": 1280,
+      "sha256": "afebfa77f8042fae20abb5ebeea90df02b1e7cbc5384ef8b89253c96bfedc38d",
+      "width": 1280,
+      "height": 720,
+      "pixel": [
+        253,
+        0,
+        1,
+        255
+      ],
+      "positions": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "case": "webm-long",
+      "size": 128,
+      "sha256": "37fbf0520e8336fbe88507ab647f5bb95f25b1f73c60e8339f275e6c4fd0a1aa",
+      "width": 128,
+      "height": 72,
+      "pixel": [
+        0,
+        0,
+        253,
+        255
+      ],
+      "positions": [
+        "1"
+      ]
+    },
+    {
+      "case": "webm-long",
+      "size": 320,
+      "sha256": "5ba3eb5f8952da1d5ee495e693a88a8957a682f9287b6b5827cde396aa645881",
+      "width": 320,
+      "height": 180,
+      "pixel": [
+        0,
+        0,
+        253,
+        255
+      ],
+      "positions": [
+        "1"
+      ]
+    },
+    {
+      "case": "webm-long",
+      "size": 640,
+      "sha256": "9fba77f2acb746ca18238b5a256b32eaae70e0d70c6d365a80d59c1b531fceae",
+      "width": 640,
+      "height": 360,
+      "pixel": [
+        0,
+        0,
+        253,
+        255
+      ],
+      "positions": [
+        "1"
+      ]
+    },
+    {
+      "case": "webm-long",
+      "size": 1280,
+      "sha256": "63ffcc5f72672c7c18a6cc332623bc70043be7694e44c9766dd23a74ae5f54a4",
+      "width": 1280,
+      "height": 720,
+      "pixel": [
+        0,
+        0,
+        253,
+        255
+      ],
+      "positions": [
+        "1"
+      ]
+    },
+    {
+      "case": "mkv-short",
+      "size": 128,
+      "sha256": "cb6ca5ff0ac74a608651b0ef05fa377ea4b2aa9701e590e2155c2d6c34c0400a",
+      "width": 128,
+      "height": 72,
+      "pixel": [
+        253,
+        0,
+        1,
+        255
+      ],
+      "positions": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "case": "mkv-short",
+      "size": 320,
+      "sha256": "9fcf85da0145e607e225afddd5b1b6b20260980bfa624238425695bcd11d0815",
+      "width": 320,
+      "height": 180,
+      "pixel": [
+        253,
+        0,
+        1,
+        255
+      ],
+      "positions": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "case": "mkv-short",
+      "size": 640,
+      "sha256": "63e06313d4671d96fef873c794ea4438a8059d3c5590aa50b0338286a08dbd11",
+      "width": 640,
+      "height": 360,
+      "pixel": [
+        253,
+        0,
+        1,
+        255
+      ],
+      "positions": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "case": "mkv-short",
+      "size": 1280,
+      "sha256": "47b5ba9d0ea69097028f9f380e6ac99eb412559ba6a827b24189d7b2247cf87a",
+      "width": 1280,
+      "height": 720,
+      "pixel": [
+        253,
+        0,
+        1,
+        255
+      ],
+      "positions": [
+        "1",
+        "0"
+      ]
+    },
+    {
+      "case": "mkv-long",
+      "size": 128,
+      "sha256": "37fbf0520e8336fbe88507ab647f5bb95f25b1f73c60e8339f275e6c4fd0a1aa",
+      "width": 128,
+      "height": 72,
+      "pixel": [
+        0,
+        0,
+        253,
+        255
+      ],
+      "positions": [
+        "1"
+      ]
+    },
+    {
+      "case": "mkv-long",
+      "size": 320,
+      "sha256": "5ba3eb5f8952da1d5ee495e693a88a8957a682f9287b6b5827cde396aa645881",
+      "width": 320,
+      "height": 180,
+      "pixel": [
+        0,
+        0,
+        253,
+        255
+      ],
+      "positions": [
+        "1"
+      ]
+    },
+    {
+      "case": "mkv-long",
+      "size": 640,
+      "sha256": "9fba77f2acb746ca18238b5a256b32eaae70e0d70c6d365a80d59c1b531fceae",
+      "width": 640,
+      "height": 360,
+      "pixel": [
+        0,
+        0,
+        253,
+        255
+      ],
+      "positions": [
+        "1"
+      ]
+    },
+    {
+      "case": "mkv-long",
+      "size": 1280,
+      "sha256": "63ffcc5f72672c7c18a6cc332623bc70043be7694e44c9766dd23a74ae5f54a4",
+      "width": 1280,
+      "height": 720,
+      "pixel": [
+        0,
+        0,
+        253,
+        255
+      ],
+      "positions": [
+        "1"
+      ]
+    }
+  ]
+}

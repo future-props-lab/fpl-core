@@ -69,6 +69,7 @@ type cacheEntry struct {
 }
 type Renderer struct {
 	engine ImageEngine
+	video  ImageEngine
 	slots  chan struct{}
 	mu     sync.Mutex
 	cache  map[string]cacheEntry
@@ -78,6 +79,14 @@ type Renderer struct {
 
 func New(engine ImageEngine) *Renderer {
 	return &Renderer{engine: engine, slots: make(chan struct{}, 2), cache: map[string]cacheEntry{}}
+}
+
+// NewWithVideo adds an explicitly configured video engine without changing
+// the image-only constructor or granting access to a new original scope.
+func NewWithVideo(image, video ImageEngine) *Renderer {
+	renderer := New(image)
+	renderer.video = video
+	return renderer
 }
 func unsupported() error {
 	return fault.New(422, "thumbnail_unsupported", "此素材暂不支持缩略预览")
@@ -161,12 +170,7 @@ func (r *Renderer) Thumbnail(ctx context.Context, s Source, v Variant) (Result, 
 	if r == nil || s.File == nil || s.Owner == "" || s.AssetID == "" || s.Revision < 0 || s.Revalidate == nil {
 		return result, fault.New(403, "media_source_required", "需要已授权的原件来源")
 	}
-	if s.Kind != "image" {
-		return result, unsupported()
-	}
-	switch s.MIME {
-	case "image/png", "image/jpeg", "image/gif", "image/webp", "image/avif", "image/svg+xml":
-	default:
+	if !supportedThumbnailSource(s.Kind, s.MIME) {
 		return result, unsupported()
 	}
 	if s.ByteSize <= 0 || s.ByteSize > MaxOriginalBytes {
@@ -195,7 +199,11 @@ func (r *Renderer) Thumbnail(ctx context.Context, s Source, v Variant) (Result, 
 	if err := unchanged(s.File, before); err != nil {
 		return result, err
 	}
-	keyBytes, _ := json.Marshal([]any{Algorithm, s.Owner, s.AssetID, s.Revision, s.MIME, s.ByteSize, sha, v.Size, v.Page})
+	algorithm := Algorithm
+	if s.Kind == "video" {
+		algorithm = VideoAlgorithm
+	}
+	keyBytes, _ := json.Marshal([]any{algorithm, s.Owner, s.AssetID, s.Revision, s.MIME, s.ByteSize, sha, v.Size, v.Page})
 	key := fmt.Sprintf("%x", sha256.Sum256(keyBytes))
 	finish := func(out Result) (Result, error) {
 		if err := unchanged(s.File, before); err != nil {
@@ -231,10 +239,14 @@ func (r *Renderer) Thumbnail(ctx context.Context, s Source, v Variant) (Result, 
 		result.Content = []byte(normalized.SVG)
 		result.MIME = "image/svg+xml"
 	} else {
-		if r.engine == nil {
-			return Result{}, fault.New(503, "media_engine_unavailable", "图片预览引擎尚未配置")
+		engine := r.engine
+		if s.Kind == "video" {
+			engine = r.video
 		}
-		image, err := r.engine.Thumbnail(ctx, s.File, s.ByteSize, v.Size)
+		if engine == nil {
+			return Result{}, fault.New(503, "media_engine_unavailable", "媒体预览引擎尚未配置")
+		}
+		image, err := engine.Thumbnail(ctx, s.File, s.ByteSize, v.Size)
 		if err != nil {
 			return Result{}, err
 		}
