@@ -25,6 +25,9 @@ func integrationTable(kind string) (string, string, error) {
 	return "", "", fault.New(404, "not_found", "集成不存在")
 }
 func (s *Store) MutateIntegration(ctx context.Context, change integrations.Change) (map[string]any, error) {
+	if change.Kind == "skills" {
+		return s.updateSkill(ctx, change)
+	}
 	table, history, err := integrationTable(change.Kind)
 	if err != nil {
 		return nil, err

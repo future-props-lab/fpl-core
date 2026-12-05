@@ -42,8 +42,11 @@ func (h *Host) installIntegrationConfiguration(mux *http.ServeMux) {
 			jsonio.Write(w, 200, out)
 			return nil
 		}))
-		for _, kind := range []string{"tool-apis", "mcp"} {
+		for _, kind := range []string{"tool-apis", "mcp", "skills"} {
 			for _, route := range []struct{ method, action, suffix string }{{"POST", "create", ""}, {"PATCH", "update", "/{id}"}, {"DELETE", "delete", "/{id}"}} {
+				if kind == "skills" && route.action != "update" {
+					continue
+				}
 				mux.HandleFunc(route.method+" "+prefix+"/"+kind+route.suffix, endpoint(func(w http.ResponseWriter, r *http.Request) error {
 					p, err := h.authenticate(r)
 					if err != nil {
