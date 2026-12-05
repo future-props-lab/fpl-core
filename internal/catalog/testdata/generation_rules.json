@@ -1,0 +1,185 @@
+{
+  "source_sha256": "b4401eab097afdfd64e8447ab133cd44770a64f861949de435c7610ace32ed66",
+  "cases": [
+    {
+      "kind": "volcengine_image",
+      "model": "minimax_h3_zm_titim",
+      "rules": {
+        "frame_constraints": true,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "volcengine_image",
+      "model": "minimax_h3_lightx2v",
+      "rules": {
+        "frame_constraints": true,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "volcengine_image",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "rules": {
+        "frame_constraints": true,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "volcengine_image",
+      "model": "doubao-seedream-4-5-251128",
+      "rules": {
+        "frame_constraints": true,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "volcengine_image",
+      "model": "unknown",
+      "rules": {
+        "frame_constraints": true,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "autodl_video",
+      "model": "minimax_h3_zm_titim",
+      "rules": {
+        "frame_constraints": true,
+        "supports_subject": true,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v",
+      "rules": {
+        "frame_constraints": true,
+        "supports_subject": false,
+        "frame_reference_slots": true
+      }
+    },
+    {
+      "kind": "autodl_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "rules": {
+        "frame_constraints": true,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "autodl_video",
+      "model": "doubao-seedream-4-5-251128",
+      "rules": {
+        "frame_constraints": true,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "autodl_video",
+      "model": "unknown",
+      "rules": {
+        "frame_constraints": true,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "zealman_video",
+      "model": "minimax_h3_zm_titim",
+      "rules": {
+        "frame_constraints": false,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "zealman_video",
+      "model": "minimax_h3_lightx2v",
+      "rules": {
+        "frame_constraints": false,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "zealman_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "rules": {
+        "frame_constraints": false,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "zealman_video",
+      "model": "doubao-seedream-4-5-251128",
+      "rules": {
+        "frame_constraints": false,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "zealman_video",
+      "model": "unknown",
+      "rules": {
+        "frame_constraints": false,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "volcengine_video",
+      "model": "minimax_h3_zm_titim",
+      "rules": {
+        "frame_constraints": true,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "volcengine_video",
+      "model": "minimax_h3_lightx2v",
+      "rules": {
+        "frame_constraints": true,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "volcengine_video",
+      "model": "minimax_h3_lightx2v_no_pic",
+      "rules": {
+        "frame_constraints": true,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "volcengine_video",
+      "model": "doubao-seedream-4-5-251128",
+      "rules": {
+        "frame_constraints": true,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    },
+    {
+      "kind": "volcengine_video",
+      "model": "unknown",
+      "rules": {
+        "frame_constraints": true,
+        "supports_subject": false,
+        "frame_reference_slots": false
+      }
+    }
+  ]
+}

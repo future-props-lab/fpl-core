@@ -362,3 +362,28 @@ func TestNativeImageConfirmedHTTPRejectionDiffersFromTruncatedResponse(t *testin
 		})
 	}
 }
+
+func TestNativeGenerationPlanningSDKDoesNotSubmitOrExposeSupplierCredentials(t *testing.T) {
+	f := newNativeImageFixture(t, func(http.ResponseWriter, *http.Request, *nativeImageFixture) {
+		t.Error("planning sent supplier request")
+	})
+	q := protocol.GenerationModelRequest{ModelID: "native-image-model", Kind: "image"}
+	selection, err := f.sdk.GenerationModel(context.Background(), f.session.Token, q)
+	if err != nil || selection.ProviderKind != "volcengine_image" || selection.ModelSlug != imageprovider.SeedreamModel || !selection.ReferenceRules.FrameConstraints {
+		t.Fatal(selection, err)
+	}
+	raw, _ := json.Marshal(selection)
+	if bytes.Contains(raw, []byte("synthetic-image-secret")) || bytes.Contains(raw, []byte("base_url")) || bytes.Contains(raw, []byte("credential")) {
+		t.Fatal("planning metadata leaked supplier access")
+	}
+	tasks, err := f.tenant.Store.Tasks(context.Background(), false)
+	if err != nil || len(tasks) != 0 || f.calls.Load() != 0 {
+		t.Fatal("planning admitted an execution", err)
+	}
+	f.tenant.Catalog.Native = func(ctx context.Context) ([]catalog.Provider, error) {
+		return nil, f.business.Identity.Store.Revoke(ctx, f.session.Token)
+	}
+	if _, err = f.sdk.GenerationModel(context.Background(), f.session.Token, q); err == nil {
+		t.Fatal("late revocation still returned planning metadata")
+	}
+}
