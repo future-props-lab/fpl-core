@@ -216,8 +216,11 @@ func (m *Manager) PrepareMigration(ctx context.Context, a protocol.Account, sour
 		if json.Unmarshal(raw, &p) != nil || p.Schema != 1 || p.AccountID != a.ID {
 			return fmt.Errorf("预备账号存储归属不一致")
 		}
-		return nil
+		return m.beginSourceImportLocked(ctx, sourceSHA)
 	} else if !os.IsNotExist(err) {
+		return err
+	}
+	if err := m.beginSourceImportLocked(ctx, sourceSHA); err != nil {
 		return err
 	}
 	return m.prepareLocked(ctx, a, sourceSHA)
@@ -257,6 +260,9 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 	}
 	if m.stopping {
 		return nil, fault.New(409, "core_stopping", "Core 正在正常退出，暂不接受新业务请求")
+	}
+	if err := m.checkSourceImportLocked(a); err != nil {
+		return nil, err
 	}
 	if t := m.opened[a.ID]; t != nil {
 		return t, nil

@@ -277,6 +277,9 @@ func importIdentity(ctx context.Context, root, source, sourceSHA, sourceKey stri
 	if _, err := identity.VerifySourceCredentials(ctx, source, sourceSHA, cipher); err != nil {
 		return receipt, err
 	}
+	if err := profiles.BeginSourceImport(ctx, sourceSHA); err != nil {
+		return receipt, err
+	}
 	if !completed && key != nil {
 		if err := privatefile.Write(filepath.Join(credentialRoot, "secret.key"), key); err != nil {
 			return receipt, err
@@ -309,6 +312,9 @@ func serve(ctx context.Context, root string, port int, options ...serveOptions) 
 		return err
 	}
 	defer lock.Close()
+	if err := tenants.CheckSourceImportGate(root); err != nil {
+		return err
+	}
 	agents, err := codeagents.Open(root, stored.Record.Instance, codeagents.ProcessProbe{Python: os.Getenv("FPL_AGENT_ENGINE_PYTHON"), Script: os.Getenv("FPL_AGENT_ENGINE_SCRIPT"), ToolDirectory: os.Getenv("FPL_AGENT_ENGINE_TOOL_DIRECTORY")})
 	if err != nil {
 		return err
