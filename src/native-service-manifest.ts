@@ -40,11 +40,19 @@ export const nativeServiceManifestSchema = z
             kind: z.enum(["video", "agent"]),
             directory: relative,
             script: relative,
+            export_script: z.literal("export_engine.py").optional(),
             python: z.literal("3.13.15"),
           })
           .strict(),
       )
       .max(2),
+    media: z
+      .object({
+        directory: z.literal("media/bin"),
+        tools: z.tuple([z.literal("ffmpeg"), z.literal("ffprobe")]),
+      })
+      .strict()
+      .optional(),
     payload: z.literal("service.zip"),
     sha256: z.string().regex(/^[a-f0-9]{64}$/),
     byte_size: z
@@ -105,12 +113,28 @@ export const nativeServiceManifestSchema = z
         engine.directory !== "engines/" + engine.kind ||
         !(engine.directory + "/" + engine.script in value.files) ||
         !(engine.directory + "/uv.lock" in value.files) ||
-        !(engine.directory + "/pyproject.toml" in value.files)
+        !(engine.directory + "/pyproject.toml" in value.files) ||
+        (engine.export_script !== undefined &&
+          (engine.kind !== "video" ||
+            !(engine.directory + "/" + engine.export_script in value.files)))
       )
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: "Native engine declaration is incomplete",
         });
     }
+    if (
+      value.media &&
+      (!["core", "dsh-video-editor"].includes(value.id) ||
+        !value.engines.length ||
+        !("media/manifest.json" in value.files) ||
+        value.media.tools.some(
+          (name) => !(value.media!.directory + "/" + name in value.files),
+        ))
+    )
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Native media declaration is incomplete",
+      });
   });
 export type NativeServiceManifest = z.infer<typeof nativeServiceManifestSchema>;

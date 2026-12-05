@@ -107,3 +107,136 @@ test("verified unpack preserves executable-only modes and rejects changed bytes 
     (e) => e.code === "payload_digest",
   );
 });
+
+test("media and video export declarations bind complete same-payload tools and scripts", () => {
+  const { manifest: base } = fixture();
+  const manifest = {
+    ...base,
+    id: "dsh-video-editor",
+    package: "@dsh-plugin-fpl/dsh-video-editor",
+    executable: "bin/fpl-video",
+    source_revisions: {
+      ...base.source_revisions,
+      "video-editor": "5".repeat(40),
+    },
+    engines: [
+      {
+        kind: "video",
+        directory: "engines/video",
+        script: "engine.py",
+        export_script: "export_engine.py",
+        python: "3.13.15",
+      },
+    ],
+    media: { directory: "media/bin", tools: ["ffmpeg", "ffprobe"] },
+    files: Object.fromEntries(
+      [
+        "bin/fpl-video",
+        "web/index.html",
+        "engines/video/engine.py",
+        "engines/video/export_engine.py",
+        "engines/video/uv.lock",
+        "engines/video/pyproject.toml",
+        "media/manifest.json",
+        "media/bin/ffmpeg",
+        "media/bin/ffprobe",
+      ].map((name) => [name, "a".repeat(64)]),
+    ),
+  };
+  assert(nativeServiceManifestSchema.safeParse(manifest).success);
+  for (const patch of [
+    { media: { directory: "/opt/homebrew/bin", tools: ["ffmpeg", "ffprobe"] } },
+    { media: { directory: "media/bin", tools: ["ffmpeg"] } },
+    { media: { directory: "media/bin", tools: ["ffmpeg", "curl"] } },
+    {
+      files: Object.fromEntries(
+        Object.entries(manifest.files).filter(
+          ([name]) => name !== "media/bin/ffprobe",
+        ),
+      ),
+    },
+    {
+      files: Object.fromEntries(
+        Object.entries(manifest.files).filter(
+          ([name]) => name !== "media/manifest.json",
+        ),
+      ),
+    },
+    {
+      files: Object.fromEntries(
+        Object.entries(manifest.files).filter(
+          ([name]) => name !== "engines/video/export_engine.py",
+        ),
+      ),
+    },
+    { engines: [] },
+  ])
+    assert(
+      !nativeServiceManifestSchema.safeParse({ ...manifest, ...patch }).success,
+      JSON.stringify(patch),
+    );
+});
+
+test("media unpack publishes only the declared provider and tools as executable, leaving every library and manifest private", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "fpl-native-media-modes-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const { manifest: base } = fixture();
+  const files = Object.fromEntries(
+    [
+      "bin/fpl-core",
+      "web/index.html",
+      "engines/agent/engine.py",
+      "engines/agent/pyproject.toml",
+      "engines/agent/uv.lock",
+      "media/manifest.json",
+      "media/bin/ffmpeg",
+      "media/bin/ffprobe",
+      "media/bin/libsynthetic.dylib",
+    ].map((name) => [name, strToU8("synthetic exact payload " + name)]),
+  );
+  const bytes = zipSync(files);
+  const manifest = nativeServiceManifestSchema.parse({
+    ...base,
+    id: "core",
+    package: "@dsh-plugin-fpl/dsh-core",
+    executable: "bin/fpl-core",
+    engines: [
+      {
+        kind: "agent",
+        directory: "engines/agent",
+        script: "engine.py",
+        python: "3.13.15",
+      },
+    ],
+    media: { directory: "media/bin", tools: ["ffmpeg", "ffprobe"] },
+    sha256: sha(bytes),
+    byte_size: bytes.length,
+    expanded_size: Object.values(files).reduce(
+      (sum, file) => sum + file.length,
+      0,
+    ),
+    files: Object.fromEntries(
+      Object.entries(files).map(([name, body]) => [name, sha(body)]),
+    ),
+  });
+  const archive = join(root, "service.zip"),
+    target = join(root, "program");
+  await writeFile(archive, bytes, { mode: 0o600 });
+  const executables = [
+    manifest.executable,
+    ...manifest.media.tools.map(
+      (name) => manifest.media.directory + "/" + name,
+    ),
+  ];
+  await unpackService(
+    manifest,
+    pathToFileURL(archive),
+    target,
+    new AbortController().signal,
+    executables,
+  );
+  for (const name of Object.keys(files)) {
+    const mode = (await stat(join(target, name))).mode & 0o777;
+    assert.equal(mode, executables.includes(name) ? 0o700 : 0o600, name);
+  }
+});

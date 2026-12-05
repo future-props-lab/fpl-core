@@ -9,14 +9,9 @@ import {
   rm,
 } from "node:fs/promises";
 import { constants } from "node:fs";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import {
-  formalDirectory,
-  sha256,
-  SetupError,
-  unpackService,
-} from "./runtime-files.js";
+import { sha256, SetupError, unpackService } from "./runtime-files.js";
 import { prepareUv, runProgram } from "./runtime-bootstrap.js";
 import {
   nativeServiceManifestSchema,
@@ -50,6 +45,11 @@ export async function verifyNativeProgram(
       );
   }
   await access(join(directory, manifest.executable), constants.X_OK);
+  for (const name of manifest.media?.tools ?? [])
+    await access(
+      join(directory, manifest.media!.directory, name),
+      constants.X_OK,
+    );
   return manifest;
 }
 export async function prepareNativeProgram(
@@ -77,7 +77,12 @@ export async function prepareNativeProgram(
         new URL(manifest.payload, source),
         staging,
         signal,
-        [manifest.executable],
+        [
+          manifest.executable,
+          ...(manifest.media?.tools.map(
+            (name) => manifest.media!.directory + "/" + name,
+          ) ?? []),
+        ],
       );
       signal.throwIfAborted();
       await rename(staging, directory);
@@ -116,14 +121,4 @@ export async function prepareNativeProgram(
   } finally {
     await rm(staging, { recursive: true, force: true });
   }
-}
-export async function nativeToolDirectory() {
-  for (const directory of (process.env.PATH || "").split(delimiter)) {
-    try {
-      await access(join(directory, "ffmpeg"), constants.X_OK);
-      await access(join(directory, "ffprobe"), constants.X_OK);
-      return formalDirectory(await realpath(directory));
-    } catch {}
-  }
-  return undefined;
 }

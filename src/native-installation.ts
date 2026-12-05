@@ -8,22 +8,23 @@ import {
   SetupError,
 } from "./runtime-files.js";
 import { runProgram } from "./runtime-bootstrap.js";
-import { NativeGoService, type NativeGoOptions } from "./native-go-service.js";
+import {
+  NativeGoService,
+  nativeProviderEnvironment,
+  type NativeGoOptions,
+} from "./native-go-service.js";
 import {
   nativeServiceManifestSchema,
   type NativeServiceManifest,
 } from "./native-service-manifest.js";
-import {
-  verifyNativeProgram,
-  prepareNativeProgram,
-  nativeToolDirectory,
-} from "./native-program.js";
+import { verifyNativeProgram, prepareNativeProgram } from "./native-program.js";
 export { verifyNativeProgram } from "./native-program.js";
 export type NativeInstallation = {
   runtime: "go";
   dataRoot: string;
   manifest: NativeServiceManifest;
   instance?: string;
+  /** Legacy persisted field; new launches use only manifest-declared payload tools. */
   toolDirectory?: string;
 };
 export function nativeStateRoot(base: string, id: string) {
@@ -52,11 +53,20 @@ export function nativeLaunch(
       engine.directory,
       engine.script,
     );
+    if (engine.kind === "video" && engine.export_script)
+      environment.FPL_VIDEO_EXPORT_ENGINE_SCRIPT = join(
+        directory,
+        engine.directory,
+        engine.export_script,
+      );
   }
-  if (native.toolDirectory && manifest.id === "dsh-video-editor")
-    environment.FPL_VIDEO_ENGINE_TOOL_DIRECTORY = formalDirectory(
-      native.toolDirectory,
-    );
+  if (manifest.media) {
+    const key =
+      manifest.id === "core"
+        ? "FPL_AGENT_ENGINE_TOOL_DIRECTORY"
+        : "FPL_VIDEO_ENGINE_TOOL_DIRECTORY";
+    environment[key] = join(directory, manifest.media.directory);
+  }
   return {
     executable: join(directory, manifest.executable),
     dataRoot: formalDirectory(native.dataRoot),
@@ -84,7 +94,7 @@ export async function nativeSetup(
       [action, "--data-root", options.dataRoot, ...extra],
       directory,
       signal,
-      options.environment,
+      nativeProviderEnvironment(options.environment),
     );
   } catch {
     // Never reflect provider output containing one-time proofs or installation credentials.
@@ -170,10 +180,6 @@ export async function installNativeManaged(host: InstallHost) {
     dataRoot: nativeStateRoot(host.base, manifest.id),
     manifest,
     instance: previous?.native?.instance,
-    toolDirectory:
-      manifest.id === "dsh-video-editor"
-        ? await nativeToolDirectory()
-        : undefined,
   };
   try {
     if (previous?.native && (manifest.id === "core" || previous.account)) {

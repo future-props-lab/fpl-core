@@ -9,6 +9,9 @@ import {
   rm,
   realpath,
   stat,
+  chmod,
+  rename,
+  symlink,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,7 +21,11 @@ import { zipSync, strToU8 } from "fflate";
 import { RuntimeManager } from "../lib/runtime-manager.js";
 import { privateJson } from "../lib/runtime-files.js";
 const sha = (v) => createHash("sha256").update(v).digest("hex");
-async function fixture(t, id = "dsh-presentation-workshop") {
+async function fixture(
+  t,
+  id = "dsh-presentation-workshop",
+  environmentKeys = [],
+) {
   const base = await realpath(
       await mkdtemp(join(tmpdir(), "fpl-native-install-")),
     ),
@@ -45,7 +52,7 @@ import {readFileSync,writeFileSync,appendFileSync,mkdirSync,existsSync} from 'no
 import {createHash} from 'node:crypto';
 import {dirname,join} from 'node:path';
 const base=${JSON.stringify(base)},id=${JSON.stringify(id)},action=process.argv[2],args=process.argv.slice(3),root=args[args.indexOf('--data-root')+1];
-appendFileSync(join(base,'calls'),JSON.stringify({action,args})+'\\n');
+appendFileSync(join(base,'calls'),JSON.stringify({action,args,environment:Object.fromEntries(${JSON.stringify(environmentKeys)}.map(key=>[key,process.env[key]]))})+'\\n');
 if(action==='init'||action==='connect-core'){if(!existsSync(dirname(root)))process.exit(3);mkdirSync(root,{recursive:true});writeFileSync(join(root,'initialized'),'yes');}
 if(!existsSync(join(root,'initialized')))process.exit(2);
 if(action==='connect-core'){const grant=JSON.parse(readFileSync(args[args.indexOf('--authorization-file')+1],'utf8'));console.log(JSON.stringify({status:'ready',application:id,account_id:grant.account_id,origin:'http://127.0.0.1:19398'}));process.exit(0);}
@@ -209,4 +216,194 @@ test("changed native program bytes fail before provider execution and preserve t
   );
   assert.equal((await f.calls()).length, prior);
   assert.equal((await f.manager.record(f.options.id)).account, "owner");
+});
+
+test("setup init, browser connection and bootstrap mask Host engine overrides even when the process helper merges env again", async (t) => {
+  const keys = [
+    "FPL_VIDEO_ENGINE_PYTHON",
+    "FPL_VIDEO_ENGINE_SCRIPT",
+    "FPL_VIDEO_ENGINE_TOOL_DIRECTORY",
+    "FPL_VIDEO_EXPORT_ENGINE_SCRIPT",
+    "FPL_AGENT_ENGINE_PYTHON",
+    "FPL_AGENT_ENGINE_SCRIPT",
+    "FPL_AGENT_ENGINE_TOOL_DIRECTORY",
+    "FPL_FUTURE_ENGINE_SCRIPT",
+    "FPL_FUTURE_TOOL_DIRECTORY",
+    "FPL_FUTURE_ENVIRONMENT",
+  ];
+  const benign = "FPL_SYNTHETIC_SETUP_LABEL";
+  const previous = Object.fromEntries(
+    [...keys, benign].map((key) => [key, process.env[key]]),
+  );
+  t.after(() => {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  for (const key of keys)
+    process.env[key] = "/private/tmp/undeclared-host-override";
+  process.env[benign] = "synthetic-ordinary-host-setting";
+  const core = await fixture(t, "core", [...keys, benign]);
+  await core.manager.install("core");
+  await core.manager.wait("core");
+  await core.manager.openDashboard();
+  const app = await fixture(t, "dsh-presentation-workshop", [...keys, benign]);
+  await app.manager.install(app.options.id);
+  await app.manager.wait(app.options.id);
+  await app.manager.applyAuthorization(app.options.id, {
+    account_id: "synthetic-account",
+  });
+  const setupCalls = [...(await core.calls()), ...(await app.calls())].filter(
+    (call) => ["init", "connect-core", "bootstrap-link"].includes(call.action),
+  );
+  assert.deepEqual(
+    new Set(setupCalls.map((call) => call.action)),
+    new Set(["init", "connect-core", "bootstrap-link"]),
+  );
+  for (const call of setupCalls) {
+    for (const key of keys)
+      assert.equal(
+        call.environment[key],
+        undefined,
+        `${call.action} inherited undeclared ${key}`,
+      );
+    assert.equal(call.environment[benign], "synthetic-ordinary-host-setting");
+  }
+});
+
+test("launch derives media and export engines from verified payload inventory, ignoring legacy Host paths", async (t) => {
+  for (const id of ["core", "dsh-video-editor"]) {
+    const f = await fixture(t, id),
+      kind = id === "core" ? "agent" : "video",
+      command = id === "core" ? "fpl-core" : "fpl-video";
+    const directory = join(f.root, "services", id, f.manifest.sha256);
+    const files = Object.fromEntries(
+      [
+        "bin/" + command,
+        "web/index.html",
+        "engines/" + kind + "/engine.py",
+        "engines/" + kind + "/uv.lock",
+        "engines/" + kind + "/pyproject.toml",
+        ...(kind === "video" ? ["engines/video/export_engine.py"] : []),
+        "media/manifest.json",
+        "media/bin/ffmpeg",
+        "media/bin/ffprobe",
+        "media/bin/libsynthetic.dylib",
+      ].map((name) => [name, Buffer.from("synthetic payload " + name)]),
+    );
+    for (const [name, bytes] of Object.entries(files)) {
+      const path = join(directory, name);
+      await mkdir(join(path, ".."), { recursive: true });
+      await writeFile(path, bytes, {
+        mode:
+          name === "bin/" + command ||
+          ["media/bin/ffmpeg", "media/bin/ffprobe"].includes(name)
+            ? 0o700
+            : 0o600,
+      });
+    }
+    const manifest = {
+      ...f.manifest,
+      id,
+      package: "@dsh-plugin-fpl/" + (id === "core" ? "dsh-core" : id),
+      executable: "bin/" + command,
+      source_revisions: {
+        ...f.manifest.source_revisions,
+        "video-editor": "5".repeat(40),
+      },
+      engines: [
+        {
+          kind,
+          directory: "engines/" + kind,
+          script: "engine.py",
+          python: "3.13.15",
+          ...(kind === "video" ? { export_script: "export_engine.py" } : {}),
+        },
+      ],
+      media: { directory: "media/bin", tools: ["ffmpeg", "ffprobe"] },
+      files: Object.fromEntries(
+        Object.entries(files).map(([name, data]) => [name, sha(data)]),
+      ),
+    };
+    const record = {
+      directory,
+      sha256: manifest.sha256,
+      version: manifest.version,
+      account: "synthetic-account",
+      native: {
+        runtime: "go",
+        dataRoot: join(
+          f.data,
+          "native-go",
+          id === "core" ? "core" : join("workshops", id),
+        ),
+        manifest,
+        toolDirectory: "/private/tmp/undeclared-host-tools",
+      },
+    };
+    await privateJson(join(f.root, "records", id + ".json"), record);
+    const launch = (await f.manager.configuration(id)).nativeGo;
+    const prefix = kind === "video" ? "FPL_VIDEO_ENGINE" : "FPL_AGENT_ENGINE";
+    assert.equal(
+      launch.environment[prefix + "_SCRIPT"],
+      join(directory, "engines", kind, "engine.py"),
+    );
+    assert.equal(
+      launch.environment[prefix + "_TOOL_DIRECTORY"],
+      join(directory, "media/bin"),
+    );
+    if (kind === "video")
+      assert.equal(
+        launch.environment.FPL_VIDEO_EXPORT_ENGINE_SCRIPT,
+        join(directory, "engines/video/export_engine.py"),
+      );
+    const declaredMedia = manifest.media;
+    delete record.native.manifest.media;
+    await privateJson(join(f.root, "records", id + ".json"), record);
+    assert.equal(
+      (await f.manager.configuration(id)).nativeGo.environment[
+        prefix + "_TOOL_DIRECTORY"
+      ],
+      undefined,
+      "legacy path enabled undeclared tools",
+    );
+    record.native.manifest.media = declaredMedia;
+    await privateJson(join(f.root, "records", id + ".json"), record);
+    const library = join(directory, "media/bin/libsynthetic.dylib");
+    await rename(library, library + ".held");
+    await symlink(library + ".held", library);
+    await assert.rejects(
+      f.manager.configuration(id),
+      (error) => error.code === "native_program_path",
+    );
+    await rm(library);
+    await rename(library + ".held", library);
+    const tools = join(directory, "media/bin");
+    await rename(tools, tools + ".held");
+    await symlink(tools + ".held", tools, "dir");
+    await assert.rejects(
+      f.manager.configuration(id),
+      (error) => error.code === "native_program_path",
+    );
+    await rm(tools);
+    await rename(tools + ".held", tools);
+    await writeFile(library, "changed library");
+    await assert.rejects(
+      f.manager.configuration(id),
+      (error) => error.code === "native_program_changed",
+    );
+    await writeFile(library, files["media/bin/libsynthetic.dylib"]);
+    await chmod(join(directory, "media/bin/ffprobe"), 0o600);
+    await assert.rejects(
+      f.manager.configuration(id),
+      (error) => error.code === "EACCES",
+    );
+    await chmod(join(directory, "media/bin/ffprobe"), 0o700);
+    await writeFile(join(directory, "media/bin/ffprobe"), "changed");
+    await assert.rejects(
+      f.manager.configuration(id),
+      (error) => error.code === "native_program_changed",
+    );
+  }
 });
