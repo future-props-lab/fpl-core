@@ -1,6 +1,6 @@
 # 原生集成执行边界
 
-目前完成请求/传输、账号绑定快照和任务领取组件。公开 validate/call、集成专用任务 SDK/HTTP、检查历史 CAS、后台 manager 与 Core 生命周期仍待装配，不据此宣称四应用执行页面通过。
+目前完成请求/传输、账号绑定快照、任务领取和检查历史 CAS 组件。公开 validate/call、集成专用任务 SDK/HTTP、后台 manager 与 Core 生命周期仍待装配，不据此宣称四应用执行页面通过。
 
 ## 分层与事实归属
 
@@ -9,6 +9,7 @@
 | integrations.ExecutionRepository / storage | 只读当前账号配置、原始模板/Schema、加密凭据和修订；网络、解密、进程不在 SQL 事务内运行。ExecutionSnapshot 不能序列化。 |
 | toolapi / mcpclient | 可替换的有限调用端口，返回真实确认/不明/部分观察；不持有账号、审批或任务权。HTTP 连接和凭据遮蔽各维护一份。 |
 | taskstore.OwnedIntegration | 本次新准入的私有句柄；同请求只一次领取/issue，绑定原请求、连接、凭据标识和私有 nonce。不能用任务 ID 或 marker 重建。 |
+| integrations.ValidationRepository / storage | 按冻结修订写状态、MCP 工具与检查历史；失败保留原工具，成功的空目录才清空。原 schema/迁移账本不变；已确认 check 幂等，晚到旧事实不回滚较新状态。 |
 | 待接后台应用服务 | 组合当前浏览器/grant/修订授权、准备、单次调用、历史写入与结算；拥有取消/回收 ctx，浏览器断连不取消已提交工作。 |
 
 任务保持 ApplicationID=core、Core 账号全局归属。独立应用关闭不取消共享 Core 工作。应用访问将使用集成专用有限端口，不放宽通用 task.get/events/cancel；普通账号原浏览器权限保留，应用/桥凭据不能当作用户授权。
@@ -31,4 +32,4 @@ Read-only IntegrationReport 不返回 nonce、不能序列化或产生执行句�
 
 `go test -race ./internal/taskstore ./internal/execution` 覆盖 8 并发同请求单领取/单 issue、导入 marker 无执行权、未知账本不接管、静默 SQLite IGNORE 不产生假状态/事件、取消部分结果、停止栅栏、重启不恢复执行权和真实关闭 SQLite 后的文件回执恢复。返回 task 的可变参数不能污染私有快照。配置/快照、真实 HTTP JSON/SSE 和 stdio 的相关集成包 race 另通过。
 
-通用 Task JSON 解码的动态数值精度问题已交 Go 负责聊天处理，需兼容旧 outcome 绑定并验证后组合；不在集成模块复制解析规则。以上为组件验收，未运行真实模型、用户 CLI 凭据或外部服务。尚不代表检查历史/公开路由、正式载荷或迁入真实业务数据完成。
+通用 Task JSON 精度与旧 outcome 兼容已由共享任务组件修复；组合回归验证集成任务从准入、issue、观察、结算到同请求重提均保留 `9007199254740993` 和 `1.0`，未复制解析规则。检查历史的真实 SQLite 回归覆盖并发幂等、修订冲突、账号隔离、失败/空发现、较晚恢复、200 条保留、敏感摘要、工具 Schema 精度、SQLite IGNORE 回滚与重启。以上为组件验收，未运行真实模型、用户 CLI 凭据或外部服务。尚不代表公开路由、正式载荷或迁入真实业务数据完成。

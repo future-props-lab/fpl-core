@@ -375,6 +375,92 @@
       "title": "ToolApiValidateIn",
       "type": "object"
     },
+    "IntegrationCheckOut": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "resource_kind": {
+          "enum": [
+            "tool_api",
+            "mcp"
+          ],
+          "title": "Resource Kind",
+          "type": "string"
+        },
+        "resource_id": {
+          "title": "Resource Id",
+          "type": "string"
+        },
+        "resource_name": {
+          "title": "Resource Name",
+          "type": "string"
+        },
+        "ok": {
+          "title": "Ok",
+          "type": "boolean"
+        },
+        "status_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Status Code"
+        },
+        "latency_ms": {
+          "title": "Latency Ms",
+          "type": "integer"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "resource_kind",
+        "resource_id",
+        "resource_name",
+        "ok",
+        "status_code",
+        "latency_ms",
+        "summary",
+        "created_at"
+      ],
+      "title": "IntegrationCheckOut",
+      "type": "object"
+    },
+    "ToolApiValidationOut": {
+      "properties": {
+        "check": {
+          "$ref": "#/$defs/IntegrationCheckOut"
+        },
+        "response_preview": {
+          "title": "Response Preview",
+          "type": "string"
+        },
+        "content_type": {
+          "title": "Content Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "check",
+        "response_preview",
+        "content_type"
+      ],
+      "title": "ToolApiValidationOut",
+      "type": "object"
+    },
     "McpCreateIn": {
       "properties": {
         "sensitive_result": {
@@ -676,8 +762,7 @@
             "type": "string"
           },
           "title": "Header Keys",
-          "type": "array",
-          "default": []
+          "type": "array"
         },
         "has_bearer_token": {
           "title": "Has Bearer Token",
@@ -812,6 +897,30 @@
         "input_schema"
       ],
       "title": "McpToolOut",
+      "type": "object"
+    },
+    "McpValidationOut": {
+      "properties": {
+        "check": {
+          "$ref": "#/$defs/IntegrationCheckOut"
+        },
+        "server": {
+          "$ref": "#/$defs/McpOut"
+        },
+        "tools": {
+          "items": {
+            "$ref": "#/$defs/McpToolOut"
+          },
+          "title": "Tools",
+          "type": "array"
+        }
+      },
+      "required": [
+        "check",
+        "server",
+        "tools"
+      ],
+      "title": "McpValidationOut",
       "type": "object"
     },
     "SkillTagsIn": {
