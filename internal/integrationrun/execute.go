@@ -32,7 +32,9 @@ func (m *Manager) execute(ctx context.Context, entry *job, authority Authority, 
 		return entry.owned.Check(ctx)
 	}
 	observed := Observation{ErrorCode: "call_not_issued"}
-	if err := authority.Authorize(ctx); err == nil {
+	if rejected, ok := invocation.(rejectedInvocation); ok {
+		observed.ErrorCode = rejected.code
+	} else if err := authority.Authorize(ctx); err == nil {
 		if err = m.deps.Repository.CheckExecution(ctx, snapshot, entry.operation.Operation == "call"); err == nil {
 			if _, err = entry.owned.Issue(ctx); err == nil {
 				observed = runInvocation(ctx, invocation, guard)

@@ -74,13 +74,29 @@ func (m *Manager) Start(ctx context.Context, authority Authority, request Reques
 		return protocol.Task{}, nil, err
 	}
 	snapshot, err := m.deps.Repository.LoadExecution(preparing, request.Kind, request.ResourceID, request.ToolName)
+	missingTool := false
+	if err != nil && isMissing(err) && request.Kind == "mcp" && request.Operation == "call" {
+		// A retained server with a missing tool is a rejected call, not a
+		// missing integration. Bind that failure so a later discovery cannot
+		// silently turn a retry of the same approved request into execution.
+		snapshot, err = m.deps.Repository.LoadExecution(preparing, request.Kind, request.ResourceID, "")
+		missingTool = err == nil
+	}
 	if err != nil {
 		return protocol.Task{}, nil, err
 	}
-	if request.Operation == "call" && (snapshot.Revision != request.ExpectedRevision || !snapshot.Enabled) {
-		return protocol.Task{}, nil, fault.New(409, "revision_conflict", "集成已停用或修订改变，请核对原请求")
+	var invocation Invocation
+	if missingTool {
+		invocation = rejectedInvocation{code: "mcp_tool_not_found"}
+	} else if request.Operation == "call" && (snapshot.Revision != request.ExpectedRevision || !snapshot.Enabled) {
+		code := "revision_conflict"
+		if !snapshot.Enabled {
+			code = "integration_disabled"
+		}
+		invocation = rejectedInvocation{code: code}
+	} else {
+		invocation, err = m.deps.Preparer.Prepare(preparing, snapshot, request)
 	}
-	invocation, err := m.deps.Preparer.Prepare(preparing, snapshot, request)
 	if err != nil {
 		if request.Operation == "validate" {
 			return m.preflightValidation(preparing, authority, snapshot)
@@ -90,7 +106,8 @@ func (m *Manager) Start(ctx context.Context, authority Authority, request Reques
 	if err = authority.Authorize(preparing); err != nil {
 		return protocol.Task{}, nil, err
 	}
-	if err = m.deps.Repository.CheckExecution(preparing, snapshot, request.Operation == "call"); err != nil {
+	_, rejected := invocation.(rejectedInvocation)
+	if err = m.deps.Repository.CheckExecution(preparing, snapshot, request.Operation == "call" && !rejected); err != nil {
 		return protocol.Task{}, nil, err
 	}
 	params, err := taskParameters(request, snapshot, invocation, inputHash)

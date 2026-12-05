@@ -133,9 +133,7 @@ func (m *Manager) Cancel(ctx context.Context, authority Authority, id string) (p
 		return protocol.Task{}, fault.New(409, "integration_not_owned", "没有本次运行的集成执行器；原回执保留，不会接管")
 	}
 	task, err := entry.owned.Cancel(ctx)
-	if err == nil {
-		entry.cancel()
-	}
+	entry.cancel()
 	if err != nil {
 		return protocol.Task{}, err
 	}

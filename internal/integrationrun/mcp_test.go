@@ -13,6 +13,7 @@ import (
 
 func TestNativeMCPDiscoveryProjectsToolsAndCallRetainsExactResult(t *testing.T) {
 	var calls atomic.Int32
+	var lateTool atomic.Bool
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "POST" {
 			w.WriteHeader(405)
@@ -40,6 +41,9 @@ func TestNativeMCPDiscoveryProjectsToolsAndCallRetainsExactResult(t *testing.T) 
 			result = map[string]any{"protocolVersion": "2025-11-25", "serverInfo": map[string]any{"name": "Synthetic MCP", "version": "1"}, "capabilities": map[string]any{"tools": map[string]any{}}}
 		case "tools/list":
 			result = json.RawMessage(`{"tools":[{"name":"echo","description":"synthetic tool","inputSchema":{"type":"object","properties":{"id":{"type":"integer","minimum":9007199254740993}}}}]}`)
+			if lateTool.Load() {
+				result = json.RawMessage(`{"tools":[{"name":"late","inputSchema":{"type":"object"}}]}`)
+			}
 		case "tools/call":
 			calls.Add(1)
 			result = map[string]any{"content": []any{map[string]any{"type": "text", "text": "actual synthetic-mcp-private"}}, "structuredContent": map[string]any{"echo": input.Params.Arguments}, "vendor_extension": json.Number("9007199254740993")}
@@ -85,7 +89,32 @@ func TestNativeMCPDiscoveryProjectsToolsAndCallRetainsExactResult(t *testing.T) 
 	}
 	r.RequestID = "invalid-mcp-input"
 	r.Input = json.RawMessage(`{"id":9007199254740992}`)
-	if _, _, err = m.Start(context.Background(), authority, r); err == nil || calls.Load() != 1 {
-		t.Fatal("retained exact schema did not reject invalid input before I/O", calls.Load(), err)
+	_, handle, err = m.Start(context.Background(), authority, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rejected := wait(t, handle)
+	if rejected.Task.Status != "failed" || rejected.Task.Outcome == nil || calls.Load() != 1 {
+		t.Fatal("invalid source call did not retain a failed, unissued receipt", rejected.Task, calls.Load())
+	}
+	r.RequestID, r.ToolName, r.Input = "missing-tool-call", "late", json.RawMessage(`{}`)
+	_, handle, err = m.Start(context.Background(), authority, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	missing := wait(t, handle)
+	if missing.Task.Status != "failed" || calls.Load() != 1 {
+		t.Fatal("missing tool did not retain failure receipt", missing.Task)
+	}
+	lateTool.Store(true)
+	refresh := Request{RequestID: "discovery-adds-late-tool", Kind: "mcp", ResourceID: item.ID, Operation: "validate"}
+	_, handle, err = m.Start(context.Background(), authority, refresh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = wait(t, handle)
+	retried, handle, err := m.Start(context.Background(), authority, r)
+	if err != nil || handle != nil || retried.ID != missing.Task.ID || retried.Status != "failed" || calls.Load() != 1 {
+		t.Fatal("new discovery made old failed request execute", retried, calls.Load(), err)
 	}
 }

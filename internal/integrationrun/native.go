@@ -26,6 +26,17 @@ type Native struct {
 }
 
 func (n Native) Prepare(ctx context.Context, snapshot integrations.ExecutionSnapshot, request Request) (Invocation, error) {
+	invocation, err := n.prepare(ctx, snapshot, request)
+	if err != nil && request.Operation == "call" {
+		// Original calls create a failed task receipt for local preparation
+		// rejection too. Retrying that request ID must not become execution
+		// merely because the environment or schema was repaired later.
+		return rejectedInvocation{code: "integration_preparation_failed"}, nil
+	}
+	return invocation, err
+}
+
+func (n Native) prepare(ctx context.Context, snapshot integrations.ExecutionSnapshot, request Request) (Invocation, error) {
 	if snapshot.Kind == "tool_api" && snapshot.Tool != nil {
 		secret, err := n.decrypt(snapshot.SecretCiphertext)
 		if err != nil {
