@@ -415,7 +415,11 @@ func serve(ctx context.Context, root string, port int, options ...serveOptions) 
 		if err := actions.Flush(ctx); err != nil {
 			return err
 		}
-		return profiles.PrepareStop(ctx)
+		all, err := accounts.Accounts(ctx)
+		if err != nil {
+			return err
+		}
+		return profiles.PrepareStopForAccounts(ctx, all)
 	}, Resume: func(context.Context) error { return nil }}
 	fmt.Println("FPL Core Go:", origin)
 	serveErr := lifecycle.Serve(ctx, listener, httpapi.Boundary(origin, control.Handler(mux, hooks)))
