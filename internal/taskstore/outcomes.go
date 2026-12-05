@@ -88,7 +88,7 @@ func readOutcome(path string) (receipt outcomeReceipt, err error) {
 		return receipt, fault.New(422, "invalid_outcome_receipt", "任务结果回执无效")
 	}
 	var extra any
-	if decoder.Decode(&extra) != io.EOF || receipt.Schema != 1 || receipt.Outcome.RecordedAt <= 0 {
+	if decoder.Decode(&extra) != io.EOF || (receipt.Schema != 1 && receipt.Schema != 2) || receipt.Outcome.RecordedAt <= 0 {
 		return receipt, fault.New(422, "invalid_outcome_receipt", "任务结果回执版本无效")
 	}
 	if err := validateOutcome(receipt.Outcome); err != nil {
@@ -141,7 +141,7 @@ func (s *Store) Settle(ctx context.Context, task Task, outcome protocol.TaskOutc
 	} else if problem, ok := err.(*fault.Error); ok && problem.Status == 404 {
 		return Task{}, err
 	}
-	receipt := outcomeReceipt{Schema: 1, TaskID: task.ID, Binding: binding, Outcome: outcome}
+	receipt := outcomeReceipt{Schema: 2, TaskID: task.ID, Binding: binding, Outcome: outcome}
 	receipt.Outcome.RecordedAt = s.timestamp()
 	var writeErr error
 	if _, err := os.Lstat(path); err == nil {
@@ -149,8 +149,15 @@ func (s *Store) Settle(ctx context.Context, task Task, outcome protocol.TaskOutc
 		if err != nil {
 			return Task{}, err
 		}
-		if prior.TaskID != task.ID || prior.Binding != binding || !equalOutcome(prior.Outcome, outcome) {
+		if prior.TaskID != task.ID || !equalOutcome(prior.Outcome, outcome) {
 			return Task{}, fault.New(409, "outcome_conflict", "任务已有不同的执行结果回执")
+		}
+		match, err := matchOutcomeBinding(task, prior)
+		if err != nil {
+			return Task{}, err
+		}
+		if match == outcomeLegacyPrecisionReview {
+			return s.applyOutcome(ctx, prior)
 		}
 		receipt = prior
 	} else if !os.IsNotExist(err) {
@@ -177,12 +184,12 @@ func (s *Store) applyOutcome(ctx context.Context, receipt outcomeReceipt) (task 
 		if err != nil {
 			return err
 		}
-		binding, err := outcomeBinding(task)
+		match, err := matchOutcomeBinding(task, receipt)
 		if err != nil {
 			return err
 		}
-		if binding != receipt.Binding || task.ExecutionProtocol != 2 {
-			return fault.New(409, "outcome_binding_conflict", "任务结果与原执行输入不匹配")
+		if match == outcomeLegacyPrecisionReview {
+			return s.markOutcomePrecisionReview(ctx, tx, &task, receipt)
 		}
 		if task.Outcome != nil {
 			if !equalOutcome(*task.Outcome, receipt.Outcome) {
@@ -217,12 +224,12 @@ func (s *Store) applyOutcome(ctx context.Context, receipt outcomeReceipt) (task 
 		if err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, "UPDATE tasks SET status=?,value=? WHERE id=?", task.Status, string(raw), task.ID); err != nil {
+		if err := outcomeWriteOne(ctx, tx, "UPDATE tasks SET status=?,value=? WHERE id=?", task.Status, string(raw), task.ID); err != nil {
 			return err
 		}
 		if prior != task.Status {
 			value, _ := json.Marshal(map[string]string{"status": task.Status})
-			if _, err := tx.ExecContext(ctx, "INSERT INTO events(task_id,kind,value,created) VALUES(?,?,?,?)", task.ID, "task_status", string(value), s.timestamp()); err != nil {
+			if err := outcomeWriteOne(ctx, tx, "INSERT INTO events(task_id,kind,value,created) VALUES(?,?,?,?)", task.ID, "task_status", string(value), s.timestamp()); err != nil {
 				return err
 			}
 		}
@@ -230,9 +237,11 @@ func (s *Store) applyOutcome(ctx context.Context, receipt outcomeReceipt) (task 
 		if err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, "INSERT INTO events(task_id,kind,value,created) VALUES(?,?,?,?)", task.ID, "task_outcome", string(value), s.timestamp())
-		return err
+		return outcomeWriteOne(ctx, tx, "INSERT INTO events(task_id,kind,value,created) VALUES(?,?,?,?)", task.ID, "task_outcome", string(value), s.timestamp())
 	})
+	if err == nil && hasOutcomePrecisionReview(task) {
+		return task, outcomePrecisionProblem()
+	}
 	return task, err
 }
 func (s *Store) removeOutcome(path string) error {
@@ -279,6 +288,10 @@ func (s *Store) FlushOutcomes(ctx context.Context) error {
 			return fault.New(409, "outcome_binding_conflict", "任务结果回执编号不匹配")
 		}
 		if _, err := s.applyOutcome(ctx, receipt); err != nil {
+			var problem *fault.Error
+			if errors.As(err, &problem) && problem.Code == outcomePrecisionCode {
+				continue
+			}
 			return err
 		}
 		if err := s.removeOutcome(path); err != nil {
