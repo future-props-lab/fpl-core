@@ -12,7 +12,13 @@ import (
 
 // ProjectLibrary is supplied by the application that owns the project. Core
 // authenticates the HTTP actor but never discovers a provider database or rules.
+type ProjectUploadStatus struct {
+	RequestID string       `json:"request_id"`
+	State     string       `json:"state"`
+	File      *assets.File `json:"file,omitempty"`
+}
 type ProjectLibrary interface {
+	ProjectUploadReceipt(context.Context, string, string, string, func(context.Context) error) (ProjectUploadStatus, error)
 	ProjectFiles(context.Context, string, string, assets.LibraryQuery, bool, func(context.Context) error) ([]assets.File, error)
 	ProjectFolders(context.Context, string, string, func(context.Context) error) ([]assets.Folder, error)
 	UploadProject(context.Context, string, string, ProjectUpload, func(context.Context) error) (assets.File, error)

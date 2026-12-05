@@ -139,3 +139,13 @@ func TestProjectLibraryBorrowedMultipartStreamsAndCSRF(t *testing.T) {
 		t.Fatal("port", w.Code, w.Body.String(), p)
 	}
 }
+
+func (p *projectPort) ProjectUploadReceipt(ctx context.Context, owner, project, id string, fresh func(context.Context) error) (ProjectUploadStatus, error) {
+	p.calls++
+	p.owner = owner
+	p.project = project
+	if p.after != nil {
+		p.after()
+	}
+	return ProjectUploadStatus{RequestID: id, State: "pending"}, nil
+}

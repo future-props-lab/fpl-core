@@ -51,6 +51,32 @@ func ordinary(r *http.Request) error {
 	return nil
 }
 func (a Library) Install(mux *http.ServeMux) {
+	mux.HandleFunc("GET /v1/file-uploads/{request}", wrap(func(w http.ResponseWriter, r *http.Request) error {
+		id, err := owner(r, false)
+		if err != nil {
+			return err
+		}
+		project := r.URL.Query().Get("project_id")
+		if project == "" {
+			return fault.New(422, "validation_error", "需要明确项目范围")
+		}
+		if a.Projects == nil {
+			return projectUnavailable()
+		}
+		fresh, err := projectFresh(r)
+		if err != nil {
+			return err
+		}
+		status, err := a.Projects.ProjectUploadReceipt(r.Context(), id, project, r.PathValue("request"), fresh)
+		if err != nil {
+			return err
+		}
+		if err = fresh(r.Context()); err != nil {
+			return err
+		}
+		jsonio.Write(w, 200, status)
+		return nil
+	}))
 	mux.HandleFunc("POST /v1/files/svg/preview", wrap(func(w http.ResponseWriter, r *http.Request) error {
 		if _, err := owner(r, false); err != nil {
 			return err
