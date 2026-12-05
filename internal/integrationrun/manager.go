@@ -51,7 +51,12 @@ type Result struct {
 }
 
 // Handle only waits for the already admitted attempt. It cannot issue work.
-type Handle struct{ job *job }
+type Handle struct {
+	job *job
+	// Only the Start call that newly admitted this job receives control.
+	// Looking up a duplicate request returns a read-only wait handle.
+	newlyOwned bool
+}
 
 func (h *Handle) Wait(ctx context.Context) (Result, error) {
 	if h == nil || h.job == nil {

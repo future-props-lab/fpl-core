@@ -133,7 +133,7 @@ func (m *Manager) Start(ctx context.Context, authority Authority, request Reques
 			return protocol.Task{}, nil, err
 		}
 		if entry != nil {
-			return task.Public(), &Handle{entry}, nil
+			return task.Public(), &Handle{job: entry}, nil
 		}
 		return task.Public(), nil, nil
 	}
@@ -143,14 +143,14 @@ func (m *Manager) Start(ctx context.Context, authority Authority, request Reques
 	transferred = true
 	go m.execute(jobCtx, entry, authority, snapshot, invocation)
 	m.mu.Unlock()
-	return task.Public(), &Handle{entry}, nil
+	return task.Public(), &Handle{job: entry, newlyOwned: true}, nil
 }
 
 func (m *Manager) active(id string) *Handle {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if entry := m.entries[id]; entry != nil {
-		return &Handle{entry}
+		return &Handle{job: entry}
 	}
 	return nil
 }

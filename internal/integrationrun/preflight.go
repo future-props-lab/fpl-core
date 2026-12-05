@@ -30,5 +30,5 @@ func (m *Manager) preflightValidation(ctx context.Context, authority Authority, 
 	}
 	entry := &job{done: make(chan struct{}), result: Result{Validation: validation}}
 	close(entry.done)
-	return protocol.Task{}, &Handle{entry}, nil
+	return protocol.Task{}, &Handle{job: entry}, nil
 }
