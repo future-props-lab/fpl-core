@@ -16,6 +16,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/assistant"
 	"github.com/future-props-lab/fpl-core/internal/catalog"
 	"github.com/future-props-lab/fpl-core/internal/execution"
+	"github.com/future-props-lab/fpl-core/internal/integrationrun"
 	integrationstorage "github.com/future-props-lab/fpl-core/internal/integrations/storage"
 	"github.com/future-props-lab/fpl-core/internal/resources"
 	"github.com/future-props-lab/fpl-core/internal/secrets"
@@ -36,15 +37,16 @@ type intent struct {
 	MigrationSource string `json:"migration_source_sha256,omitempty"`
 }
 type Tenant struct {
-	AccountID     string
-	AssistantBoot string
-	Assistant     *assistant.Store
-	Integrations  *integrationstorage.Store
-	Store         *taskstore.Store
-	Resources     *resources.Library
-	Cipher        *secrets.Cipher
-	Catalog       catalog.Catalog
-	Execution     *execution.Broker
+	AccountID       string
+	AssistantBoot   string
+	Assistant       *assistant.Store
+	Integrations    *integrationstorage.Store
+	IntegrationJobs *integrationrun.Manager
+	Store           *taskstore.Store
+	Resources       *resources.Library
+	Cipher          *secrets.Cipher
+	Catalog         catalog.Catalog
+	Execution       *execution.Broker
 }
 type Manager struct {
 	root                string
@@ -52,6 +54,8 @@ type Manager struct {
 	mu                  sync.Mutex
 	opened              map[string]*Tenant
 	closed              bool
+	closeDone           chan struct{}
+	closeError          error
 	stopping            bool
 	Authorize           func(context.Context, string, string) error
 	AuthorizeCredential func(context.Context, string, string) error
@@ -68,7 +72,7 @@ func New(root string) (*Manager, error) {
 			return nil, err
 		}
 	}
-	return &Manager{root: canonical, boot: rand.Text(), opened: map[string]*Tenant{}}, nil
+	return &Manager{root: canonical, boot: rand.Text(), opened: map[string]*Tenant{}, closeDone: make(chan struct{})}, nil
 }
 
 // InitializeProfile is used only for explicit initialization or migration.
@@ -325,6 +329,12 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 		return nil, err
 	}
 	t := &Tenant{AccountID: a.ID, AssistantBoot: m.boot, Assistant: chats, Integrations: integrations, Store: store, Resources: library, Cipher: cipher, Catalog: catalog.Catalog{Store: store, Cipher: cipher}}
+	t.IntegrationJobs, err = m.newIntegrationJobs(t)
+	if err != nil {
+		chats.Close()
+		store.Close()
+		return nil, err
+	}
 	t.Execution = execution.New(store, t.Catalog, execution.NewHTTPDriver(t.Catalog, library))
 	if m.Authorize != nil {
 		t.Execution.Authorize = func(ctx context.Context, application string) error { return m.Authorize(ctx, a.ID, application) }
@@ -333,6 +343,7 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 		t.Execution.AuthorizeCredential = func(ctx context.Context, id string) error { return m.AuthorizeCredential(ctx, a.ID, id) }
 	}
 	if err := t.Execution.ResumeNativeQueue(ctx); err != nil {
+		err = errors.Join(err, t.IntegrationJobs.Close())
 		t.Execution.Close()
 		chats.Close()
 		store.Close()
@@ -344,8 +355,8 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 }
 func (m *Manager) Revoke(ctx context.Context, accountID, application string) error {
 	m.mu.Lock()
-	defer m.mu.Unlock()
 	t := m.opened[accountID]
+	m.mu.Unlock()
 	if t == nil {
 		return nil
 	}
@@ -353,24 +364,62 @@ func (m *Manager) Revoke(ctx context.Context, accountID, application string) err
 	if err != nil {
 		return err
 	}
+	var result error
 	for _, row := range rows {
-		if application == "" || row.Request.ApplicationID == application {
-			if _, err := t.Execution.Cancel(ctx, row.ID); err != nil {
-				return err
+		if application != "" && row.Request.ApplicationID != application {
+			continue
+		}
+		switch taskstore.ExecutionOwner(row) {
+		case taskstore.IntegrationOwner:
+			if t.IntegrationJobs != nil {
+				_, err := t.IntegrationJobs.CancelOwnedForRevocation(ctx, row.ID)
+				result = errors.Join(result, err)
 			}
+		case taskstore.UnknownOwner:
+			// A protocol-2 marker never grants cancellation power to another
+			// controller. Original legacy model cancellation behavior stays separate.
+			if row.ExecutionProtocol == 2 {
+				continue
+			}
+			fallthrough
+		default:
+			_, err := t.Execution.Cancel(ctx, row.ID)
+			result = errors.Join(result, err)
 		}
 	}
-	return nil
+	return result
 }
 func (m *Manager) Close() error {
 	m.mu.Lock()
-	defer m.mu.Unlock()
+	if m.closeDone == nil {
+		m.closeDone = make(chan struct{})
+	}
+	if m.closed {
+		done := m.closeDone
+		m.mu.Unlock()
+		<-done
+		m.mu.Lock()
+		err := m.closeError
+		m.mu.Unlock()
+		return err
+	}
 	m.closed = true
+	opened := m.opened
+	m.opened = map[string]*Tenant{}
+	m.mu.Unlock()
+	// Child admission can be waiting for the parent gate. Never join child
+	// managers or close their stores while holding that gate.
 	var result error
-	for _, t := range m.opened {
+	for _, t := range opened {
+		if t.IntegrationJobs != nil {
+			result = errors.Join(result, t.IntegrationJobs.Close())
+		}
 		result = errors.Join(result, t.Execution.Close(), t.Assistant.Close(), t.Integrations.Close(), t.Store.Close())
 	}
-	m.opened = map[string]*Tenant{}
+	m.mu.Lock()
+	m.closeError = result
+	close(m.closeDone)
+	m.mu.Unlock()
 	return result
 }
 

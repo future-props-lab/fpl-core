@@ -14,6 +14,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"syscall"
+	"time"
 
 	"github.com/future-props-lab/fpl-core/apphost"
 	"github.com/future-props-lab/fpl-core/internal/assistantaction"
@@ -385,6 +386,9 @@ func serve(ctx context.Context, root string, port int, options ...serveOptions) 
 	defer turns.Close()
 	actions := assistantaction.New()
 	defer actions.Close()
+	stopDelivery := runActionDelivery(ctx, actions, 500*time.Millisecond)
+	defer stopDelivery()
+	pendingOutcomes := func() int { return profiles.PendingOutcomes() + actions.PendingOutcomes() }
 	bridges := (httpapi.Business{Identity: identityAPI, Tenants: profiles, Agents: agents, Turns: turns, Actions: actions}).Install(mux)
 	defer bridges.Close()
 	if config.WebRoot != "" {
@@ -395,10 +399,10 @@ func serve(ctx context.Context, root string, port int, options ...serveOptions) 
 		mux.Handle("/", web)
 	}
 	for _, path := range []string{"GET /ready", "GET /health"} {
-		mux.HandleFunc(path, coreHealth(stored.Record.Instance, profiles.PendingOutcomes, profiles.Stopping))
+		mux.HandleFunc(path, coreHealth(stored.Record.Instance, pendingOutcomes, profiles.Stopping))
 	}
 	control, err := daemon.Publish(root, origin, daemon.Identity{Service: "fpl-core", Instance: stored.Record.Instance}, version, func(context.Context) error {
-		if profiles.Stopping() || profiles.PendingOutcomes() > 0 {
+		if profiles.Stopping() || pendingOutcomes() > 0 {
 			return fault.New(409, "core_not_ready", "Core 正在退出或等待回执")
 		}
 		return nil
@@ -407,11 +411,22 @@ func serve(ctx context.Context, root string, port int, options ...serveOptions) 
 		return err
 	}
 	defer control.Close()
-	hooks := daemon.Hooks{Stop: cancel, PrepareStop: func(ctx context.Context, _ string) error { return profiles.PrepareStop(ctx) }, Resume: func(context.Context) error { return nil }}
+	hooks := daemon.Hooks{Stop: cancel, PrepareStop: func(ctx context.Context, _ string) error {
+		if err := actions.Flush(ctx); err != nil {
+			return err
+		}
+		return profiles.PrepareStop(ctx)
+	}, Resume: func(context.Context) error { return nil }}
 	fmt.Println("FPL Core Go:", origin)
 	serveErr := lifecycle.Serve(ctx, listener, httpapi.Boundary(origin, control.Handler(mux, hooks)))
+	// Keep all account stores alive until child effects have observed and
+	// locally delivered their cancellation/confirmation. Deferred cleanup alone
+	// would run after the explicit profile close in this return expression.
 	bridges.Close()
-	return errors.Join(serveErr, profiles.Close())
+	actionErr := actions.Close()
+	turnErr := turns.Close()
+	stopDelivery()
+	return errors.Join(serveErr, actionErr, turnErr, profiles.Close())
 }
 
 func coreHealth(instance string, pendingOutcomes func() int, stopping ...func() bool) http.HandlerFunc {
