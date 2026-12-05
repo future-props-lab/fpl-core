@@ -1,0 +1,215 @@
+{
+  "source_sha256": "217f4a0ae52200afe83f6d23471abd89c96dc81b472cdb4b585f67c05c2b503c",
+  "cases": [
+    {
+      "status": 400,
+      "body": "{\"error\":{\"message\":\"private-fixture\"}}",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 400,
+      "body": "{\"data\":[{\"url\":\"data:image/png;base64,QUJD\"}],\"error\":\"private-fixture\"}",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 400,
+      "body": "[{\"error\":\"private-fixture\"}]",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 400,
+      "body": "\"private-fixture\"",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 400,
+      "body": "123",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 400,
+      "body": "true",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 400,
+      "body": "null",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 401,
+      "body": "{\"error\":{\"message\":\"private-fixture\"}}",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 401,
+      "body": "{\"data\":[{\"url\":\"data:image/png;base64,QUJD\"}],\"error\":\"private-fixture\"}",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 401,
+      "body": "[{\"error\":\"private-fixture\"}]",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 401,
+      "body": "\"private-fixture\"",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 401,
+      "body": "123",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 401,
+      "body": "true",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 401,
+      "body": "null",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 429,
+      "body": "{\"error\":{\"message\":\"private-fixture\"}}",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 429,
+      "body": "{\"data\":[{\"url\":\"data:image/png;base64,QUJD\"}],\"error\":\"private-fixture\"}",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 429,
+      "body": "[{\"error\":\"private-fixture\"}]",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 429,
+      "body": "\"private-fixture\"",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 429,
+      "body": "123",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 429,
+      "body": "true",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 429,
+      "body": "null",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 500,
+      "body": "{\"error\":{\"message\":\"private-fixture\"}}",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 500,
+      "body": "{\"data\":[{\"url\":\"data:image/png;base64,QUJD\"}],\"error\":\"private-fixture\"}",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 500,
+      "body": "[{\"error\":\"private-fixture\"}]",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 500,
+      "body": "\"private-fixture\"",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 500,
+      "body": "123",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 500,
+      "body": "true",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 500,
+      "body": "null",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 599,
+      "body": "{\"error\":{\"message\":\"private-fixture\"}}",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 599,
+      "body": "{\"data\":[{\"url\":\"data:image/png;base64,QUJD\"}],\"error\":\"private-fixture\"}",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 599,
+      "body": "[{\"error\":\"private-fixture\"}]",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 599,
+      "body": "\"private-fixture\"",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 599,
+      "body": "123",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 599,
+      "body": "true",
+      "known_http_rejection": true,
+      "posts": 1
+    },
+    {
+      "status": 599,
+      "body": "null",
+      "known_http_rejection": true,
+      "posts": 1
+    }
+  ]
+}

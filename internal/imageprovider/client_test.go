@@ -87,7 +87,7 @@ func TestActualSinglePOSTSourceWireAndPrivateURL(t *testing.T) {
 		t.Fatal("private result escaped")
 	}
 }
-func TestHTTPUnknownNeverRetriesOrFollowsRedirect(t *testing.T) {
+func TestHTTPResponsesNeverRetryOrFollowRedirect(t *testing.T) {
 	for _, status := range []int{302, 400, 429, 500} {
 		t.Run(fmt.Sprint(status), func(t *testing.T) {
 			var calls atomic.Int32

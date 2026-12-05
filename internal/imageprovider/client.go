@@ -2,6 +2,7 @@ package imageprovider
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"github.com/future-props-lab/fpl-core/internal/providerresult"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 type Client struct {
@@ -63,11 +65,21 @@ func (c *Client) Submit(ctx context.Context, a Access, p Prepared, refs []Refere
 		return o, e
 	}
 	files := make([]io.ReadCloser, 0, len(refs))
-	defer func() {
-		for _, f := range files {
-			f.Close()
+	filesClosed := false
+	closeFiles := func() error {
+		if filesClosed {
+			return nil
 		}
-	}()
+		filesClosed = true
+		var first error
+		for _, f := range files {
+			if err := f.Close(); err != nil && first == nil {
+				first = err
+			}
+		}
+		return first
+	}
+	defer closeFiles()
 	for _, ref := range refs {
 		if e = authorize(ctx, a); e != nil {
 			return o, e
@@ -97,9 +109,7 @@ func (c *Client) Submit(ctx context.Context, a Access, p Prepared, refs []Refere
 	req, e := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint, providerresult.ProtectUpload(body, timer, 300*time.Second))
 	if e != nil {
 		body.Close()
-		for _, f := range files {
-			f.Close()
-		}
+		closeFiles()
 		<-bodyDone
 		return o, failure("invalid_request", false)
 	}
@@ -109,10 +119,8 @@ func (c *Client) Submit(ctx context.Context, a Access, p Prepared, refs []Refere
 	key = ""
 	response, requestErr := c.http.Do(req)
 	timer.Stop()
-	body.Close()
-	for _, f := range files {
-		f.Close()
-	}
+	bodyCloseErr := body.Close()
+	fileCloseErr := closeFiles()
 	streamErr := <-bodyDone
 	if requestErr != nil {
 		if response != nil && response.Body != nil {
@@ -125,13 +133,21 @@ func (c *Client) Submit(ctx context.Context, a Access, p Prepared, refs []Refere
 	}
 	response.Body = providerresult.ProtectReads(response.Body, timer, 300*time.Second)
 	o.data.HTTPStatus = response.StatusCode
-	// Non-success bodies cannot mint a positive media capability or fill disk.
-	var sink providerresult.InlineSink
-	if response.StatusCode < 400 {
-		sink = c.inline
+	// Error responses have no media authority. Source calls response.json()
+	// before is_error, including scalar/array/null JSON roots. Read only a bounded
+	// metadata body here; never pass it to InlineSink or retain its text.
+	var parsed map[string]any
+	var parseErr error
+	if response.StatusCode >= 400 {
+		parseErr = readRejectionJSON(response.Body)
+	} else {
+		parsed, parseErr = providerresult.ReadObject(ctx, response.Body, c.inline, "data")
 	}
-	parsed, parseErr := providerresult.ReadObject(ctx, response.Body, sink, "data")
 	closeErr := response.Body.Close()
+	confirmedRejection := response.StatusCode >= 400 && response.StatusCode < 600 && parseErr == nil && closeErr == nil && streamErr == nil && bodyCloseErr == nil && fileCloseErr == nil
+	if confirmedRejection {
+		o.data.State = "failed"
+	}
 	if response.StatusCode < 400 {
 		items, ok := parsed["data"].([]any)
 		if ok && len(items) == 1 {
@@ -156,16 +172,30 @@ func (c *Client) Submit(ctx context.Context, a Access, p Prepared, refs []Refere
 		}
 	}
 	if authorize(ctx, a) != nil {
-		return o, failure("authorization_revoked", true)
+		return o, &Fault{Code: "authorization_revoked", Attempted: true, Uncertain: !confirmedRejection}
+	}
+	if confirmedRejection {
+		return o, &Fault{Code: "http_rejected", Attempted: true, Uncertain: false}
 	}
 	if response.StatusCode >= 400 {
 		return o, failure("http_unconfirmed", true)
 	}
-	if streamErr != nil || closeErr != nil || parseErr != nil {
+	if streamErr != nil || closeErr != nil || parseErr != nil || bodyCloseErr != nil || fileCloseErr != nil {
 		return o, failure("response_unconfirmed", true)
 	}
 	if !o.HasResultURL() {
 		return o, failure("result_unconfirmed", true)
 	}
 	return o, nil
+}
+
+// Keep the existing 2 MiB non-media metadata budget and strict JSON syntax.
+// A valid error body is evidence of the status only: its content is discarded.
+func readRejectionJSON(body io.Reader) error {
+	const limit = 2 << 20
+	raw, err := io.ReadAll(io.LimitReader(body, limit+1))
+	if err != nil || len(raw) > limit || !utf8.Valid(raw) || !json.Valid(raw) {
+		return failure("response_unconfirmed", true)
+	}
+	return nil
 }
