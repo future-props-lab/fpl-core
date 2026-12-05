@@ -1,9 +1,11 @@
 package assistant
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/future-props-lab/fpl-core/protocol"
@@ -36,6 +38,10 @@ func (o OwnedRun) Heartbeat(ctx context.Context) error {
 // Append accepts events only from the server-held run handle. Client event,
 // heartbeat and finish routes remain 410 and cannot manufacture this handle.
 func (o OwnedRun) Append(ctx context.Context, raw json.RawMessage) (out json.RawMessage, err error) {
+	return o.appendEvent(ctx, raw, nil)
+}
+
+func (o OwnedRun) appendEvent(ctx context.Context, raw json.RawMessage, saved *protocol.AssistantGeneratedImage) (out json.RawMessage, err error) {
 	b, err := input[struct {
 		Kind    string          `json:"kind"`
 		Payload json.RawMessage `json:"payload"`
@@ -46,6 +52,9 @@ func (o OwnedRun) Append(ctx context.Context, raw json.RawMessage) (out json.Raw
 	}
 	if len(b.Payload) > 1<<20 {
 		return nil, fault.New(422, "event_too_large", "运行事件超过 1 MiB")
+	}
+	if strings.HasPrefix(b.Key, "instruction:") || strings.HasPrefix(b.Key, "codex-image:") && saved == nil {
+		return nil, fault.New(422, "reserved_event_key", "此事件回执由Go持久化端口维护")
 	}
 	r := o.records
 	err = sqlite.Transaction(ctx, r.store.db, func(tx *sql.Tx) error {
@@ -119,7 +128,31 @@ func (o OwnedRun) Append(ctx context.Context, raw json.RawMessage) (out json.Raw
 				return fault.New(403, "image_generation_disabled", "当前运行未启用生图")
 			}
 			if image.Status == "completed" {
-				return fault.New(422, "image_original_required", "图片须通过原件保存端口登记后发布")
+				if saved == nil {
+					return fault.New(422, "image_original_required", "图片须通过原件保存端口登记后发布")
+				}
+				proof, e := json.Marshal(saved)
+				if e != nil {
+					return e
+				}
+				proof, e = contracts().Normalize("GeneratedImage", proof)
+				if e != nil {
+					return e
+				}
+				if !bytes.Equal(bytes.TrimSpace(proof), bytes.TrimSpace(image.Image)) {
+					return fault.New(409, "image_receipt_conflict", "原件与图片事件不一致")
+				}
+				var images []json.RawMessage
+				if prior, ok := config["generated_images"]; ok {
+					if e = json.Unmarshal(prior, &images); e != nil {
+						return e
+					}
+				}
+				images = append(images, proof)
+				config["generated_images"], e = json.Marshal(images)
+				if e != nil {
+					return e
+				}
 			}
 		}
 		if sequence == 1<<63-1 {

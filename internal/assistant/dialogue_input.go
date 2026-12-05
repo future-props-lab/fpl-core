@@ -56,17 +56,24 @@ func dialogueImageNames(agent string, refs []protocol.AssistantReference) []stri
 	if agent != "codex" {
 		return out
 	}
-	extensions := map[string]bool{".avif": true, ".bmp": true, ".gif": true, ".jpeg": true, ".jpg": true, ".png": true, ".tif": true, ".tiff": true, ".webp": true}
 	seen := map[string]bool{}
 	for _, ref := range refs {
 		name := ref.Name
-		if ref.Target != nil || ref.Source != "imports" || ref.ID != "file:"+name || seen[name] || strings.HasPrefix(name, ".amadeus-") || strings.ContainsRune(name, 0) || path.Base(name) != name || !extensions[strings.ToLower(path.Ext(name))] {
+		if ref.Target != nil || ref.Source != "imports" || ref.ID != "file:"+name || seen[name] || strings.HasPrefix(name, ".amadeus-") || strings.ContainsRune(name, 0) || path.Base(name) != name || !dialogueImageExtension(name) {
 			continue
 		}
 		out = append(out, name)
 		seen[name] = true
 	}
 	return out
+}
+
+func dialogueImageExtension(name string) bool {
+	switch strings.ToLower(path.Ext(name)) {
+	case ".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp":
+		return true
+	}
+	return false
 }
 
 // BuildDialogueSnapshot consumes the admitted durable RunOut, never a second

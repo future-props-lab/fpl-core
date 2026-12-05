@@ -21,6 +21,29 @@ type AssistantWorkFile struct {
 	Bytes  int64  `json:"bytes"`
 	SHA256 string `json:"sha256"`
 }
+
+// AssistantImageMetadata describes decoded bytes, never a local file path.
+type AssistantImageMetadata struct {
+	Bytes  int64  `json:"bytes"`
+	SHA256 string `json:"sha256"`
+	MIME   string `json:"mime_type"`
+	Width  int64  `json:"width"`
+	Height int64  `json:"height"`
+}
+type AssistantImagePart struct {
+	Type string `json:"type"`
+	Data string `json:"data"`
+	MIME string `json:"mimeType"`
+}
+type AssistantGeneratedImage struct {
+	Kind   string `json:"kind"`
+	Name   string `json:"name"`
+	Bytes  int64  `json:"bytes"`
+	SHA256 string `json:"sha256"`
+	MIME   string `json:"mime_type"`
+	Width  int64  `json:"width"`
+	Height int64  `json:"height"`
+}
 type AssistantRunInput struct {
 	AgentID              string               `json:"agent_id"`
 	AgentModel           string               `json:"agent_model"`

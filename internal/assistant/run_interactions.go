@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"unicode/utf8"
 
+	"github.com/future-props-lab/fpl-core/protocol"
+
 	"github.com/future-props-lab/fpl-kit/fault"
 	"github.com/future-props-lab/fpl-kit/sqlite"
 )
@@ -144,16 +146,30 @@ func (o OwnedRun) pause(ctx context.Context, tx *sql.Tx, status string) error {
 }
 
 func (r Records) saveOwnedPartial(ctx context.Context, tx *sql.Tx, id, status, stamp string) (response sql.NullString, err error) {
-	var partial string
-	if err = tx.QueryRowContext(ctx, "SELECT partial_text,response_message_id FROM amadeus_runs WHERE id=? AND owner_user_id=? AND user_id=?", id, r.owner, r.user).Scan(&partial, &response); err != nil {
+	var partial, config string
+	if err = tx.QueryRowContext(ctx, "SELECT partial_text,response_message_id,execution_config FROM amadeus_runs WHERE id=? AND owner_user_id=? AND user_id=?", id, r.owner, r.user).Scan(&partial, &response, &config); err != nil {
 		return response, err
 	}
-	if partial != "" && !response.Valid {
+	var saved struct {
+		Images []protocol.AssistantGeneratedImage `json:"generated_images"`
+	}
+	if err = json.Unmarshal([]byte(config), &saved); err != nil {
+		return response, err
+	}
+	refs := []protocol.AssistantReference{}
+	for _, image := range saved.Images {
+		refs = append(refs, protocol.AssistantReference{ID: "file:outputs:" + image.Name, Application: "amadeus", Name: image.Name, Value: image.Name, Source: "outputs"})
+	}
+	encodedRefs, err := json.Marshal(refs)
+	if err != nil {
+		return response, err
+	}
+	if (partial != "" || len(refs) > 0) && !response.Valid {
 		mid, err := uuid()
 		if err != nil {
 			return response, err
 		}
-		if _, err = tx.ExecContext(ctx, "INSERT INTO amadeus_messages(id,conversation_id,owner_user_id,role,content,references_json,run_id,status,pinned,created_at) SELECT ?,conversation_id,owner_user_id,'assistant',?,'[]',id,?,0,? FROM amadeus_runs WHERE id=?", mid, partial, status, stamp, id); err != nil {
+		if _, err = tx.ExecContext(ctx, "INSERT INTO amadeus_messages(id,conversation_id,owner_user_id,role,content,references_json,run_id,status,pinned,created_at) SELECT ?,conversation_id,owner_user_id,'assistant',?,?,id,?,0,? FROM amadeus_runs WHERE id=?", mid, partial, string(encodedRefs), status, stamp, id); err != nil {
 			return response, err
 		}
 		response = sql.NullString{String: mid, Valid: true}
