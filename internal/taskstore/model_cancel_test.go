@@ -3,6 +3,7 @@ package taskstore
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"github.com/future-props-lab/fpl-core/protocol"
 	"testing"
 )
@@ -97,5 +98,33 @@ func TestUnissuedCancellationProofCannotSurviveAnotherIssueOrFailedWrite(t *test
 	value, _ = s.Task(ctx, queued.ID)
 	if value.Status != "queued" || len(value.extra[modelUnissuedCancellation]) != 0 {
 		t.Fatal("failed write leaked cancellation proof")
+	}
+}
+
+func TestQueuedHistoricalEvidenceCannotBeIssuedOrCancelledAsUnsent(t *testing.T) {
+	mutations := []func(*Task){
+		func(task *Task) { task.ProviderTaskID = "prior-provider-id" },
+		func(task *Task) { task.ResultURL = "https://private.invalid/prior" },
+		func(task *Task) { task.Text = "prior partial" },
+		func(task *Task) { task.Result = json.RawMessage(`{"prior":1.0}`) },
+		func(task *Task) { task.Progress = 30 },
+		func(task *Task) { task.Error = &TaskError{Code: "unknown", Message: "unknown"} },
+	}
+	for index, mutate := range mutations {
+		t.Run(fmt.Sprint(index), func(t *testing.T) {
+			s, _ := testStore(t)
+			ctx := context.Background()
+			task := queuedModel(t, s, "old-queued")
+			if _, err := s.Transition(ctx, task.ID, "queued", func(task *Task) error { mutate(task); return nil }); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := s.Transition(ctx, task.ID, "queued", func(task *Task) error { task.Status = "running"; return nil }); err == nil {
+				t.Fatal("historical evidence obtained new issue claim")
+			}
+			receipt, err := s.Coordinate(ctx, "core", "stop", "historical-stop")
+			if err != nil || len(receipt.Blocked) == 0 {
+				t.Fatal("historical evidence was called never-issued", receipt, err)
+			}
+		})
 	}
 }

@@ -136,7 +136,7 @@ func (s *Store) Coordinate(ctx context.Context, application, action, operation s
 			rows.Close()
 			for _, t := range tasks {
 				owner := ExecutionOwner(t)
-				nativeUnissued := owner != UnknownOwner && t.ProviderTaskID == "" && t.ResultURL == "" && (owner != ModelOwner || !modelEverIssued(t))
+				nativeUnissued := owner != UnknownOwner && t.ProviderTaskID == "" && t.ResultURL == "" && (owner != ModelOwner || !modelHasExecutionEvidence(t) || modelCancelledBeforeIssue(t))
 				if t.Status == "cancelled" && nativeUnissued && proven[t.ID] {
 					validatedSafe[t.ID] = true
 					continue

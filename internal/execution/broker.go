@@ -19,6 +19,9 @@ type Driver interface {
 	Validate(protocol.Execution, catalog.Connection) error
 	Execute(context.Context, protocol.Execution, catalog.Connection, Emit) (json.RawMessage, error)
 }
+type ContextValidator interface {
+	ValidateContext(context.Context, protocol.Execution, catalog.Connection) error
+}
 
 // ObservedDriver persists server-derived evidence before the next external I/O.
 // Observations cannot authorize another submission or replace a final receipt.
@@ -93,7 +96,12 @@ func (b *Broker) Submit(ctx context.Context, r protocol.Execution) (taskstore.Ta
 	if taskstore.ExecutionOwner(taskstore.Task{Request: r, Connection: raw, ExecutionProtocol: 2}) != taskstore.ModelOwner {
 		return taskstore.Task{}, fault.New(409, "task_owner_mismatch", "此连接不属于模型执行器")
 	}
-	if err = b.Driver.Validate(r, connection); err != nil {
+	if validator, ok := b.Driver.(ContextValidator); ok {
+		err = validator.ValidateContext(ctx, r, connection)
+	} else {
+		err = b.Driver.Validate(r, connection)
+	}
+	if err != nil {
 		return taskstore.Task{}, err
 	}
 	b.mu.Lock()
@@ -172,6 +180,7 @@ func (b *Broker) run(ctx context.Context, id string) {
 		b.settle(t, nil, &OutcomeError{Code: "invalid_snapshot", Message: "任务连接快照不可用"})
 		return
 	}
+	ctx = b.modelContext(ctx, t)
 	emit := func(delta string) error { return b.Store.AppendText(ctx, id, delta) }
 	var result json.RawMessage
 	if driver, ok := b.Driver.(ObservedDriver); ok {
@@ -323,15 +332,16 @@ func (b *Broker) retryOutcomes(ctx context.Context) error {
 	b.mu.Unlock()
 	var result error
 	for id, row := range rows {
-		var err error
+		var observationErr error
 		for _, observation := range row.Observations {
-			if _, err = b.Store.ObserveModel(ctx, row.Task, observation); err != nil {
-				break
-			}
+			_, err := b.Store.ObserveModel(ctx, row.Task, observation)
+			observationErr = errors.Join(observationErr, err)
 		}
-		if err == nil && row.Outcome.Status != "" {
-			_, err = b.Store.Settle(ctx, row.Task, row.Outcome)
+		var outcomeErr error
+		if row.Outcome.Status != "" {
+			_, outcomeErr = b.Store.Settle(ctx, row.Task, row.Outcome)
 		}
+		err := errors.Join(observationErr, outcomeErr)
 		if err != nil {
 			result = errors.Join(result, err)
 			continue

@@ -30,6 +30,7 @@ func (s *Store) transitionTx(ctx context.Context, tx *sql.Tx, id, expected strin
 		return task, fault.New(409, "revision_conflict", "任务状态已更新")
 	}
 	previous := task.Status
+	originalTask := task
 	originalID, originalConnection := task.ID, string(task.Connection)
 	originalCredential, originalProtocol := task.CredentialID, task.ExecutionProtocol
 	originalOutcome, err := json.Marshal(task.Outcome)
@@ -61,7 +62,7 @@ func (s *Store) transitionTx(ctx context.Context, tx *sql.Tx, id, expected strin
 	}
 	if previous == "queued" && (task.Status == "running" || task.Status == "processing") {
 		delete(task.extra, modelUnissuedCancellation)
-		if err := markModelIssued(&task); err != nil {
+		if err := markModelIssued(&task, originalTask); err != nil {
 			return task, err
 		}
 		gate, err := readConfig(ctx, tx, "lifecycle:"+task.Request.ApplicationID, json.RawMessage(`{}`))

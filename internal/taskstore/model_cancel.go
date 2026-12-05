@@ -1,6 +1,7 @@
 package taskstore
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"github.com/future-props-lab/fpl-kit/fault"
@@ -10,12 +11,19 @@ const modelUnissuedCancellation = "go_model_unissued_cancellation_v1"
 const modelIssuedOnce = "go_model_issued_once_v1"
 
 func modelEverIssued(task Task) bool { return len(task.extra[modelIssuedOnce]) != 0 }
+func modelHasResult(task Task) bool {
+	return len(task.Result) > 0 && !bytes.Equal(bytes.TrimSpace(task.Result), []byte("null"))
+}
 
-func markModelIssued(task *Task) error {
+func modelHasExecutionEvidence(task Task) bool {
+	return modelEverIssued(task) || task.ProviderTaskID != "" || task.ResultURL != "" || task.Outcome != nil || task.Text != "" || modelHasResult(task) || task.Progress != 0 || task.Error != nil
+}
+
+func markModelIssued(task *Task, prior Task) error {
 	if ExecutionOwner(*task) != ModelOwner {
 		return nil
 	}
-	if modelEverIssued(*task) {
+	if modelHasExecutionEvidence(prior) {
 		return fault.New(409, "model_already_issued", "原模型任务曾领取，不会再次提交")
 	}
 	binding, err := outcomeBinding(*task)
@@ -33,7 +41,7 @@ func markModelIssued(task *Task) error {
 }
 
 func markModelUnissued(task *Task) error {
-	if task.Status != "queued" || ExecutionOwner(*task) != ModelOwner || modelEverIssued(*task) || task.ProviderTaskID != "" || task.ResultURL != "" || task.Outcome != nil {
+	if task.Status != "queued" || ExecutionOwner(*task) != ModelOwner || modelHasExecutionEvidence(*task) {
 		return nil
 	}
 	binding, err := outcomeBinding(*task)
@@ -50,7 +58,7 @@ func markModelUnissued(task *Task) error {
 	return err
 }
 func modelCancelledBeforeIssue(task Task) bool {
-	if task.Status != "cancelled" || ExecutionOwner(task) != ModelOwner || modelEverIssued(task) || task.ProviderTaskID != "" || task.ResultURL != "" || task.Outcome != nil {
+	if task.Status != "cancelled" || ExecutionOwner(task) != ModelOwner || modelEverIssued(task) || task.ProviderTaskID != "" || task.ResultURL != "" || task.Outcome != nil || task.Text != "" || modelHasResult(task) || task.Progress != 0 || task.Error != nil && task.Error.Code != "cancelled" {
 		return false
 	}
 	var proof struct {

@@ -27,6 +27,13 @@ func (d *observedTestDriver) ExecuteObserved(ctx context.Context, _ protocol.Exe
 func TestObservedDriverRetainsPrivateReceiptBeforeContinuingAndCanSettleLater(t *testing.T) {
 	d := &observedTestDriver{}
 	d.observed = func(ctx context.Context, observe func(taskstore.ModelObservation) error) (json.RawMessage, error) {
+		authority, ok := CurrentModelAuthority(ctx)
+		if !ok || authority.TaskID() == "" || authority.Check(ctx) != nil {
+			return nil, errors.New("missing live model authority")
+		}
+		if _, err := json.Marshal(authority); err == nil {
+			return nil, errors.New("model authority serialized")
+		}
 		if err := observe(taskstore.ModelObservation{Private: json.RawMessage(`{"prepared":{"seed":9007199254740993}}`)}); err != nil {
 			return nil, err
 		}
