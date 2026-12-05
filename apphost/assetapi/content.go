@@ -10,11 +10,15 @@ import (
 	"unicode/utf8"
 
 	"github.com/future-props-lab/fpl-core/apphost/assets"
+	"github.com/future-props-lab/fpl-core/apphost/mediarender"
 	"github.com/future-props-lab/fpl-kit/fault"
 	"github.com/future-props-lab/fpl-kit/textutil"
 )
 
-type Content struct{ Store *assets.Store }
+type Content struct {
+	Store    *assets.Store
+	Renderer *mediarender.Renderer
+}
 
 func (a Content) serve(w http.ResponseWriter, r *http.Request, download bool) error {
 	account, err := owner(r, false)
@@ -66,6 +70,7 @@ func (a Content) serve(w http.ResponseWriter, r *http.Request, download bool) er
 	return nil
 }
 func (a Content) Install(mux *http.ServeMux) {
+	mux.HandleFunc("GET /v1/files/{asset}/thumbnail", wrap(a.thumbnail))
 	mux.HandleFunc("GET /v1/files/{asset}/content", wrap(func(w http.ResponseWriter, r *http.Request) error { return a.serve(w, r, false) }))
 	mux.HandleFunc("GET /v1/files/{asset}/download", wrap(func(w http.ResponseWriter, r *http.Request) error { return a.serve(w, r, true) }))
 }
