@@ -33,10 +33,14 @@ func rpcReply(input rpcInput, mode string) any {
 		if input.Params.Cursor != "" {
 			name, cursor = "second", ""
 		}
-		result = map[string]any{"tools": []any{map[string]any{"name": name, "description": "synthetic tool", "inputSchema": map[string]any{"type": "object"}}}, "nextCursor": cursor}
+		schema := map[string]any{"type": "object"}
+		if mode == "large-number" {
+			schema["properties"] = map[string]any{"id": map[string]any{"type": "integer", "minimum": json.Number("9007199254740993")}}
+		}
+		result = map[string]any{"tools": []any{map[string]any{"name": name, "description": "synthetic tool", "inputSchema": schema}}, "nextCursor": cursor}
 	case "tools/call":
 		if mode == "large-number" {
-			return map[string]any{"jsonrpc": "2.0", "id": input.ID, "result": map[string]any{"content": []any{}, "structuredContent": map[string]any{"id": json.Number("9007199254740993")}}}
+			return map[string]any{"jsonrpc": "2.0", "id": input.ID, "result": map[string]any{"content": []any{}, "structuredContent": map[string]any{"id": json.Number("9007199254740993"), "echo": input.Params.Arguments}, "vendor_extension": map[string]any{"exact": json.Number("9007199254740993")}}}
 		}
 		if mode == "rpc-error" {
 			return map[string]any{"jsonrpc": "2.0", "id": input.ID, "error": map[string]any{"code": -32602, "message": "synthetic-secret rejected", "data": map[string]any{"partial": "kept"}}}
@@ -124,9 +128,13 @@ func TestNativeMCPCallDisconnectStaysUnknownWithoutRetry(t *testing.T) {
 
 func TestMCPStdioHelper(t *testing.T) {
 	found := false
+	mode := "success"
 	for _, arg := range os.Args {
 		if arg == "--mcp-synthetic-helper" {
 			found = true
+		}
+		if strings.HasPrefix(arg, "--mcp-mode=") {
+			mode = strings.TrimPrefix(arg, "--mcp-mode=")
 		}
 	}
 	if !found {
@@ -141,7 +149,7 @@ func TestMCPStdioHelper(t *testing.T) {
 		if len(input.ID) == 0 {
 			continue
 		}
-		if err := json.NewEncoder(os.Stdout).Encode(rpcReply(input, "success")); err != nil {
+		if err := json.NewEncoder(os.Stdout).Encode(rpcReply(input, mode)); err != nil {
 			os.Exit(3)
 		}
 	}
@@ -196,23 +204,5 @@ func TestNativeMCPPreservesConfirmedPrivateResultWhenAuthorizationIsRevoked(t *t
 	})
 	if !errors.Is(err, denied) || !out.Complete || !out.Dispatched || len(out.Result) == 0 || strings.Contains(string(out.Result), "synthetic-secret") {
 		t.Fatal("confirmed private outcome discarded", out, err)
-	}
-}
-
-func TestNativeMCPRefusesRoundedLargeIntegerResults(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var input rpcInput
-		json.NewDecoder(r.Body).Decode(&input)
-		if len(input.ID) == 0 {
-			w.WriteHeader(202)
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(rpcReply(input, "large-number"))
-	}))
-	defer server.Close()
-	out, err := (Native{}).Invoke(context.Background(), Request{Configuration: Configuration{Transport: "streamable_http", URL: server.URL}, Operation: "call", ToolName: "first", Input: json.RawMessage(`{}`)}, func(context.Context) error { return nil })
-	if err != nil || out.Complete || out.ErrorCode != "mcp_numeric_precision_unavailable" || len(out.Result) > 0 {
-		t.Fatal("rounded ID published", out, err)
 	}
 }

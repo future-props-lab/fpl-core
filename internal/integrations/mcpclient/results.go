@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"math"
 	"sync/atomic"
 
 	"github.com/future-props-lab/fpl-core/internal/integrations/redact"
@@ -14,11 +13,17 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-func call(ctx context.Context, session *mcp.ClientSession, name string, input map[string]any, config Configuration, dispatched *atomic.Bool) (out Observation) {
+func call(ctx context.Context, session *mcp.ClientSession, name string, input map[string]any, config Configuration, dispatched *atomic.Bool, capture *wireCapture) (out Observation) {
 	result, err := session.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: input})
 	out.Dispatched = dispatched.Load()
 	if err != nil {
 		out.ErrorCode = "mcp_result_unconfirmed"
+		// A complete raw response can exist even if SDK decoding or a
+		// concurrent cancellation failed. Keep it as private partial evidence,
+		// without turning that failure into a successful operation.
+		if raw, ok := capture.take("tools/call"); ok {
+			out.Result, _ = safeResult(raw, config)
+		}
 		// Exclude the SDK's local transport/session errors. A transport Do
 		// failure may mean the tool already ran, despite ErrRejected's name.
 		var wire *jsonrpc.Error
@@ -30,20 +35,14 @@ func call(ctx context.Context, session *mcp.ClientSession, name string, input ma
 		}
 		return
 	}
-	if unsafeNumber(result.StructuredContent, 0) {
-		out.ErrorCode = "mcp_numeric_precision_unavailable"
+	raw, ok := capture.take("tools/call")
+	if !ok {
+		out.ErrorCode = "mcp_raw_result_unavailable"
 		return
 	}
-	raw, err := json.Marshal(result)
-	if err != nil {
+	var envelope map[string]json.RawMessage
+	if json.Unmarshal(raw, &envelope) != nil || envelope == nil {
 		out.ErrorCode = "invalid_mcp_result"
-		return
-	}
-	var decoded any
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	if decoder.Decode(&decoded) != nil || unsafeNumber(decoded, 0) {
-		out.ErrorCode = "mcp_numeric_precision_unavailable"
 		return
 	}
 	out.Result, err = safeResult(raw, config)
@@ -80,37 +79,7 @@ func safeResult(raw []byte, config Configuration) (json.RawMessage, error) {
 	return redact.JSON(raw, config.Secrets)
 }
 
-// The official client's interface-valued schemas/results currently decode JSON
-// numbers to float64. Refuse potentially rounded integers rather than publish
-// fabricated IDs or constraints. This explicit limit stays until a raw-result
-// port can preserve such values end to end.
-func unsafeNumber(value any, depth int) bool {
-	if depth > 128 {
-		return true
-	}
-	switch v := value.(type) {
-	case json.Number:
-		number, err := v.Float64()
-		return err != nil || math.Abs(number) >= 1<<53
-	case float64:
-		return math.Abs(v) >= 1<<53
-	case map[string]any:
-		for _, item := range v {
-			if unsafeNumber(item, depth+1) {
-				return true
-			}
-		}
-	case []any:
-		for _, item := range v {
-			if unsafeNumber(item, depth+1) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func discover(ctx context.Context, session *mcp.ClientSession, config Configuration, dispatched bool) (out Observation) {
+func discover(ctx context.Context, session *mcp.ClientSession, config Configuration, dispatched bool, capture *wireCapture) (out Observation) {
 	out.Dispatched = dispatched
 	discovery := &Discovery{Tools: []Tool{}}
 	if info := session.InitializeResult(); info != nil {
@@ -123,19 +92,40 @@ func discover(ctx context.Context, session *mcp.ClientSession, config Configurat
 	bytesUsed := 0
 	cursor := ""
 	for range 100 {
-		page, err := session.ListTools(ctx, &mcp.ListToolsParams{Cursor: cursor})
+		_, err := session.ListTools(ctx, &mcp.ListToolsParams{Cursor: cursor})
 		if err != nil {
 			out.ErrorCode = "mcp_discovery_unconfirmed"
 			return
 		}
+		rawPage, ok := capture.take("tools/list")
+		if !ok {
+			out.ErrorCode = "mcp_raw_catalog_unavailable"
+			return
+		}
+		var page struct {
+			NextCursor string `json:"nextCursor"`
+			Tools      []struct {
+				Name        string
+				Description string
+				InputSchema json.RawMessage `json:"inputSchema"`
+			}
+		}
+		if json.Unmarshal(rawPage, &page) != nil {
+			out.ErrorCode = "invalid_mcp_catalog"
+			return
+		}
 		for _, tool := range page.Tools {
-			if tool == nil || tool.Name == "" || names[tool.Name] || len(discovery.Tools) >= 1000 || unsafeNumber(tool.InputSchema, 0) {
+			if tool.Name == "" || names[tool.Name] || len(discovery.Tools) >= 1000 {
 				out.ErrorCode = "invalid_or_unrepresentable_mcp_catalog"
 				return
 			}
 			names[tool.Name] = true
-			schema, err := json.Marshal(tool.InputSchema)
-			if err != nil {
+			schema := tool.InputSchema
+			if len(schema) == 0 || bytes.Equal(schema, []byte("null")) {
+				schema = json.RawMessage(`{}`)
+			}
+			var object map[string]json.RawMessage
+			if json.Unmarshal(schema, &object) != nil || object == nil {
 				out.ErrorCode = "invalid_mcp_catalog"
 				return
 			}

@@ -128,7 +128,8 @@ func (Native) Invoke(ctx context.Context, request Request, authorize func(contex
 			return next(ctx, method, req)
 		}
 	})
-	transport, cleanup, err := connectTransport(ctx, config)
+	capture := newWireCapture()
+	transport, cleanup, err := connectTransport(ctx, config, capture)
 	if err != nil {
 		out.ErrorCode = "mcp_transport_unavailable"
 		return
@@ -147,9 +148,9 @@ func (Native) Invoke(ctx context.Context, request Request, authorize func(contex
 	}
 	defer session.Close()
 	if request.Operation == "discover" {
-		out = discover(ctx, session, config, dispatched.Load())
+		out = discover(ctx, session, config, dispatched.Load(), capture)
 	} else {
-		out = call(ctx, session, request.ToolName, input, config, &dispatched)
+		out = call(ctx, session, request.ToolName, input, config, &dispatched, capture)
 	}
 	if err := authorize(ctx); err != nil {
 		return out, err
