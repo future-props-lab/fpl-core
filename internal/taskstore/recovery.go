@@ -132,12 +132,19 @@ func (s *Store) Coordinate(ctx context.Context, application, action, operation s
 			}
 			rows.Close()
 			for _, t := range tasks {
-				nativeUnissued := t.ExecutionProtocol == 2 && t.ProviderTaskID == "" && t.ResultURL == ""
+				owner := ExecutionOwner(t)
+				nativeUnissued := owner != UnknownOwner && t.ProviderTaskID == "" && t.ResultURL == ""
 				if t.Status == "cancelled" && nativeUnissued && proven[t.ID] {
 					validatedSafe[t.ID] = true
 					continue
 				}
 				if t.Status == "completed" || (t.Outcome != nil && (t.Outcome.Status == "completed" || t.Outcome.Status == "failed")) {
+					continue
+				}
+				// A protocol number alone cannot prove a future or imported
+				// controller has not issued work. Preserve its original record.
+				if owner == UnknownOwner {
+					result.Blocked = append(result.Blocked, Blocker{Kind: "remote_result_unconfirmed", ID: t.ID})
 					continue
 				}
 				unissued := t.Status == "queued" && nativeUnissued
