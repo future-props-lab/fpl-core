@@ -22,7 +22,7 @@ func (s *Source) PrepareAttempt(ctx context.Context, owner string, change assets
 	if owner == "" {
 		return Prepared{}, fault.New(403, "forbidden", "需要资源所有者")
 	}
-	canonical, err := change.Canonical(s.service)
+	canonical, err := s.canonical(change)
 	if err != nil {
 		return Prepared{}, err
 	}

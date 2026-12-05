@@ -85,3 +85,17 @@ func TestRetryCannotChangeAbortedInputOrInferAbortFromUnknownReceipt(t *testing.
 		t.Fatal("unknown delivered receipt treated as abort", err)
 	}
 }
+
+func TestAttemptUsesDeclaredProviderPolicyForSelectedReferences(t *testing.T) {
+	_, db, refs := sourceFixture(t)
+	source, err := NewWithPolicy(db, refs, "annotation_reference_mutations", "selected", metadataPolicy{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, receipt := metadataPreparation()
+	refs.prepared["owner:"+p.Change.RequestID] = receipt
+	prepared, err := source.PrepareAttempt(context.Background(), "owner", p.Change)
+	if err != nil || prepared.Metadata == nil || len(*prepared.Metadata) != 1 || prepared.UnavailableAssets[0] != "missing" {
+		t.Fatal("attempt bypassed declared selected-reference policy", prepared, err)
+	}
+}
