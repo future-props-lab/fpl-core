@@ -3,6 +3,7 @@ package catalog
 import (
 	"context"
 	"slices"
+	"strings"
 
 	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-kit/fault"
@@ -20,6 +21,30 @@ func (c Catalog) Resolve(ctx context.Context, r *protocol.Execution) (Connection
 			return Connection{}, err
 		}
 		all = append(all, native...)
+	}
+	if r.ConnectionID == "" {
+		// Native local requests name a definition explicitly. Resolve only an
+		// enabled, unambiguous local match; a different default must not replace
+		// that definition or introduce a supplier credential.
+		if r.Kind == "local" && r.Model != "" {
+			matches := 0
+			candidate := ""
+			for _, p := range all {
+				if !p.Enabled || !strings.HasPrefix(p.Kind, "local_") {
+					continue
+				}
+				for _, m := range p.Models {
+					if m.Enabled && m.Slug == r.Model && slices.Contains(m.Capabilities, r.Capability) {
+						matches++
+						candidate = p.ID
+					}
+				}
+			}
+			if matches != 1 {
+				return Connection{}, fault.New(422, "local_model_unavailable", "本地模型定义不存在、已停用或对应多个连接")
+			}
+			r.ConnectionID = candidate
+		}
 	}
 	if r.ConnectionID == "" {
 		id := d.Defaults[r.Capability]
@@ -41,7 +66,11 @@ func (c Catalog) Resolve(ctx context.Context, r *protocol.Execution) (Connection
 		}
 		for _, m := range p.Models {
 			if m.Slug == r.Model && m.Enabled && slices.Contains(m.Capabilities, r.Capability) {
-				return Connection{ID: p.ID, Name: p.Name, Kind: p.Kind, BaseURL: p.BaseURL, CredentialRef: credentialReference(p.ID), Enabled: true}, nil
+				reference := credentialReference(p.ID)
+				if strings.HasPrefix(p.Kind, "local_") {
+					reference = ""
+				}
+				return Connection{ID: p.ID, Name: p.Name, Kind: p.Kind, BaseURL: p.BaseURL, CredentialRef: reference, Enabled: true}, nil
 			}
 		}
 		return Connection{}, fault.New(422, "model_unavailable", "请选择支持此能力的模型")
