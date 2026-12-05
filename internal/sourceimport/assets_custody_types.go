@@ -49,7 +49,9 @@ func (AssetsCustodyReceipt) Format(s fmt.State, _ rune) {
 }
 
 // LookupCustody must check the complete input binding, not just RequestID.
-// found includes pending/unknown/rolled-back receipts: none may reread the FD.
+// found includes pending/unknown/rolled-back receipts: ordinary retries never
+// reread the FD. Only an explicit AssetsCustodyContinuation live permit can
+// continue an audited admitted input; it cannot turn unknown into missing.
 // ImportCustody must durably retain its own receipt and independently verify
 // complete bytes/SHA/FD version before publication. Errors may accompany a real
 // completed or unknown result; the caller must keep that receipt available.

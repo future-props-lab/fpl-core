@@ -51,7 +51,10 @@ type Summary struct {
 	OwnerReceiptSHA256    string `json:"owner_receipt_sha256,omitempty"`
 	OriginalsComplete     bool   `json:"originals_complete"`
 }
-type Result struct{ summary Summary }
+type Result struct {
+	summary Summary
+	audit   *UnpreparedAudit
+}
 
 func (r Result) Summary() Summary { return r.summary }
 func (r Result) Format(f fmt.State, _ rune) {
@@ -68,7 +71,10 @@ func matchArchive(receipt sourcearchive.Receipt, b sourceimport.AssetsArchiveBin
 // target receipt is checked against the exact frozen input before source open.
 // Maximum is an explicit maintenance limit; no ordinary 256MiB upload ceiling
 // is applied. Resuming must use the same maximum because it is input-bound.
-func (s *Service) Run(ctx context.Context, plan sourceimport.AssetsPlan, approved sourceimport.AssetsReadRequest, maximum int64) (result Result, resultErr error) {
+func (s *Service) Run(ctx context.Context, plan sourceimport.AssetsPlan, approved sourceimport.AssetsReadRequest, maximum int64) (Result, error) {
+	return s.run(ctx, plan, approved, maximum, "", false)
+}
+func (s *Service) run(ctx context.Context, plan sourceimport.AssetsPlan, approved sourceimport.AssetsReadRequest, maximum int64, resumeID string, auditOnly bool) (result Result, resultErr error) {
 	if s == nil || s.archive == nil || s.custody == nil || maximum <= 0 || maximum == math.MaxInt64 {
 		return result, invalid("显式迁入端口或原件容量限制无效")
 	}
@@ -88,6 +94,9 @@ func (s *Service) Run(ctx context.Context, plan sourceimport.AssetsPlan, approve
 		return result, e
 	}
 	if !found {
+		if auditOnly {
+			return result, invalid("只读审计需要既有完整事实归档")
+		}
 		receipt, e = s.archive.WriteAssets(ctx, plan)
 	}
 	// Even a real receipt accompanying an error is not this call's successful
@@ -125,6 +134,27 @@ func (s *Service) Run(ctx context.Context, plan sourceimport.AssetsPlan, approve
 		}
 	}()
 	target := newTarget(s.custody, binding, receipt)
+	target.resumeID = resumeID
+	defer func() { resultErr = errors.Join(resultErr, target.closeContinuation()) }()
+	if resumeID != "" {
+		preflight := newTarget(s.custody, binding, receipt)
+		selected, preflightErr := preflightContinuation(ctx, bound, maximum, preflight, resumeID)
+		if preflightErr != nil {
+			return result, preflightErr
+		}
+		if auditOnly {
+			r, _, err := target.request(selected)
+			if err != nil {
+				return result, err
+			}
+			report, err := s.custody.InspectUnprepared(ctx, r.Owner, r.RequestID)
+			if err != nil {
+				return result, err
+			}
+			result.audit = &UnpreparedAudit{report.Fingerprint, report.StageInventorySHA256, report.OriginalNotPrepared}
+			return result, nil
+		}
+	}
 	progress, e := bound.CopyCustodyOriginals(ctx, maximum, target)
 	result.summary.ExistingOriginals = progress.Existing
 	result.summary.SubmittedOriginals = progress.Submitted

@@ -49,6 +49,8 @@ type output struct {
 	OK          bool                                  `json:"ok"`
 	Activated   bool                                  `json:"activated"`
 	Initialized bool                                  `json:"initialized,omitempty"`
+	Upgraded    bool                                  `json:"upgraded,omitempty"`
+	Audit       *migrationassets.UnpreparedAudit      `json:"audit,omitempty"`
 	Source      *sourceimport.AssetsSourceFingerprint `json:"source,omitempty"`
 	Plan        *sourceimport.AssetsPlanSummary       `json:"plan,omitempty"`
 	Copy        *migrationassets.Summary              `json:"copy,omitempty"`
@@ -61,7 +63,7 @@ func perform(ctx context.Context, args []string) (out output, resultErr error) {
 	}
 	command := args[0]
 	out.Command = command
-	if command != "inspect" && command != "init-target" && command != "copy" {
+	if command != "inspect" && command != "init-target" && command != "copy" && command != "upgrade-target" && command != "audit-unprepared" && command != "resume-unprepared" {
 		out.Command = "invalid"
 		return out, fail("arguments_invalid")
 	}
@@ -69,7 +71,11 @@ func perform(ctx context.Context, args []string) (out output, resultErr error) {
 	fs.SetOutput(io.Discard)
 	ep := fs.String("evidence", "", "explicit approved evidence")
 	target := fs.String("target", "", "explicit private target")
-	if fs.Parse(args[1:]) != nil || fs.NArg() != 0 || *ep == "" || (command != "inspect" && *target == "") || (command == "inspect" && *target != "") {
+	var requestID string
+	if command == "audit-unprepared" || command == "resume-unprepared" {
+		fs.StringVar(&requestID, "request-id", "", "explicit original stable request ID")
+	}
+	if fs.Parse(args[1:]) != nil || fs.NArg() != 0 || *ep == "" || (command != "inspect" && *target == "") || (command == "inspect" && *target != "") || ((command == "audit-unprepared" || command == "resume-unprepared") && requestID == "") {
 		return out, fail("arguments_invalid")
 	}
 	approved, e := readEvidence(ctx, *ep)
@@ -113,17 +119,36 @@ func perform(ctx context.Context, args []string) (out output, resultErr error) {
 			out.Initialized = true
 		}
 		return out, e
-	case "copy":
-		components, e := openTarget(ctx, *target, summary.Source)
+	case "copy", "upgrade-target", "audit-unprepared", "resume-unprepared":
+		components, e := openTargetMode(ctx, *target, summary.Source, command == "upgrade-target")
 		if e != nil {
 			return out, e
 		}
 		defer func() { resultErr = errors.Join(resultErr, components.close()) }()
+		if command == "upgrade-target" {
+			if e = components.check(); e != nil {
+				return out, e
+			}
+			out.Upgraded = true
+			return out, nil
+		}
 		service, e := migrationassets.New(components.archive, components.custody)
 		if e != nil {
 			return out, e
 		}
-		result, e := service.Run(ctx, plan, approved.Read, approved.Maximum)
+		var result migrationassets.Result
+		switch command {
+		case "audit-unprepared":
+			var audit migrationassets.UnpreparedAudit
+			audit, result, e = service.AuditUnprepared(ctx, plan, approved.Read, approved.Maximum, requestID)
+			if e == nil {
+				out.Audit = &audit
+			}
+		case "resume-unprepared":
+			result, e = service.ResumeUnprepared(ctx, plan, approved.Read, approved.Maximum, requestID)
+		default:
+			result, e = service.Run(ctx, plan, approved.Read, approved.Maximum)
+		}
 		copy := result.Summary()
 		out.Copy = &copy
 		if check := components.check(); check != nil {

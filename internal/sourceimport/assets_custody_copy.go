@@ -71,10 +71,23 @@ func (s AssetsCustodySource) CopyCustodyOriginals(ctx context.Context, maximum i
 				return assetsInvalid()
 			}
 			progress.Existing++
-			if receipt.State != "committed" {
+			if receipt.State == "committed" {
+				return nil
+			}
+			continuation, ok := target.(AssetsCustodyContinuation)
+			if !ok || receipt.State != "admitted" {
 				return ErrAssetsCustodyPending
 			}
-			return nil
+			allow, err := continuation.ContinueCustody(ctx, input, receipt)
+			if err != nil {
+				return err
+			}
+			if !allow {
+				return ErrAssetsCustodyPending
+			}
+			// Only an explicit live continuation changes this prior receipt
+			// from an observed existing item to a submitted copy in this call.
+			progress.Existing--
 		}
 		held, err := v.openOriginal(relative, e)
 		if err != nil {

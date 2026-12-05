@@ -93,3 +93,20 @@ archive corruption/pending guards, wrong original SHA, cancelled/revoked/forged
 plans, and a real streamed 257MiB WAV. Late Source metadata drift retains the real
 large original receipt; an explicit repeat completes by lookup without its source
 original. No frozen real source, key, account or formal target is used.
+
+
+`Run` uses `custody.ImportQuarantined` for new originals, preserving source bytes
+rather than requiring modern upload normalization. Opaque blobs carry durable
+archive-only policy and cannot gain provider projections/reads. Existing strict
+committed receipts keep their exact fingerprint. Ordinary Run still stops at
+admitted/prepared/rolled_back receipts before reopening an original.
+
+`AuditUnprepared` is a metadata-only report after verification of an existing full
+archive. `ResumeUnprepared(..., originalRequestID)` is explicit maintenance: it
+preflights the entire held plan's derived inputs before any original copy, checks
+the selected original receipt's full fingerprint and state, and only then permits
+an exact admitted continuation backed by custody's one-use nonce. Its optional
+source iterator extension never treats a pending receipt as missing or completed.
+Unknown/foreign requests and lost intents cannot reopen a Source. Remaining new
+originals are copied through the same quarantined path; final closure/activation
+semantics remain unchanged.

@@ -125,3 +125,39 @@ not change the Source/plan/global-fact archive identity, so an already confirmed
 complete fact archive can be reused. Select it only by creating a new explicit
 approved evidence file; unknown modes, nulls, alternate field casing and duplicate
 mode fields fail. It grants no account/application access or activation.
+
+
+## Explicit archive-only continuation of an old admitted import
+
+Fresh `copy` admissions now use the named opaque quarantine port: full historical
+bytes are retained exactly, while the physical blob is private `.bin` with a
+durable archive-only policy. No application projection or preview can read it;
+ordinary uploads/generated originals keep their existing strict format rules.
+Previously committed strict originals and all original input fingerprints remain
+unchanged. A pending old `admitted` row is never automatically adopted by copy.
+
+For an existing known target, first run the explicit offline component upgrade:
+
+```
+fpl-migrate-assets upgrade-target --evidence /absolute/approved.json --target /absolute/known-target
+fpl-migrate-assets audit-unprepared --evidence /absolute/approved.json --target /absolute/known-target --request-id ORIGINAL-STABLE-UUID
+fpl-migrate-assets resume-unprepared --evidence /absolute/approved.json --target /absolute/known-target --request-id ORIGINAL-STABLE-UUID
+```
+
+The original stable request must belong to the exact current live plan, owner,
+maximum and source/mode evidence. `audit-unprepared` requires an already confirmed
+full fact archive; it reads metadata/target evidence only, never originals, and
+creates no continuation intent. Its hashes/negative report cannot authorize a
+copy. `resume-unprepared` independently repeats the full archive and exact-input
+checks, then obtains a single process-private audited permit before opening that
+original. It can continue remaining missing originals as opaque quarantine and
+performs the same final receipt closure checks as copy. A known committed request
+is an idempotent read; an unknown request, prepared/rolled-back row, active/lost
+intent, bad/matching/linked stage marker or source drift blocks.
+
+A process crash after permit issuance or unknown SQL/FS outcome preserves the
+nonce/stage and cannot grant a new copy merely by retry. No rows, originals or
+unknown markers are deleted by audit/continuation. `Open` never runs upgrade;
+wrong target markers/source binding/schema still fail. All output remains safe
+single JSON with `activated:false`; no account keys, grants/pins or identity
+activation are installed.

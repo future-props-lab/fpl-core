@@ -226,7 +226,10 @@ func (c *components) check() error {
 	}
 	return nil
 }
-func openTarget(ctx context.Context, path string, source sourceimport.AssetsSourceFingerprint) (out *components, resultErr error) {
+func openTarget(ctx context.Context, path string, source sourceimport.AssetsSourceFingerprint) (*components, error) {
+	return openTargetMode(ctx, path, source, false)
+}
+func openTargetMode(ctx context.Context, path string, source sourceimport.AssetsSourceFingerprint, upgrade bool) (out *components, resultErr error) {
 	if e := existingDirectory(path, true); e != nil {
 		return nil, fail("target_invalid")
 	}
@@ -280,6 +283,11 @@ func openTarget(ctx context.Context, path string, source sourceimport.AssetsSour
 	c.archive, e = sourcearchive.Open(ctx, filepath.Join(path, "facts"))
 	if e != nil {
 		return nil, fail("target_invalid")
+	}
+	if upgrade {
+		if e = custody.Upgrade(ctx, filepath.Join(path, "custody")); e != nil {
+			return nil, fail("target_invalid")
+		}
 	}
 	c.custody, e = custody.Open(ctx, filepath.Join(path, "custody"))
 	if e != nil {

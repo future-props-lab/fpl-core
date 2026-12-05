@@ -28,6 +28,8 @@ type target struct {
 	leaves    [][32]byte
 	noImport  bool
 	committed int
+	resumeID  string
+	permit    *custody.UnpreparedPermit
 }
 
 func hashPart(h hash.Hash, value []byte) {
@@ -121,7 +123,12 @@ func (t *target) ImportCustody(ctx context.Context, in sourceimport.AssetsCustod
 	if e != nil {
 		return sourceimport.AssetsCustodyReceipt{}, e
 	}
-	r, e := t.store.Import(ctx, request, file)
+	var r custody.Receipt
+	if t.permit != nil && in.RequestID == t.resumeID {
+		r, e = t.store.ResumeUnprepared(ctx, t.permit, request, file)
+	} else {
+		r, e = t.store.ImportQuarantined(ctx, request, file)
+	}
 	receipt := sourceimport.AssetsCustodyReceipt{RequestID: r.RequestID, AssetID: r.AssetID, State: r.State}
 	if e == nil || r.RequestID != "" {
 		e = errors.Join(e, t.check(in, fp, r))
@@ -130,4 +137,29 @@ func (t *target) ImportCustody(ctx context.Context, in sourceimport.AssetsCustod
 		}
 	}
 	return receipt, e
+}
+
+func (t *target) ContinueCustody(ctx context.Context, in sourceimport.AssetsCustodyInput, prior sourceimport.AssetsCustodyReceipt) (bool, error) {
+	if t.noImport || t.resumeID == "" || in.RequestID != t.resumeID || prior.State != "admitted" || t.permit != nil {
+		return false, nil
+	}
+	request, fp, e := t.request(in)
+	if e != nil {
+		return false, e
+	}
+	p, e := t.store.AuditUnprepared(ctx, request.Owner, request.RequestID)
+	if e != nil {
+		return false, e
+	}
+	if p.Fingerprint() != fp {
+		return false, errors.Join(invalid("审计续接输入绑定不符"), p.Close())
+	}
+	t.permit = p
+	return true, nil
+}
+func (t *target) closeContinuation() error {
+	if t.permit != nil {
+		return t.permit.Close()
+	}
+	return nil
 }
