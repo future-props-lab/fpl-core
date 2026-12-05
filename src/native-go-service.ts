@@ -54,6 +54,30 @@ function location(value: string) {
     fail("原生服务需要正式绝对路径，不能依赖 .local。");
   return value;
 }
+/** Used by both provider control and setup, including helpers that merge env. */
+export function nativeProviderEnvironment(
+  overrides: NativeGoOptions["environment"],
+): NodeJS.ProcessEnv {
+  const environment: NodeJS.ProcessEnv = { ...process.env };
+  // A Host's development overrides are not deployment declarations. Undefined
+  // explicitly masks them even if runProgram merges the Host environment again.
+  for (const key of Object.keys(environment)) {
+    if (
+      key.startsWith("FPL_") &&
+      /(?:^|_)(?:ENGINE|SCRIPT|TOOLS?|ENV(?:IRONMENT)?)(?:_|$)/.test(key)
+    )
+      environment[key] = undefined;
+  }
+  for (const [key, value] of Object.entries(overrides || {})) {
+    if (
+      !engineEnvironmentKeys.some((allowed) => allowed === key) ||
+      typeof value !== "string"
+    )
+      fail("原生引擎环境配置无效。");
+    environment[key] = location(value);
+  }
+  return environment;
+}
 export class NativeGoService {
   private instance?: string;
   constructor(
@@ -136,25 +160,7 @@ export class NativeGoService {
       args.push("--port", new URL(this.endpoint).port || "80");
       if (paths.webRoot) args.push("--web-root", paths.webRoot);
     }
-    const environment: NodeJS.ProcessEnv = { ...process.env };
-    // A Host's development overrides are not deployment declarations. Remove
-    // this whole namespace, including unsupported/future engine keys, before
-    // applying the installer's explicit, payload-verified engine locations.
-    for (const key of Object.keys(environment)) {
-      if (
-        key.startsWith("FPL_") &&
-        /(?:^|_)(?:ENGINE|SCRIPT|TOOLS?|ENV(?:IRONMENT)?)(?:_|$)/.test(key)
-      )
-        delete environment[key];
-    }
-    for (const [key, value] of Object.entries(this.options.environment || {})) {
-      if (
-        !engineEnvironmentKeys.some((allowed) => allowed === key) ||
-        typeof value !== "string"
-      )
-        fail("原生引擎环境配置无效。");
-      environment[key] = location(value);
-    }
+    const environment = nativeProviderEnvironment(this.options.environment);
     let stdout: string;
     try {
       ({ stdout } = await execute(paths.executable, args, {
