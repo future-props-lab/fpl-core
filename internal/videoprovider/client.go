@@ -22,6 +22,7 @@ import (
 type Client struct {
 	kind, root string
 	http       *http.Client
+	inline     InlineSink
 }
 
 func NewClient(kind, baseURL string, transport http.RoundTripper) (*Client, error) {
@@ -50,7 +51,7 @@ func NewClient(kind, baseURL string, transport http.RoundTripper) (*Client, erro
 	} else if u.RawQuery != "" || u.Fragment != "" || u.ForceQuery {
 		return nil, fault("invalid_endpoint", false, false)
 	}
-	return &Client{kind, strings.TrimRight(u.String(), "/"), &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
+	return &Client{kind: kind, root: strings.TrimRight(u.String(), "/"), http: &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 func (*Client) Format(s fmt.State, _ rune)   { fmt.Fprint(s, "videoprovider.Client(private)") }
 func (*Client) MarshalJSON() ([]byte, error) { return nil, fault("private_client", false, false) }
@@ -80,7 +81,13 @@ func (c *Client) request(ctx context.Context, a Access, method, path, contentTyp
 	if method == http.MethodPost {
 		timeout = 120 * time.Second
 	}
-	ctx, cancel := context.WithTimeout(ctx, timeout)
+	var cancel context.CancelFunc
+	var idleTimer *time.Timer
+	if c.inline != nil && method == http.MethodGet {
+		ctx, cancel, idleTimer = inlineContext(ctx, timeout)
+	} else {
+		ctx, cancel = context.WithTimeout(ctx, timeout)
+	}
 	defer cancel()
 	req, e := http.NewRequestWithContext(ctx, method, c.root+path, bytes.NewReader(body))
 	if e != nil {
@@ -96,6 +103,12 @@ func (c *Client) request(ctx context.Context, a Access, method, path, contentTyp
 		req.Header.Set("Content-Type", contentType)
 	}
 	resp, e := c.http.Do(req)
+	if idleTimer != nil {
+		idleTimer.Stop()
+		if resp != nil && resp.Body != nil {
+			resp.Body = &idleInlineBody{resp.Body, idleTimer, timeout}
+		}
+	}
 	if e != nil {
 		if resp != nil && resp.Body != nil {
 			resp.Body.Close()
@@ -105,11 +118,18 @@ func (c *Client) request(ctx context.Context, a Access, method, path, contentTyp
 		}
 		return nil, fault("transport_unconfirmed", true, true)
 	}
-	raw, readErr := io.ReadAll(io.LimitReader(resp.Body, (2<<20)+1))
+	var parsed map[string]any
+	var parseErr, readErr error
+	if c.inline != nil && method == http.MethodGet && resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		parsed, parseErr = readInlineResponse(ctx, resp.Body, c.inline)
+	} else {
+		raw, e := io.ReadAll(io.LimitReader(resp.Body, (2<<20)+1))
+		readErr = e
+		parsed, parseErr = decodeObject(raw, 2<<20)
+	}
 	closeErr := resp.Body.Close()
 	// Check on every return path, after consuming/closing the response.
 	authErr := authorize(ctx, a)
-	parsed, parseErr := decodeObject(raw, 2<<20)
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		parsed = nil
 	}
@@ -126,6 +146,9 @@ func (c *Client) request(ctx context.Context, a Access, method, path, contentTyp
 		return nil, fault("http_unconfirmed", true, true)
 	}
 	if parseErr != nil {
+		if parsed != nil {
+			return parsed, fault("response_interrupted", true, true)
+		}
 		return nil, fault("response_invalid", true, true)
 	}
 	return parsed, nil

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"strings"
 )
 
 const (
@@ -74,26 +75,36 @@ type Telemetry struct {
 	ReportedProgress *float64 `json:"reported_progress,omitempty"`
 }
 type observationData struct {
-	TaskID     string     `json:"provider_task_id,omitempty"`
-	ResultURL  string     `json:"result_url,omitempty"`
-	UploadName string     `json:"upload_name,omitempty"`
-	State      string     `json:"state"`
-	ErrorCode  string     `json:"error_code,omitempty"`
-	Telemetry  *Telemetry `json:"telemetry,omitempty"`
+	TaskID     string         `json:"provider_task_id,omitempty"`
+	ResultURL  string         `json:"result_url,omitempty"`
+	UploadName string         `json:"upload_name,omitempty"`
+	State      string         `json:"state"`
+	ErrorCode  string         `json:"error_code,omitempty"`
+	Telemetry  *Telemetry     `json:"telemetry,omitempty"`
+	Inline     *InlineSummary `json:"inline_result,omitempty"`
 }
 
 // Observation carries positive facts even when returned with late authorization
 // failure. Only the owner may persist PrivateJSON; it is never a TaskOutcome.
-type Observation struct{ data observationData }
+type Observation struct {
+	data      observationData
+	inline    InlineResult
+	resultErr error
+}
 
 func (Observation) Format(s fmt.State, _ rune) { fmt.Fprint(s, "videoprovider.Observation(private)") }
 func (Observation) MarshalJSON() ([]byte, error) {
 	return nil, fault("private_observation", false, false)
 }
-func (o Observation) PrivateJSON() ([]byte, error) { return json.Marshal(o.data) }
-func (o Observation) State() string                { return o.data.State }
-func (o Observation) HasTaskID() bool              { return o.data.TaskID != "" }
-func (o Observation) HasResultURL() bool           { return o.data.ResultURL != "" }
+func (o Observation) PrivateJSON() ([]byte, error) {
+	if strings.HasPrefix(o.data.ResultURL, "data:") {
+		return nil, fault("inline_sink_required", false, false)
+	}
+	return json.Marshal(o.data)
+}
+func (o Observation) State() string      { return o.data.State }
+func (o Observation) HasTaskID() bool    { return o.data.TaskID != "" }
+func (o Observation) HasResultURL() bool { return o.data.ResultURL != "" || o.inline.retained != nil }
 
 // Prepared is immutable. Snapshot contains normalized input, including explicit
 // seed/client ID; persist it before issuing any upload or paid submission.

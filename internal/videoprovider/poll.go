@@ -22,10 +22,7 @@ func (c *Client) Poll(ctx context.Context, a Access, taskID string) (Observation
 			status := strings.ToLower(textValue(data["status"]))
 			switch status {
 			case "success", "completed":
-				if u := videoURL(map[string]any{"results": data["results"]}); u != "" {
-					o.data.State = "completed"
-					o.data.ResultURL = u
-				}
+				o.setResult(videoResult(map[string]any{"results": data["results"]}))
 			case "failed", "error", "cancelled", "canceled":
 				o.data.State = "failed"
 				o.data.ErrorCode = "upstream_failed"
@@ -34,6 +31,9 @@ func (c *Client) Poll(ctx context.Context, a Access, taskID string) (Observation
 			case "running", "processing":
 				o.data.State = "processing"
 			}
+		}
+		if e == nil && o.resultErr != nil {
+			e = fault("inline_retention_unconfirmed", true, true)
 		}
 		if e != nil {
 			return o, e
@@ -46,6 +46,9 @@ func (c *Client) Poll(ctx context.Context, a Access, taskID string) (Observation
 	query := "?prompt_id=" + url.QueryEscape(taskID)
 	body, e := c.request(ctx, a, http.MethodGet, "/api/workflow/result"+query, "", nil)
 	if terminal := c.zealmanResult(body, taskID); terminal != nil {
+		if (terminal.State() == "unknown" || terminal.resultErr != nil) && e == nil {
+			e = fault("inline_result_unconfirmed", true, true)
+		}
 		return *terminal, e
 	}
 	// Authorization revocation/cancellation must stop the finite chain immediately.
@@ -85,6 +88,9 @@ func (c *Client) Poll(ctx context.Context, a Access, taskID string) (Observation
 		task = object(v)
 	}
 	if terminal := c.zealmanResult(task, taskID); terminal != nil {
+		if (terminal.State() == "unknown" || terminal.resultErr != nil) && le == nil {
+			le = fault("inline_result_unconfirmed", true, true)
+		}
 		return *terminal, le
 	}
 	if stopQuery(ctx, le) {
@@ -131,7 +137,7 @@ func recoverQuery(e error) bool {
 	f, ok := e.(*Fault)
 	return ok && contains(f.Code, "http_transient", "transport_unconfirmed", "response_interrupted")
 }
-func videoURL(m map[string]any) string {
+func videoResult(m map[string]any) any {
 	items, _ := m["results"].([]any)
 	if len(items) == 0 {
 		items, _ = m["outputs"].([]any)
@@ -139,6 +145,9 @@ func videoURL(m map[string]any) string {
 	for _, v := range items {
 		item := object(v)
 		if item["type"] == "video" {
+			if inline, ok := item["url"].(*inlineValue); ok {
+				return inline
+			}
 			if u := textValue(item["url"]); u != "" && len(u) <= 16384 {
 				return u
 			}
@@ -150,8 +159,13 @@ func (c *Client) zealmanResult(m map[string]any, id string) *Observation {
 	if !responseOK(Zealman, m) {
 		return nil
 	}
-	o := Observation{data: observationData{TaskID: id}}
-	if raw := videoURL(m); raw != "" {
+	o := Observation{data: observationData{TaskID: id, State: "unknown"}}
+	if result := videoResult(m); result != "" {
+		if _, ok := result.(*inlineValue); ok {
+			o.setResult(result)
+			return &o
+		}
+		raw, _ := result.(string)
 		base, _ := url.Parse(c.root + "/")
 		u, e := url.Parse(raw)
 		if e != nil {

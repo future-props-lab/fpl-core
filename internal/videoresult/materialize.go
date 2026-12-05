@@ -116,13 +116,19 @@ func expectedResource(r record) (protocol.Resource, error) {
 		return protocol.Resource{}, problem("download_receipt_invalid")
 	}
 	d := r.Download
-	if !d.TransferVerified || !d.StreamComplete || !d.MediaValid || !d.Authorized || d.Kind != "video" || d.WrittenBytes <= 0 || d.WrittenBytes > resources.MaxBytes || d.ReadBytes != d.WrittenBytes || d.ReadSHA256 != d.WrittenSHA256 || !shaValid(d.WrittenSHA256) {
+	if !d.TransferVerified || !d.StreamComplete || !d.MediaValid || (!d.Authorized && d.Transport != "data_uri") || (d.Kind != "video" && !(d.Transport == "data_uri" && d.Kind == "inline")) || d.WrittenBytes < 0 || (d.WrittenBytes == 0 && d.Transport != "data_uri") || d.WrittenBytes > resources.MaxBytes || d.ReadBytes != d.WrittenBytes || d.ReadSHA256 != d.WrittenSHA256 || !shaValid(d.WrittenSHA256) {
 		return protocol.Resource{}, problem("download_receipt_invalid")
 	}
-	if d.MIME == "video/mp4" && d.Extension != ".mp4" || d.MIME == "video/quicktime" && d.Extension != ".mov" || d.MIME == "video/webm" && d.Extension != ".webm" || !contains(d.MIME, "video/mp4", "video/quicktime", "video/webm") {
+	name := "video-" + r.TaskID + d.Extension
+	if d.Transport == "data_uri" {
+		if d.URL != "" || !inlineMIME.MatchString(d.MIME) || len(d.MIME) > 160 || d.Extension != "."+strings.SplitN(d.MIME, "/", 2)[1] {
+			return protocol.Resource{}, problem("download_receipt_invalid")
+		}
+		name = "generated" + d.Extension
+	} else if d.Transport != "" || d.MIME == "video/mp4" && d.Extension != ".mp4" || d.MIME == "video/quicktime" && d.Extension != ".mov" || d.MIME == "video/webm" && d.Extension != ".webm" || !contains(d.MIME, "video/mp4", "video/quicktime", "video/webm") {
 		return protocol.Resource{}, problem("download_receipt_invalid")
 	}
-	expected := protocol.Resource{ID: r.ResourceID, Name: "video-" + r.TaskID + d.Extension, MIMEType: d.MIME, ByteSize: d.WrittenBytes, ApplicationID: r.ApplicationID, SHA256: d.WrittenSHA256}
+	expected := protocol.Resource{ID: r.ResourceID, Name: name, MIMEType: d.MIME, ByteSize: d.WrittenBytes, ApplicationID: r.ApplicationID, SHA256: d.WrittenSHA256}
 	if r.Resource != nil && *r.Resource != expected {
 		return protocol.Resource{}, problem("resource_binding_conflict")
 	}
@@ -148,7 +154,7 @@ func (s *Stager) publish(ctx context.Context, r record, prior []byte, authorizeN
 		return protocol.Resource{}, problem("original_unavailable")
 	}
 	defer original.Close()
-	version, e := verifyOriginal(ctx, original, expected, authorizeNow)
+	version, e := verifyOriginal(ctx, original, expected, authorizeNow, r.Download.Transport == "data_uri")
 	if e != nil {
 		return protocol.Resource{}, e
 	}
@@ -236,7 +242,7 @@ func (s *Stager) confirm(ctx context.Context, r record, prior []byte, got protoc
 	}
 	return got, nil
 }
-func verifyOriginal(ctx context.Context, f *os.File, expected protocol.Resource, authorizeNow func(context.Context) error) (os.FileInfo, error) {
+func verifyOriginal(ctx context.Context, f *os.File, expected protocol.Resource, authorizeNow func(context.Context) error, inline ...bool) (os.FileInfo, error) {
 	before, e := f.Stat()
 	if e != nil || !before.Mode().IsRegular() || before.Mode().Perm() != 0600 || before.Size() != expected.ByteSize {
 		return nil, problem("original_integrity")
@@ -248,7 +254,9 @@ func verifyOriginal(ctx context.Context, f *os.File, expected protocol.Resource,
 		return nil, problem("original_integrity")
 	}
 	head = head[:n]
-	if expected.MIMEType == "video/webm" {
+	if len(inline) > 0 && inline[0] {
+		// Source data URI resources validate MIME syntax and size, not magic.
+	} else if expected.MIMEType == "video/webm" {
 		if !strings.HasPrefix(string(head), "\x1aE\xdf\xa3") {
 			return nil, problem("original_media_invalid")
 		}

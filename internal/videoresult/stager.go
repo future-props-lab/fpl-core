@@ -233,6 +233,7 @@ func saveContext(ctx context.Context) (context.Context, context.CancelFunc) {
 }
 
 type downloadFacts struct {
+	Transport        string `json:"transport,omitempty"`
 	URL              string `json:"result_url"`
 	HTTPStatus       int    `json:"http_status,omitempty"`
 	Redirects        int    `json:"redirects"`
@@ -287,7 +288,7 @@ func (s *Stager) load(taskID, applicationID string) (record, []byte, error) {
 	if e != nil || decode(raw, &r) != nil {
 		return r, nil, problem("staging_record_invalid")
 	}
-	if r.Version != 1 || r.RootID != s.marker.ID || r.TaskID != taskID || r.ApplicationID != applicationID || r.ResourceID != ResourceID(taskID) || r.Token != taskID+".media" || !shaValid(r.URLSHA256) || !contains(r.Phase, "downloading", "partial", "complete", "publication_started", "published") || r.Resource != nil && r.Phase != "published" {
+	if r.Version != 1 || r.RootID != s.marker.ID || r.TaskID != taskID || r.ApplicationID != applicationID || r.ResourceID != ResourceID(taskID) || (r.Token != taskID+".media" && !inlineToken(taskID, r.Token)) || !shaValid(r.URLSHA256) || !contains(r.Phase, "downloading", "partial", "complete", "publication_started", "published") || r.Resource != nil && r.Phase != "published" {
 		return r, nil, problem("staging_binding_conflict")
 	}
 	return r, raw, nil

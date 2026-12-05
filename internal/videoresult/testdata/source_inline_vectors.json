@@ -1,0 +1,993 @@
+{
+  "source_sha256": {
+    "python/dsh_core_worker/models.py": "e19f8e4ce1901c2e649f3fd49b9ef72b81bc497622c6faf9fae9889698a53be8",
+    "python/dsh_core_worker/resources.py": "6448cf1621aebe33386c00aeee33dc8d7899bd10b01c2a52a30999ba06be8a27"
+  },
+  "python": "3.13",
+  "vectors": [
+    {
+      "uri": "data:video/mp4;base64,",
+      "accepted": true,
+      "mime": "video/mp4",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "uri": "data:video/mp4;base64,AAAA",
+      "accepted": true,
+      "mime": "video/mp4",
+      "size": 3,
+      "sha256": "709e80c88487a2411e1ee4dfb9f22a861492d20c4765150c0c794abd70f8147c"
+    },
+    {
+      "uri": "data:video/mp4;base64,AA==",
+      "accepted": true,
+      "mime": "video/mp4",
+      "size": 1,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "uri": "data:video/mp4;base64,AB==",
+      "accepted": true,
+      "mime": "video/mp4",
+      "size": 1,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "uri": "data:video/mp4;base64,AAA=",
+      "accepted": true,
+      "mime": "video/mp4",
+      "size": 2,
+      "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+    },
+    {
+      "uri": "data:video/mp4;base64,AAB=",
+      "accepted": true,
+      "mime": "video/mp4",
+      "size": 2,
+      "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+    },
+    {
+      "uri": "data:video/mp4;base64,AAAA=",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;base64,AAAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;base64,AAAA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;base64,AA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;base64,AA====",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;base64,AAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;base64,=AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;base64,AA=A",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;base64,AA==AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;base64,AA==\n",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;base64,\nAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;base64,AA\r==",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;base64,A",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;base64,AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;base64,AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;base64,é",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;base64,====",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;base64,SGVsbG8=",
+      "accepted": true,
+      "mime": "video/mp4",
+      "size": 5,
+      "sha256": "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969"
+    },
+    {
+      "uri": "data:video/mp4;base64,a-_=",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,",
+      "accepted": true,
+      "mime": "application/octet-stream",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AAAA",
+      "accepted": true,
+      "mime": "application/octet-stream",
+      "size": 3,
+      "sha256": "709e80c88487a2411e1ee4dfb9f22a861492d20c4765150c0c794abd70f8147c"
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AA==",
+      "accepted": true,
+      "mime": "application/octet-stream",
+      "size": 1,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AB==",
+      "accepted": true,
+      "mime": "application/octet-stream",
+      "size": 1,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AAA=",
+      "accepted": true,
+      "mime": "application/octet-stream",
+      "size": 2,
+      "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AAB=",
+      "accepted": true,
+      "mime": "application/octet-stream",
+      "size": 2,
+      "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AAAA=",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AAAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AAAA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AA====",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,=AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AA=A",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AA==AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AA==\n",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,\nAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AA\r==",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,A",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,é",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,====",
+      "accepted": false
+    },
+    {
+      "uri": "data:application/octet-stream;base64,SGVsbG8=",
+      "accepted": true,
+      "mime": "application/octet-stream",
+      "size": 5,
+      "sha256": "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969"
+    },
+    {
+      "uri": "data:application/octet-stream;base64,a-_=",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,",
+      "accepted": true,
+      "mime": "Video/MP4",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,AAAA",
+      "accepted": true,
+      "mime": "Video/MP4",
+      "size": 3,
+      "sha256": "709e80c88487a2411e1ee4dfb9f22a861492d20c4765150c0c794abd70f8147c"
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,AA==",
+      "accepted": true,
+      "mime": "Video/MP4",
+      "size": 1,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,AB==",
+      "accepted": true,
+      "mime": "Video/MP4",
+      "size": 1,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,AAA=",
+      "accepted": true,
+      "mime": "Video/MP4",
+      "size": 2,
+      "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,AAB=",
+      "accepted": true,
+      "mime": "Video/MP4",
+      "size": 2,
+      "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,AAAA=",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,AAAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,AAAA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,AA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,AA====",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,AAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,=AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,AA=A",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,AA==AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,AA==\n",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,\nAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,AA\r==",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,A",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,é",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,====",
+      "accepted": false
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,SGVsbG8=",
+      "accepted": true,
+      "mime": "Video/MP4",
+      "size": 5,
+      "sha256": "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969"
+    },
+    {
+      "uri": "data:Video/MP4;charset=UTF-8;base64suffix,a-_=",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,",
+      "accepted": true,
+      "mime": "text/plain",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,AAAA",
+      "accepted": true,
+      "mime": "text/plain",
+      "size": 3,
+      "sha256": "709e80c88487a2411e1ee4dfb9f22a861492d20c4765150c0c794abd70f8147c"
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,AA==",
+      "accepted": true,
+      "mime": "text/plain",
+      "size": 1,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,AB==",
+      "accepted": true,
+      "mime": "text/plain",
+      "size": 1,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,AAA=",
+      "accepted": true,
+      "mime": "text/plain",
+      "size": 2,
+      "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,AAB=",
+      "accepted": true,
+      "mime": "text/plain",
+      "size": 2,
+      "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,AAAA=",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,AAAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,AAAA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,AA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,AA====",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,AAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,=AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,AA=A",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,AA==AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,AA==\n",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,\nAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,AA\r==",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,A",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,é",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,====",
+      "accepted": false
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,SGVsbG8=",
+      "accepted": true,
+      "mime": "text/plain",
+      "size": 5,
+      "sha256": "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969"
+    },
+    {
+      "uri": "data:text/plain;before;base64;after,a-_=",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,AAAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,AA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,AB==",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,AAA=",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,AAB=",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,AAAA=",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,AAAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,AAAA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,AA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,AA====",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,AAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,=AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,AA=A",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,AA==AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,AA==\n",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,\nAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,AA\r==",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,A",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,é",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,====",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,SGVsbG8=",
+      "accepted": false
+    },
+    {
+      "uri": "data:;base64,a-_=",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,AAAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,AA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,AB==",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,AAA=",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,AAB=",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,AAAA=",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,AAAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,AAAA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,AA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,AA====",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,AAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,=AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,AA=A",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,AA==AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,AA==\n",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,\nAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,AA\r==",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,A",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,é",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,====",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,SGVsbG8=",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4 ;base64,a-_=",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,AAAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,AA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,AB==",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,AAA=",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,AAB=",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,AAAA=",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,AAAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,AAAA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,AA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,AA====",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,AAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,=AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,AA=A",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,AA==AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,AA==\n",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,\nAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,AA\r==",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,A",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,é",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,====",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,SGVsbG8=",
+      "accepted": false
+    },
+    {
+      "uri": "data:video/mp4;BASE64,a-_=",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,AAAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,AA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,AB==",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,AAA=",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,AAB=",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,AAAA=",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,AAAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,AAAA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,AA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,AA====",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,AAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,=AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,AA=A",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,AA==AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,AA==\n",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,\nAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,AA\r==",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,A",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,é",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,====",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,SGVsbG8=",
+      "accepted": false
+    },
+    {
+      "uri": "data:视频/mp4;base64,a-_=",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,AAAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,AA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,AB==",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,AAA=",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,AAB=",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,AAAA=",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,AAAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,AAAA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,AA===",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,AA====",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,AAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,=AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,AA=A",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,AA==AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,AA==\n",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,\nAA==",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,AA\r==",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,A",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,AA",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,AAA",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,é",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,====",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,SGVsbG8=",
+      "accepted": false
+    },
+    {
+      "uri": "data:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/b;base64,a-_=",
+      "accepted": false
+    }
+  ]
+}
