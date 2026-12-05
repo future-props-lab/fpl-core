@@ -23,5 +23,5 @@ func (b *Broker) CancelQueued(ctx context.Context, id string) (taskstore.Task, e
 	if t.Request.Kind == "integration" || t.ExecutionProtocol == 2 && taskstore.ExecutionOwner(t) != taskstore.ModelOwner {
 		return t, fault.New(409, "task_owner_mismatch", "任务须由其原属执行器处理")
 	}
-	return b.Store.CancelModelTask(ctx, id, "queued")
+	return b.Store.CancelQueuedModelTask(ctx, id)
 }
