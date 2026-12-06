@@ -9,6 +9,7 @@ export type ElementTarget = {
 };
 
 export type Conversation = {
+  observation_only?: boolean;
   executor_kind?: string;
   agent_id?: string | null;
   id: string;

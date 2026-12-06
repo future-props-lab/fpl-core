@@ -112,11 +112,12 @@ function AssistantWindowContent({
     remove,
     startFromHistory,
   } = controller;
+  const conversationWritable = writable && !detail?.conversation.observation_only;
   const messageActions = useMessageActions({
     scopeKey: owner,
     detail,
     busy,
-    writable: writable,
+    writable: conversationWritable,
     frame,
     onPin: controller.pinMessage,
     onFork: async (source, message, request) => {
@@ -248,6 +249,14 @@ function AssistantWindowContent({
           workshopImage={workshopImage}
         />
         <main className="amadeus-chat" data-popover-boundary>
+          {detail?.conversation.observation_only && (
+            <div className="amadeus-running-banner" role="status">
+              迁入历史仅供核对，原任务状态与结果未知记录继续保留。
+              <button className="btn" onClick={() => void startFromHistory()}>
+                带入历史，新建对话
+              </button>
+            </div>
+          )}
           {detail?.conversation.executor_kind === "legacy-pi" && (
             <div className="amadeus-running-banner">
               旧内核历史只读。新对话使用 Code Agent。
@@ -348,7 +357,7 @@ function AssistantWindowContent({
             controller={controller}
             ProjectPicker={ProjectPicker}
             owner={owner}
-            writable={writable}
+            writable={conversationWritable}
             standalone={standalone}
             composerStatus={composerStatus}
             messageActions={messageActions}
