@@ -55,6 +55,9 @@ func (d Definition) upgrade(ctx context.Context, root string) error {
 		if _, err = openEditors(root, nil); err != nil {
 			return err
 		}
+		if owner.Editors {
+			return preserveEstablishedEditorOwner(root, owner)
+		}
 	} else {
 		if owner.Editors {
 			return fmt.Errorf("原编辑会话或控制凭据缺失，禁止创建空替代")
