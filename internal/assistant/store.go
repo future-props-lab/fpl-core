@@ -22,9 +22,10 @@ type Store struct {
 	files [64]sync.Mutex
 	// Readiness is process-local. A restored input_ready_at is never authority
 	// to feed an imported or restarted native process.
-	historical     map[string]bool
-	inputReady     sync.Map
-	actionOutcomes actionOutcomeMemory
+	historyImported bool
+	historical      map[string]bool
+	inputReady      sync.Map
+	actionOutcomes  actionOutcomeMemory
 }
 
 func Create(ctx context.Context, root string) (*Store, error) {

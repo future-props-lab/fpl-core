@@ -88,6 +88,9 @@ func TestHistoryImportPreservesUnknownAndNeverAcquiresExecutorOwnership(t *testi
 			t.Fatal("run status fabricated", status, e)
 		}
 	}
+	if blockers, err := target.ServiceBlockers(ctx); err != nil || len(blockers) != 0 {
+		t.Fatal("historical rows became live stop blockers", blockers, err)
+	}
 	var leases int
 	if e = target.db.QueryRowContext(ctx, "SELECT count(*) FROM amadeus_go_run_ownership").Scan(&leases); e != nil || leases != 0 {
 		t.Fatal("import acquired a live lease")
@@ -190,5 +193,36 @@ func TestPublishedHistoryRejectsExtraFilesAndSQLTampering(t *testing.T) {
 				t.Fatal("altered published history accepted", kind)
 			}
 		})
+	}
+}
+
+func TestHistoricalActiveJobNeverBecomesThisProcessStopOwnership(t *testing.T) {
+	source, _, id, sourceRoot := historyTestSource(t)
+	ctx := context.Background()
+	if _, e := source.db.ExecContext(ctx, "UPDATE amadeus_native_jobs SET status='running' WHERE id='unknown-job'"); e != nil {
+		t.Fatal(e)
+	}
+	snapshot, e := ReadNativeHistory(ctx, sourceRoot, "original-account")
+	if e != nil {
+		t.Fatal(e)
+	}
+	target, _ := historyTestStore(t)
+	if _, e = target.ImportHistory(ctx, []*HistorySnapshot{snapshot}, strings.Repeat("b", 64), "original-account"); e != nil {
+		t.Fatal(e)
+	}
+	if blockers, e := target.ServiceBlockers(ctx); e != nil || len(blockers) != 0 {
+		t.Fatal(blockers, e)
+	}
+	records, _ := target.Records("original-account", "original-account")
+	current, e := records.Create(ctx)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, _, e = records.AdmitOwnedRun(ctx, current.ID, json.RawMessage(`{"agent_id":"codex","agent_model":"synthetic","model_id":"model","mode":"agent"}`), strings.Repeat("c", 64), "current-process"); e != nil {
+		t.Fatal(e)
+	}
+	blockers, e := target.ServiceBlockers(ctx)
+	if e != nil || len(blockers) != 1 || blockers[0].Kind != "assistant_active_run" {
+		t.Fatal("live current lease lost", id, blockers, e)
 	}
 }

@@ -15,7 +15,16 @@ func (s *Store) ServiceBlockers(ctx context.Context) ([]protocol.LifecycleBlocke
 		{"SELECT id FROM amadeus_native_jobs WHERE status IN ('queued','running')", "assistant_active_job"},
 		{"SELECT id FROM amadeus_actions WHERE status='running'", "assistant_active_action"},
 	} {
-		rows, err := s.db.QueryContext(ctx, q.statement)
+		statement := q.statement
+		if s.historyImported {
+			switch q.kind {
+			case "assistant_active_run", "assistant_active_action":
+				statement += " AND conversation_id NOT IN (SELECT id FROM amadeus_go_history_conversations)"
+			case "assistant_active_job":
+				statement += " AND id NOT IN (SELECT id FROM amadeus_go_history_jobs)"
+			}
+		}
+		rows, err := s.db.QueryContext(ctx, statement)
 		if err != nil {
 			return nil, err
 		}

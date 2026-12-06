@@ -45,6 +45,7 @@ func (r Records) requireWritableHistory(id string) error {
 }
 func (s *Store) loadHistory(ctx context.Context) error {
 	s.historical = map[string]bool{}
+	s.historyImported = false
 	var n int
 	if e := s.db.QueryRowContext(ctx, "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='amadeus_go_history_conversations'").Scan(&n); e != nil {
 		return e
@@ -52,6 +53,7 @@ func (s *Store) loadHistory(ctx context.Context) error {
 	if n == 0 {
 		return nil
 	}
+	s.historyImported = true
 	for _, ddl := range []string{historyMarkerDDL, historyJobsDDL, historyReceiptDDL} {
 		name := strings.Fields(ddl)[2]
 		name = strings.Split(name, "(")[0]
