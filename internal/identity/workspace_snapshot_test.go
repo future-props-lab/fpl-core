@@ -10,7 +10,7 @@ import (
 )
 
 func TestWorkspaceAccountTransferRetainsOriginalIdentityWithoutOtherAccountsOrNewOwner(t *testing.T) {
-	s, _ := testStore(t)
+	s, sourceRoot := testStore(t)
 	ctx := context.Background()
 	a, err := s.Create(ctx, "original-workspace", "Original", "synthetic-password-123", "admin", "")
 	if err != nil {
@@ -27,6 +27,14 @@ func TestWorkspaceAccountTransferRetainsOriginalIdentityWithoutOtherAccountsOrNe
 		t.Fatal(err)
 	}
 	defer snapshot.Close()
+	reader, err := ReadWorkspaceAccount(ctx, sourceRoot, a.ID)
+	if err != nil {
+		t.Fatal("read-only export of live native source", err)
+	}
+	reader.Close()
+	if _, err = s.Account(ctx, a.ID); err != nil {
+		t.Fatal("closing read-only export closed source", err)
+	}
 	if _, err = json.Marshal(snapshot); err == nil {
 		t.Fatal("private identity serialized")
 	}

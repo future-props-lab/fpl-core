@@ -22,11 +22,12 @@ import (
 // account grant or a whole-source migration receipt. Password hashes and private
 // profile columns cannot be logged or passed through ordinary JSON responses.
 type WorkspaceAccountSnapshot struct {
-	mu      sync.Mutex
-	source  *Store
-	account Account
-	cells   []workspaceCell
-	hash    [32]byte
+	mu          sync.Mutex
+	source      *Store
+	account     Account
+	cells       []workspaceCell
+	hash        [32]byte
+	closeSource func() error
 }
 type workspaceCell struct{ Kind, Value string }
 
@@ -150,10 +151,39 @@ func (s *WorkspaceAccountSnapshot) Close() {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.closeSource != nil {
+		_ = s.closeSource()
+		s.closeSource = nil
+	}
 	s.source = nil
 	s.cells = nil
 	s.account = Account{}
 	s.hash = [32]byte{}
+}
+
+// ReadWorkspaceAccount is explicit provider-owned export from an existing
+// native identity store. It acquires no writer/service lock and opens no empty
+// replacement. The source application's publication is checked by its caller.
+func ReadWorkspaceAccount(ctx context.Context, root, id string) (*WorkspaceAccountSnapshot, error) {
+	if _, err := privatefile.CheckRoot(root); err != nil {
+		return nil, err
+	}
+	db, err := sqlite.Open(ctx, filepath.Join(root, "identity.db"), true)
+	if err != nil {
+		return nil, err
+	}
+	if err = sqlite.Check(ctx, db, "core-identity", Migrations()); err != nil {
+		db.Close()
+		return nil, err
+	}
+	s := newStore(db)
+	snapshot, err := s.SnapshotWorkspaceAccount(ctx, id)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	snapshot.closeSource = db.Close
+	return snapshot, nil
 }
 
 // InitializeFromWorkspaceAccount creates only a new component database. It
