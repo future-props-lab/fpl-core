@@ -1,0 +1,70 @@
+[
+  {
+    "scope": {
+      "source_project_id": "source",
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "manifest_sha256": "06db02b4027015647422e1f07aa0fb6ca948a354e68063a1a517b56eff8ef028",
+      "target": {
+        "project_id": "existing-project",
+        "expected_revision": 7,
+        "new_title": null
+      }
+    },
+    "scope_json": "{\"source_project_id\":\"source\",\"task_id\":\"00000000-0000-4000-8000-000000000002\",\"manifest_sha256\":\"06db02b4027015647422e1f07aa0fb6ca948a354e68063a1a517b56eff8ef028\",\"target\":{\"project_id\":\"existing-project\",\"expected_revision\":7,\"new_title\":null}}",
+    "scope_sha256": "473d7e3b7df128f8410ef14ec23b381a370ce1f529e90281d0cca7bed757add4",
+    "manifest": {
+      "files": [
+        {
+          "filename": "Clip.mp4",
+          "mime_type": "video/mp4",
+          "byte_size": 24,
+          "content_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "target": {
+        "project_id": "existing-project",
+        "expected_revision": 7,
+        "new_title": null
+      },
+      "labels": [
+        "分段<& \\u2029"
+      ]
+    },
+    "manifest_json": "{\"files\":[{\"filename\":\"Clip.mp4\",\"mime_type\":\"video/mp4\",\"byte_size\":24,\"content_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"target\":{\"project_id\":\"existing-project\",\"expected_revision\":7},\"labels\":[\"分段<& \\\\u2029\"]}",
+    "manifest_sha256": "06db02b4027015647422e1f07aa0fb6ca948a354e68063a1a517b56eff8ef028"
+  },
+  {
+    "scope": {
+      "source_project_id": "source",
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "manifest_sha256": "ab60933df5b35e75312e0e2fc21fec7d47528e147d404b2b2791cc3925a4fe6b",
+      "target": {
+        "project_id": "00000000-0000-4000-8000-000000000001",
+        "expected_revision": null,
+        "new_title": "画布<& \\u2028"
+      }
+    },
+    "scope_json": "{\"source_project_id\":\"source\",\"task_id\":\"00000000-0000-4000-8000-000000000002\",\"manifest_sha256\":\"ab60933df5b35e75312e0e2fc21fec7d47528e147d404b2b2791cc3925a4fe6b\",\"target\":{\"project_id\":\"00000000-0000-4000-8000-000000000001\",\"expected_revision\":null,\"new_title\":\"画布<& \\\\u2028\"}}",
+    "scope_sha256": "a10606d5f7833bd5a5aacb636ed05393b32933a64d2221c03f4a72dd4f8aca75",
+    "manifest": {
+      "files": [
+        {
+          "filename": "Clip.mp4",
+          "mime_type": "video/mp4",
+          "byte_size": 24,
+          "content_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "target": {
+        "project_id": "00000000-0000-4000-8000-000000000001",
+        "expected_revision": null,
+        "new_title": "画布<& \\u2028"
+      },
+      "labels": [
+        "分段<& \\u2029"
+      ]
+    },
+    "manifest_json": "{\"files\":[{\"filename\":\"Clip.mp4\",\"mime_type\":\"video/mp4\",\"byte_size\":24,\"content_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"target\":{\"project_id\":\"00000000-0000-4000-8000-000000000001\",\"new_title\":\"画布<& \\\\u2028\"},\"labels\":[\"分段<& \\\\u2029\"]}",
+    "manifest_sha256": "ab60933df5b35e75312e0e2fc21fec7d47528e147d404b2b2791cc3925a4fe6b"
+  }
+]
