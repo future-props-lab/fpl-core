@@ -50,24 +50,28 @@ func (s *PublishedOriginalSource) Metadata(ctx context.Context, id string) (prot
 	if s == nil || s.installation == nil {
 		return protocol.SourceOriginal{}, ErrPausedInstallation
 	}
-	if e := s.installation.Check(ctx); e != nil {
-		return protocol.SourceOriginal{}, e
-	}
 	m, e := s.installation.core.SourceOriginal(ctx, s.session, id, 64<<30)
 	if e != nil {
 		return m, e
 	}
-	return m, s.installation.Check(ctx)
+	return m, nil
 }
 func (s *PublishedOriginalSource) Copy(ctx context.Context, m protocol.SourceOriginal, out io.Writer) error {
 	if s == nil || s.installation == nil {
 		return ErrPausedInstallation
 	}
-	if e := s.installation.Check(ctx); e != nil {
-		return e
-	}
 	if e := s.installation.core.CopySourceOriginal(ctx, s.session, m, 64<<30, out); e != nil {
 		return e
 	}
-	return s.installation.Check(ctx)
+	return nil
+}
+
+// The SDK still checks fresh source user/account/application authority before
+// and after each stream. The surrounding batch separately rechecks the whole
+// Host publication before publishing its independent index.
+func (s *PublishedOriginalSource) CopySelected(ctx context.Context, id, sha string, bytes int64, out io.Writer) (protocol.SourceOriginal, error) {
+	if s == nil || s.installation == nil {
+		return protocol.SourceOriginal{}, ErrPausedInstallation
+	}
+	return s.installation.core.CopySelectedSourceOriginal(ctx, s.session, id, sha, bytes, 64<<30, out)
 }

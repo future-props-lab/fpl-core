@@ -30,6 +30,9 @@ type PublishedOriginalSource interface {
 	Metadata(context.Context, string) (protocol.SourceOriginal, error)
 	Copy(context.Context, protocol.SourceOriginal, io.Writer) error
 }
+type selectedOriginalSource interface {
+	CopySelected(context.Context, string, string, int64, io.Writer) (protocol.SourceOriginal, error)
+}
 type independent struct {
 	root     string
 	index    IndependentIndex
@@ -69,14 +72,21 @@ func PreserveIndependent(ctx context.Context, root string, p publication.Provide
 			return IndependentReceipt{}, independentError()
 		}
 		seen[original.AssetID] = true
-		m, e := core.Metadata(ctx, original.AssetID)
-		if e != nil {
-			return IndependentReceipt{}, e
+		selected, optimized := core.(selectedOriginalSource)
+		var m protocol.SourceOriginal
+		valid := func() bool {
+			return m.ApplicationID == p.Application && m.AssetID == original.AssetID && m.SHA256 == original.ContentSHA256 && m.ByteSize == original.ByteSize && m.Validate(p.Application, original.AssetID, 64<<30) == nil
 		}
-		if m.ApplicationID != p.Application || m.AssetID != original.AssetID || m.SHA256 != original.ContentSHA256 || m.ByteSize != original.ByteSize || m.Validate(p.Application, original.AssetID, 64<<30) != nil {
-			return IndependentReceipt{}, independentError()
+		if copied[original.ContentSHA256] || !optimized {
+			m, e = core.Metadata(ctx, original.AssetID)
+			if e != nil {
+				return IndependentReceipt{}, e
+			}
+			if !valid() {
+				return IndependentReceipt{}, independentError()
+			}
 		}
-		if !copied[m.SHA256] {
+		if !copied[original.ContentSHA256] {
 			// A local temporary FD is never published before the SDK's trailing
 			// authority/full-digest checks have succeeded.
 			temp, e := os.CreateTemp(root, ".copy-*")
@@ -84,7 +94,14 @@ func PreserveIndependent(ctx context.Context, root string, p publication.Provide
 				return IndependentReceipt{}, e
 			}
 			name := temp.Name()
-			e = core.Copy(ctx, m, temp)
+			if optimized {
+				m, e = selected.CopySelected(ctx, original.AssetID, original.ContentSHA256, original.ByteSize, temp)
+			} else {
+				e = core.Copy(ctx, m, temp)
+			}
+			if e == nil && !valid() {
+				e = independentError()
+			}
 			if e == nil {
 				e = temp.Sync()
 			}

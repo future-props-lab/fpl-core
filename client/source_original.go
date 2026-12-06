@@ -83,6 +83,30 @@ func (c *Client) CopySourceOriginal(ctx context.Context, session string, expecte
 	if before != expected {
 		return fmt.Errorf("迁入原件元信息已变化")
 	}
+	return c.copySourceOriginalBytes(ctx, session, expected, maxBytes, dst)
+}
+
+// CopySelectedSourceOriginal binds one already published selection before
+// streaming. It retains both fresh metadata checks, full SHA, transport binding
+// and late-revocation handling without an extra caller-side metadata request.
+func (c *Client) CopySelectedSourceOriginal(ctx context.Context, session, asset, expectedSHA string, expectedBytes, maxBytes int64, dst io.Writer) (protocol.SourceOriginal, error) {
+	var empty protocol.SourceOriginal
+	if dst == nil || expectedBytes < 0 || expectedBytes > maxBytes || len(expectedSHA) != 64 {
+		return empty, fmt.Errorf("迁入原件选择无效")
+	}
+	m, err := c.SourceOriginal(ctx, session, asset, maxBytes)
+	if err != nil {
+		return empty, err
+	}
+	if m.SHA256 != expectedSHA || m.ByteSize != expectedBytes {
+		return empty, fmt.Errorf("迁入原件与已发布选择不符")
+	}
+	if err = c.copySourceOriginalBytes(ctx, session, m, maxBytes, dst); err != nil {
+		return empty, err
+	}
+	return m, nil
+}
+func (c *Client) copySourceOriginalBytes(ctx context.Context, session string, expected protocol.SourceOriginal, maxBytes int64, dst io.Writer) error {
 	response, err := c.sourceOriginalRequest(ctx, session, expected.AssetID, true)
 	if err != nil {
 		return err
