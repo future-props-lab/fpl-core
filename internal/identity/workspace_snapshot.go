@@ -31,6 +31,17 @@ type WorkspaceAccountSnapshot struct {
 }
 type workspaceCell struct{ Kind, Value string }
 
+// SHA256 identifies the exact captured account cells without exposing them.
+// It is handover evidence, never an account grant or password proof.
+func (s *WorkspaceAccountSnapshot) SHA256() string {
+	if s == nil {
+		return ""
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return hex.EncodeToString(s.hash[:])
+}
+
 var workspaceUserColumns = []string{"id", "username", "username_normalized", "display_name", "email", "email_normalized", "avatar_relative_path", "avatar_content_type", "avatar_content_sha256", "password_hash", "status", "is_platform_admin", "platform_role", "must_change_password", "revision", "last_login_at", "created_at", "updated_at", "go_local_owner"}
 
 func (WorkspaceAccountSnapshot) Format(w fmt.State, _ rune) {

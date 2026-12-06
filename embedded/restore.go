@@ -39,6 +39,7 @@ type sourceHandover struct {
 	Integrations                                                                            integrationstorage.WorkspaceReceipt
 	Originals                                                                               sourceoriginals.IndependentReceipt
 	SourceAccessKey, Proof                                                                  string
+	AccountSnapshotSHA256                                                                   string `json:"AccountSnapshotSHA256,omitempty"`
 }
 
 func handoverHash(raw []byte) string       { h := sha256.Sum256(raw); return hex.EncodeToString(h[:]) }
@@ -68,7 +69,35 @@ func (Provider) ImportPublished(ctx context.Context, c apphost.EmbeddedConfig, l
 		return out, sourceConflict()
 	}
 	if _, e := os.Lstat(c.Root); e == nil {
-		return (Provider{}).VerifyPublished(ctx, c)
+		restored, e := (Provider{}).VerifyPublished(ctx, c)
+		if e != nil {
+			return out, e
+		}
+		// Reusing a Core before the Host switch intent exists must still match
+		// the current source. Committed normal startup never imports again.
+		current, e := CapturePublishedSource(ctx, PublishedSourceConfig(location))
+		if e != nil {
+			return out, e
+		}
+		defer current.Close()
+		w, e := read(c)
+		if e != nil {
+			return out, e
+		}
+		prior, e := verifyHandover(ctx, c, w)
+		if e != nil {
+			return out, e
+		}
+		if current.proof != prior.Original || current.tasks.Summary().SHA256 != prior.Tasks.SourceSHA256 || current.integrations.Summary().SHA256 != prior.Integrations.SourceSHA256 {
+			return out, sourceConflict()
+		}
+		if prior.AccountSnapshotSHA256 != "" && current.account.SHA256() != prior.AccountSnapshotSHA256 {
+			return out, sourceConflict()
+		}
+		if e = current.Check(ctx); e != nil {
+			return out, e
+		}
+		return restored, nil
 	} else if !os.IsNotExist(e) {
 		return out, e
 	}
@@ -200,7 +229,7 @@ func (Provider) ImportPublished(ctx context.Context, c apphost.EmbeddedConfig, l
 	if e != nil {
 		return out, e
 	}
-	receipt := sourceHandover{Version: 1, State: "published", Instance: w.Instance, Application: c.ApplicationID, Account: a.ID, SourceKeyDomain: oldDomain, TargetKeyDomain: domain, ProviderSHA256: hex.EncodeToString(source.providerSHA[:]), Original: source.proof, Publication: proof, Tasks: tasks, Integrations: integrationReceipt, Originals: originals, SourceAccessKey: wrapped}
+	receipt := sourceHandover{Version: 1, State: "published", Instance: w.Instance, Application: c.ApplicationID, Account: a.ID, SourceKeyDomain: oldDomain, TargetKeyDomain: domain, ProviderSHA256: hex.EncodeToString(source.providerSHA[:]), Original: source.proof, Publication: proof, Tasks: tasks, Integrations: integrationReceipt, Originals: originals, SourceAccessKey: wrapped, AccountSnapshotSHA256: source.account.SHA256()}
 	receipt.Proof, e = cipher.Encrypt("FPL-PUBLISHED-HANDOVER-v1:" + handoverHash(handoverBody(receipt)))
 	if e != nil {
 		return out, e
