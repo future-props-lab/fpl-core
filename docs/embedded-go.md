@@ -42,7 +42,7 @@ definition := apphost.Definition{
 视觉正常 CLI 和浏览器的隔离新根验收已通过
 `2026-12-06T05-43-52-334Z-88e0bd70`：本地进入直接到应用首页、UI 创建项目、配置交换、
 单后端同根重启与保持；该进程只监听自己的应用端口。未知模型流的定向竞态验证了重启
-和同请求重提不再次执行。截图仍待人工审阅；原账号历史交接尚未完成，当前真实根保留。
+和同请求重提不再次执行。该轮截图仍待人工审阅，原账号历史交接随后完成，见[增量历史验收](public-history-acceptance-2026-12-06.md)。
 
 模型交换格式由公开模块 `modelconfig` 提供：`format="fpl-model-config"`、`version=1`、
 `credentials_included=false`，包含 `suppliers/providers/default_model_ids`。文件最大 2 MiB，
