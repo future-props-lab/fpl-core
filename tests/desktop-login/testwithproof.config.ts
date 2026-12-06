@@ -1,0 +1,1 @@
+export default {name:'Shared workshop local entry',root:'../..',executors:{desktopLogin:{type:'playwright',command:'node',args:['web/node_modules/@playwright/test/cli.js','test','--config','tests/desktop-login/playwright.config.mjs'],dependencies:'real',timeoutMs:360000}}};

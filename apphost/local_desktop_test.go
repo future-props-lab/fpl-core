@@ -128,7 +128,7 @@ func TestDesktopPresentationReturnsApplicationHomeAndRejectsExternalTargets(t *t
 	if err := desktopPage.Execute(&page, map[string]string{"Title": "思绪工坊", "HomePath": "/apps/thought-workshop"}); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(page.String(), `location.replace("/apps/thought-workshop")`) {
+	if !strings.Contains(page.String(), `home="/apps/thought-workshop"`) || !strings.Contains(page.String(), `location.replace(home)`) {
 		t.Fatal("local login still goes to root")
 	}
 }
@@ -172,5 +172,56 @@ func TestDesktopLocalEntryPreservesAnotherAuthenticatedAccount(t *testing.T) {
 	authority.unavailable = true
 	if w := call(h.csrf("another-session")); w.Code != 503 || issued != 0 {
 		t.Fatal("Core outage silently switched account", w.Code)
+	}
+}
+
+func TestDesktopChallengeRefreshIsSameOriginBoundAndIssuesNoSession(t *testing.T) {
+	authority := &testAuthority{}
+	issued := 0
+	h, err := New(Config{Origin: "http://127.0.0.1:19871", CoreOrigin: "http://127.0.0.1:19310", Core: authority, SessionSecret: []byte(strings.Repeat("x", 43)), Desktop: &DesktopLogin{AccountID: "canonical-id", Title: "视觉创作工坊", HomePath: "/apps/visual-workshop", Issue: func(ctx context.Context) (client.Credentials, error) {
+		issued++
+		return authority.Exchange(ctx, "local")
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := h.Handler(http.NotFoundHandler())
+	challenge := func(header, origin, authorization string) *httptest.ResponseRecorder {
+		request := httptest.NewRequest("GET", h.cfg.Origin+"/__desktop/challenge", nil)
+		request.Header.Set("X-FPL-Desktop-Entry", header)
+		request.Header.Set("Origin", origin)
+		request.Header.Set("Authorization", authorization)
+		request.AddCookie(&http.Cookie{Name: h.prefix + "_login_state", Value: "expired-original-challenge"})
+		out := httptest.NewRecorder()
+		handler.ServeHTTP(out, request)
+		return out
+	}
+	for _, x := range [][3]string{{"", "", ""}, {"1", "https://foreign.invalid", ""}, {"1", "", "Bearer invented"}} {
+		out := challenge(x[0], x[1], x[2])
+		if out.Code != 403 || len(out.Result().Cookies()) != 0 || issued != 0 {
+			t.Fatal("foreign challenge request was accepted", out.Code)
+		}
+	}
+	fresh := challenge("1", h.cfg.Origin, "")
+	var value struct {
+		State string `json:"state"`
+	}
+	if fresh.Code != 200 || json.Unmarshal(fresh.Body.Bytes(), &value) != nil || !h.validDesktopState(value.State) || issued != 0 {
+		t.Fatal("refresh issued a session or failed to replace expired state", fresh.Code)
+	}
+	if fresh.Header().Get("Cache-Control") != "no-store" {
+		t.Fatal("login challenge became cacheable")
+	}
+	cookies := fresh.Result().Cookies()
+	if len(cookies) != 1 || cookies[0].Name != h.prefix+"_login_state" || !cookies[0].HttpOnly || cookies[0].SameSite != http.SameSiteStrictMode || cookies[0].MaxAge != 120 || cookies[0].Value != value.State {
+		t.Fatal("fresh browser state boundary changed")
+	}
+	request := httptest.NewRequest("POST", h.cfg.Origin+"/v1/app/local-session", strings.NewReader(`{"state":"`+value.State+`"}`))
+	request.Header.Set("Origin", h.cfg.Origin)
+	request.AddCookie(cookies[0])
+	out := httptest.NewRecorder()
+	handler.ServeHTTP(out, request)
+	if out.Code != 200 || issued != 1 {
+		t.Fatal("explicit local enter after expired page failed", out.Code)
 	}
 }

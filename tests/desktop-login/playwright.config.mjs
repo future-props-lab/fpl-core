@@ -1,0 +1,1 @@
+export default {testDir:'.',testMatch:'desktop-login.spec.mjs',outputDir:'../../.local/login-ui/browser',workers:1,timeout:300000,use:{browserName:'chromium',channel:'chrome',headless:true,viewport:{width:1280,height:820},actionTimeout:20000,trace:'on',screenshot:'on'}};

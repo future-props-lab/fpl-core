@@ -1,0 +1,12 @@
+version: 1
+features:
+  - id: desktop-login
+    title: 工坊共用本地登录界面
+    description: 四个真实 Go 工坊二进制、隔离工作空间；保留已有品牌图标，无供应商调用，不启停共享实例。
+    criteria:
+      - id: desktop-login.presentation
+        title: 四工坊品牌、明暗宽窄屏和失效状态恢复
+        expected: 四个工坊显示自身名称、原图标和共用欢迎布局；宽窄屏无横向溢出；页面旧校验状态失效时点击可刷新校验并进入本应用；网络失败有可重试提示且按钮恢复；现有视觉原生窗口显示新布局；不请求外部资源或调用模型。
+        tests: [{executor: desktopLogin, id: desktop-login.presentation}]
+        evidence: [steps, screenshot, trace, file]
+        reviewRequired: true

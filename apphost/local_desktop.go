@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"html/template"
 	"net/http"
 	"net/url"
 	"os"
@@ -157,8 +156,6 @@ func (h *Host) validDesktopState(value string) bool {
 	return subtle.ConstantTimeCompare([]byte(parts[2]), []byte(hex.EncodeToString(m.Sum(nil)))) == 1
 }
 
-var desktopPage = template.Must(template.New("desktop-login").Parse(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{.Title}}</title><style nonce="{{.Nonce}}">:root{color-scheme:light dark;font:15px system-ui}body{margin:0;min-height:100vh;display:grid;place-items:center;background:light-dark(#f7f4ef,#171714);color:light-dark(#39342e,#e7e3db)}main{box-sizing:border-box;width:min(100%,460px);padding:36px}h1{font-size:30px}p{line-height:1.7}button{width:100%;padding:13px;border:0;border-radius:9px;background:#ce633f;color:white;font:inherit;cursor:pointer}button:disabled{opacity:.6}a{display:block;margin-top:22px;color:inherit}#error{color:light-dark(#a4372b,#ffb5a8)}</style></head><body><main><p>未来道具研究所</p><h1>{{.Title}}</h1><p>进入这台电脑原有的工作空间，保留原账号、项目和素材。</p><button id="local">本地进入</button><p id="error" role="alert"></p><a href="{{.PasswordURL}}">使用账号密码登录</a></main><script nonce="{{.Nonce}}">const state={{.State}},csrfCookie={{.CSRFCookie}};document.getElementById('local').onclick=async()=>{const b=document.getElementById('local'),e=document.getElementById('error');b.disabled=true;e.textContent='';try{const r=await fetch('/v1/app/local-session',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent((document.cookie.split('; ').find(x=>x.startsWith(csrfCookie+'='))||'').slice(csrfCookie.length+1))},body:JSON.stringify({state})});const v=await r.json();if(!r.ok)throw Error(v.detail||'本地进入暂时不可用');location.replace({{.HomePath}})}catch(x){e.textContent=x.message;b.disabled=false}};</script></body></html>`))
-
 func (h *Host) installDesktopLogin(mux *http.ServeMux) {
 	// The source desktop shell opens this address directly, so local entry does
 	// not require visiting an additional Core sign-in screen first.
@@ -170,6 +167,23 @@ func (h *Host) installDesktopLogin(mux *http.ServeMux) {
 		http.SetCookie(w, &http.Cookie{Name: h.prefix + "_login_state", Value: state, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: 120})
 		w.Header().Set("Cache-Control", "no-store")
 		http.Redirect(w, r, "/__desktop/login?state="+url.QueryEscape(state), http.StatusSeeOther)
+		return nil
+	}))
+	// Refresh only the short-lived browser challenge immediately before an
+	// explicit click. This creates no session and confers no account grant.
+	// The custom same-origin header cannot be sent by cross-site navigation;
+	// cross-origin scripts would need a CORS preflight, which is never allowed.
+	mux.HandleFunc("GET /__desktop/challenge", endpoint(func(w http.ResponseWriter, r *http.Request) error {
+		if h.cfg.Desktop == nil {
+			return fault.New(404, "desktop_entry_unavailable", "此实例未开启桌面本地进入")
+		}
+		if r.Header.Get("X-FPL-Desktop-Entry") != "1" || r.Header.Get("Authorization") != "" || r.Header.Get("Origin") != "" && r.Header.Get("Origin") != h.cfg.Origin {
+			return fault.New(403, "invalid_origin", "本地进入需要当前应用页面")
+		}
+		state := h.desktopState()
+		http.SetCookie(w, &http.Cookie{Name: h.prefix + "_login_state", Value: state, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: 120})
+		w.Header().Set("Cache-Control", "no-store")
+		jsonio.Write(w, 200, map[string]string{"state": state})
 		return nil
 	}))
 	mux.HandleFunc("GET /__desktop/login", endpoint(func(w http.ResponseWriter, r *http.Request) error {
@@ -184,9 +198,13 @@ func (h *Host) installDesktopLogin(mux *http.ServeMux) {
 		nonce := rand.Text()
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; base-uri 'none'; connect-src 'self'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+"'")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self'; connect-src 'self'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+"'")
 		passwordURL := h.cfg.CoreOrigin + "/v1/identity/authorize?" + url.Values{"application_id": {h.cfg.Core.ApplicationID()}, "state": {state}}.Encode()
-		return desktopPage.Execute(w, map[string]string{"Title": h.cfg.Desktop.Title, "HomePath": h.cfg.Desktop.HomePath, "Nonce": nonce, "State": state, "PasswordURL": passwordURL, "CSRFCookie": h.prefix + "_csrf"})
+		view := desktopVisuals(h.cfg.Core.ApplicationID())
+		for key, value := range map[string]string{"Title": h.cfg.Desktop.Title, "HomePath": h.cfg.Desktop.HomePath, "Nonce": nonce, "State": state, "PasswordURL": passwordURL, "CSRFCookie": h.prefix + "_csrf"} {
+			view[key] = value
+		}
+		return desktopPage.Execute(w, view)
 	}))
 	mux.HandleFunc("POST /v1/app/local-session", endpoint(func(w http.ResponseWriter, r *http.Request) error {
 		if h.cfg.Desktop == nil || h.cfg.Desktop.Issue == nil {
