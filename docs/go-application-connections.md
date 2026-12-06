@@ -46,3 +46,15 @@ or erase an unknown batch.
 This library does not create a connection at startup or share credentials
 between roots. The provider's business transaction remains responsible for the
 scope, original decision, target fence, canvas/output changes and exact receipt.
+
+
+Validation (2026-12-06): the full `-race` checks for apphost, assets and
+protocol passed. `applicationWebHandler` forwards only the declared internal v1
+prefix to provider authentication even when a SPA web root is installed; unknown
+private prefixes return 404. A real HTTP test covers browser approval, separate
+source identity, credential rejection, authenticated JSON and static-page fallback.
+Visual's provider tests cover transaction/CAS/unknown-decision boundaries; the
+Video-owned two-account browser run `2026-12-06T14-28-06-274Z-f0006de9` passed with
+Core `36fe809` and Visual `45e2f6d`, including actual MP4 copies/decoding and a lost
+commit response reconciled through status only. Human screenshot review remains
+pending. Real accounts were not connected by these isolated tests.
