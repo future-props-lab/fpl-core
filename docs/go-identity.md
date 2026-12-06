@@ -55,7 +55,7 @@ fpl-core serve-source-authorization \
 
 使用密钥提交的任务将原密钥 ID 写入私有任务记录，公开任务投影不包含该字段。排队和重启恢复后的任务在供应商调用前再次检查原账号、权限、到期与撤销状态。相同业务请求使用另一枚密钥重试不会改绑原任务；缺少验证组件时拒绝执行。已发出的供应商调用仍必须保留结果与未知状态，不能把撤销当作付费请求自动重放的理由。
 
-验收证据见[Go 身份验证记录](../.agent-workbench/verification/go-identity.md)。本说明不表示旧版全部 HTTP 契约、会话管理页面或安装迁移已经完成。
+身份验收记录仅存于本机 Core 仓库的 `.agent-workbench/verification/go-identity.md`。本说明不表示旧版全部 HTTP 契约、会话管理页面或安装迁移已经完成。
 
 ## 来源邀请码
 

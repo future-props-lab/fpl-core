@@ -24,7 +24,7 @@ SQL 写入失败时保留原回执，后台只重试本地交付。重启先交�
 
 这避免每取一块都重读整个大文件。恢复修改时间不能绕过变更时间检查；同大小替换、符号链接和特殊文件仍被拒绝。没有稳定变更时间的其他平台继续完整哈希；本文不表示其他平台已达到产品交付标准。
 
-验证见[Go 任务与资源记录](../.agent-workbench/verification/go-task-recovery.md)。
+任务与资源验收记录仅存于本机 Core 仓库的 `.agent-workbench/verification/go-task-recovery.md`。
 
 ## 模型与集成控制器分流
 
