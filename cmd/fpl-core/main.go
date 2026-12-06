@@ -293,6 +293,7 @@ func importIdentity(ctx context.Context, root, source, sourceSHA, sourceKey stri
 type serveOptions struct {
 	WebRoot                 string
 	DevelopmentLocalSession bool
+	SourceVisual            bool
 }
 
 func serve(ctx context.Context, root string, port int, options ...serveOptions) error {
@@ -312,12 +313,10 @@ func serve(ctx context.Context, root string, port int, options ...serveOptions) 
 		return err
 	}
 	defer lock.Close()
-	if err := tenants.CheckSourceImportGate(root); err != nil {
-		return err
-	}
-	agents, err := codeagents.Open(root, stored.Record.Instance, codeagents.ProcessProbe{Python: os.Getenv("FPL_AGENT_ENGINE_PYTHON"), Script: os.Getenv("FPL_AGENT_ENGINE_SCRIPT"), ToolDirectory: os.Getenv("FPL_AGENT_ENGINE_TOOL_DIRECTORY")})
-	if err != nil {
-		return err
+	if !config.SourceVisual {
+		if err := tenants.CheckSourceImportGate(root); err != nil {
+			return err
+		}
 	}
 	accounts, err := identity.Open(ctx, filepath.Join(root, "identity"))
 	if err != nil {
@@ -328,8 +327,30 @@ func serve(ctx context.Context, root string, port int, options ...serveOptions) 
 	if err != nil {
 		return err
 	}
-	if len(imports) != 0 {
+	if len(imports) != 0 && !config.SourceVisual {
 		return fault.New(409, "source_import_pending", "身份已迁入但完整账号发布证明缺失；不能启动业务服务")
+	}
+	listener, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", port))
+	if err != nil {
+		return err
+	}
+	defer listener.Close()
+	origin := "http://" + listener.Addr().String()
+	var visualScope *tenants.SourceVisualScope
+	if config.SourceVisual {
+		if config.DevelopmentLocalSession {
+			return fmt.Errorf("原账号视觉启动不能使用合成开发身份")
+		}
+		visualScope, err = tenants.OpenSourceVisualScope(ctx, root, stored.Record.Instance, origin, accounts)
+		if err != nil {
+			return fmt.Errorf("迁入账号运行范围: %w", err)
+		}
+		defer visualScope.Close()
+		fmt.Fprintln(os.Stderr, "Core 启动：迁入范围已验证")
+	}
+	agents, err := codeagents.Open(root, stored.Record.Instance, codeagents.ProcessProbe{Python: os.Getenv("FPL_AGENT_ENGINE_PYTHON"), Script: os.Getenv("FPL_AGENT_ENGINE_SCRIPT"), ToolDirectory: os.Getenv("FPL_AGENT_ENGINE_TOOL_DIRECTORY")})
+	if err != nil {
+		return err
 	}
 	peerCipher, err := secrets.Load(filepath.Join(root, "identity", "peers"))
 	if err != nil {
@@ -348,8 +369,18 @@ func serve(ctx context.Context, root string, port int, options ...serveOptions) 
 		return err
 	}
 	defer profiles.Close()
+	if visualScope != nil {
+		if err := profiles.UseSourceVisualScope(visualScope); err != nil {
+			return err
+		}
+	}
 	profiles.AuthorizeCredential = accounts.ModelTaskAuthorizer(managementKeys.AuthorizeTask)
 	profiles.Authorize = func(ctx context.Context, accountID, application string) error {
+		if visualScope != nil {
+			if err := visualScope.AdmitApplication(ctx, accountID, application); err != nil {
+				return err
+			}
+		}
 		account, err := accounts.Account(ctx, accountID)
 		if err != nil {
 			return err
@@ -376,20 +407,19 @@ func serve(ctx context.Context, root string, port int, options ...serveOptions) 
 		return err
 	}
 	for _, account := range allAccounts {
-		if account.Active {
+		if account.Active && (visualScope == nil || account.ID == visualScope.AccountID()) {
 			if _, err := profiles.Open(ctx, account); err != nil {
 				return fmt.Errorf("账号运行数据未就绪: %w", err)
 			}
 		}
 	}
-	listener, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", port))
+	fmt.Fprintln(os.Stderr, "Core 启动：账号存储已打开")
+	mux := http.NewServeMux()
+	identityAPI := httpapi.Identity{Store: accounts, Keys: managementKeys, Invitations: &identity.Invitations{Store: accounts, Cipher: credentialCipher}, Origin: origin, Peers: &peer.Issuer{Accounts: accounts, Cipher: peerCipher}, PrepareAccount: profiles.Prepare, CancelAccount: profiles.Revoke}
+	identityAPI.LocalDesktop, err = loadLocalDesktop(ctx, stored, accounts, origin, visualScope)
 	if err != nil {
 		return err
 	}
-	defer listener.Close()
-	origin := "http://" + listener.Addr().String()
-	mux := http.NewServeMux()
-	identityAPI := httpapi.Identity{Store: accounts, Keys: managementKeys, Invitations: &identity.Invitations{Store: accounts, Cipher: credentialCipher}, Origin: origin, Peers: &peer.Issuer{Accounts: accounts, Cipher: peerCipher}, PrepareAccount: profiles.Prepare, CancelAccount: profiles.Revoke}
 	identityAPI.Setup = &identity.Setup{Store: accounts, Cipher: credentialCipher, Origin: origin}
 	identityAPI.BootstrapUnused = profiles.RequireUnused
 	identityAPI.BootstrapPrepare = profiles.PrepareFirstAdmin
@@ -402,7 +432,14 @@ func serve(ctx context.Context, root string, port int, options ...serveOptions) 
 	stopDelivery := runActionDelivery(ctx, actions, 500*time.Millisecond)
 	defer stopDelivery()
 	pendingOutcomes := func() int { return profiles.PendingOutcomes() + actions.PendingOutcomes() }
-	bridges := (httpapi.Business{Identity: identityAPI, Tenants: profiles, Agents: agents, Turns: turns, Actions: actions}).Install(mux)
+	var admitRPC func(context.Context, string, string, string) error
+	if visualScope != nil {
+		admitRPC = visualScope.AdmitRPC
+		httpapi.InstallSourceVisualPublication(mux, identityAPI, visualScope)
+		(httpapi.SourceOriginals{Identity: identityAPI, Service: visualScope.OriginalService()}).Install(mux)
+	}
+	bridges := (httpapi.Business{Identity: identityAPI, Tenants: profiles, Agents: agents, Turns: turns, Actions: actions, AdmitRPC: admitRPC, SourceVisual: visualScope}).Install(mux)
+	fmt.Fprintln(os.Stderr, "Core 启动：公共接口已装配")
 	defer bridges.Close()
 	if config.WebRoot != "" {
 		web, err := apphost.WebHandler(config.WebRoot)
@@ -432,10 +469,23 @@ func serve(ctx context.Context, root string, port int, options ...serveOptions) 
 		if err != nil {
 			return err
 		}
+		if visualScope != nil {
+			filtered := all[:0]
+			for _, account := range all {
+				if account.ID == visualScope.AccountID() {
+					filtered = append(filtered, account)
+				}
+			}
+			all = filtered
+		}
 		return profiles.PrepareStopForAccounts(ctx, all)
 	}, Resume: func(context.Context) error { return nil }}
 	fmt.Println("FPL Core Go:", origin)
-	serveErr := lifecycle.Serve(ctx, listener, httpapi.Boundary(origin, control.Handler(mux, hooks)))
+	var businessHandler http.Handler = mux
+	if visualScope != nil {
+		businessHandler = httpapi.SourceVisualBoundary(visualScope, mux)
+	}
+	serveErr := lifecycle.Serve(ctx, listener, httpapi.Boundary(origin, control.Handler(businessHandler, hooks)))
 	// Keep all account stores alive until child effects have observed and
 	// locally delivered their cancellation/confirmation. Deferred cleanup alone
 	// would run after the explicit profile close in this return expression.
@@ -467,10 +517,60 @@ func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("用法: fpl-core init|upgrade|import-identity|bootstrap-link|serve-source-authorization|serve|start|status|stop|resume --data-root <目录> [--port 19310]")
 	}
+	if args[0] == "publish-source-visual" {
+		fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
+		request := fs.String("request", "", "显式视觉范围发布请求")
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
+		if *request == "" || fs.NArg() != 0 {
+			return fmt.Errorf("需要明确的视觉范围发布请求")
+		}
+		result, err := tenants.PublishSourceVisualFile(ctx, *request)
+		if err != nil {
+			return err
+		}
+		raw, err := json.Marshal(result)
+		if err == nil {
+			fmt.Println(string(raw))
+		}
+		return err
+	}
+	if args[0] == "publish-source-application" {
+		fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
+		request := fs.String("request", "", "显式应用范围发布请求")
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
+		if *request == "" || fs.NArg() != 0 {
+			return fmt.Errorf("需要明确的应用范围发布请求")
+		}
+		result, err := tenants.PublishSourceApplicationFile(ctx, *request)
+		if err != nil {
+			return err
+		}
+		raw, err := json.Marshal(result)
+		if err == nil {
+			fmt.Println(string(raw))
+		}
+		return err
+	}
+	if args[0] == "configure-local-desktop" {
+		fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
+		request := fs.String("request", "", "显式本机原身份配置请求")
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
+		if *request == "" || fs.NArg() != 0 {
+			return fmt.Errorf("需要明确的本机配置请求")
+		}
+		return configureLocalDesktop(ctx, *request)
+	}
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	root := fs.String("data-root", "", "显式数据目录")
 	port := fs.Int("port", 19310, "本机监听端口")
 	web := fs.String("web-root", "", "已构建Core看板目录，用于serve/start或迁入安装授权")
+	sourceVisual := fs.Bool("source-visual", false, "使用已核验的原账号视觉范围；保留完整账号迁入屏障")
 	developmentLocal := fs.Bool("development-local-session", false, "仅合成开发验收允许本机虚拟账号会话，正式安装不启用")
 	source := fs.String("source-database", "", "显式冻结身份快照")
 	sourceSHA := fs.String("source-sha256", "", "冻结身份快照 SHA-256")
@@ -492,7 +592,7 @@ func run(ctx context.Context, args []string) error {
 	}
 	var invalidFlag string
 	fs.Visit(func(f *flag.Flag) {
-		if f.Name == "development-local-session" && args[0] != "serve" && args[0] != "start" {
+		if (f.Name == "development-local-session" || f.Name == "source-visual") && args[0] != "serve" && args[0] != "start" {
 			invalidFlag = f.Name
 		}
 	})
@@ -515,9 +615,9 @@ func run(ctx context.Context, args []string) error {
 		fmt.Println("Core 数据已显式初始化")
 		return nil
 	case "serve":
-		return serve(ctx, absolute, *port, serveOptions{WebRoot: *web, DevelopmentLocalSession: *developmentLocal})
+		return serve(ctx, absolute, *port, serveOptions{WebRoot: *web, DevelopmentLocalSession: *developmentLocal, SourceVisual: *sourceVisual})
 	case "start", "status", "stop", "resume":
-		return controlService(ctx, args[0], absolute, *port, serveOptions{WebRoot: *web, DevelopmentLocalSession: *developmentLocal})
+		return controlService(ctx, args[0], absolute, *port, serveOptions{WebRoot: *web, DevelopmentLocalSession: *developmentLocal, SourceVisual: *sourceVisual})
 	case "upgrade":
 		if err := upgrade(ctx, absolute); err != nil {
 			return err

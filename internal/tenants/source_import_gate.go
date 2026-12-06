@@ -8,9 +8,9 @@ import (
 	"io"
 	"os"
 
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 const sourceImportGateName = "source-import.json"
@@ -116,6 +116,9 @@ func (m *Manager) beginSourceImportLocked(ctx context.Context, sourceSHA string)
 	return nil
 }
 func (m *Manager) checkSourceImportLocked(a protocol.Account) error {
+	if m.sourceVisual != nil {
+		return m.sourceVisual.AdmitAccount(context.Background(), a.ID)
+	}
 	if err := CheckSourceImportGate(m.root); err != nil {
 		return err
 	}

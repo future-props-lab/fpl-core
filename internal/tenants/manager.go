@@ -22,9 +22,9 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/secrets"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/internal/videoresult"
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 type profile struct {
@@ -51,6 +51,7 @@ type Tenant struct {
 	VideoResults    *videoresult.Stager
 }
 type Manager struct {
+	sourceVisual        *SourceVisualScope
 	root                string
 	boot                string
 	mu                  sync.Mutex
@@ -337,7 +338,7 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 		store.Close()
 		return nil, err
 	}
-	if !a.Legacy {
+	if !a.Legacy && m.sourceVisual == nil {
 		if err := privatefile.JSON(filepath.Join(m.root, "provisioning", key(a.ID)+".json"), intent{Schema: 1, AccountID: a.ID, Status: "ready"}); err != nil {
 			store.Close()
 			return nil, err

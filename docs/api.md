@@ -2,6 +2,8 @@
 
 Core 独立拥有配置、任务、会话、资源、凭据和本地执行。HTTP 入口为 `/v1`；根级 `/health`、`/ready` 仅返回服务就绪信息及实例标识。运行中的 `/v1/openapi.json` 是看板客户端的契约来源。`pnpm contracts:generate` 更新 `web/src/generated/`。
 
+已配对连接可调用 `application.lifecycle` RPC，参数为已登记的 `application_id`、`action`（stop/resume）和同一次操作的 `operation`。Core 根据连接身份加应用作用域，不接受跨应用停止；stop 持久化关闭新任务准入并返回 `blocked` 列表。仅尚未发出的排队任务取消可构成安全回执；本地取消且远端结果未知时返回 `remote_result_unconfirmed`，调用方须保留程序和数据。resume 必须匹配停止操作，不自动重放原任务。此接口不包含工坊编辑器或私有业务队列，调用方另由提供方协调。
+
 ## 本机访问
 
 Core 默认监听 `127.0.0.1:9310`。浏览器默认通过 `POST /v1/session/local` 建立本机所有者会话，必须通过 Host 和 Origin 验证；有有效会话时保留其账号并验证 CSRF。启动器通过 120 秒、单次使用的票据换取 HttpOnly、SameSite=Strict 的本机会话；票据使用 URL fragment 传递，页面立即清除。写请求同时检查 Origin、Host 和 `X-Core-CSRF`。会话不在服务重启后恢复，可通过 `pnpm dashboard` 重新打开。

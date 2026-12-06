@@ -71,6 +71,12 @@ func main() {
 	os.Exit(run(ctx, os.Args[1:], os.Stdout))
 }
 func run(ctx context.Context, args []string, out io.Writer) int {
+	if len(args) > 0 && args[0] == "stage-integrations" {
+		return runStageIntegrations(ctx, args[1:], out)
+	}
+	if len(args) > 0 && args[0] == "preserve-history" {
+		return runPreserveHistory(ctx, args[1:], out)
+	}
 	report := stageReport{State: "blocked", Catalog: componentResult{State: "not_started"}, Settings: componentResult{State: "not_started"}, MaintenanceArchive: componentResult{State: "not_started"}}
 	code := 1
 	defer func() { _ = json.NewEncoder(out).Encode(report) }()

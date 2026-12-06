@@ -198,6 +198,8 @@ class Runtime:
             return self.store.events(p["id"], int(p.get("after", 0)))
         if method == "task.submit":
             request = Execution.model_validate(p)
+            from .application_lifecycle import require_admission
+            require_admission(self.store, request.application_id)
             if request.kind == "integration":
                 raise CoreError("请通过集成调用接口提交", "forbidden")
             replay = self.store.replay(request)
@@ -251,6 +253,8 @@ class Runtime:
             return task
         if method == "task.resume":
             task = self.store.task(p["id"])
+            from .application_lifecycle import require_admission
+            require_admission(self.store, task["request"]["application_id"])
             from .retired_providers import REMOVED_ERROR, retired_task
 
             if retired_task(task):

@@ -97,6 +97,8 @@ COMMIT;""")
                     raise CoreError("请求编号已用于其他输入", "idempotency_conflict")
                 self.db.execute("COMMIT")
                 return json.loads(row[1]), False
+            from .application_lifecycle import require_admission
+            require_admission(self, request.application_id)
             value = {
                 "id": str(uuid4()),
                 "request": body,

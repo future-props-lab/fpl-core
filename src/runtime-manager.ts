@@ -12,7 +12,7 @@ import {nativeLaunch,nativeSetup,nativeStateRoot,installNativeManaged,verifyNati
 import type {NativeServiceManifest} from "./native-service-manifest.js";
 export type { ServiceManifest } from "./runtime-files.js";
 export interface ManagedServiceOptions extends LocalServiceOptions { manifest?: URL }
-export type SetupPhase = "missing" | "installing" | "awaiting_authorization" | "ready" | "stopped" | "failed" | "external";
+export type SetupPhase = "missing" | "installing" | "awaiting_authorization" | "ready" | "stopped" | "failed" | "external" | "saving" | "stopping" | "uninstalling";
 export interface RuntimeStatus {
   id: string; name: string; phase: SetupPhase; step: string; endpoint: string;
   installed: boolean; authorized?: boolean; version?: string; error?: { code: string; message: string };
@@ -79,6 +79,12 @@ export class RuntimeManager {
     const value = this.entries.get(id);
     if (!value) throw new SetupError("service_unregistered", "请先启用对应的工坊插件");
     return value;
+  }
+  /** Trusted desktop/catalog adapter supplies a locally verified manifest. */
+  setManifest(id: string, manifest: URL) {
+    const entry = this.entry(id);
+    if (entry.pending || manifest.protocol !== "file:") throw new SetupError("manifest_busy", "安装过程中不能更换应用清单");
+    entry.options.manifest = manifest;
   }
   private recordPath(id: string) { return join(this.root, "records", id + ".json"); }
   async record(id: string): Promise<Record | undefined> {
@@ -283,6 +289,7 @@ export class RuntimeManager {
       await privateJson(this.recordPath(id), { directory, sha256: manifest.sha256, version: manifest.version, account: previous?.account, python });
       entry.step = "启动并检查服务";
       await entry.handle.start(); activated = true;
+      await this.resumeRetained(id);
     } catch (error) {
       const detail = String((error as any)?.stderr || (error as any)?.message || "Installation failed").slice(-16384)
         .replace(/(Bearer\s+|[?&](?:token|key|api_key)=)[^\s&]+/gi, "$1[redacted]")
@@ -336,6 +343,88 @@ export class RuntimeManager {
       ...(options.stateRoot ? [id === "core" ? "--root" : "--state-root", options.stateRoot] : []),
       "--port", String(new URL(options.endpoint).port)], directory!, undefined,
       { PYTHONPATH: join(directory!, "python") });
+  }
+  /** Calls only the owning provider, never its database. The receipt precedes removal. */
+  async uninstall(id: string, closeWindows: () => Promise<void>) {
+    if (id === "core") throw new SetupError("core_uninstall", "不能从应用中心卸载公共 Core");
+    const entry = this.entry(id);
+    if (entry.pending || entry.options.manageService === false || entry.options.serviceDirectory || entry.options.nativeGo)
+      throw new SetupError("installation_busy", "应用正在操作或不由此入口托管");
+    const operationPath = join(this.root, "operations", id + "-uninstall.json");
+    let operation: any;
+    try { operation = await readPrivateJson(operationPath); } catch (error: any) { if (error.code !== "ENOENT") throw error; }
+    const previous = operation?.phase === "removing" ? operation.record : await this.record(id);
+    if (!previous) throw new SetupError("setup_required", "应用尚未安装");
+    if (previous.directory !== join(this.root, "services", id, previous.sha256) || !/^[a-f0-9]{64}$/.test(previous.sha256))
+      throw new SetupError("installation_record", "应用安装记录无效");
+    const request = operation && operation.phase !== "complete" ? operation.id : randomUUID();
+    const run = async () => {
+      const release = await installationLock(this.root, id);
+      let removing = operation?.phase === "removing";
+      const save = (phase: string) => privateJson(operationPath, {id: request, phase, record: previous});
+      const control = async (action: string) => {
+        const result = await this.providerCommand(id, ["hub-lifecycle", "--hub-action", action, "--operation", request]);
+        return JSON.parse(result.stdout.trim());
+      };
+      try {
+        if (!removing) {
+          entry.phase = "saving"; entry.step = "正在保存所有编辑窗口"; await save("saving");
+          await entry.handle.start();
+          await control("begin");
+          let receipt: any;
+          for (let attempt = 0; attempt < 60; attempt++) {
+            receipt = await control("finish");
+            if (receipt.phase === "ready") break;
+            if (receipt.phase === "blocked") throw new SetupError("uninstall_blocked", "已暂停卸载：" + (receipt.blockers?.some((row: any) => row.kind === "editor_not_saved") ? "请处理未保存内容、冲突或失联窗口后重试" : "任务或文件事务的最终结果仍待核对"));
+            await new Promise(resolve => setTimeout(resolve, 500));
+          }
+          if (receipt?.phase !== "ready") throw new SetupError("save_unconfirmed", "仍有未保存或失联的编辑窗口，程序和草稿已保留");
+          entry.phase = "stopping"; entry.step = "已保存，正在停止所属进程";
+          await save("ready");
+          await closeWindows();
+          // Reconstruct a handle even after a desktop restart, then use provider stop.
+          await this.providerCommand(id, ["status"]);
+          const options = await this.launchOptions(id);
+          const result = await runProgram(process.execPath, [join(previous.directory, "scripts/application.mjs"), "stop", "--state-root", options.stateRoot!, "--port", String(new URL(options.endpoint).port)], previous.directory, undefined, {DSH_FPL_LOCK_PYTHON: previous.python});
+          void result;
+          await entry.handle.stop(previous.python);
+          // Persist the readback marker before the first destructive operation.
+          await privateJson(join(this.root, "records", id + "-retained.json"), {version:1, operation:request, account:previous.account});
+          await save("removing"); removing = true;
+        }
+        entry.phase = "uninstalling"; entry.step = "正在移除程序，保留业务数据";
+        await rm(previous.directory, {recursive:true, force:true});
+        await rm(this.recordPath(id), {force:true});
+        await privateJson(join(this.root, "records", id + "-retained.json"), {version:1, operation:request, account:previous.account});
+        await save("complete");
+        entry.phase = undefined; entry.step = "未安装，业务数据已保留"; entry.error = undefined;
+      } catch (error) {
+        if (!removing) await control("resume").catch(() => {});
+        entry.phase = "failed"; entry.step = "卸载暂停，程序和数据已保留";
+        throw error;
+      } finally { await release(); }
+    };
+    entry.pending = run();
+    try { await entry.pending; } finally { entry.pending = undefined; }
+  }
+  async recoverUninstall(id: string) {
+    let operation: any;
+    try { operation = await readPrivateJson(join(this.root, "operations", id + "-uninstall.json")); }
+    catch (error: any) { if (error.code === "ENOENT") return; throw error; }
+    // The durable removing phase already proves all writers and processes stopped.
+    if (operation.phase === "removing") await this.uninstall(id, async () => {});
+  }
+  async resumeRetained(id: string) {
+    const path = join(this.root, "records", id + "-retained.json");
+    let retained: any;
+    try { retained = await readPrivateJson(path); } catch (error: any) { if(error.code === "ENOENT") return; throw error; }
+    await this.providerCommand(id, ["hub-lifecycle", "--hub-action", "resume", "--operation", retained.operation]);
+    if (retained.account) await this.authorize(id, retained.account);
+    // Recreate all component lifespans after clearing the persisted stop barrier.
+    const record = await this.record(id);
+    await this.entry(id).handle.stop(record?.python);
+    await this.entry(id).handle.start();
+    await rm(path, {force:true});
   }
   async openDashboard() {
     const record=await this.record("core");

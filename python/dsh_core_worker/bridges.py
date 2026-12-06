@@ -103,6 +103,12 @@ class Bridges:
         if hasattr(self.access,'profile') and self.access.profile()['role']!='admin':
             if method in {'agent.detect','local.manage'} or (method=='task.submit' and params.get('kind')=='agent'):
                 raise CoreError('此操作需要本机管理员权限','forbidden')
+        if method == 'application.lifecycle':
+            application = params.get('application_id')
+            if application not in bridge.applications:
+                raise CoreError('请先登记应用', 'application_unregistered')
+            from .application_lifecycle import coordinate
+            return await coordinate(runtime, self.scope(bridge.id, application), params.get('action'), params.get('operation'))
         if method=='model.options':
             if params.get('application_id') not in bridge.applications:raise CoreError('请先登记应用','application_unregistered')
             from .model_options import application_options

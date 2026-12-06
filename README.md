@@ -104,4 +104,7 @@ pnpm start
 
 公共能力：[FPL Core](https://github.com/future-props-lab/fpl-core) · 整套项目：[未来道具研究所](https://github.com/future-props-lab/fpl-workspace)
 
+
+目录与文件归档说明见[目录导航](.agent-workbench/structure.md)。
+
 公共包、兼容入口和本地预览见[模块与构建入口](docs/component-layout.md)，联合验收见[跨工坊验收](tests/integration/README.md)。

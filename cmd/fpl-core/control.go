@@ -27,6 +27,9 @@ func controlService(ctx context.Context, action, root string, port int, options 
 			if options[0].WebRoot != "" {
 				args = append(args, "--web-root", options[0].WebRoot)
 			}
+			if options[0].SourceVisual {
+				args = append(args, "--source-visual")
+			}
 			if options[0].DevelopmentLocalSession {
 				args = append(args, "--development-local-session")
 			}

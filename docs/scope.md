@@ -16,7 +16,7 @@
 
 五种 CLI：Codex、Claude Code、OpenCode、DeepSeek Harness、Pi，沿用各 CLI 的登录。Qwen3 TTS、Zonos3 Mini、RelayVSR 使用固定清单与下载校验；FFmpeg 使用本机程序。RelayVSR 首版限制为单次 300 帧、1080p 输入。
 
-协议迁移来源见 [extraction.json](extraction.json)，界面来源见 [ui-extraction.json](ui-extraction.json)。迁入代码使用本包自己的依赖，不导入 FPL 的网站组合或数据库。当前从空配置开始，旧 Harness profile 数据原样保留。
+协议迁移来源见 [extraction.json](../.agent-workbench/maintenance/extraction/extraction.json)，界面来源见 [ui-extraction.json](../.agent-workbench/maintenance/extraction/ui-extraction.json)。迁入代码使用本包自己的依赖，不导入 FPL 的网站组合或数据库。当前从空配置开始，旧 Harness profile 数据原样保留。
 
 ## 后续扩展
 

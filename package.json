@@ -78,7 +78,9 @@
     "release:service": "pnpm build:dashboard && node scripts/release-service.mjs",
     "test:harness": "node scripts/verify-harness.mjs",
     "prepack": "node scripts/prepack.mjs",
-    "build:local": "node scripts/build-local.mjs"
+    "build:local": "node scripts/build-local.mjs",
+    "build:hub": "node scripts/build-hub.mjs",
+    "test:hub": "node scripts/build-hub.mjs && node --test tests/app-distribution.test.mjs tests/hub-uninstall.test.mjs"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.1.0",

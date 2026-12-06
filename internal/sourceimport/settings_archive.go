@@ -260,3 +260,26 @@ func (a SettingsArchive) Write(ctx context.Context, snapshot SettingsSnapshot) (
 	receipt := SettingsArchiveReceipt{a, scope, credentialsSHA(wire)}
 	return receipt, receipt.Verify(ctx)
 }
+
+// VerifyExisting independently checks the existing complete maintenance archive
+// and its encryption domain. A hash/DTO cannot manufacture a receipt, and this
+// operation never initializes a missing archive or reopens source configuration.
+func (a SettingsArchive) VerifyExisting(ctx context.Context, source CredentialsFingerprint, expectedSHA string) error {
+	if !credentialsDigest(expectedSHA) {
+		return settingsInvalid()
+	}
+	scope, err := a.scope(source)
+	if err != nil {
+		return err
+	}
+	if err = a.CheckMaintenance(ctx, scope); err != nil {
+		return err
+	}
+	plain, hash, found, err := a.read(ctx, scope)
+	defer clear(plain.Raw)
+	defer clear(plain.Typed)
+	if err != nil || !found || hash != expectedSHA {
+		return settingsInvalid()
+	}
+	return a.CheckMaintenance(ctx, scope)
+}

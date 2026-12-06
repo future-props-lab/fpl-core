@@ -1,9 +1,9 @@
 package httpapi
 
 import (
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
+	"github.com/future-props-lab/fpl-core/protocol"
 	"net/http"
 )
 
@@ -27,6 +27,12 @@ func (b Business) installLifecycle(mux *http.ServeMux) {
 		accounts, err := b.Identity.Store.Accounts(r.Context())
 		if err != nil {
 			return err
+		}
+		if b.SourceVisual != nil {
+			accounts, err = b.SourceVisual.LifecycleAccounts(r.Context(), application, accounts)
+			if err != nil {
+				return err
+			}
 		}
 		// The application may fence only its own tasks, across every Core account.
 		// Do not use recent history pagination or drop disabled-account uncertainty.

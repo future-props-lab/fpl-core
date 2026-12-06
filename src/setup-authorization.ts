@@ -4,8 +4,8 @@ import { RuntimeManager } from "./runtime-manager.js";
 import { sha256, SetupError } from "./runtime-files.js";
 export class SetupAuthorization {
   private pending?: { id: string; verifier: string; ids: string[]; expires: number };
-  private readonly profile = "Harness " + randomUUID().slice(0, 8);
-  constructor(private runtime: RuntimeManager, private saveBridge: (token: string) => Promise<void>) {}
+  private readonly profile: string;
+  constructor(private runtime: RuntimeManager, private saveBridge: (token: string) => Promise<void>, profile?: string) { this.profile = profile || "Harness " + randomUUID().slice(0, 8); }
   private async request(path: string, body: unknown) {
     const endpoint = this.runtime.endpoint("core");
     const response = await fetch(new URL(path, endpoint), { method: "POST", redirect: "error",

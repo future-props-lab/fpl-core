@@ -6,7 +6,7 @@
 
 独立运行的模型、编程智能体、本地模型、任务和资源服务。看板复用现有 FPL 的页面、主题与组件；DeepSeek Harness 通过可选连接层接入。
 
-产品内嵌公共包和桌面迁移见 [产品内嵌 Core](../docs/embedded.md)。独立服务入口继续用于迁移期间兼容。
+产品内嵌公共包和桌面迁移见 [产品内嵌 Core](embedded.md)。独立服务入口继续用于迁移期间兼容。
 
 ## 启动看板
 
@@ -43,9 +43,9 @@ pnpm stop
 - 文件管理：沿用原版列表与网格、类型筛选和排序；支持目录层级、新建、重命名、移动、移除、分块上传、图片/SVG/音频/视频/PDF/文本预览与下载，以及 ZIP 和本地文件夹导入、ZIP 导出。Office 等其他格式下载后查看。
 - 外部连接：创建与撤销 DSH 配对，查看连接状态。
 
-模型协议与本地模型范围见 [能力盘点](../docs/scope.md)。本地 MLX / Metal 模型需要 Apple Silicon、macOS 15+；FFmpeg 使用本机可执行文件。RelayVSR 单次最多 300 帧、1080p 输入。
+模型协议与本地模型范围见 [能力盘点](scope.md)。本地 MLX / Metal 模型需要 Apple Silicon、macOS 15+；FFmpeg 使用本机可执行文件。RelayVSR 单次最多 300 帧、1080p 输入。
 
-角色素材沿用本机交付包，放在 `.runtime/assets/brand/`，构建时物化到被忽略的 `web/public/brand/`。来源和使用范围见 [界面迁移记录](../docs/ui-extraction.json)。插件图标与看板标签页统一使用品牌包的 `icon.webp`（项目 logo 的 256px 版本）；连接层构建将其复制到 `lib/icon.webp`，通过 manifest 和 `./icon` 导出，打包时随 `lib/` 分发。公开源码不携带个人角色资源。 已安装本机品牌资源时，使用 `pnpm build:local` 构建本机运行页面；它保留原 logo 和首页红莉栖图片/动画，并在资源不完整时停止。`pnpm build` 仍生成通用分发界面。VAD 模型和 WASM 由锁定的 npm 依赖准备。
+角色素材沿用本机交付包，放在 `.runtime/assets/brand/`，构建时物化到被忽略的 `web/public/brand/`。来源和使用范围见 [界面迁移记录](../.agent-workbench/maintenance/extraction/ui-extraction.json)。插件图标与看板标签页统一使用品牌包的 `icon.webp`（项目 logo 的 256px 版本）；连接层构建将其复制到 `lib/icon.webp`，通过 manifest 和 `./icon` 导出，打包时随 `lib/` 分发。公开源码不携带个人角色资源。 已安装本机品牌资源时，使用 `pnpm build:local` 构建本机运行页面；它保留原 logo 和首页红莉栖图片/动画，并在资源不完整时停止。`pnpm build` 仍生成通用分发界面。VAD 模型和 WASM 由锁定的 npm 依赖准备。
 
 ## 连接 DeepSeek Harness
 
@@ -76,7 +76,7 @@ pnpm --dir web exec playwright install chromium
 pnpm --dir web test:e2e
 ```
 
-已有 Chrome 时可使用 `CORE_TEST_BROWSER_CHANNEL=chrome pnpm --dir web test:e2e`。所有自动测试使用 `.local/` 下的隔离状态。接口与恢复语义见 [API 契约](../docs/api.md)，迁移原因见 [架构决策](../docs/decisions.md)，证据见 [验收记录](../docs/verification.md)。
+已有 Chrome 时可使用 `CORE_TEST_BROWSER_CHANNEL=chrome pnpm --dir web test:e2e`。所有自动测试使用 `.local/` 下的隔离状态。接口与恢复语义见 [API 契约](api.md)，迁移原因见 [架构决策](decisions.md)，证据见 [验收记录](../.agent-workbench/verification/README.md)。
 
 ## 独立运行包
 
@@ -86,7 +86,7 @@ DSH 连接层单独使用 `pnpm build:connector` 和 `pnpm pack --pack-destinati
 
 ## 集成中心
 
-打开看板「集成」管理工具 API、MCP、Skill 和外部连接。DSH 配对已放入「外部连接」，每个连接独立显示状态与操作。「从 DSH 导入 / 导入到 DSH」复制选定配置及鉴权，默认停用，确认后可在目标端启用。此功能要求新版 0.3.0 DSH 连接器；仅更新独立服务不会替换桌面插件。接口、插件适配器和恢复规则见 [集成中心](../docs/integrations.md)。
+打开看板「集成」管理工具 API、MCP、Skill 和外部连接。DSH 配对已放入「外部连接」，每个连接独立显示状态与操作。「从 DSH 导入 / 导入到 DSH」复制选定配置及鉴权，默认停用，确认后可在目标端启用。此功能要求新版 0.3.0 DSH 连接器；仅更新独立服务不会替换桌面插件。接口、插件适配器和恢复规则见 [集成中心](integrations.md)。
 
 
 ## Core 0.4 统一账号
@@ -96,7 +96,7 @@ DSH 连接层单独使用 `pnpm build:connector` 和 `pnpm pack --pack-destinati
 工坊在自己的仓库运行 `pnpm setup`，再用其文档的 `connect-core --launch-file` 入口登记统一身份；9360–9365 对应视觉、剪辑、演示、思绪、Galgame、录音标注。应用直接登录和独立桥接也会出现在 Core 目录中。DSH 插件默认通过所属启动器管理服务，工坊插件要求 Core 0.5.0，老的 DSH Core 连接器与原任务、资源协议仍兼容。
 
 
-统一数据位置与旧 FPL 交接见 [存储与迁移](../docs/storage.md)。本机所有者可从看板顶部“存储”进入设置，未来工坊初始化自动使用该根目录的自有子目录。
+统一数据位置与旧 FPL 交接见 [存储与迁移](storage.md)。本机所有者可从看板顶部“存储”进入设置，未来工坊初始化自动使用该根目录的自有子目录。
 
 
 ## 插件开关与本机服务（0.5）
@@ -111,7 +111,7 @@ DSH 连接层单独使用 `pnpm build:connector` 和 `pnpm pack --pack-destinati
 
 每个 npm 候选包自带自己的 Python 服务与已编译界面；不依赖开发仓库或安装机路径。代码和环境默认保存在 `~/Library/Application Support/DSH-FPL-Runtime/.runtime`，业务数据仍由各自独立服务管理。已有 `serviceDirectory`、外部常驻服务和手动配对入口继续有效。
 
-详见 [安装、修复与兼容约定](../docs/managed-setup.md)。`pnpm pack:plugin` 会重建并打包 `.runtime/packages/` 中的候选 tarball；不会发布。候选源码保留现有版本号，正式发布前须统一确定新版本和最小 Core 依赖，并重新验收对应包摘要。
+详见 [安装、修复与兼容约定](managed-setup.md)。`pnpm pack:plugin` 会重建并打包 `.runtime/packages/` 中的候选 tarball；不会发布。候选源码保留现有版本号，正式发布前须统一确定新版本和最小 Core 依赖，并重新验收对应包摘要。
 
 ## GitHub 资源库与创意工坊
 
@@ -121,7 +121,7 @@ Skills、工具 API 和 MCP 配方可一键导入到当前应用、当前账号�
 
 来源目录、文件与导入绑定完整 Git 提交并校验 Git blob 摘要。缓存允许网络故障时继续浏览；详情只读取资源声明的文件，过期预览不展示。来源更新不会自动修改本地能力，移除来源不会删除已导入副本。原网站账号与创作数据保留在存储中，但界面不再提供网站登录、发布或撤回入口。
 
-正式接口与配方格式见 [GitHub 资源库协议](../docs/resource-library.md)。
+正式接口与配方格式见 [GitHub 资源库协议](resource-library.md)。
 
 ## 本机原版加载动画
 
