@@ -7,6 +7,7 @@ export function QuestionCard({
   onContinue,
   canContinue,
   mode,
+  readOnly = false,
 }: {
   question: SavedQuestion;
   onAnswer: (
@@ -21,6 +22,7 @@ export function QuestionCard({
   ) => Promise<void>;
   canContinue: boolean;
   mode: "agent" | "plan";
+  readOnly?: boolean;
 }) {
   const [answer, setAnswer] = useState("");
   const [note, setNote] = useState("");
@@ -41,7 +43,7 @@ export function QuestionCard({
             {question.answer?.note && <p>{question.answer.note}</p>}
           </div>
         </details>
-        {canContinue && (
+        {!readOnly && canContinue && (
           <button
             type="button"
             onClick={() =>
@@ -57,7 +59,7 @@ export function QuestionCard({
     <section className="amadeus-interaction-card" aria-label="Amadeus 提问">
       <strong>需要你的回答</strong>
       <p>{question.prompt}</p>
-      {question.status === "pending" ? (
+      {readOnly ? <div>迁入历史只读，原提问状态保留</div> : question.status === "pending" ? (
         <>
           {!!question.options.length && (
             <div

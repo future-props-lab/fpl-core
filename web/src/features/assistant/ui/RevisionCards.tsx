@@ -108,11 +108,13 @@ function proposedChanges(arguments_: Record<string, unknown>): string[] {
 export function ArtifactCard({
   artifact,
   current,
+  readOnly = false,
   onRevise,
   onExecute,
 }: {
   artifact: ArtifactStep;
   current: boolean;
+  readOnly?: boolean;
   onRevise: (
     runId: string,
     kind: "plan" | "draft",
@@ -171,7 +173,7 @@ export function ArtifactCard({
           {renderedContent}
         </details>
       )}
-      {current && !editing && (
+      {current && !readOnly && !editing && (
         <div className="amadeus-card-controls">
           <button type="button" onClick={() => setEditing(true)}>
             编辑或补充说明
@@ -187,7 +189,7 @@ export function ArtifactCard({
           )}
         </div>
       )}
-      {current && editing && (
+      {current && !readOnly && editing && (
         <div className="amadeus-card-editor">
           <label>
             {artifact.kind === "plan" ? "修订计划" : "修订草稿"}
@@ -353,6 +355,7 @@ export function ApprovalCard({
   onRevise,
   onContinue,
   canContinue,
+  readOnly = false,
 }: {
   tool: ToolStep;
   onApproval: (actionId: string, allow: boolean) => Promise<void>;
@@ -367,6 +370,7 @@ export function ApprovalCard({
     prompt: string,
   ) => Promise<void>;
   canContinue: boolean;
+  readOnly?: boolean;
 }) {
   const action = tool.action;
   const [editing, setEditing] = useState(false);
@@ -451,7 +455,7 @@ export function ApprovalCard({
       </details>
     </>
   );
-  const continueButton = canContinue && action?.run_id && (
+  const continueButton = !readOnly && canContinue && action?.run_id && (
     <button
       type="button"
       onClick={() =>
@@ -508,7 +512,7 @@ export function ApprovalCard({
           外部操作可能已经执行。请先核实实际状态；这里不会自动重试。
         </p>
       )}
-      {action?.run_id &&
+      {!readOnly && action?.run_id &&
         (status === "pending" || status === "approved") &&
         !editing && (
           <div className="amadeus-card-controls">
@@ -534,7 +538,7 @@ export function ApprovalCard({
             </button>
           </div>
         )}
-      {editing && action?.status === "pending" && (
+      {!readOnly && editing && action?.status === "pending" && (
         <div className="amadeus-card-editor">
           <div className="amadeus-card-controls">
             <button

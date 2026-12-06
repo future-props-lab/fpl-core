@@ -74,6 +74,7 @@ export function ActivityFeed({
   display?: ReturnType<typeof buildDisplayTimeline>;
   messageActions?: MessageActions;
 }) {
+  const readOnly = !!detail.conversation.observation_only;
   const { entries } = display || buildDisplayTimeline(detail, runs);
   const anchors = messageActions && messageAnchors(detail.messages, entries);
   const instructions = new Map(
@@ -216,6 +217,7 @@ export function ActivityFeed({
                   </details>
                 ) : legacyPlan ? (
                   <ArtifactCard
+                    readOnly={readOnly}
                     artifact={{
                       kind: "plan",
                       title: "执行计划",
@@ -280,6 +282,7 @@ export function ActivityFeed({
         if (item.kind === "question")
           return (
             <QuestionCard
+              readOnly={readOnly}
               key={`question:${item.question.id}`}
               question={item.question}
               onAnswer={onAnswer}
@@ -294,6 +297,7 @@ export function ActivityFeed({
         if (item.kind === "artifact")
           return (
             <ArtifactCard
+                    readOnly={readOnly}
               key={`artifact:${item.artifact.runId}:${item.artifact.callId}`}
               artifact={item.artifact}
               current={
@@ -335,6 +339,7 @@ export function ActivityFeed({
           !continued.has(tool.runId);
         return (
           <ApprovalCard
+            readOnly={readOnly}
             key={`action:${tool.runId}:${tool.callId}`}
             tool={tool}
             onApproval={onApproval}
