@@ -88,3 +88,12 @@ and seek/fallback sequence. Tests independently decode actual WebP pixels and
 exercise aliases, bounded stdout/cancellation, missing tools and cleanup unknown.
 Set `FPL_TEST_MEDIA_FFMPEG` to the explicit verified FFmpeg path along with the
 existing independent Python/script variables. Audio and PDF remain unsupported.
+
+`Renderer.VideoInfo` and `GET /v1/files/{asset}/media-info` inspect the same
+authorized borrowed video through the explicitly deployed sibling `ffprobe`.
+The JSON contract preserves Source's container, first video codec, pixel format,
+and `present`/`absent`/`unknown` alpha declaration; a declared alpha channel does
+not assert useful transparency. Inspection retains full original SHA, version,
+owner and live authorization checks. It uses bounded private copies, finite
+demuxers, file/pipe protocols, the existing deadline and confirmed group cleanup.
+No path, URL, command or executable comes from the HTTP caller.

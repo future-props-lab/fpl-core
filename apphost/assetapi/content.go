@@ -70,6 +70,7 @@ func (a Content) serve(w http.ResponseWriter, r *http.Request, download bool) er
 	return nil
 }
 func (a Content) Install(mux *http.ServeMux) {
+	mux.HandleFunc("GET /v1/files/{asset}/media-info", wrap(a.mediaInfo))
 	mux.HandleFunc("GET /v1/files/{asset}/thumbnail", wrap(a.thumbnail))
 	mux.HandleFunc("GET /v1/files/{asset}/content", wrap(func(w http.ResponseWriter, r *http.Request) error { return a.serve(w, r, false) }))
 	mux.HandleFunc("GET /v1/files/{asset}/download", wrap(func(w http.ResponseWriter, r *http.Request) error { return a.serve(w, r, true) }))
