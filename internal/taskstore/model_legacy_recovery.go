@@ -10,6 +10,10 @@ import (
 // It neither completes a pending conversion nor overwrites an old immutable
 // result. Only explicit offline Resume may continue an acknowledged intent.
 func (s *Store) CheckLegacyModelConversions(ctx context.Context) error {
+	observations, err := s.VerifiedWorkspaceObservations(ctx)
+	if err != nil {
+		return err
+	}
 	s.outcomeMu.Lock()
 	defer s.outcomeMu.Unlock()
 	dir, err := s.legacyModelDirectory()
@@ -64,6 +68,9 @@ func (s *Store) CheckLegacyModelConversions(ctx context.Context) error {
 		var id string
 		if err = rows.Scan(&id); err != nil {
 			return err
+		}
+		if observations[id] {
+			continue
 		}
 		if !retained[id] {
 			return legacyModelProblem("legacy_model_archive_missing")

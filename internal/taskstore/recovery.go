@@ -22,6 +22,10 @@ func Terminal(status string) bool {
 
 // Recover records uncertainty; it never submits work or retries a paid operation.
 func (s *Store) Recover(ctx context.Context) error {
+	observations, err := s.VerifiedWorkspaceObservations(ctx)
+	if err != nil {
+		return err
+	}
 	if err := s.CheckLegacyModelConversions(ctx); err != nil {
 		return err
 	}
@@ -36,6 +40,9 @@ func (s *Store) Recover(ctx context.Context) error {
 		return err
 	}
 	for _, task := range tasks {
+		if observations[task.ID] {
+			continue
+		}
 		if (task.Status == "queued" && task.ExecutionProtocol == 2) || task.Status == "recoverable" {
 			continue
 		}
@@ -75,6 +82,10 @@ func (s *Store) Coordinate(ctx context.Context, application, action, operation s
 		return result, fault.New(422, "validation", "生命周期请求无效")
 	}
 	err := sqlite.Transaction(ctx, s.db, func(tx *sql.Tx) error {
+		observations, err := workspaceObservations(ctx, s.root, tx)
+		if err != nil {
+			return err
+		}
 		key := "lifecycle:" + application
 		current, err := readConfig(ctx, tx, key, json.RawMessage(`{}`))
 		if err != nil {
@@ -138,6 +149,9 @@ func (s *Store) Coordinate(ctx context.Context, application, action, operation s
 			}
 			rows.Close()
 			for _, t := range tasks {
+				if observations[t.ID] {
+					continue
+				}
 				owner := ExecutionOwner(t)
 				nativeUnissued := owner != UnknownOwner && t.ProviderTaskID == "" && t.ResultURL == "" && (owner != ModelOwner || !modelHasExecutionEvidence(t) || modelCancelledBeforeIssue(t))
 				if t.Status == "cancelled" && nativeUnissued && proven[t.ID] {

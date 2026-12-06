@@ -49,7 +49,7 @@ func NewIntegrationConnection(b IntegrationBinding) (json.RawMessage, error) {
 // shape/version, malformed snapshots and imported integration jobs stay held
 // for reconciliation; they must never be dispatched through a model driver.
 func ExecutionOwner(t Task) TaskOwner {
-	if t.ExecutionProtocol != 2 {
+	if hasWorkspaceObservation(t) || t.ExecutionProtocol != 2 {
 		return UnknownOwner
 	}
 	var connection map[string]json.RawMessage

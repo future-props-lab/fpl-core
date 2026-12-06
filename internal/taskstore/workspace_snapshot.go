@@ -37,12 +37,13 @@ type workspaceArtifact struct {
 	Bytes []byte
 }
 type workspaceState struct {
-	Application string
-	Configs     []workspaceConfig
-	Tasks       []workspaceTask
-	Events      []workspaceEvent
-	Resources   []workspaceResource
-	Artifacts   []workspaceArtifact
+	Application     string
+	Configs         []workspaceConfig
+	Tasks           []workspaceTask
+	Events          []workspaceEvent
+	Resources       []workspaceResource
+	RecoveryConfigs []workspaceConfig
+	Artifacts       []workspaceArtifact
 }
 
 // WorkspaceSnapshot is private evidence for an explicit application handover.
@@ -163,7 +164,7 @@ func (s *Store) workspaceState(ctx context.Context, application string) (out wor
 	budget := 0
 	spend := func(n int) error {
 		budget += n
-		if n > 8<<20 || budget > workspaceSnapshotBytes {
+		if n > 32<<20 || budget > workspaceSnapshotBytes {
 			return workspaceSnapshotConflict()
 		}
 		return ctx.Err()
@@ -174,12 +175,12 @@ func (s *Store) workspaceState(ctx context.Context, application string) (out wor
 		if err := tx.QueryRowContext(ctx, query, args...).Scan(&rows, &total, &largest); err != nil {
 			return err
 		}
-		if rows > 100000 || total > workspaceSnapshotBytes || largest > 8<<20 {
+		if rows > 100000 || total > workspaceSnapshotBytes || largest > 32<<20 {
 			return workspaceSnapshotConflict()
 		}
 		return nil
 	}
-	configWhere := `id IN ('catalog','connections','defaults') OR id GLOB 'credential:*'`
+	configWhere := `id IN ('catalog','connections','defaults','settings','_go_source_catalog_retired_v1') OR id GLOB 'credential:*'`
 	if err = preflight(`SELECT count(*),COALESCE(sum(length(CAST(value AS BLOB))),0),COALESCE(max(length(CAST(value AS BLOB))),0) FROM configs WHERE ` + configWhere); err != nil {
 		return out, err
 	}
@@ -302,13 +303,37 @@ func (s *Store) workspaceState(ctx context.Context, application string) (out wor
 	// Preserve pending per-task bytes as opaque, explicitly unconfirmed evidence.
 	// They cannot be projected as successful outcomes by this read-only method.
 	for _, task := range out.Tasks {
-		paths := []func(string) (string, error){s.outcomePath, s.modelObservationsPath, s.integrationObservationPath}
+		key, e := integrationAttemptKey(task.ID)
+		if e != nil {
+			return out, e
+		}
+		if err = preflight(`SELECT count(*),COALESCE(sum(length(CAST(value AS BLOB))),0),COALESCE(max(length(CAST(value AS BLOB))),0) FROM configs WHERE id=?`, key); err != nil {
+			return out, err
+		}
+		var journal workspaceConfig
+		err = tx.QueryRowContext(ctx, `SELECT id,revision,value FROM configs WHERE id=?`, key).Scan(&journal.ID, &journal.Revision, &journal.Value)
+		if err != nil && err != sql.ErrNoRows {
+			return out, err
+		}
+		if err == nil {
+			if journal.Revision < 0 || !json.Valid([]byte(journal.Value)) {
+				return out, workspaceSnapshotConflict()
+			}
+			if err = spend(len(journal.Value)); err != nil {
+				return out, err
+			}
+			out.RecoveryConfigs = append(out.RecoveryConfigs, journal)
+		}
+		paths := []func(string) (string, error){s.outcomePath, s.modelObservationsPath, s.integrationObservationPath, func(id string) (string, error) {
+			name, e := s.legacyModelFile(id)
+			return filepath.Join(s.root, name), e
+		}}
 		for _, pathFor := range paths {
 			path, err := pathFor(task.ID)
 			if err != nil {
 				return out, err
 			}
-			raw, err := privatefile.Read(path, 8<<20)
+			raw, err := privatefile.Read(path, 32<<20)
 			if os.IsNotExist(err) {
 				continue
 			}

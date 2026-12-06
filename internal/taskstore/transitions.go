@@ -26,6 +26,9 @@ func (s *Store) transitionTx(ctx context.Context, tx *sql.Tx, id, expected strin
 	if err != nil {
 		return task, err
 	}
+	if hasWorkspaceObservation(task) {
+		return task, workspaceImportError()
+	}
 	if task.Status != expected {
 		return task, fault.New(409, "revision_conflict", "任务状态已更新")
 	}

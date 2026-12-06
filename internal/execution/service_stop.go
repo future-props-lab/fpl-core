@@ -23,7 +23,14 @@ func (b *Broker) PauseAdmission(ctx context.Context) ([]protocol.LifecycleBlocke
 		return nil, err
 	}
 	out = append(out, unknown...)
+	observations, err := b.Store.VerifiedWorkspaceObservations(ctx)
+	if err != nil {
+		return nil, err
+	}
 	for _, row := range rows {
+		if observations[row.ID] {
+			continue
+		}
 		out = append(out, protocol.LifecycleBlocker{Kind: "core_task_" + row.Status, ID: row.ID})
 	}
 	for id := range b.active {

@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 // ControllerBlockers reads all durable controller records, including terminal
@@ -18,7 +18,7 @@ import (
 // Unlike Tasks(false), this safety scan has no history-page limit. It neither
 // acquires execution authority nor changes tasks or recovery evidence.
 func (s *Store) ControllerBlockers(ctx context.Context) ([]protocol.LifecycleBlocker, error) {
-	return controllerBlockers(ctx, s.db)
+	return controllerBlockers(ctx, s.root, s.db)
 }
 
 // ReadControllerBlockers inspects an existing unopened account without a
@@ -35,11 +35,15 @@ func ReadControllerBlockers(ctx context.Context, root string) ([]protocol.Lifecy
 	if err = db.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil || version != 1 {
 		return nil, errors.Join(fmt.Errorf("运行数据版本与当前 Core 不匹配"), err, db.Close())
 	}
-	items, err := controllerBlockers(ctx, db)
+	items, err := controllerBlockers(ctx, root, db)
 	return items, errors.Join(err, db.Close())
 }
 
-func controllerBlockers(ctx context.Context, db *sql.DB) ([]protocol.LifecycleBlocker, error) {
+func controllerBlockers(ctx context.Context, root string, db *sql.DB) ([]protocol.LifecycleBlocker, error) {
+	observations, err := workspaceObservations(ctx, root, db)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := db.QueryContext(ctx, "SELECT value FROM tasks ORDER BY rowid")
 	if err != nil {
 		return nil, err
@@ -54,6 +58,9 @@ func controllerBlockers(ctx context.Context, db *sql.DB) ([]protocol.LifecycleBl
 		}
 		if err := json.Unmarshal([]byte(raw), &task); err != nil {
 			return nil, err
+		}
+		if observations[task.ID] {
+			continue
 		}
 		if task.Request.Kind != "integration" && task.ExecutionProtocol != 2 {
 			continue
