@@ -73,6 +73,28 @@ func workspaceTransform(id string, raw json.RawMessage) (json.RawMessage, error)
 	}
 	return raw, nil
 }
+func TestWorkspaceImportPreservesAnEmptyApplicationTaskNamespace(t *testing.T) {
+	source, _ := testStore(t)
+	if _, err := source.SaveConfig(context.Background(), "catalog", json.RawMessage(`{"providers":[]}`), 0); err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := source.SnapshotWorkspace(context.Background(), "dsh-thought-workshop")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer snapshot.Close()
+	target, _ := workspaceTarget(t)
+	receipt, err := target.ImportWorkspace(context.Background(), snapshot, workspaceBinding(), workspaceTransform)
+	if err != nil || receipt.Tasks != 0 || receipt.Configs != 1 {
+		t.Fatal(receipt, err)
+	}
+	if err = target.Recover(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = target.VerifiedWorkspaceObservations(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
 func TestWorkspaceImportKeepsIdentityOfEvidenceAndNeverOwnsExecution(t *testing.T) {
 	snapshot, source, task := workspaceFixture(t)
 	target, root := workspaceTarget(t)

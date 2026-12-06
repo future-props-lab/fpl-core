@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/future-props-lab/fpl-core/internal/lockset"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
@@ -72,7 +73,7 @@ func (p workspaceImportPlan) validate() error {
 			return workspaceSnapshotConflict()
 		}
 	}
-	expected.Tasks = append([]workspaceTask(nil), p.Original.Tasks...)
+	expected.Tasks = slices.Clone(p.Original.Tasks)
 	for i := range expected.Tasks {
 		raw, err := workspaceObservation(expected.Tasks[i].Value, p.SourceSHA)
 		if err != nil {
