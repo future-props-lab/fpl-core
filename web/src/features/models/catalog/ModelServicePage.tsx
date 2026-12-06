@@ -2,6 +2,7 @@ import { LoadingState } from "@shared/ui/LoadingState";
 import { LocalModelsPanel } from "./LocalModelsPanel";
 import type { ReactNode } from "react";
 import { AccountDefaults } from "./AccountDefaults";
+import { ModelConfigExchange } from "./ModelConfigExchange";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { QueryFeedback } from "@shared/ui/QueryFeedback";
 import { ApiError } from "@platform/api/client";
@@ -125,7 +126,10 @@ export function ModelServicePage({
       {renderHeader ? (
         renderHeader(
           catalog.data && (
-            <AccountDefaults catalog={catalog.data} canWrite={canWrite} />
+            <>
+              <ModelConfigExchange revision={catalog.data.revision} canWrite={canWrite} onImported={() => queryClient.invalidateQueries({queryKey:modelQueryKeys.catalog})} />
+              <AccountDefaults catalog={catalog.data} canWrite={canWrite} />
+            </>
           ),
         )
       ) : (
@@ -135,7 +139,10 @@ export function ModelServicePage({
             <p>按用途发现模型，按协议类型浏览接入连接。</p>
           </div>
           {catalog.data && (
-            <AccountDefaults catalog={catalog.data} canWrite={canWrite} />
+            <>
+              <ModelConfigExchange revision={catalog.data.revision} canWrite={canWrite} onImported={() => queryClient.invalidateQueries({queryKey:modelQueryKeys.catalog})} />
+              <AccountDefaults catalog={catalog.data} canWrite={canWrite} />
+            </>
           )}
         </header>
       )}

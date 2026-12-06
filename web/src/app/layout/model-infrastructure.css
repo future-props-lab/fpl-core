@@ -67,6 +67,8 @@
 .model-infrastructure-actions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
   min-width: 0;
 }
 .model-infrastructure-actions .btn {
@@ -86,6 +88,7 @@
 }
 @container model-infrastructure (max-width: 480px) {
   .model-infrastructure-header {
+    grid-template-columns: minmax(0, 1fr);
     column-gap: 10px;
     margin-bottom: 20px;
   }
@@ -99,6 +102,10 @@
   .model-infrastructure-actions .btn {
     padding: 8px 10px;
     font-size: 12px;
+  }
+  .model-infrastructure-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
   }
   .model-infrastructure-tabs {
     width: 100%;
