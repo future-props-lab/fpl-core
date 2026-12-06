@@ -56,6 +56,14 @@ export function AssistantWindowComposer({
     openCapabilities,
   } = controller;
   const conversationId = detail?.conversation.id;
+  if (detail?.conversation.observation_only)
+    return (
+      <div className="amadeus-bottom">
+        {error && <div className="amadeus-error" role="alert">{error}</div>}
+        <div className="amadeus-composer-status" role="status">迁入历史只读，原状态与未知任务保留。</div>
+        <button className="btn" onClick={() => void showFiles()}>会话文件</button>
+      </div>
+    );
   return (
     <div className="amadeus-bottom">
       {error && (
