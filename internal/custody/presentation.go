@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/future-props-lab/fpl-core/apphost/assets"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
@@ -36,8 +37,11 @@ type OriginalValidation struct {
 }
 
 func validationFor(a Alias, info mediafile.Info) OriginalValidation {
+	return validationForPolicy(a, info, "byte-preserving-original-v1")
+}
+func validationForPolicy(a Alias, info mediafile.Info, policy string) OriginalValidation {
 	raw, _ := json.Marshal(a)
-	return OriginalValidation{"byte-preserving-original-v1", a.Owner, a.ID, digest(raw), a.Blob.SHA256, a.Blob.ByteSize, info.MIME, info.Kind}
+	return OriginalValidation{policy, a.Owner, a.ID, digest(raw), a.Blob.SHA256, a.Blob.ByteSize, info.MIME, info.Kind}
 }
 
 func originalValidation(ctx context.Context, db projectionReader, a Alias) (OriginalValidation, error) {
@@ -52,7 +56,10 @@ func originalValidation(ctx context.Context, db projectionReader, a Alias) (Orig
 		return v, invalid("原件呈现证明损坏")
 	}
 	canonical, _ := json.Marshal(v)
-	want := validationFor(a, mediafile.Info{MIME: v.MIME, Kind: v.Kind})
+	if v.Policy != "byte-preserving-original-v1" && (v.Policy != "preserved-safe-svg-v1" || strings.ToLower(filepath.Ext(a.Filename)) != ".svg" || v.MIME != "image/svg+xml" || v.Kind != "image") {
+		return v, invalid("原件校验策略未确认")
+	}
+	want := validationForPolicy(a, mediafile.Info{MIME: v.MIME, Kind: v.Kind}, v.Policy)
 	if !bytes.Equal(canonical, raw) || digest(raw) != sha || v != want || v.MIME == "" || v.Kind == "" {
 		return OriginalValidation{}, fault.New(409, "custody_validation_conflict", "原件呈现证明与保全别名不符")
 	}
@@ -91,6 +98,15 @@ func (s *Store) openAliasBytes(ctx context.Context, db *sql.DB, a Alias) (*os.Fi
 // account or content path. Unsupported/normalization-required originals remain
 // archive-only, with their original bytes and all old receipts intact.
 func (s *Store) ValidateOriginal(ctx context.Context, owner, id string, maxBytes int64, authorize func(context.Context, Alias) error) (OriginalValidation, error) {
+	return s.validateOriginal(ctx, owner, id, maxBytes, authorize, false)
+}
+
+// ValidatePreservedOriginal is explicit stopped migration. It adds a separate,
+// durable safe-SVG policy without rewriting the original or relaxing uploads.
+func (s *Store) ValidatePreservedOriginal(ctx context.Context, owner, id string, maxBytes int64, authorize func(context.Context, Alias) error) (OriginalValidation, error) {
+	return s.validateOriginal(ctx, owner, id, maxBytes, authorize, true)
+}
+func (s *Store) validateOriginal(ctx context.Context, owner, id string, maxBytes int64, authorize func(context.Context, Alias) error, preserved bool) (OriginalValidation, error) {
 	if s == nil || !segment(owner) || !validAssetID(id) || maxBytes <= 0 || authorize == nil {
 		return OriginalValidation{}, invalid("明确迁入核验授权或容量缺失")
 	}
@@ -126,13 +142,19 @@ func (s *Store) ValidateOriginal(ctx context.Context, owner, id string, maxBytes
 		return OriginalValidation{}, e
 	}
 	info, e := mediafile.ValidateOriginalReader(ctx, a.Filename, a.MIME, readerAt{ctx, f}, a.Blob.ByteSize, maxBytes)
+	policy := "byte-preserving-original-v1"
+	var problem *fault.Error
+	if preserved && errors.As(e, &problem) && problem.Code == "original_normalization_required" {
+		info, e = mediafile.ValidatePreservedOriginalReader(ctx, a.Filename, a.MIME, readerAt{ctx, f}, a.Blob.ByteSize, maxBytes)
+		policy = "preserved-safe-svg-v1"
+	}
 	if e != nil {
 		return OriginalValidation{}, e
 	}
 	if e = verifySourceBytes(ctx, f, ImportRequest{SHA256: a.Blob.SHA256, ByteSize: a.Blob.ByteSize, MaxBytes: maxBytes}); e != nil {
 		return OriginalValidation{}, e
 	}
-	want := validationFor(a, info)
+	want := validationForPolicy(a, info, policy)
 	if e = authorize(ctx, a); e != nil {
 		return OriginalValidation{}, e
 	}
@@ -146,7 +168,7 @@ func (s *Store) ValidateOriginal(ctx context.Context, owner, id string, maxBytes
 		return OriginalValidation{}, e
 	}
 	actual, e := aliasFrom(ctx, db, owner, id)
-	if e == nil && validationFor(actual, info) != want {
+	if e == nil && validationForPolicy(actual, info, policy) != want {
 		e = invalid("核验期间原件别名变化")
 	}
 	var check *os.File
@@ -177,7 +199,7 @@ func (s *Store) ValidateOriginal(ctx context.Context, owner, id string, maxBytes
 			if err != nil {
 				return err
 			}
-			if validationFor(current, info) != want {
+			if validationForPolicy(current, info, policy) != want {
 				return invalid("提交前别名变化")
 			}
 			old, err := originalValidation(ctx, tx, current)

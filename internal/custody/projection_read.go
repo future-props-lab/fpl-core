@@ -9,6 +9,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/apphost/assets"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/mediafile"
 )
 
 type ScopedReader struct {
@@ -149,7 +150,7 @@ func (r *ScopedReader) Open(ctx context.Context, request ReadRequest) (file *os.
 	if e != nil {
 		return nil, metadata, e
 	}
-	if e = verifySource(ctx, f, ImportRequest{Filename: a.Filename, MIME: a.MIME, SHA256: a.Blob.SHA256, ByteSize: a.Blob.ByteSize, MaxBytes: a.Blob.ByteSize}); e != nil {
+	if e = r.store.verifyProjectedOriginal(ctx, f, a); e != nil {
 		return nil, metadata, e
 	}
 	final, finalAlias, _, e := r.store.readProjection(ctx, scope, false)
@@ -193,4 +194,28 @@ func (r *ScopedReader) Open(ctx context.Context, request ReadRequest) (file *os.
 		return nil, metadata, closeErr
 	}
 	return f, OriginalMetadata{AssetID: a.ID, Filename: a.Filename, MIME: mime, SHA256: a.Blob.SHA256, ByteSize: a.Blob.ByteSize, Projection: p}, nil
+}
+
+// The extra original policy is usable only after its actual immutable proof
+// was independently loaded. Every read still validates all bytes and FD state.
+func (s *Store) verifyProjectedOriginal(ctx context.Context, f *os.File, a Alias) error {
+	db, err := s.stableDB(ctx)
+	if err != nil {
+		return err
+	}
+	v, proofErr := originalValidation(ctx, db, a)
+	if err = db.Close(); err != nil {
+		return err
+	}
+	r := ImportRequest{Filename: a.Filename, MIME: a.MIME, SHA256: a.Blob.SHA256, ByteSize: a.Blob.ByteSize, MaxBytes: a.Blob.ByteSize}
+	if proofErr == nil && v.Policy == "preserved-safe-svg-v1" {
+		if _, err = mediafile.ValidatePreservedOriginalReader(ctx, a.Filename, a.MIME, readerAt{ctx, f}, a.Blob.ByteSize, a.Blob.ByteSize); err != nil {
+			return err
+		}
+		return verifySourceBytes(ctx, f, r)
+	}
+	if proofErr != nil && !errors.Is(proofErr, sql.ErrNoRows) {
+		return proofErr
+	}
+	return verifySource(ctx, f, r)
 }

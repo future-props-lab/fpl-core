@@ -187,3 +187,14 @@ the existing historical policy. Validation alone creates none of those rights.
 Scoped reads continue to verify full bytes on every open. The current change has
 synthetic SQLite/FD/concurrency/rollback/restart tests, not a claim that all real
 historical originals or any account have been activated.
+
+`ValidatePreservedOriginal` adds a distinct stopped-migration policy for safe
+legacy SVG. `preserved-safe-svg-v1` validates the complete original XML using
+the same element/attribute/style/reference allowlist, rejects style overrides
+and duplicate style declarations, and retains the original bytes and full SHA.
+It accepts differences in XML serialization without claiming the original was
+normalized. Ordinary uploads and `ValidateOriginal` retain their existing rules.
+Each runtime read loads this actual immutable proof, revalidates the SVG under
+that policy and streams its complete SHA/FD check before returning original bytes.
+Unsupported or active SVG still remains archive-only; a successful validation
+creates no application projection or account scope.
