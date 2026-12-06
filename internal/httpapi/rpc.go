@@ -11,9 +11,9 @@ import (
 	"strings"
 
 	"github.com/future-props-lab/fpl-core/internal/tenants"
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 type rpcRequest struct {
@@ -43,6 +43,9 @@ func (b Business) installRPC(mux *http.ServeMux) {
 		}
 		t, err := b.tenantAccess(r, !readOnlyRPC(body.Method))
 		if err != nil {
+			return err
+		}
+		if err := b.authorizeResourceCatalog(r.Context(), t.AccountID, body.Method); err != nil {
 			return err
 		}
 		if b.AdmitRPC != nil {
@@ -140,6 +143,9 @@ func (b Business) installRPC(mux *http.ServeMux) {
 		if err != nil {
 			return err
 		}
+		if err := b.authorizeResourceCatalog(r.Context(), a.ID, body.Method); err != nil {
+			return err
+		}
 		if b.AdmitRPC != nil {
 			if err := b.AdmitRPC(r.Context(), a.ID, application, body.Method); err != nil {
 				return err
@@ -226,6 +232,9 @@ func readOnlyRPC(method string) bool {
 	if method == "model.config.export" {
 		return true
 	}
+	if method == "resource-library.sources" || method == "resource-library.catalog" || method == "resource-library.detail" || method == "resource-library.file" {
+		return true
+	}
 	if protocol.AssistantRead(method) {
 		return true
 	}
@@ -240,6 +249,9 @@ func readOnlyRPC(method string) bool {
 }
 
 func invoke(ctx context.Context, t *tenants.Tenant, application string, r rpcRequest) (any, error) {
+	if strings.HasPrefix(r.Method, "resource-library.") && r.Method != "resource-library.imports" {
+		return resourceCatalogRPC(ctx, t, r)
+	}
 	if strings.HasPrefix(r.Method, "assistant.") {
 		return assistantRPC(ctx, t, r)
 	}

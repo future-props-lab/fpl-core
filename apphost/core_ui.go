@@ -3,8 +3,8 @@ package apphost
 import (
 	"net/http"
 
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 // The embedded shell uses the application's authenticated session. It does not
@@ -37,4 +37,5 @@ func (h *Host) installCoreUI(mux *http.ServeMux) {
 	h.installIntegrationsUI(mux)
 	h.installAssistant(mux)
 	h.installResourceImports(mux)
+	h.installResourceCatalog(mux)
 }
