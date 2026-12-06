@@ -43,7 +43,7 @@ type synthetic struct {
 
 // Synthetic SQL is obtained from the canonical generated Source metadata, not
 // from a second handwritten schema or a replacement row decoder.
-func sourceFixture(t *testing.T, large bool) synthetic {
+func sourceFixture(t *testing.T, large bool, mutations ...func(*sql.DB)) synthetic {
 	t.Helper()
 	root, e := filepath.EvalSymlinks(t.TempDir())
 	if e != nil {
@@ -168,6 +168,9 @@ func sourceFixture(t *testing.T, large bool) synthetic {
 	}
 	insert(t, db, "asset_reference_sets", map[string]any{"id": "historic-set", "owner_user_id": ownerA, "service_id": "visual", "resource_kind": "history", "resource_id": "old-project"})
 	insert(t, db, "asset_reference_intents", map[string]any{"id": "unknown-intent", "owner_user_id": ownerA, "service_id": "visual", "reference_set_id": "historic-set", "state": "unknown", "prepared_result": `{"integer":9007199254740993,"real":1.0}`})
+	for _, mutate := range mutations {
+		mutate(db)
+	}
 	execute(t, db, "CREATE TABLE future_history(owner_user_id TEXT,value TEXT)")
 	execute(t, db, "INSERT INTO future_history VALUES(?,?)", "unknown-owner", string([]byte{0xff, 0}))
 	execute(t, db, "INSERT INTO future_history VALUES(NULL,?)", `{"global":9007199254740993}`)

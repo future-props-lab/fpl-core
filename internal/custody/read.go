@@ -78,6 +78,38 @@ func (s *Store) InspectAlias(ctx context.Context, owner, id string) (Alias, erro
 	}
 	return s.alias(ctx, owner, id)
 }
+
+// AliasIDs enumerates committed aliases for stopped maintenance. Returned IDs
+// confer no read scope; InspectAlias/validation remain required for each use.
+func (s *Store) AliasIDs(ctx context.Context, owner string) ([]string, error) {
+	if s == nil || !segment(owner) {
+		return nil, invalid("明确迁入账号缺失")
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if s.closed {
+		return nil, os.ErrClosed
+	}
+	db, err := s.stableDB(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer db.Close()
+	rows, err := db.QueryContext(ctx, `SELECT asset_id FROM custody_aliases WHERE owner=? ORDER BY asset_id`, owner)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	ids := []string{}
+	for rows.Next() {
+		var id string
+		if rows.Scan(&id) != nil || !validAssetID(id) || len(ids) >= 1_000_000 {
+			return nil, invalid("原件别名目录无效或超限")
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
 func (s *Store) alias(ctx context.Context, owner, id string) (Alias, error) {
 	return aliasFrom(ctx, s.db, owner, id)
 }

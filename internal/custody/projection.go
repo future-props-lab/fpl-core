@@ -29,6 +29,24 @@ type ProviderProjector struct {
 	verify             ProviderReceiptVerifier
 }
 
+// VerifyProjection is stopped, read-only verification of an exact already
+// committed baseline. It neither inserts a missing projection nor activates it.
+func (s *Store) VerifyProjection(ctx context.Context, expected Projection) error {
+	if s == nil {
+		return invalid("保全投影核验端口缺失")
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if s.closed {
+		return os.ErrClosed
+	}
+	if _, _, err := expected.binding(); err != nil {
+		return err
+	}
+	_, err := s.stableProjection(ctx, expected)
+	return err
+}
+
 // Provider constructs a maintenance-only publisher tied to one authenticated
 // provider/account. No public JSON constructor or ordinary upload path exists.
 func (s *Store) Provider(owner, application string, verify ProviderReceiptVerifier) (*ProviderProjector, error) {
