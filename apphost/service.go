@@ -412,6 +412,7 @@ func Run(ctx context.Context, args []string, d Definition) error {
 		return fmt.Errorf("需要明确的数据目录和有效端口，不能包含额外位置参数")
 	}
 	allowed := map[string]map[string]bool{
+		"migrate-history":      {"data-root": true, "source-core-root": true, "port": true},
 		"migrate-embedded":     {"data-root": true, "source-core-root": true, "port": true},
 		"connect-core":         {"data-root": true, "authorization-file": true},
 		"enable-local-desktop": {"data-root": true, "authorization-file": true},
@@ -432,6 +433,8 @@ func Run(ctx context.Context, args []string, d Definition) error {
 		return err
 	}
 	switch args[0] {
+	case "migrate-history":
+		return d.MigratePublicHistory(ctx, absolute, *sourceCore, *port)
 	case "migrate-embedded":
 		return d.MigrateEmbedded(ctx, absolute, *sourceCore, *port)
 	case "enable-local-desktop":

@@ -398,7 +398,7 @@ func handoverAdmitRPC(ctx context.Context, account, application, method string) 
 }
 func handoverBoundary(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/v1/assistant") || strings.HasPrefix(r.URL.Path, "/v1/code-agents") {
+		if strings.HasPrefix(r.URL.Path, "/v1/amadeus") || strings.HasPrefix(r.URL.Path, "/v1/assistant") || strings.HasPrefix(r.URL.Path, "/v1/code-agents") {
 			fault.Write(w, fault.New(409, "source_scope_pending", "此公共历史尚未迁入，原始记录继续保留"))
 			return
 		}

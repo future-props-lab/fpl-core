@@ -195,6 +195,13 @@ func (Provider) Open(ctx context.Context, c apphost.EmbeddedConfig) (out *apphos
 			return nil, err
 		}
 	}
+	var historyReady *publicHistory
+	if handover != nil {
+		historyReady, err = verifyPublicHistory(ctx, c, w, *handover)
+		if err != nil {
+			return nil, err
+		}
+	}
 	if _, err = accounts.Client(ctx, c.ApplicationID, w.Application.ClientToken); err != nil {
 		return nil, err
 	}
@@ -265,7 +272,17 @@ func (Provider) Open(ctx context.Context, c apphost.EmbeddedConfig) (out *apphos
 	api.Install(mux)
 	business := httpapi.Business{Identity: api, Tenants: profiles, Agents: agents, Turns: turns, Actions: actions}
 	if handover != nil {
-		business.AdmitRPC = handoverAdmitRPC
+		if historyReady == nil {
+			business.AdmitRPC = handoverAdmitRPC
+		} else {
+			fresh := publicHistoryFresh(c, *historyReady)
+			business.AdmitRPC = func(ctx context.Context, _ string, _ string, method string) error {
+				if publicHistoryMethod(method) {
+					return fresh(ctx)
+				}
+				return ctx.Err()
+			}
+		}
 		if err = installHandover(ctx, mux, api, c, w, *handover); err != nil {
 			return nil, err
 		}
@@ -282,8 +299,11 @@ func (Provider) Open(ctx context.Context, c apphost.EmbeddedConfig) (out *apphos
 		})
 	}
 	var routed http.Handler = mux
-	if handover != nil {
+	if handover != nil && historyReady == nil {
 		routed = handoverBoundary(routed)
+	}
+	if historyReady != nil {
+		routed = publicHistoryBoundary(routed, publicHistoryFresh(c, *historyReady))
 	}
 	handler := httpapi.Boundary(c.Origin, routed)
 	sdk, err := client.NewInProcess(c.Origin, c.ApplicationID, w.Application.ClientToken, handler)

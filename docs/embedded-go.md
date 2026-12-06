@@ -77,3 +77,33 @@ fpl-thought start --data-root /absolute/application --port 9363 --web-root /abso
 原件逐件通过现有本机安装的公开会话和 `SourceOriginal` / `CopySourceOriginal` SDK 复制。完整摘要、格式及原发布范围均核对后，才封存独立索引；运行时仍核验当前账号、应用和完整字节，不读取共享保管库数据库，不伪造投影。账号组件封存并验证成功后，Host 先持久化 `.embedded-source-switch.json`，再更新五份绑定元数据。中断状态阻止正常启动，重复命令检查精确旧／新字节并恢复；第三方冲突不覆盖。
 
 原来源尚未发布的公共历史（例如旧助手与 Code Agent 历史）保持明确的 `source_scope_pending` 边界，不使用空历史表示迁入完成。该边界不影响工坊已经发布的项目、原件、模型和集成范围。缺失必需组件、变更中的来源、错误目标或未知结果都拒绝发布。普通启动不执行交接或初始化替代账号。
+
+## 为既有嵌入账号增量迁入助手与代码代理历史
+
+已完成 `migrate-embedded` 的原目录使用独立的显式命令补齐公共历史，不能重新初始化或覆盖原交接：
+
+```sh
+fpl-thought stop --data-root /absolute/application
+fpl-thought migrate-history --data-root /absolute/application --source-core-root /absolute/published-core --port 9363
+fpl-thought start --data-root /absolute/application --port 9363 --web-root /absolute/web --desktop-entry
+```
+
+四个工坊均使用自己的二进制、端口、完整媒体环境和正常保存停止协议。公开库入口是
+`Definition.MigratePublicHistory` 与 `EmbeddedHistoryProvider.MigrateHistory`。来源仅做只读捕获，
+不取得共享 Core 的独占锁，也不启停来源。冻结原库经完整发布树校验后复制到私有只读 SQLite
+暂存进行读取；原封存数据库不会被 SQLite 打开、修复或创建 WAL/SHM。
+
+原账号 Amadeus 的助手及代码代理对话、消息、运行、工具动作、事件、导入回执与附件按原类型
+迁入。原始行、私有运行计划及未确认结果另存于私有计划；运行状态不改写，旧执行租约和动作
+结果日志不放入活动恢复扫描器。旧会话以 `observation_only=true` 公开，写入、继续运行、批准
+动作及覆盖附件均拒绝；用户可以显式新建独立对话。`GET /v1/amadeus/source-history` 返回已迁入
+行数、文件数及未知任务数。模型调试服务的私有测试对话不冒充 Amadeus 会话。
+
+代码代理原运行配置与登录 profile 只保存在独立私有证据目录，状态为
+`preserved_not_activated`；不覆盖工坊当前的独立代理配置，不自动恢复旧登录或启动代理。
+
+导入只追加缺失历史，保留目标已有新对话、项目、模型与集成配置；来源变化、同 ID 冲突、
+文件变化或无保存证明均拒绝。同一计划可重试，SQL 与文件逐项验证完成后才封存账号密钥域
+内的 `published-public-history.json` 激活证明。未取得完整证明的旧根仍返回
+`source_scope_pending`；普通 `Open` 不迁入、不增加旧库最低 schema 要求。正常重开验证迁入
+行、全部历史附件与封存证明，不依赖原 Core 继续在线；证明变化时历史入口立即拒绝访问。
