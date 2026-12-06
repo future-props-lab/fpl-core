@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -213,5 +215,59 @@ func TestAssistantSDKCancelReapsChildAndRejectsPluginProvenance(t *testing.T) {
 	}
 	if _, err = sdk.Assistant(ctx, browser.Token, "assistant.start", q); err == nil {
 		t.Fatal("revoked application started turn")
+	}
+}
+
+func TestHistoricalTurnIsRefusedBeforeExecutorOrToolPreparation(t *testing.T) {
+	b, _, _ := businessFixture(t)
+	ctx := context.Background()
+	a, e := b.Identity.Store.CreatePrepared(ctx, "history-user", "History", "synthetic-password-123", "user", "", b.Tenants.Prepare)
+	if e != nil {
+		t.Fatal(e)
+	}
+	creds, e := b.Identity.Store.Issue(ctx, a.ID, "core", time.Hour)
+	if e != nil {
+		t.Fatal(e)
+	}
+	tenant, e := b.Tenants.Open(ctx, a)
+	if e != nil {
+		t.Fatal(e)
+	}
+	root, e := filepath.EvalSymlinks(t.TempDir())
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = os.Chmod(root, 0700); e != nil {
+		t.Fatal(e)
+	}
+	source, e := assistant.Create(ctx, root)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer source.Close()
+	records, e := source.Records(a.ID, a.ID)
+	if e != nil {
+		t.Fatal(e)
+	}
+	conversation, e := records.Create(ctx)
+	if e != nil {
+		t.Fatal(e)
+	}
+	snapshot, e := assistant.ReadNativeHistory(ctx, root, a.ID)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = tenant.Assistant.ImportHistory(ctx, []*assistant.HistorySnapshot{snapshot}, strings.Repeat("b", 64), a.ID); e != nil {
+		t.Fatal(e)
+	}
+	// No executor is installed. The historical fence must win over a 503 or
+	// any tool/runtime preparation, and preserve the original conversation.
+	b.Turns = nil
+	h := turnHandler(t, b)
+	for _, suffix := range []string{"/runs", "/runs/old/cancel", "/actions/old/execute", "/skills/old/load"} {
+		w := request(t, h, "POST", "/v1/amadeus/conversations/"+conversation.ID+suffix, `{}`, &creds, b.Identity.Origin)
+		if w.Code != 409 || !strings.Contains(w.Body.String(), "historical_readonly") {
+			t.Fatal(suffix, w.Code, w.Body.String())
+		}
 	}
 }

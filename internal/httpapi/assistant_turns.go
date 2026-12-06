@@ -10,8 +10,8 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/identity"
 	"github.com/future-props-lab/fpl-core/internal/peer"
 	"github.com/future-props-lab/fpl-core/internal/tenants"
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 func assistantTurnMethod(method string) bool {
@@ -33,6 +33,9 @@ func (b Business) assistantTurn(ctx context.Context, t *tenants.Tenant, s identi
 			return nil, err
 		}
 		return value, nil
+	}
+	if method != "assistant.skill-file" && t.Assistant.HistoryReadOnly(q.ConversationID) {
+		return nil, fault.New(409, "historical_readonly", "这段已迁入历史仅供核对；原状态与未知任务保留，请新建对话继续使用")
 	}
 	pins := conversationSkills{records: records, conversation: q.ConversationID, source: integrationSkills{store: t.Integrations, authorize: authorize}}
 	if method == "assistant.skill-load" {
