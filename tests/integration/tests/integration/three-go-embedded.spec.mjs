@@ -5,7 +5,7 @@ test('three isolated Go workshops share libraries and exchange configurations wi
  info.annotations.push({type:'twp',description:'three-go-embedded.independence'});
  const report={fixture:'three separate new test workspaces; original source roots unchanged',checks:[],modelsCalled:0,externalRequests:[],pageErrors:[],applications:[]},apps=[],native=[];
  const runRoot=resolve(root,'.runtime/go-migration/2026-12-03/three-app-embedded-acceptance/runs',randomUUID());await mkdir(runRoot,{recursive:true,mode:0o700});
- async function cli(a,action){const r=await run(process.execPath,[resolve(a.repo,'scripts/local-source.mjs'),action,'--runtime',a.manifest],{cwd:root,timeout:240000});return JSON.parse(r.stdout)}
+ async function cli(a,action){const r=await run(process.execPath,[resolve(a.repo,'scripts/application.mjs'),action,'--runtime',a.manifest],{cwd:root,timeout:240000});return JSON.parse(r.stdout)}
  async function close(a){if(!a.page||a.page.url()==='about:blank')return;await a.page.evaluate(async application=>{const r=await fetch('/v1/auth/me');if(!r.ok)return;const me=await r.json(),q={scope:JSON.stringify([application,me.user.id]),pending:[]};window.dispatchEvent(new CustomEvent('fpl:close-editor-session',{detail:q}));await Promise.all(q.pending)},a.q.application);await a.page.goto('about:blank')}
  async function api(a,path,data){const r=await a.context.request[data===undefined?'get':'post'](a.base+path,data===undefined?{}:{headers:{Origin:a.base,'X-CSRF-Token':(await a.context.cookies()).find(x=>x.name.endsWith('_csrf')).value},data});expect(r.status(),`${a.name} ${path}`).toBe(200);return r}
  const catalog=async a=>(await(await api(a,'/v1/core/model-providers')).json());
