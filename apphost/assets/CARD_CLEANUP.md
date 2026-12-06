@@ -1,5 +1,12 @@
 # Visual card cleanup
 
+`Store.InspectVisualCardFile(ctx, owner, id, refresh)` supplies the deletion
+preview with read-only original metadata and current reference protection. It
+requires the Visual policy and refreshed account authority before and after
+the read. Missing/foreign originals reveal no metadata; files owned by another
+workshop or protected by current/prepared/history pins remain skipped. This is
+a preview hint: it does not reserve a version or authorize later deletion.
+
 `Store.RemoveVisualCardFile(ctx, owner, id, expectedRevision, refresh)` is an
 explicit provider call for an existing, durable Visual cleanup reservation.
 The store must declare the `visual` reference policy. The application owns the
