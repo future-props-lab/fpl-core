@@ -1,5 +1,14 @@
 version: 1
 features:
+  - id: three-go-embedded
+    title: 三个 Go 工坊的单进程与模型配置互导
+    criteria:
+      - id: three-go-embedded.independence
+        title: 隔离新根中的并行运行、单独退出及无密钥配置互导
+        expected: 三个真实提供方二进制各只监听一个应用端口，无独立 Core 进程或连接；隔离目录中的本地账号各自持有模型配置，只经显式导入交换，普通导出无明文 Key；一个退出与重启不改变另两个进程和会话；三个既有 Electron 源码外壳各自本地进入，关闭窗口先完成保存协议再只停止自己的后端。原工作空间与未知任务恢复另行核验，不能用新账号替代迁入。
+        tests: [{executor: threeGoEmbedded, id: three-go-embedded.independence}]
+        evidence: [steps, screenshot, trace, file]
+        reviewRequired: true
   - id: file-browser
     title: 六工坊旧版文件管理与素材选择
     criteria:

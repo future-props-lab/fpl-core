@@ -1,0 +1,1 @@
+export default {testDir:'.',testMatch:'three-go-embedded.spec.mjs',outputDir:'../../.local/three-go-embedded-browser',workers:1,timeout:300000,use:{browserName:'chromium',channel:'chrome',headless:true,viewport:{width:1440,height:1000},actionTimeout:20000,trace:'on',screenshot:'on'}};
