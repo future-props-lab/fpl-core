@@ -123,3 +123,102 @@ func TestEmbeddedSwitchRefusesConflictingMetadata(t *testing.T) {
 		t.Fatal("conflict overwritten")
 	}
 }
+
+func TestEmbeddedSwitchRetainsActualCompletedEditorSaveReceipts(t *testing.T) {
+	root, d, _ := switchFixture(t)
+	owner, e := d.owned(root)
+	if e != nil {
+		t.Fatal(e)
+	}
+	owner.Editors = true
+	if e = os.WriteFile(filepath.Join(root, "go-owner.json"), switchBytes(owner), 0600); e != nil {
+		t.Fatal(e)
+	}
+	if e = initializeEditors(root); e != nil {
+		t.Fatal(e)
+	}
+	barrier, e := openEditors(root, func(context.Context, string, string) (protocol.LifecycleReceipt, error) {
+		return protocol.LifecycleReceipt{Blocked: []protocol.LifecycleBlocker{}}, nil
+	})
+	if e != nil {
+		t.Fatal(e)
+	}
+	barrier.Configure(func(string, string) bool { return false }, func(context.Context) ([]protocol.LifecycleBlocker, error) { return []protocol.LifecycleBlocker{}, nil })
+	ctx := context.Background()
+	operation := "normal-saved-stop"
+	for _, id := range []string{"first-editor-window", "second-editor-window"} {
+		if _, e = barrier.session(ctx, "original-account", editorInput{ID: id}); e != nil {
+			t.Fatal(e)
+		}
+	}
+	if _, e = barrier.command(ctx, "begin", operation); e != nil {
+		t.Fatal(e)
+	}
+	saved := true
+	for _, id := range []string{"first-editor-window", "second-editor-window"} {
+		if _, e = barrier.session(ctx, "original-account", editorInput{ID: id, Operation: operation, Saved: &saved}); e != nil {
+			t.Fatal(e)
+		}
+	}
+	if e = barrier.PrepareStop(ctx, operation); e != nil {
+		t.Fatal(e)
+	}
+	before, _ := os.ReadFile(filepath.Join(root, "hub-lifecycle.json"))
+	if len(barrier.state.Sessions) != 2 {
+		t.Fatal("fixture discarded actual save receipts")
+	}
+	if e = d.MigrateEmbedded(ctx, root, "/explicit/source/core", 9363); e != nil {
+		t.Fatal(e)
+	}
+	after, _ := os.ReadFile(filepath.Join(root, "hub-lifecycle.json"))
+	plan, e := readEmbeddedSwitch(root)
+	if e != nil || string(before) != string(after) || string(plan.EditorState) != string(before) {
+		t.Fatal("completed save evidence changed or was discarded", e)
+	}
+}
+
+func TestEmbeddedSwitchRefusesUnconfirmedOrConflictingEditorStopsBeforeImport(t *testing.T) {
+	for _, kind := range []string{"unknown", "foreign-operation", "save-error", "blocked", "saving", "no-operation", "no-schema", "nil-sessions"} {
+		t.Run(kind, func(t *testing.T) {
+			root, d, p := switchFixture(t)
+			owner, _ := d.owned(root)
+			owner.Editors = true
+			os.WriteFile(filepath.Join(root, "go-owner.json"), switchBytes(owner), 0600)
+			s := editorState{Schema: 1, Phase: "ready", Operation: "normal-stop", Sessions: map[string]editorLease{"window": {Owner: "original-account", Ack: "normal-stop"}}, Blocked: []protocol.LifecycleBlocker{}}
+			row := s.Sessions["window"]
+			switch kind {
+			case "unknown":
+				row.Ack = ""
+			case "foreign-operation":
+				row.Ack = "other-stop"
+			case "save-error":
+				row.Error = "save failed"
+			case "blocked":
+				s.Blocked = []protocol.LifecycleBlocker{{Kind: "unknown_outcome"}}
+			case "saving":
+				s.Phase = "saving"
+			case "no-operation":
+				s.Operation = ""
+			case "no-schema":
+				s.Schema = 0
+			case "nil-sessions":
+				s.Sessions = nil
+			}
+			if s.Sessions != nil {
+				s.Sessions["window"] = row
+			}
+			raw := switchBytes(s)
+			os.WriteFile(filepath.Join(root, "hub-lifecycle.json"), raw, 0600)
+			if e := d.MigrateEmbedded(context.Background(), root, "/explicit/source/core", 9363); e == nil {
+				t.Fatal("unconfirmed editor stop accepted")
+			}
+			if p.imports != 0 {
+				t.Fatal("source import began before save was proven")
+			}
+			after, _ := os.ReadFile(filepath.Join(root, "hub-lifecycle.json"))
+			if string(after) != string(raw) {
+				t.Fatal("save state overwritten")
+			}
+		})
+	}
+}

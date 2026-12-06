@@ -70,7 +70,7 @@ fpl-thought migrate-embedded --data-root /absolute/application --source-core-roo
 fpl-thought start --data-root /absolute/application --port 9363 --web-root /absolute/web --desktop-entry
 ```
 
-三个工坊使用各自的二进制和端口。`migrate-embedded` 需要原应用正常停止、保存屏障完成及零编辑会话；不停止共享 Core。库入口为 `Provider.ImportPublished` / `VerifyPublished` 与 `Definition.MigrateEmbedded`，原来源必须已通过 `CapturePublishedSource` 的原安装、本机账号、冻结发布证明及全部组件核对。现有业务库、当前新内容、应用会话密钥和历史暂存文件保留在原目录；只在其 `core/` 新建独立能力组件。
+三个工坊使用各自的二进制和端口。`migrate-embedded` 需要原应用正常停止、保存屏障完成：`ready`、有效停止操作、无阻塞，所有保留会话均已对同一操作确认保存且无错误；完整停止快照随交接记录保留，未知、失联、错误操作或保存错误均拒绝迁入；不停止共享 Core。库入口为 `Provider.ImportPublished` / `VerifyPublished` 与 `Definition.MigrateEmbedded`，原来源必须已通过 `CapturePublishedSource` 的原安装、本机账号、冻结发布证明及全部组件核对。现有业务库、当前新内容、应用会话密钥和历史暂存文件保留在原目录；只在其 `core/` 新建独立能力组件。
 
 原账号保留 ID、密码摘要、资料与角色，建立独立的本机安装绑定。模型与集成凭据换入本应用密钥域；旧密钥只在私有审计胶囊中由新密钥封存，普通模型配置导出仍不含凭据。原公共任务保留编号、状态、事件与私有原始计划，仅作 observation，不进入外部调用恢复队列。Skills 当前记录、版本文件、私有凭据和原迁入证据一并保全；当前配置与初始证据分开，启用后可以独立编辑。
 

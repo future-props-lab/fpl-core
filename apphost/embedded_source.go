@@ -36,6 +36,7 @@ type embeddedSwitch struct {
 	Version                                             int
 	State, Application, Instance, Origin, ReceiptSHA256 string
 	Old, Next                                           map[string][]byte
+	EditorState                                         []byte `json:",omitempty"`
 }
 
 const embeddedSwitchFile = ".embedded-source-switch.json"
@@ -45,7 +46,7 @@ func embeddedSwitchError() error {
 }
 func switchBytes(v any) []byte { raw, _ := json.Marshal(v); return append(raw, '\n') }
 func readEmbeddedSwitch(root string) (*embeddedSwitch, error) {
-	raw, e := privatefile.Read(filepath.Join(root, embeddedSwitchFile), 128<<10)
+	raw, e := privatefile.Read(filepath.Join(root, embeddedSwitchFile), 8<<20)
 	if os.IsNotExist(e) {
 		return nil, nil
 	}
@@ -56,12 +57,28 @@ func readEmbeddedSwitch(root string) (*embeddedSwitch, error) {
 	if json.Unmarshal(raw, &p) != nil || p.Version != 1 || (p.State != "prepared" && p.State != "committed") || len(p.Old) != 5 || len(p.Next) != 5 {
 		return nil, embeddedSwitchError()
 	}
+	if len(p.EditorState) > 0 && !completedEmbeddedSave(p.EditorState) {
+		return nil, embeddedSwitchError()
+	}
 	for _, name := range []string{"go-owner.json", "identity.json", "go-installation.json", "desktop-entry.json", sourcePublicationName} {
 		if len(p.Old[name]) == 0 || len(p.Next[name]) == 0 {
 			return nil, embeddedSwitchError()
 		}
 	}
 	return &p, nil
+}
+
+func completedEmbeddedSave(raw []byte) bool {
+	var state editorState
+	if json.Unmarshal(raw, &state) != nil || state.Schema != 1 || state.Sessions == nil || state.Phase != "ready" || state.Operation == "" || len(state.Blocked) != 0 {
+		return false
+	}
+	for id, row := range state.Sessions {
+		if id == "" || row.Owner == "" || row.Ack != state.Operation || row.Error != "" {
+			return false
+		}
+	}
+	return true
 }
 func checkEmbeddedSwitch(root string) error {
 	p, e := readEmbeddedSwitch(root)
@@ -110,18 +127,20 @@ func (d Definition) MigrateEmbedded(ctx context.Context, root, sourceCore string
 		if owner.Embedded {
 			return embeddedSwitchError()
 		}
+		var editorProof []byte
 		if owner.Editors {
 			raw, e := privatefile.Read(filepath.Join(root, "hub-lifecycle.json"), 4<<20)
-			var state editorState
-			if e != nil || json.Unmarshal(raw, &state) != nil || state.Phase != "ready" || state.Operation == "" || len(state.Sessions) != 0 || len(state.Blocked) != 0 {
+			if e != nil || !completedEmbeddedSave(raw) {
 				return fmt.Errorf("请先通过本工坊正常 stop 完成保存与任务核对，再迁入单进程")
 			}
+			editorProof = raw
 		}
 		restored, e := provider.ImportPublished(ctx, c, EmbeddedSourceConfig{sourceCore, root, d.ApplicationID})
 		if e != nil {
 			return e
 		}
 		plan = &embeddedSwitch{Version: 1, State: "prepared", Application: d.ApplicationID, Instance: owner.Instance, Origin: c.Origin, ReceiptSHA256: restored.ReceiptSHA256, Old: map[string][]byte{}, Next: map[string][]byte{}}
+		plan.EditorState = editorProof
 		for _, name := range []string{"go-owner.json", "identity.json", "go-installation.json", "desktop-entry.json", sourcePublicationName} {
 			raw, e := privatefile.Read(filepath.Join(root, name), 32<<10)
 			if e != nil {
@@ -139,6 +158,12 @@ func (d Definition) MigrateEmbedded(ctx context.Context, root, sourceCore string
 		}
 		if e = privatefile.JSON(filepath.Join(root, embeddedSwitchFile), plan); e != nil {
 			return e
+		}
+	}
+	if plan.State == "prepared" && len(plan.EditorState) > 0 {
+		current, e := privatefile.Read(filepath.Join(root, "hub-lifecycle.json"), 4<<20)
+		if e != nil || !bytes.Equal(current, plan.EditorState) {
+			return embeddedSwitchError()
 		}
 	}
 	if plan.Application != d.ApplicationID || plan.Instance != owner.Instance || plan.Origin != c.Origin {
