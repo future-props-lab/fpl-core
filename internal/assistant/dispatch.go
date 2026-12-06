@@ -5,10 +5,12 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 func input[T any](name string, raw json.RawMessage) (out T, err error) {
@@ -41,6 +43,13 @@ func (r Records) Invoke(ctx context.Context, method string, q protocol.Assistant
 		}
 	}
 	switch method {
+	case "assistant.source-history":
+		if len(r.store.historical) == 0 {
+			if _, e := os.Stat(filepath.Join(r.store.root, historyPlanName)); os.IsNotExist(e) {
+				return map[string]any{"state": "native_not_imported"}, nil
+			}
+		}
+		return r.store.HistorySummary(ctx)
 	case "assistant.conversations":
 		items, err := r.List(ctx)
 		return map[string]any{"items": items}, err

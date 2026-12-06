@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 func (r Records) forkReplay(ctx context.Context, q query, source, message, request string) (protocol.Conversation, bool, error) {
@@ -33,6 +33,9 @@ func (r Records) forkReplay(ctx context.Context, q query, source, message, reque
 // transaction during network reads; one final transaction publishes both the
 // branch and the original idempotency receipt, after a fresh identity check.
 func (r Records) Fork(ctx context.Context, source, message, request string) (out protocol.Conversation, err error) {
+	if e := r.requireWritableHistory(source); e != nil {
+		return out, e
+	}
 	validation, _ := json.Marshal(map[string]string{"request_id": request})
 	if _, err = contracts().Normalize("MessageForkIn", validation); err != nil {
 		return out, invalidInput()

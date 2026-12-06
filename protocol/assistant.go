@@ -64,14 +64,15 @@ type AssistantRunInput struct {
 	CodexImageGeneration bool                 `json:"codex_image_generation"`
 }
 type Conversation struct {
-	ID           string  `json:"id"`
-	ExecutorKind string  `json:"executor_kind"`
-	AgentID      *string `json:"agent_id"`
-	Title        string  `json:"title"`
-	ModelID      *string `json:"model_id"`
-	Revision     int64   `json:"revision"`
-	CreatedAt    string  `json:"created_at"`
-	UpdatedAt    string  `json:"updated_at"`
+	ObservationOnly bool    `json:"observation_only,omitempty"`
+	ID              string  `json:"id"`
+	ExecutorKind    string  `json:"executor_kind"`
+	AgentID         *string `json:"agent_id"`
+	Title           string  `json:"title"`
+	ModelID         *string `json:"model_id"`
+	Revision        int64   `json:"revision"`
+	CreatedAt       string  `json:"created_at"`
+	UpdatedAt       string  `json:"updated_at"`
 }
 type ConversationProject struct {
 	Resource string `json:"resource"`

@@ -13,9 +13,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 const MaxWorkFileBytes = 50 << 20
@@ -151,6 +151,9 @@ func (r Records) OpenFile(ctx context.Context, id, kind, name string) (*os.File,
 	return f, fact, nil
 }
 func (r Records) WriteFile(ctx context.Context, id, kind, name string, input io.Reader, expected string) (protocol.AssistantWorkFile, error) {
+	if e := r.requireWritableHistory(id); e != nil {
+		return protocol.AssistantWorkFile{}, e
+	}
 	unlock := r.store.lockWorkspace(id)
 	defer unlock()
 	var empty protocol.AssistantWorkFile

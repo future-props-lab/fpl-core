@@ -12,9 +12,9 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 // OwnedRun is held only by a live Go runner. Its unexported lease never enters
@@ -34,6 +34,9 @@ func leaseDigest(token string) string {
 // the real native connection and validate external context/capability access.
 // No public RPC directly calls this method while that service is unavailable.
 func (r Records) AdmitOwnedRun(ctx context.Context, conversation string, raw json.RawMessage, connection, boot string) (owned OwnedRun, out protocol.AssistantRunDetail, err error) {
+	if e := r.requireWritableHistory(conversation); e != nil {
+		return owned, out, e
+	}
 	b, err := input[protocol.AssistantRunInput]("RunCreateIn", raw)
 	if err != nil {
 		return owned, out, err

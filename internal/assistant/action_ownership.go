@@ -26,6 +26,9 @@ func (o OwnedAction) ToolName() string           { return o.tool }
 func (o OwnedAction) Arguments() json.RawMessage { return append(json.RawMessage(nil), o.arguments...) }
 
 func (r Records) ClaimApprovedAction(ctx context.Context, conversation, id, boot string, available func(string) bool) (OwnedAction, json.RawMessage, error) {
+	if e := r.requireWritableHistory(conversation); e != nil {
+		return OwnedAction{}, nil, e
+	}
 	if boot == "" || len(boot) > 200 || available == nil {
 		return OwnedAction{}, nil, fault.New(503, "action_unavailable", "操作执行器未连接")
 	}

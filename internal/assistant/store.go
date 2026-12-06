@@ -22,6 +22,7 @@ type Store struct {
 	files [64]sync.Mutex
 	// Readiness is process-local. A restored input_ready_at is never authority
 	// to feed an imported or restarted native process.
+	historical     map[string]bool
 	inputReady     sync.Map
 	actionOutcomes actionOutcomeMemory
 }
@@ -55,6 +56,10 @@ func Open(ctx context.Context, root string) (*Store, error) {
 		return nil, fmt.Errorf("助手数据版本不匹配，须显式升级或迁入: %w", err)
 	}
 	store := &Store{db: db, now: time.Now, root: root}
+	if err := store.loadHistory(ctx); err != nil {
+		db.Close()
+		return nil, err
+	}
 	if err := store.FlushActionOutcomes(ctx); err != nil {
 		db.Close()
 		return nil, err
@@ -100,3 +105,26 @@ func uuid() (string, error) {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", v[:4], v[4:6], v[6:8], v[8:10], v[10:]), nil
 }
 func (s *Store) timestamp() string { return s.now().UTC().Format("2006-01-02 15:04:05.000000") }
+
+// OpenForHistoryImport is offline maintenance. It does not flush an outcome,
+// retire an owned task, run a queue or acquire an executor lease.
+func OpenForHistoryImport(ctx context.Context, root string) (*Store, error) {
+	root, e := privatefile.CheckRoot(root)
+	if e != nil {
+		return nil, e
+	}
+	db, e := sqlite.Open(ctx, filepath.Join(root, "amadeus.sqlite3"), false)
+	if e != nil {
+		return nil, e
+	}
+	if e = Check(ctx, db); e != nil {
+		db.Close()
+		return nil, e
+	}
+	s := &Store{db: db, root: root, now: time.Now}
+	if e = s.loadHistory(ctx); e != nil {
+		db.Close()
+		return nil, e
+	}
+	return s, nil
+}

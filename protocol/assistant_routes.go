@@ -10,6 +10,7 @@ func AssistantRoutes() []struct {
 		Pattern, Method string
 		Body            bool
 	}{
+		{"GET /v1/amadeus/source-history", "assistant.source-history", false},
 		{"GET /v1/amadeus/conversations", "assistant.conversations", false},
 		{"POST /v1/amadeus/conversations", "assistant.create", false},
 		{"GET /v1/amadeus/runs/active", "assistant.active", false},
@@ -43,7 +44,7 @@ func AssistantRoutes() []struct {
 }
 func AssistantRead(method string) bool {
 	switch method {
-	case "assistant.conversations", "assistant.detail", "assistant.active", "assistant.history", "assistant.run", "assistant.file-list", "assistant.file-stat", "assistant.skill-file":
+	case "assistant.source-history", "assistant.conversations", "assistant.detail", "assistant.active", "assistant.history", "assistant.run", "assistant.file-list", "assistant.file-stat", "assistant.skill-file":
 		return true
 	}
 	return false

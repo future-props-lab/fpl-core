@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 type Records struct {
@@ -85,7 +85,9 @@ func wireTime(value string) (string, error) {
 	return strings.TrimSuffix(parsed.UTC().Format("2006-01-02T15:04:05.000000"), ".000000"), nil
 }
 func (r Records) get(ctx context.Context, q query, id string) (protocol.Conversation, error) {
-	return conversation(q.QueryRowContext(ctx, "SELECT "+conversationColumns+" FROM amadeus_conversations WHERE id=? AND owner_user_id=? AND user_id=?", id, r.owner, r.user))
+	c, e := conversation(q.QueryRowContext(ctx, "SELECT "+conversationColumns+" FROM amadeus_conversations WHERE id=? AND owner_user_id=? AND user_id=?", id, r.owner, r.user))
+	c.ObservationOnly = r.store.HistoryReadOnly(id)
+	return c, e
 }
 func (r Records) List(ctx context.Context) ([]protocol.ConversationSummary, error) {
 	// Load the list before querying latest runs: SQLite deliberately uses one
@@ -101,6 +103,7 @@ func (r Records) List(ctx context.Context) ([]protocol.ConversationSummary, erro
 			rows.Close()
 			return nil, err
 		}
+		c.ObservationOnly = r.store.HistoryReadOnly(c.ID)
 		items = append(items, protocol.ConversationSummary{Conversation: c, Projects: []protocol.ConversationProject{}})
 	}
 	err = rows.Err()

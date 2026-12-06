@@ -104,6 +104,9 @@ func (r Records) propose(ctx context.Context, tx *sql.Tx, conversation string, p
 
 // Propose stores the Python-compatible approval fingerprint without executing it.
 func (r Records) Propose(ctx context.Context, conversation string, body json.RawMessage) (out json.RawMessage, err error) {
+	if e := r.requireWritableHistory(conversation); e != nil {
+		return out, e
+	}
 	prepared, err := prepareAction(body)
 	if err != nil {
 		return nil, err
@@ -112,6 +115,9 @@ func (r Records) Propose(ctx context.Context, conversation string, body json.Raw
 	return out, err
 }
 func (r Records) Decide(ctx context.Context, conversation, id string, body json.RawMessage) (out json.RawMessage, err error) {
+	if e := r.requireWritableHistory(conversation); e != nil {
+		return out, e
+	}
 	b, err := input[decisionInput]("ActionDecisionIn", body)
 	if err != nil {
 		return nil, err
@@ -158,6 +164,9 @@ func (r Records) Decide(ctx context.Context, conversation, id string, body json.
 	return out, err
 }
 func (r Records) Answer(ctx context.Context, conversation, id string, body json.RawMessage) (out json.RawMessage, err error) {
+	if e := r.requireWritableHistory(conversation); e != nil {
+		return out, e
+	}
 	b, err := input[answerInput]("QuestionAnswerIn", body)
 	if err != nil {
 		return nil, err

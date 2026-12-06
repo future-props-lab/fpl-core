@@ -22,6 +22,9 @@ func workspacePath(id string) (string, error) {
 // original relational deletion. Working files are removed after the commit;
 // an interruption retains a receipt, not an untracked orphan or replayed task.
 func (r Records) Delete(ctx context.Context, id string, expected *int64) error {
+	if e := r.requireWritableHistory(id); e != nil {
+		return e
+	}
 	unlock := r.store.lockWorkspace(id)
 	defer unlock()
 	if expected == nil || *expected < 0 {

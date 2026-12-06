@@ -7,9 +7,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 func validRevision(v *int64) bool { return v != nil && *v >= 0 && *v < 1<<63-1 }
@@ -17,6 +17,9 @@ func invalidInput() error {
 	return fault.New(422, "validation", "助手请求字段不符合接口要求")
 }
 func (r Records) Patch(ctx context.Context, id string, b protocol.ConversationPatch) (out protocol.Conversation, err error) {
+	if e := r.requireWritableHistory(id); e != nil {
+		return out, e
+	}
 	if !validRevision(b.ExpectedRevision) || b.Title != nil && (utf8.RuneCountInString(*b.Title) < 1 || utf8.RuneCountInString(*b.Title) > 120) {
 		return out, invalidInput()
 	}
@@ -61,6 +64,9 @@ func validateReferences(refs []protocol.AssistantReference) error {
 	return nil
 }
 func (r Records) AddMessage(ctx context.Context, id string, b protocol.ConversationMessageIn) (out protocol.ConversationDetail, err error) {
+	if e := r.requireWritableHistory(id); e != nil {
+		return out, e
+	}
 	if !validRevision(b.ExpectedRevision) || b.Role != "user" && b.Role != "assistant" && b.Role != "tool" || utf8.RuneCountInString(b.Content) < 1 || utf8.RuneCountInString(b.Content) > 100000 {
 		return out, invalidInput()
 	}
@@ -109,6 +115,9 @@ func (r Records) AddMessage(ctx context.Context, id string, b protocol.Conversat
 	return out, err
 }
 func (r Records) Pin(ctx context.Context, id, messageID string, pinned bool) (out protocol.ConversationMessage, err error) {
+	if e := r.requireWritableHistory(id); e != nil {
+		return out, e
+	}
 	err = sqlite.Transaction(ctx, r.store.db, func(tx *sql.Tx) error {
 		c, err := r.get(ctx, tx, id)
 		if err != nil {
