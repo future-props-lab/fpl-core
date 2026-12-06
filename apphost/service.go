@@ -281,21 +281,12 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int, o
 	for _, path := range []string{"GET /ready", "GET /health"} {
 		mux.HandleFunc(path, applicationHealth(d.ApplicationID, d.Version, owner.Instance, func(ctx context.Context) error { _, err := core.Health(ctx); return err }, capabilities...))
 	}
-	if webRoot != "" {
-		static, err := staticHandler(webRoot)
-		if err != nil {
-			return err
-		}
-		mux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if strings.HasPrefix(r.URL.Path, "/v1/") || strings.HasPrefix(r.URL.Path, "/__") {
-				api.ServeHTTP(w, r)
-				return
-			}
-			static.ServeHTTP(w, r)
-		}))
-	} else {
-		mux.Handle("/", api)
+	application, err := applicationWebHandler(webRoot, api)
+	if err != nil {
+		return err
 	}
+	mux.Handle("/", application)
+
 	fmt.Println("FPL Go application:", origin)
 	control, err := daemon.Publish(root, origin, daemon.Identity{Service: d.ApplicationID, Instance: owner.Instance}, d.Version, func(ctx context.Context) error {
 		if editors != nil && !editors.Ready() {
