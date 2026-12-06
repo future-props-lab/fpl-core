@@ -27,6 +27,7 @@ type Identity struct {
 	BootstrapUnused   func(context.Context, identity.Account) error
 	BootstrapPrepare  func(context.Context, identity.Account) error
 	AllowLocalSession bool
+	LocalDesktop      *LocalDesktop
 }
 type endpoint func(http.ResponseWriter, *http.Request) error
 
@@ -83,6 +84,7 @@ func cookies(w http.ResponseWriter, c identity.Credentials) {
 }
 func permissions(role string) []string { return protocol.PermissionKeys(role) }
 func (i Identity) Install(mux *http.ServeMux) {
+	i.installLocalDesktop(mux)
 	i.installFirstAdmin(mux)
 	i.installSetup(mux)
 	i.installKeys(mux)

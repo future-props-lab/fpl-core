@@ -100,6 +100,15 @@ func Open(ctx context.Context, root string) (*Store, error) {
 
 // Initialize is an explicit CLI operation. Server startup only calls Open.
 func Initialize(ctx context.Context, root string) (*Store, error) {
+	return initializeWorkspace(ctx, root, true)
+}
+
+// InitializeWorkspace creates a new product-local owner only in a new store.
+// Existing workspaces must use explicit identity migration, never this path.
+func InitializeWorkspace(ctx context.Context, root string) (*Store, error) {
+	return initializeWorkspace(ctx, root, false)
+}
+func initializeWorkspace(ctx context.Context, root string, legacyBootstrap bool) (*Store, error) {
 	db, err := sqlite.Create(ctx, filepath.Join(root, "identity.db"))
 	if err != nil {
 		return nil, err
@@ -113,14 +122,16 @@ func Initialize(ctx context.Context, root string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	if err := insertUser(ctx, db, id, "local-owner", "本机所有者", "", "admin", true); err != nil {
+	if err := insertUser(ctx, db, id, "local-owner", "本机所有者", "", "admin", legacyBootstrap); err != nil {
 		db.Close()
 		return nil, err
 	}
 	store := newStore(db)
-	if err := store.initializeFirstAdmin(ctx, root, id); err != nil {
-		db.Close()
-		return nil, err
+	if legacyBootstrap {
+		if err := store.initializeFirstAdmin(ctx, root, id); err != nil {
+			db.Close()
+			return nil, err
+		}
 	}
 	return store, nil
 }

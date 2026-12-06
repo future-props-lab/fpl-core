@@ -17,10 +17,10 @@ import (
 	"time"
 
 	"github.com/future-props-lab/fpl-core/client"
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/httpguard"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 type Authority interface {
@@ -41,6 +41,7 @@ type Config struct {
 	PeerRoutes *PeerRoutes
 	Plugin     *PluginAccess
 	Editors    *EditorBarrier
+	Desktop    *DesktopLogin
 }
 type Host struct {
 	cfg    Config
@@ -97,6 +98,20 @@ func New(cfg Config) (*Host, error) {
 	}
 	if cfg.Core == nil || len(cfg.SessionSecret) < 32 {
 		return nil, fmt.Errorf("需要持久的应用身份与会话密钥")
+	}
+	if cfg.Desktop != nil {
+		if cfg.Desktop.AccountID == "" || cfg.Desktop.Issue == nil || cfg.Desktop.Title == "" {
+			return nil, fmt.Errorf("本机进入需要完整的原账号绑定")
+		}
+		copy := *cfg.Desktop
+		if copy.HomePath == "" {
+			copy.HomePath = "/"
+		}
+		home, err := url.Parse(copy.HomePath)
+		if err != nil || !strings.HasPrefix(copy.HomePath, "/") || strings.HasPrefix(copy.HomePath, "//") || home.Host != "" || home.Scheme != "" || home.RawQuery != "" || home.Fragment != "" || strings.ContainsAny(copy.HomePath, "\\\r\n") {
+			return nil, fmt.Errorf("本地进入首页必须是本应用路径")
+		}
+		cfg.Desktop = &copy
 	}
 	id := cfg.Core.ApplicationID()
 	if !strings.HasPrefix(id, "dsh-") || strings.Trim(id, "abcdefghijklmnopqrstuvwxyz0123456789-") != "" {
@@ -216,6 +231,7 @@ func endpoint(next func(http.ResponseWriter, *http.Request) error) http.HandlerF
 	}
 }
 func (h *Host) install(mux *http.ServeMux) {
+	h.installDesktopLogin(mux)
 	h.installEditors(mux)
 	h.installPlugin(mux)
 	h.installCoreUI(mux)
@@ -224,8 +240,15 @@ func (h *Host) install(mux *http.ServeMux) {
 			return fault.New(403, "invalid_origin", "请求来源无效")
 		}
 		state := rand.Text()
+		if h.cfg.Desktop != nil {
+			state = h.desktopState()
+		}
 		http.SetCookie(w, &http.Cookie{Name: h.prefix + "_login_state", Value: state, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: 120})
 		query := url.Values{"application_id": {h.cfg.Core.ApplicationID()}, "state": {state}}
+		if h.cfg.Desktop != nil {
+			jsonio.Write(w, 200, map[string]string{"url": h.cfg.Origin + "/__desktop/login?state=" + url.QueryEscape(state)})
+			return nil
+		}
 		jsonio.Write(w, 200, map[string]string{"url": h.cfg.CoreOrigin + "/v1/identity/authorize?" + query.Encode()})
 		return nil
 	}))

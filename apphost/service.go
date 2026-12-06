@@ -37,6 +37,7 @@ type serviceOwner struct {
 	Instance    string `json:"instance"`
 	Editors     bool   `json:"editor_barrier,omitempty"`
 	Bound       bool   `json:"installation_bound,omitempty"`
+	Embedded    bool   `json:"embedded_core,omitempty"`
 }
 type accessRecord struct {
 	Schema        int    `json:"schema_version"`
@@ -52,9 +53,12 @@ type Runtime struct {
 }
 type Definition struct {
 	ApplicationID string
+	DisplayName   string
+	HomePath      string
 	Version       string
 	Port          int
 	Editors       bool
+	Embedded      EmbeddedProvider
 	Initialize    func(context.Context, string) error
 	// Upgrade is explicit stopped maintenance. It owns its lifecycle lock and
 	// must not initialize missing stores or run as part of serve.
@@ -143,7 +147,10 @@ func (d Definition) initializeConfig(ctx context.Context, root string, identity 
 	}
 	return privatefile.PublishDirectory(stage, root)
 }
-func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (result error) {
+
+type serviceOptions struct{ DesktopEntry bool }
+
+func (d Definition) serve(ctx context.Context, root, webRoot string, port int, options ...serviceOptions) (result error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	if _, err := privatefile.CheckRoot(root); err != nil {
@@ -182,17 +189,37 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (
 	if err := json.Unmarshal(raw, &access); err != nil || access.Schema != 1 || len(access.SessionSecret) < 32 {
 		return fmt.Errorf("原应用会话密钥不可用")
 	}
-	core, err := client.New(identity.Origin, identity.ID, identity.Token)
-	if err != nil {
-		return err
-	}
-	defer core.CloseIdleConnections()
 	listener, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
 		return err
 	}
 	defer listener.Close()
 	origin := "http://" + listener.Addr().String()
+	var core *client.Client
+	var local *EmbeddedRuntime
+	if owner.Embedded {
+		if d.Embedded == nil {
+			return fmt.Errorf("应用缺少原嵌入式 Core 提供方；不会连接替代服务")
+		}
+		local, err = d.Embedded.Open(ctx, EmbeddedConfig{Root: filepath.Join(root, "core"), ApplicationID: d.ApplicationID, Origin: origin})
+		if err != nil {
+			return err
+		}
+		if local == nil || local.Core == nil || local.Close == nil {
+			return fmt.Errorf("嵌入式 Core 入口不完整")
+		}
+		defer func() { result = errors.Join(result, local.Close()) }()
+		core = local.Core
+	} else {
+		core, err = client.New(identity.Origin, identity.ID, identity.Token)
+		if err != nil {
+			return err
+		}
+	}
+	defer core.CloseIdleConnections()
+	if err := checkSourcePublication(ctx, root, core); err != nil {
+		return err
+	}
 	if owner.Bound {
 		binding, err := readInstallation(root)
 		if err != nil {
@@ -214,7 +241,14 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (
 			return err
 		}
 	}
-	host, err := New(Config{Origin: origin, CoreOrigin: identity.Origin, Core: core, SessionSecret: []byte(access.SessionSecret), OwnerAliases: identity.OwnerAliases, PeerRoutes: peers, Plugin: plug, Editors: editors})
+	var desktop *DesktopLogin
+	if owner.Embedded || len(options) > 0 && options[0].DesktopEntry {
+		desktop, err = d.desktopLogin(root, owner, origin, core)
+		if err != nil {
+			return err
+		}
+	}
+	host, err := New(Config{Origin: origin, CoreOrigin: identity.Origin, Core: core, SessionSecret: []byte(access.SessionSecret), OwnerAliases: identity.OwnerAliases, PeerRoutes: peers, Plugin: plug, Editors: editors, Desktop: desktop})
 	if err != nil {
 		return err
 	}
@@ -235,6 +269,9 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (
 	}
 	mux := http.NewServeMux()
 	capabilities := []string{"dsh-plugin-pairing"}
+	if owner.Embedded {
+		capabilities = append(capabilities, "embedded-core")
+	}
 	if d.Editors {
 		capabilities = append(capabilities, "editor-save-barrier")
 	}
@@ -279,7 +316,18 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int) (
 		}
 		return editors.Resume(ctx)
 	}}
-	guarded, err := httpguard.Boundary(origin, control.Handler(host.Handler(mux), hooks))
+	var applicationHandler http.Handler = host.Handler(mux)
+	if local != nil && local.Identity != nil {
+		next := applicationHandler
+		applicationHandler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasPrefix(r.URL.Path, "/v1/identity/") {
+				local.Identity.ServeHTTP(w, r)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+	guarded, err := httpguard.Boundary(origin, control.Handler(applicationHandler, hooks))
 	if err != nil {
 		return err
 	}
@@ -352,6 +400,7 @@ func Run(ctx context.Context, args []string, d Definition) error {
 	authorization := fs.String("authorization-file", "", "浏览器批准后Host领取的私有安装授权")
 	port := fs.Int("port", d.Port, "本机监听端口")
 	web := fs.String("web-root", "", "已构建页面目录")
+	desktop := fs.Bool("desktop-entry", false, "显式本机桌面入口，须有原账号绑定")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -359,9 +408,10 @@ func Run(ctx context.Context, args []string, d Definition) error {
 		return fmt.Errorf("需要明确的数据目录和有效端口，不能包含额外位置参数")
 	}
 	allowed := map[string]map[string]bool{
-		"connect-core": {"data-root": true, "authorization-file": true},
-		"init":         {"data-root": true, "identity-file": true}, "upgrade": {"data-root": true}, "status": {"data-root": true}, "stop": {"data-root": true}, "resume": {"data-root": true},
-		"start": {"data-root": true, "port": true, "web-root": true}, "serve": {"data-root": true, "port": true, "web-root": true},
+		"connect-core":         {"data-root": true, "authorization-file": true},
+		"enable-local-desktop": {"data-root": true, "authorization-file": true},
+		"init":                 {"data-root": true, "identity-file": true, "port": d.Embedded != nil}, "upgrade": {"data-root": true}, "status": {"data-root": true}, "stop": {"data-root": true}, "resume": {"data-root": true},
+		"start": {"data-root": true, "port": true, "web-root": true, "desktop-entry": true}, "serve": {"data-root": true, "port": true, "web-root": true, "desktop-entry": true},
 	}
 	var invalidFlag string
 	fs.Visit(func(f *flag.Flag) {
@@ -377,6 +427,11 @@ func Run(ctx context.Context, args []string, d Definition) error {
 		return err
 	}
 	switch args[0] {
+	case "enable-local-desktop":
+		if *authorization == "" {
+			return fmt.Errorf("需要已核对的本机原账号安装回执")
+		}
+		return d.enableLocalDesktop(ctx, absolute, *authorization)
 	case "connect-core":
 		if *authorization == "" {
 			return fmt.Errorf("连接需要明确的私有安装授权文件")
@@ -384,6 +439,10 @@ func Run(ctx context.Context, args []string, d Definition) error {
 		return d.connectCore(ctx, absolute, *authorization)
 	case "init":
 		if *identity == "" {
+			if d.Embedded != nil {
+				d.Port = *port
+				return d.initializeEmbedded(ctx, absolute)
+			}
 			return fmt.Errorf("初始化需要显式 Core 配对文件")
 		}
 		return d.initialize(ctx, absolute, *identity)
@@ -391,7 +450,7 @@ func Run(ctx context.Context, args []string, d Definition) error {
 		if *identity != "" {
 			return fmt.Errorf("服务启动不能替换已有的 Core 身份配置")
 		}
-		return d.serve(ctx, absolute, *web, *port)
+		return d.serve(ctx, absolute, *web, *port, serviceOptions{DesktopEntry: *desktop})
 	case "upgrade":
 		if d.Upgrade != nil {
 			if err := d.Upgrade(ctx, absolute); err != nil {
@@ -400,7 +459,7 @@ func Run(ctx context.Context, args []string, d Definition) error {
 		}
 		return d.upgrade(ctx, absolute)
 	case "start", "status", "stop", "resume":
-		return d.control(ctx, args[0], absolute, *web, *port)
+		return d.control(ctx, args[0], absolute, *web, *port, serviceOptions{DesktopEntry: *desktop})
 	default:
 		return fmt.Errorf("未知应用操作")
 	}
