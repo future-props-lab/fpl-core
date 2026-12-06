@@ -75,6 +75,9 @@ export function useConversationAttachments({
   const [filesOpen, setFilesOpen] = useState(false);
   const [workFiles, setWorkFiles] = useState<WorkFile[]>([]);
   const [filePreview, setFilePreview] = useState<FilePreview | null>(null);
+  useEffect(() => () => {
+    if (filePreview?.imageUrl) URL.revokeObjectURL(filePreview.imageUrl);
+  }, [filePreview]);
   const listRequest = useRef<AbortController | undefined>(undefined);
   const previewRequest = useRef<AbortController | undefined>(undefined);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -129,8 +132,8 @@ export function useConversationAttachments({
     setFilePreview(null);
   };
   const previewFile = async (item: WorkFile) => {
-    if (item.bytes > 1024 * 1024) {
-      setError("预览文件不能超过 1 MiB");
+    if (item.bytes > 50 * 1024 * 1024) {
+      setError("预览文件不能超过 50 MiB");
       return;
     }
     const id = getDetail()?.conversation.id;
@@ -146,7 +149,23 @@ export function useConversationAttachments({
           signal: request.signal,
         },
       );
-      const text = await response.text();
+      if (!response.ok) throw new Error(`会话文件请求失败（${response.status}）`);
+      const blob = await response.blob();
+      if (request.signal.aborted || !isCurrent()) return;
+      if (blob.size > 50 * 1024 * 1024) throw new Error("预览文件不能超过 50 MiB");
+      const contentType = (response.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+      const images: Record<string, string> = {png:"image/png", jpg:"image/jpeg", jpeg:"image/jpeg", webp:"image/webp", gif:"image/gif", avif:"image/avif", bmp:"image/bmp"};
+      const extension = item.name.split(".").at(-1)?.toLowerCase() || "";
+      const imageType = Object.values(images).includes(contentType) ? contentType :
+        (!contentType || contentType === "application/octet-stream") ? images[extension] : undefined;
+      if (imageType) {
+        setFilePreview({conversationId:id, name:item.name, text:"", imageUrl:URL.createObjectURL(new Blob([blob], {type:imageType}))});
+        return;
+      }
+      if (blob.size > 1024 * 1024) throw new Error("文本预览文件不能超过 1 MiB；可以下载原文件。");
+      if (!contentType.startsWith("text/") && !/json|xml|yaml/.test(contentType) && !/^(txt|md|markdown|json|yaml|yml|csv|tsv|log|js|ts|py|go|html|css|svg)$/.test(extension))
+        throw new Error("此格式暂不支持预览，请下载原文件。");
+      const text = new TextDecoder("utf-8", {fatal:true}).decode(await blob.arrayBuffer());
       if (!request.signal.aborted && isCurrent())
         setFilePreview({ conversationId: id, name: item.name, text });
     } catch (cause) {

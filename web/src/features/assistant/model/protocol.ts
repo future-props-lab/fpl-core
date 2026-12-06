@@ -104,6 +104,7 @@ export type FilePreview = {
   conversationId: string;
   name: string;
   text: string;
+  imageUrl?: string;
 };
 
 export type WorkFile = {

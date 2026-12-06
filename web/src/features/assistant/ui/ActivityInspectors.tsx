@@ -1,4 +1,4 @@
-import { useEffect, useRef, useMemo, type ReactNode } from "react";
+import { useEffect, useRef, useMemo, useState, type ReactNode } from "react";
 import { X, Wrench, FileCode } from "lucide-react";
 import { CustomSelect } from "../../../shared/ui/CustomSelect";
 import type { ToolStep } from "../model/displayTimeline";
@@ -146,9 +146,11 @@ export function FileInspector({
   file,
   onClose,
 }: {
-  file: { name: string; text: string };
+  file: { name: string; text: string; imageUrl?: string };
   onClose: () => void;
 }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  useEffect(() => setImageFailed(false), [file.imageUrl]);
   const lineNumbers = useMemo(() => {
     const lineCount = file.text.split("\n").length;
     return lineCount <= 10_000
@@ -169,8 +171,13 @@ export function FileInspector({
         role="region"
         aria-label={file.name}
       >
-        {lineNumbers && <pre aria-hidden="true">{lineNumbers}</pre>}
-        <pre>{file.text}</pre>
+        {file.imageUrl ? (
+          imageFailed ? <p role="alert">图片无法解码，请下载原文件核对。</p> :
+            <img src={file.imageUrl} alt={file.name} onError={() => setImageFailed(true)} style={{display:"block", maxWidth:"100%", height:"auto", objectFit:"contain"}} />
+        ) : <>
+          {lineNumbers && <pre aria-hidden="true">{lineNumbers}</pre>}
+          <pre>{file.text}</pre>
+        </>}
       </div>
     </InspectorFrame>
   );
