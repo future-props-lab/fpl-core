@@ -603,3 +603,32 @@ features:
         tests: [{executor: nativeApprovedIntegrations, id: native-approved-integrations.pages}]
         evidence: [steps,file,screenshot,trace]
         reviewRequired: true
+
+  - id: public-source-history
+    title: 原账号助手与代码代理历史增量迁入
+    description: 已显式迁入原账号的真实四工坊，只读旧任务与独立新内容，不调用模型。
+    criteria:
+      - id: public-source-history.video-editor
+        title: video-editor 原对话、事件与附件
+        expected: 原账号历史会话与消息及工具事件可见，全部工作附件与原摘要一致；原运行状态和未知任务保持，旧运行/写入明确拒绝，新建独立对话与附件保存可重开，不调用外部模型或覆盖原项目；视觉重启由持有者正常窗口协调。
+        tests: [{executor: publicSourceHistory, id: public-source-history.video-editor}]
+        evidence: [steps,file,screenshot,trace]
+        reviewRequired: true
+      - id: public-source-history.presentation-workshop
+        title: presentation-workshop 原对话、事件与附件
+        expected: 原账号历史会话与消息及工具事件可见，全部工作附件与原摘要一致；原运行状态和未知任务保持，旧运行/写入明确拒绝，新建独立对话与附件保存可重开，不调用外部模型或覆盖原项目；视觉重启由持有者正常窗口协调。
+        tests: [{executor: publicSourceHistory, id: public-source-history.presentation-workshop}]
+        evidence: [steps,file,screenshot,trace]
+        reviewRequired: true
+      - id: public-source-history.thought-workshop
+        title: thought-workshop 原对话、事件与附件
+        expected: 原账号历史会话与消息及工具事件可见，全部工作附件与原摘要一致；原运行状态和未知任务保持，旧运行/写入明确拒绝，新建独立对话与附件保存可重开，不调用外部模型或覆盖原项目；视觉重启由持有者正常窗口协调。
+        tests: [{executor: publicSourceHistory, id: public-source-history.thought-workshop}]
+        evidence: [steps,file,screenshot,trace]
+        reviewRequired: true
+      - id: public-source-history.visual-workshop
+        title: visual-workshop 原对话、事件与附件
+        expected: 原账号历史会话与消息及工具事件可见，全部工作附件与原摘要一致；原运行状态和未知任务保持，旧运行/写入明确拒绝，新建独立对话与附件保存可重开，不调用外部模型或覆盖原项目；视觉重启由持有者正常窗口协调。
+        tests: [{executor: publicSourceHistory, id: public-source-history.visual-workshop}]
+        evidence: [steps,file,screenshot,trace]
+        reviewRequired: true

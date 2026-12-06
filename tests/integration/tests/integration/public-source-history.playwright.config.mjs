@@ -1,0 +1,1 @@
+export default {testDir:'.',testMatch:'public-source-history.spec.mjs',outputDir:'../../.local/public-source-history',workers:1,timeout:180000,use:{browserName:'chromium',channel:'chrome',headless:true,viewport:{width:1440,height:1000},actionTimeout:15000,trace:'on',screenshot:'on'}};
