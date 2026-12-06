@@ -9,8 +9,8 @@ import (
 
 	"github.com/future-props-lab/fpl-core/apphost/mediarender"
 	"github.com/future-props-lab/fpl-core/internal/custody"
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 type Scope struct {
@@ -25,6 +25,9 @@ type Opener func(context.Context, Scope) (*custody.ScopedReader, error)
 type Service struct {
 	OpenReader Opener
 	MaxBytes   int64
+	// OpenIndependent is assembled only from a verified, sealed handover. It
+	// retains the same fresh account/application authorization as custody reads.
+	OpenIndependent func(context.Context, Scope, string) (Original, error)
 }
 
 type Original struct {
@@ -39,6 +42,9 @@ func (s Service) Open(ctx context.Context, scope Scope, assetID string) (Origina
 	}
 	if err := scope.Authorize(ctx); err != nil {
 		return Original{}, err
+	}
+	if s.OpenIndependent != nil {
+		return s.OpenIndependent(ctx, scope, assetID)
 	}
 	if s.OpenReader == nil || s.MaxBytes <= 0 {
 		return Original{}, fault.New(503, "source_original_unavailable", "迁入原件读取尚未装配")
