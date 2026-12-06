@@ -17,7 +17,7 @@ test('original account workshops run independently with their preserved history'
  const get=async(a,path)=>{const r=await a.context.request.get(a.base+path);expect(r.status(),a.name+' '+path).toBe(200);return r};
  const closeSession=async(a,page)=>{if(!page||page.isClosed()||!page.url().startsWith(a.base))return;await page.evaluate(async application=>{const response=await fetch('/v1/auth/me');if(response.status===401)return;if(!response.ok)throw Error('cannot verify test editor owner');const me=await response.json(),request={scope:JSON.stringify([application,me.user.id]),pending:[]};window.dispatchEvent(new CustomEvent('fpl:close-editor-session',{detail:request}));await Promise.all(request.pending)},a.q.application)};
  const account=async a=>(await(await get(a,'/v1/auth/me')).json()).user.id;
- const enter=async(a,page,navigate=true)=>{if(navigate)await page.goto(a.base+'/__desktop/entry');await page.getByRole('button',{name:'本地进入',exact:true}).click();await expect(page.getByRole('heading',{name:a.heading,exact:true})).toBeVisible()};
+ const enter=async(a,page,navigate=true)=>{if(navigate)await page.goto(a.base+'/__desktop/entry');await page.getByRole('button',{name:'本地进入',exact:true}).click();await expect(page.getByRole('heading',{name:a.heading,exact:true})).toBeVisible();await expect(page.getByRole('button',{name:/^打开(?:\s|$)/}).first()).toBeVisible()};
  try{
   await test.step('Open all three original accounts and verify model and history continuity',async()=>{
    for(const [name,heading] of definitions){
