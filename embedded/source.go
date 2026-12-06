@@ -13,9 +13,11 @@ import (
 
 	"github.com/future-props-lab/fpl-core/apphost"
 	"github.com/future-props-lab/fpl-core/internal/identity"
+	integrationstorage "github.com/future-props-lab/fpl-core/internal/integrations/storage"
 	"github.com/future-props-lab/fpl-core/internal/secrets"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/internal/tenants"
+	"github.com/future-props-lab/fpl-core/maintenance/publication"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 	"github.com/future-props-lab/fpl-core/protocol"
 )
@@ -29,6 +31,10 @@ type PublishedSource struct {
 	installation                 *apphost.PublishedInstallation
 	account                      *identity.WorkspaceAccountSnapshot
 	tasks                        *taskstore.WorkspaceSnapshot
+	integrations                 *integrationstorage.WorkspaceSnapshot
+	provider                     publication.Provider
+	providerRaw                  []byte
+	providerSHA                  [32]byte
 	cipher                       *secrets.Cipher
 	proof                        protocol.SourcePublication
 	ownerSHA, keySHA, profileSHA [32]byte
@@ -54,6 +60,8 @@ type PublishedSourceSummary struct {
 	TaskEvents       int    `json:"task_events"`
 	Resources        int    `json:"resources"`
 	PendingArtifacts int    `json:"pending_artifacts"`
+	Skills           int    `json:"skills"`
+	SkillFiles       int    `json:"skill_files"`
 	State            string `json:"state"`
 }
 
@@ -83,6 +91,18 @@ func CapturePublishedSource(ctx context.Context, c PublishedSourceConfig) (out *
 			result.Close()
 		}
 	}()
+	providerFile := "application-source-publication.json"
+	if c.ApplicationID == "dsh-visual-workshop" {
+		providerFile = "visual-source-publication.json"
+	}
+	result.providerRaw, err = privatefile.Read(filepath.Join(c.ApplicationRoot, providerFile), 64<<20)
+	if err != nil {
+		return nil, err
+	}
+	result.providerSHA = sha256.Sum256(result.providerRaw)
+	if json.Unmarshal(result.providerRaw, &result.provider) != nil || result.provider.Version != 1 || result.provider.State != "verified_stopped" || result.provider.Application != c.ApplicationID || result.provider.AccountID != result.proof.AccountID || result.provider.Instance != result.proof.ApplicationInstance || hex.EncodeToString(result.providerSHA[:]) != result.proof.ProviderSHA256 || result.provider.Source.ManifestSHA256 != result.proof.ManifestSHA256 || result.provider.Source.IdentitySHA256 != result.proof.IdentitySHA256 {
+		return nil, sourceConflict()
+	}
 	raw, err := privatefile.Read(filepath.Join(c.CoreRoot, "owner.json"), 4096)
 	if err != nil {
 		return nil, err
@@ -132,6 +152,10 @@ func CapturePublishedSource(ctx context.Context, c PublishedSourceConfig) (out *
 	if err != nil {
 		return nil, err
 	}
+	result.integrations, err = integrationstorage.ReadWorkspace(ctx, filepath.Join(profileRoot, "integrations"), result.cipher, &integrationstorage.SourcePublicationBinding{SourceOwner: result.proof.AccountID, TargetAccount: result.proof.AccountID, ManifestSHA256: result.proof.ManifestSHA256, IdentitySHA256: result.proof.IdentitySHA256})
+	if err != nil {
+		return nil, err
+	}
 	if err = result.Check(ctx); err != nil {
 		return nil, err
 	}
@@ -146,7 +170,7 @@ func (s *PublishedSource) Check(ctx context.Context) error {
 	return s.check(ctx)
 }
 func (s *PublishedSource) check(ctx context.Context) error {
-	if s.closed || s.installation == nil || s.account == nil || s.tasks == nil || s.cipher == nil {
+	if s.closed || s.installation == nil || s.account == nil || s.tasks == nil || s.integrations == nil || s.cipher == nil {
 		return sourceConflict()
 	}
 	if err := s.installation.Check(ctx); err != nil {
@@ -168,7 +192,7 @@ func (s *PublishedSource) check(ctx context.Context) error {
 	if err != nil || digest != s.proof.IdentitySHA256 {
 		return sourceConflict()
 	}
-	return errors.Join(s.account.Check(ctx), s.tasks.Check(ctx))
+	return errors.Join(s.account.Check(ctx), s.tasks.Check(ctx), s.integrations.Check(ctx))
 }
 func (s *PublishedSource) Summary() PublishedSourceSummary {
 	if s == nil {
@@ -180,8 +204,9 @@ func (s *PublishedSource) Summary() PublishedSourceSummary {
 		return PublishedSourceSummary{State: "closed"}
 	}
 	ns := s.tasks.Summary()
+	is := s.integrations.Summary()
 	h := sha256.Sum256([]byte(s.proof.AccountID))
-	return PublishedSourceSummary{Application: s.config.ApplicationID, AccountSHA256: hex.EncodeToString(h[:]), IdentitySHA256: s.proof.IdentitySHA256, ManifestSHA256: s.proof.ManifestSHA256, ModelConfigs: ns.Configs, Tasks: ns.Tasks, TaskEvents: ns.Events, Resources: ns.Resources, PendingArtifacts: ns.PendingArtifacts, State: "captured_readonly_not_transferred"}
+	return PublishedSourceSummary{Application: s.config.ApplicationID, AccountSHA256: hex.EncodeToString(h[:]), IdentitySHA256: s.proof.IdentitySHA256, ManifestSHA256: s.proof.ManifestSHA256, ModelConfigs: ns.Configs, Tasks: ns.Tasks, TaskEvents: ns.Events, Resources: ns.Resources, PendingArtifacts: ns.PendingArtifacts, Skills: is.Rows["integration_skills"], SkillFiles: is.SkillFiles, State: "captured_readonly_not_transferred"}
 }
 func (s *PublishedSource) Close() {
 	if s == nil {
@@ -198,6 +223,9 @@ func (s *PublishedSource) Close() {
 	}
 	if s.tasks != nil {
 		s.tasks.Close()
+	}
+	if s.integrations != nil {
+		s.integrations.Close()
 	}
 	if s.installation != nil {
 		s.installation.Close()

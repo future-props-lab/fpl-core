@@ -58,3 +58,22 @@ SDK：`ExportModelConfig(ctx, session)` 和
 应用 HTTP 入口为 `GET /v1/core/model-config/export`、
 `POST /v1/core/model-config/imports`。原账号会话和 CSRF 仍由 apphost 验证，内部 SDK 调用
 在工坊进程中完成。没有实时同步、共享钥匙串或外部执行副作用。
+
+
+## 已发布原账号的单进程交接
+
+`apphost.Definition` 在装配 `embedded.Provider{}` 后提供同目录交接命令：
+
+```sh
+fpl-thought stop --data-root /absolute/application
+fpl-thought migrate-embedded --data-root /absolute/application --source-core-root /absolute/published-core --port 9363
+fpl-thought start --data-root /absolute/application --port 9363 --web-root /absolute/web --desktop-entry
+```
+
+三个工坊使用各自的二进制和端口。`migrate-embedded` 需要原应用正常停止、保存屏障完成及零编辑会话；不停止共享 Core。库入口为 `Provider.ImportPublished` / `VerifyPublished` 与 `Definition.MigrateEmbedded`，原来源必须已通过 `CapturePublishedSource` 的原安装、本机账号、冻结发布证明及全部组件核对。现有业务库、当前新内容、应用会话密钥和历史暂存文件保留在原目录；只在其 `core/` 新建独立能力组件。
+
+原账号保留 ID、密码摘要、资料与角色，建立独立的本机安装绑定。模型与集成凭据换入本应用密钥域；旧密钥只在私有审计胶囊中由新密钥封存，普通模型配置导出仍不含凭据。原公共任务保留编号、状态、事件与私有原始计划，仅作 observation，不进入外部调用恢复队列。Skills 当前记录、版本文件、私有凭据和原迁入证据一并保全；当前配置与初始证据分开，启用后可以独立编辑。
+
+原件逐件通过现有本机安装的公开会话和 `SourceOriginal` / `CopySourceOriginal` SDK 复制。完整摘要、格式及原发布范围均核对后，才封存独立索引；运行时仍核验当前账号、应用和完整字节，不读取共享保管库数据库，不伪造投影。账号组件封存并验证成功后，Host 先持久化 `.embedded-source-switch.json`，再更新五份绑定元数据。中断状态阻止正常启动，重复命令检查精确旧／新字节并恢复；第三方冲突不覆盖。
+
+原来源尚未发布的公共历史（例如旧助手与 Code Agent 历史）保持明确的 `source_scope_pending` 边界，不使用空历史表示迁入完成。该边界不影响工坊已经发布的项目、原件、模型和集成范围。缺失必需组件、变更中的来源、错误目标或未知结果都拒绝发布。普通启动不执行交接或初始化替代账号。

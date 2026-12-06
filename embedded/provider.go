@@ -37,9 +37,10 @@ import (
 // Provider is stateless; each Open owns one independent capability store.
 type Provider struct{}
 type workspace struct {
-	Version     int                              `json:"version"`
-	Instance    string                           `json:"instance"`
-	Application identity.LocalDesktopApplication `json:"application"`
+	Version              int                              `json:"version"`
+	Instance             string                           `json:"instance"`
+	Application          identity.LocalDesktopApplication `json:"application"`
+	SourceHandoverSHA256 string                           `json:"source_handover_sha256,omitempty"`
 }
 
 func (workspace) Format(s fmt.State, _ rune) { io.WriteString(s, "[private embedded workspace]") }
@@ -187,6 +188,13 @@ func (Provider) Open(ctx context.Context, c apphost.EmbeddedConfig) (out *apphos
 	if a.Legacy || !a.Active || a.MustChangePassword {
 		return nil, fmt.Errorf("本机账号状态不可用")
 	}
+	var handover *sourceHandover
+	if w.SourceHandoverSHA256 != "" {
+		handover, err = verifyHandover(ctx, c, w)
+		if err != nil {
+			return nil, err
+		}
+	}
 	if _, err = accounts.Client(ctx, c.ApplicationID, w.Application.ClientToken); err != nil {
 		return nil, err
 	}
@@ -255,7 +263,14 @@ func (Provider) Open(ctx context.Context, c apphost.EmbeddedConfig) (out *apphos
 		return ctx.Err()
 	}}
 	api.Install(mux)
-	hub := (httpapi.Business{Identity: api, Tenants: profiles, Agents: agents, Turns: turns, Actions: actions}).Install(mux)
+	business := httpapi.Business{Identity: api, Tenants: profiles, Agents: agents, Turns: turns, Actions: actions}
+	if handover != nil {
+		business.AdmitRPC = handoverAdmitRPC
+		if err = installHandover(ctx, mux, api, c, w, *handover); err != nil {
+			return nil, err
+		}
+	}
+	hub := business.Install(mux)
 	cleanup = append(cleanup, func() error { hub.Close(); return nil })
 	for _, path := range []string{"GET /ready", "GET /health"} {
 		mux.HandleFunc(path, func(rw http.ResponseWriter, r *http.Request) {
@@ -266,7 +281,11 @@ func (Provider) Open(ctx context.Context, c apphost.EmbeddedConfig) (out *apphos
 			jsonio.Write(rw, code, map[string]any{"application": "dsh-core", "service": "fpl-core", "runtime": "go", "mode": "embedded", "instance": w.Instance, "ready": code == 200})
 		})
 	}
-	handler := httpapi.Boundary(c.Origin, mux)
+	var routed http.Handler = mux
+	if handover != nil {
+		routed = handoverBoundary(routed)
+	}
+	handler := httpapi.Boundary(c.Origin, routed)
 	sdk, err := client.NewInProcess(c.Origin, c.ApplicationID, w.Application.ClientToken, handler)
 	if err != nil {
 		return nil, err

@@ -156,6 +156,9 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int, o
 	if _, err := privatefile.CheckRoot(root); err != nil {
 		return err
 	}
+	if err := checkEmbeddedSwitch(root); err != nil {
+		return err
+	}
 	if _, err := os.Lstat(filepath.Join(root, ".storage-paused")); err == nil {
 		return fmt.Errorf("应用存储仍处于停写状态")
 	} else if !os.IsNotExist(err) {
@@ -397,6 +400,7 @@ func Run(ctx context.Context, args []string, d Definition) error {
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	root := fs.String("data-root", "", "显式应用数据目录")
 	identity := fs.String("identity-file", "", "显式 Core 应用配对文件，仅初始化时使用")
+	sourceCore := fs.String("source-core-root", "", "已发布原账号的明确 Core 来源目录，仅单进程交接使用")
 	authorization := fs.String("authorization-file", "", "浏览器批准后Host领取的私有安装授权")
 	port := fs.Int("port", d.Port, "本机监听端口")
 	web := fs.String("web-root", "", "已构建页面目录")
@@ -408,6 +412,7 @@ func Run(ctx context.Context, args []string, d Definition) error {
 		return fmt.Errorf("需要明确的数据目录和有效端口，不能包含额外位置参数")
 	}
 	allowed := map[string]map[string]bool{
+		"migrate-embedded":     {"data-root": true, "source-core-root": true, "port": true},
 		"connect-core":         {"data-root": true, "authorization-file": true},
 		"enable-local-desktop": {"data-root": true, "authorization-file": true},
 		"init":                 {"data-root": true, "identity-file": true, "port": d.Embedded != nil}, "upgrade": {"data-root": true}, "status": {"data-root": true}, "stop": {"data-root": true}, "resume": {"data-root": true},
@@ -427,6 +432,8 @@ func Run(ctx context.Context, args []string, d Definition) error {
 		return err
 	}
 	switch args[0] {
+	case "migrate-embedded":
+		return d.MigrateEmbedded(ctx, absolute, *sourceCore, *port)
 	case "enable-local-desktop":
 		if *authorization == "" {
 			return fmt.Errorf("需要已核对的本机原账号安装回执")
