@@ -11,8 +11,8 @@
 | `packages/js/runtime` | Electron 与 DSH 运行库；原 packages 下的宿主入口保留兼容路径。 |
 | `compat/go/fpl-kit` | 原 Go 导入路径的转发模块。联调工作区将旧路径解析到此处。 |
 | `tests/integration` | 按精确提交准备独立工坊、运行原工作区的验收。 |
-| `examples/design-preview` | 本地工坊目录示例，使用真实布局及主题包。 |
+| [工坊目录与组件展示](../examples/design-preview/README.md) | 试用公共侧栏、文件选择器，以及目录使用的工坊卡片。 |
 
 身份模块的会话读取和撤销依赖 sessionRepository。当前 SQLite 适配器位于 `internal/identity/sqlite`，多表授权和颁发事务仍由原身份服务维护。增加存储类型时按业务接口逐步替换并复验事务语义。
 
-在仓库根目录运行 `pnpm install --frozen-lockfile`。使用 `pnpm --filter @fpl/layout build` 构建布局包，`pnpm --filter @fpl/design-preview dev` 启动示例。旧工坊可继续使用固定的 Core 提交及 `@fpl/core-ui` 子入口。仅需设计包的应用可使用各自的打包产物，前端预览无需 Core 账号或业务数据库。
+在仓库根目录运行 `pnpm install --frozen-lockfile`。使用 `pnpm --filter '@fpl/design-preview^...' --if-present run build` 构建预览所需的包，`pnpm --filter @fpl/design-preview dev` 启动示例。旧工坊可继续使用固定的 Core 提交及 `@fpl/core-ui` 子入口。仅需设计包的应用可使用各自的打包产物，前端预览无需 Core 账号或业务数据库。

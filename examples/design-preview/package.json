@@ -4,6 +4,9 @@
   "type": "module",
   "scripts": {"build": "vite build", "dev": "vite --host 127.0.0.1"},
   "dependencies": {
+    "@fpl/file-picker": "workspace:*",
+    "@fpl/editor-session": "workspace:*",
+    "@tanstack/react-query": "^5.83.0",
     "@fpl/layout": "workspace:*",
     "@fpl/theme": "workspace:*",
     "lucide-react": "^1.28.0",

@@ -23,3 +23,26 @@ h1,h2,p { margin:0; } h1 { font-size: clamp(27px,3vw,44px); letter-spacing:-.04e
 .settings,.empty { border:1px solid var(--border); border-radius:14px; background:var(--surface); padding:22px; } .settings label { margin-right:22px; } .settings input { accent-color:var(--accent); }
 .empty button { margin-top:12px; padding:7px 12px; background:var(--surface-soft); border:1px solid var(--border); border-radius:8px; }
 @media(max-width:650px){.heading { align-items:flex-start; flex-direction:column; } .gallery {gap:14px;} .content {padding:20px 12px;} .workshop-main{scrollbar-width:thin;} }
+
+.specimen-nav { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:18px; }
+.specimen-nav a { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:9px; color:var(--muted); text-decoration:none; }
+.specimen-nav a:hover { background:var(--surface-hover); }
+.specimen-nav a[aria-current] { color:var(--accent-text); background:var(--accent-soft); }
+.specimen { border:1px solid var(--border); border-radius:16px; background:var(--surface); }
+.specimen > header,.specimen > footer { padding:18px clamp(14px,3vw,28px); }
+.specimen > header > div { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; }
+.specimen code { color:var(--accent-text); overflow-wrap:anywhere; font-size:13px; }
+.specimen > header p,.specimen > footer,.specimen-picker [role=status] { color:var(--muted); font-size:14px; }
+.specimen > header p { margin-top:6px; }
+.specimen-stage { padding:clamp(12px,3vw,32px); background:var(--surface-soft); border-block:1px solid var(--border); }
+.specimen-sidebar { display:grid; grid-template-columns:minmax(0,210px) minmax(0,1fr); border:1px solid var(--border-strong); border-radius:12px; overflow:hidden; background:var(--surface); }
+.specimen-sidebar:has(> .is-collapsed) { grid-template-columns:var(--studio-rail-width) minmax(0,1fr); }
+.specimen-sidebar .responsive-sidebar-panel,.specimen-sidebar .workshop-sidebar { position:static; height:100%; }
+.specimen-sidebar .workshop-navigation { margin-top:14px; }
+.specimen-destination { display:flex; min-height:246px; align-items:center; justify-content:center; flex-direction:column; gap:5px; padding:12px; text-align:center; }
+.specimen-destination svg { color:var(--accent-text); }
+.specimen-destination span { color:var(--muted); font-size:13px; }
+.specimen-card { max-width:320px; }
+.specimen-picker > button { border:1px solid var(--accent-line); border-radius:9px; background:var(--accent-soft); color:var(--accent-text); padding:9px 15px; }
+.specimen-picker [role=status] { margin-top:14px; }
+.specimen-picker ul { padding-inline-start:20px; margin-block:6px 0; }

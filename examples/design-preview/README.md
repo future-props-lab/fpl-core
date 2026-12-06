@@ -4,6 +4,8 @@
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter @fpl/layout build
+pnpm --filter '@fpl/design-preview^...' --if-present run build
 pnpm --filter @fpl/design-preview dev
 ```
+
+从导航进入「组件展示」，或直接打开 `/#components/sidebar`、`/#components/card` 和 `/#components/picker`。侧栏和文件选择器使用公共包，工坊卡片复用本示例目录中的组件。文件选择器的适配器读取随预览提供的本地封面。
