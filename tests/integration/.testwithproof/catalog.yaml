@@ -1,5 +1,14 @@
 version: 1
 features:
+  - id: three-go-source-embedded
+    title: 原账号三工坊单进程交接
+    criteria:
+      - id: three-go-source-embedded.independence
+        title: 原账号、模型、项目与原件连续及三个原生窗口独立退出
+        expected: 沿三个已发布原目录进入同一原账号，模型目录与切换前一致、原项目不丢失、抽样原件完整摘要一致并关联全量迁入回执，43个Skills的全部版本文件数量与总字节闭包保留（1018文件）；每个进程只使用自身应用端口；一个退出或重启不改变另外两个进程和会话；三个原生窗口并行进入原账号并独立关闭，思绪六条未知上传继续保全；零模型调用。与各应用编辑、预览、导出和保存重启验收共同交付。
+        tests: [{executor: threeGoSourceEmbedded, id: three-go-source-embedded.independence}]
+        evidence: [steps, screenshot, trace, file]
+        reviewRequired: true
   - id: three-go-embedded
     title: 三个 Go 工坊的单进程与模型配置互导
     criteria:

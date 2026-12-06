@@ -2,6 +2,7 @@ export default {
   name: "DSH independent services: managed setup candidate",
   root: ".",
   executors: {
+    threeGoSourceEmbedded: {type:"playwright",command:"node",args:["repos/video-editor/web/node_modules/@playwright/test/cli.js","test","--config","tests/integration/three-go-source-embedded.playwright.config.mjs"],dependencies:"real",timeoutMs:540000},
     threeGoEmbedded: {type:"playwright",command:"node",args:["repos/video-editor/web/node_modules/@playwright/test/cli.js","test","--config","tests/integration/three-go-embedded.playwright.config.mjs"],dependencies:"real",timeoutMs:420000},
     nativeVideoExport: {type:"pytest",command:"repos/presentation-workshop/.runtime/venv/bin/python",args:["-m","pytest","tests/integration/test_native_video_export.py","-q"],dependencies:"real",timeoutMs:900000},
     nativeApprovedIntegrations: {type:"pytest",command:"repos/presentation-workshop/.runtime/venv/bin/python",args:["-m","pytest","tests/integration/test_native_approved_integrations.py","-q"],dependencies:"real",timeoutMs:900000},
