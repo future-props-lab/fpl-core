@@ -164,6 +164,11 @@ func (s *Store) removeOriginal(ctx context.Context, owner string, snapshot remov
 	if snapshot.Owner != owner || !segment(owner) || !segment(snapshot.Key) {
 		return errors.New("invalid deletion ownership")
 	}
+	// Imported bytes belong to the immutable Core custody receipt. Removing a
+	// provider's metadata never grants permission to unlink that shared source.
+	if snapshot.Version == ImportedStorageVersion {
+		return nil
+	}
 	// Even a stale cleanup record must never unlink a currently owned original.
 	var active int
 	if err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM visual_assets WHERE storage_key=?", snapshot.Key).Scan(&active); err != nil {
@@ -256,7 +261,9 @@ func (s *Store) CleanupOnce(ctx context.Context, limit int) (int, error) {
 		decoder := json.NewDecoder(bytes.NewReader([]byte(item.body)))
 		decoder.DisallowUnknownFields()
 		err := decoder.Decode(&snapshot)
-		if !json.Valid([]byte(item.body)){err=errors.New("invalid deletion snapshot")}
+		if !json.Valid([]byte(item.body)) {
+			err = errors.New("invalid deletion snapshot")
+		}
 		if err == nil {
 			err = s.removeOriginal(ctx, item.owner, snapshot)
 		}
