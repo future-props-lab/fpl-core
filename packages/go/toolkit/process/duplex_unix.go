@@ -128,13 +128,11 @@ func (s *DuplexSession) finish(cause error) {
 		<-timer.C
 	}
 	killErr := signalDuplexGroup(s.command.Process.Pid, syscall.SIGKILL)
-	if (termErr != nil && !errors.Is(termErr, syscall.ESRCH)) || (killErr != nil && !errors.Is(killErr, syscall.ESRCH)) {
-		s.err = fmt.Errorf("%w: %v", ErrDuplexCleanup, errors.Join(termErr, killErr))
-	}
+	s.err = duplexSignalError(termErr, killErr)
 	waited := make(chan error, 1)
 	go func() { waited <- s.command.Wait() }()
-	select {
-	case err := <-waited:
+	err, confirmed := awaitDuplexReap(waited, time.After(5*time.Second))
+	if confirmed {
 		s.result.ExitCode = s.command.ProcessState.ExitCode()
 		if s.err == nil && cause != nil {
 			s.err = cause
@@ -142,8 +140,37 @@ func (s *DuplexSession) finish(cause error) {
 		if s.err == nil && err != nil {
 			s.err = fmt.Errorf("协议工具退出状态 %d", s.result.ExitCode)
 		}
-	case <-time.After(5 * time.Second):
-		s.err = ErrDuplexCleanup
+	} else {
+		s.err = errors.Join(s.err, ErrDuplexCleanup)
+	}
+}
+
+func duplexSignalError(termErr, killErr error) error {
+	// The leader is still unreaped. A final empty-group observation proves no
+	// live members remain even if TERM raced an earlier exit transition.
+	// Successful KILL alone never excuses a previous permission error.
+	if errors.Is(killErr, syscall.ESRCH) {
+		return nil
+	}
+	if termErr != nil && !errors.Is(termErr, syscall.ESRCH) || killErr != nil {
+		return fmt.Errorf("%w: %v", ErrDuplexCleanup, errors.Join(termErr, killErr))
+	}
+	return nil
+}
+
+func awaitDuplexReap(waited <-chan error, deadline <-chan time.Time) (error, bool) {
+	select {
+	case err := <-waited:
+		return err, true
+	case <-deadline:
+		// A scheduler pause may make both events ready. Accept actual completed
+		// Wait evidence; the deadline itself never proves process cleanup.
+		select {
+		case err := <-waited:
+			return err, true
+		default:
+			return nil, false
+		}
 	}
 }
 

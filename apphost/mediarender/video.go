@@ -208,7 +208,7 @@ func runVideoTool(parent context.Context, executable string, args []string) ([]b
 	_, waitErr := session.Wait()
 	closeErr := session.Close()
 	if errors.Is(waitErr, process.ErrDuplexCleanup) || errors.Is(closeErr, process.ErrDuplexCleanup) {
-		return nil, false, errors.Join(fault.New(503, "media_cleanup_unconfirmed", "视频预览工具回收尚未确认"), process.ErrDuplexCleanup)
+		return nil, false, errors.Join(fault.New(503, "media_cleanup_unconfirmed", "视频预览工具回收尚未确认"), waitErr, closeErr)
 	}
 	if parent.Err() != nil {
 		return nil, true, parent.Err()
