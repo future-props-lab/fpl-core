@@ -128,7 +128,22 @@ func integrationsSourceFixture(t *testing.T, mutate func(*sql.DB)) sourceReaderF
 		t.Fatal(e)
 	}
 	manifestPath := filepath.Join(base, "manifest.json")
-	manifest, _ := json.Marshal(map[string]any{"files": map[string]any{SourceIntegrationsPath: map[string]any{"bytes": len(dbRaw), "sha256": sourceImportHash(dbRaw), "mode": 0600}, "backend/config.toml": map[string]any{"bytes": len(config), "sha256": sourceImportHash(config), "mode": 0600}}, "symlinks": map[string]string{}})
+	manifestFiles := map[string]any{}
+	filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !d.IsDir() {
+			raw, e := os.ReadFile(p)
+			if e != nil {
+				t.Fatal(e)
+			}
+			relative, _ := filepath.Rel(root, p)
+			manifestFiles[filepath.ToSlash(relative)] = map[string]any{"bytes": len(raw), "sha256": sourceImportHash(raw), "mode": 0600}
+		}
+		return nil
+	})
+	manifest, _ := json.Marshal(map[string]any{"files": manifestFiles, "symlinks": map[string]string{}})
 	os.WriteFile(manifestPath, manifest, 0600)
 	mf := sourcebusiness.FileEvidence{Path: manifestPath, Bytes: int64(len(manifest)), SHA256: sourceImportHash(manifest)}
 	creds, e := sourceimport.ReadCredentials(ctx, sourceimport.CredentialsRequest{SnapshotRoot: root, SourceRevision: SourceIntegrationsRevision, Manifest: sourceimport.CredentialsFileEvidence{Path: mf.Path, Bytes: mf.Bytes, SHA256: mf.SHA256}, Config: sourceimport.CredentialsFileEvidence{Path: configPath, Bytes: int64(len(config)), SHA256: sourceImportHash(config)}})

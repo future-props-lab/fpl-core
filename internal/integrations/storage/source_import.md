@@ -37,9 +37,9 @@ keys / ciphertext，仅为这四个缺失字段补目标兼容值 `""` / `30000`
 
 Skill 版本原 `storage_path` 不提供访问权限。计划只推导目标
 `accounts/local-owner/integrations/skills/<原 skill ID>/<原版本>`，并保完整 Source 行指纹。
-原 `content_sha256` 是原 ZIP 内容事实，不能替换成展开目录摘要。**本批不读 Skill 文件**；
-后续须从批准 manifest 和 Source owner/version 规范路径建立每文件 SHA/bytes 闭包，再
-通过私有 EXCL 复制。跨 owner、链接、未知路径或缺失版本不能借绝对 storage_path 兜底。
+原 `content_sha256` 是原 ZIP 内容事实，不能替换成展开目录摘要。本只读计划不读 Skill
+文件；显式文件装配、事务写入及组件发布见[冻结计划与事务回执](source_import_apply.md)。
+跨 owner、链接、未知路径或缺失版本不能借绝对 storage_path 兜底。
 
 私有 `SourcePlan` 禁止 JSON 反序列化/序列化并隐藏日志格式，`Close` 撤销所有副本。
 输入指纹绑定完整 source / owner / target key 域和原 Source 行摘要，与随机目标密文独立；

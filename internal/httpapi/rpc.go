@@ -45,6 +45,11 @@ func (b Business) installRPC(mux *http.ServeMux) {
 		if err != nil {
 			return err
 		}
+		if b.AdmitRPC != nil {
+			if err := b.AdmitRPC(r.Context(), t.AccountID, "core", body.Method); err != nil {
+				return err
+			}
+		}
 		// CLI connection operations retain the original browser identity even
 		// though this transport also accepts read-only management keys.
 		if strings.HasPrefix(body.Method, "code-agents.") {
@@ -134,6 +139,11 @@ func (b Business) installRPC(mux *http.ServeMux) {
 		a, err := b.Identity.Store.Account(r.Context(), session.AccountID)
 		if err != nil {
 			return err
+		}
+		if b.AdmitRPC != nil {
+			if err := b.AdmitRPC(r.Context(), a.ID, application, body.Method); err != nil {
+				return err
+			}
 		}
 		t, err := b.Tenants.Open(r.Context(), a)
 		if err != nil {

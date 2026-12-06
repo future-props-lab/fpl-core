@@ -26,6 +26,16 @@ type sourceAccountQuery interface {
 
 var sourceTargetTables = append(append([]string{}, sourceProjectedTables...), "integration_transfer_receipts")
 
+func (s *Store) SourceImportInitialized(ctx context.Context) (bool, error) {
+	if s == nil || s.db == nil {
+		return false, ErrSourceIntegrations
+	}
+	if e := checkSourceImportTarget(ctx, s.db); e != nil {
+		return false, e
+	}
+	return checkSourceImportReceiptTable(ctx, s.db)
+}
+
 // InitializeSourceImport explicitly installs the single fixed Go-owned receipt
 // table in a checked, unused staging account. It does not modify the original
 // integration_migrations v1, and normal Open never calls it.

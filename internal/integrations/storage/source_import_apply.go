@@ -54,6 +54,16 @@ func sourceAccountResult(p sourceAccountIntent, intentSHA, state string) SourceA
 // never invokes Plan or source decryption again. Skill versions without a file
 // closure remain explicitly prepared_blocked; no business rows are inserted.
 func (m SourceAccountImporter) Import(ctx context.Context, q SourceReadRequest) (SourceAccountReceipt, error) {
+	return m.importAccount(ctx, q, false)
+}
+
+// ImportWithSkillOriginals additionally verifies and copies every selected
+// version file from the approved manifest. It remains stopped maintenance;
+// enabled flags are historical facts, never authority to start a process.
+func (m SourceAccountImporter) ImportWithSkillOriginals(ctx context.Context, q SourceReadRequest) (SourceAccountReceipt, error) {
+	return m.importAccount(ctx, q, true)
+}
+func (m SourceAccountImporter) importAccount(ctx context.Context, q SourceReadRequest, originals bool) (SourceAccountReceipt, error) {
 	if m.Store == nil || m.Store.db == nil {
 		return SourceAccountReceipt{}, ErrSourceIntegrations
 	}
@@ -119,7 +129,12 @@ func (m SourceAccountImporter) Import(ctx context.Context, q SourceReadRequest) 
 		return result, e
 	}
 	if p.Body.Summary.SkillVersions != 0 {
-		return result, nil
+		if !originals {
+			return result, nil
+		}
+		if e = m.stageSourceSkillOriginals(ctx, q, p, intentSHA); e != nil {
+			return result, e
+		}
 	}
 	e = m.Store.applySourceAccount(ctx, p, intentSHA)
 	if e != nil {
@@ -127,6 +142,11 @@ func (m SourceAccountImporter) Import(ctx context.Context, q SourceReadRequest) 
 		return result, e
 	}
 	result = sourceAccountResult(p, intentSHA, "staged")
+	if p.Body.Summary.SkillVersions != 0 {
+		if e = m.verifySourceSkillOriginals(ctx, q, p, intentSHA); e != nil {
+			return result, e
+		}
+	}
 	if _, e = m.Archive.Verify(ctx); e != nil {
 		return result, e
 	}

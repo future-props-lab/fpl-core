@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"strings"
@@ -20,6 +21,7 @@ import (
 
 // Business resolves private storage from a fresh authenticated Core account.
 type Business struct {
+	AdmitRPC func(context.Context, string, string, string) error
 	Identity Identity
 	Tenants  *tenants.Manager
 	Agents   *codeagents.Runtime
