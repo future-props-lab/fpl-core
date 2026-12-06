@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -60,7 +61,21 @@ func (t *localTransport) RoundTrip(request *http.Request) (*http.Response, error
 		_ = reader.CloseWithError(ctx.Err())
 		return nil, ctx.Err()
 	case <-w.ready:
-		return &http.Response{StatusCode: w.code, Status: fmt.Sprintf("%d %s", w.code, http.StatusText(w.code)), Header: w.sent, Body: &localBody{ReadCloser: reader, cancel: cancel}, ContentLength: -1, Request: request, Proto: "HTTP/1.1", ProtoMajor: 1, ProtoMinor: 1}, nil
+		length := int64(-1)
+		if values := w.sent.Values("Content-Length"); len(values) > 0 {
+			var err error
+			if len(values) != 1 {
+				err = errors.New("multiple content lengths")
+			} else {
+				length, err = strconv.ParseInt(values[0], 10, 64)
+			}
+			if err != nil || length < 0 {
+				cancel()
+				_ = reader.CloseWithError(errors.New("invalid content length"))
+				return nil, fmt.Errorf("进程内响应长度无效")
+			}
+		}
+		return &http.Response{StatusCode: w.code, Status: fmt.Sprintf("%d %s", w.code, http.StatusText(w.code)), Header: w.sent, Body: &localBody{ReadCloser: reader, cancel: cancel}, ContentLength: length, Request: request, Proto: "HTTP/1.1", ProtoMajor: 1, ProtoMinor: 1}, nil
 	}
 }
 
