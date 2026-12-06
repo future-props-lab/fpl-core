@@ -5,11 +5,23 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/catalog"
 	"github.com/future-props-lab/fpl-core/internal/tenants"
+	"github.com/future-props-lab/fpl-core/modelconfig"
 	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 func catalogRPC(ctx context.Context, t *tenants.Tenant, r rpcRequest) (any, error) {
 	switch r.Method {
+	case "model.config.export":
+		if _, err := rpcParams[struct{}](r.Params); err != nil {
+			return nil, err
+		}
+		return t.Catalog.Export(ctx)
+	case "model.config.import":
+		input, err := rpcParams[modelconfig.ImportRequest](r.Params)
+		if err != nil {
+			return nil, err
+		}
+		return t.Catalog.Import(ctx, input)
 	case "model.catalog", "model.categories":
 		if _, err := rpcParams[struct{}](r.Params); err != nil {
 			return nil, err

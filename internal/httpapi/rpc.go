@@ -213,6 +213,9 @@ func (b Business) installRPC(mux *http.ServeMux) {
 }
 
 func readOnlyRPC(method string) bool {
+	if method == "model.config.export" {
+		return true
+	}
 	if protocol.AssistantRead(method) {
 		return true
 	}
@@ -243,7 +246,7 @@ func invoke(ctx context.Context, t *tenants.Tenant, application string, r rpcReq
 	if out, handled, err := fileBrowserRPC(ctx, t, r); handled {
 		return out, err
 	}
-	if r.Method == "model.catalog" || r.Method == "model.categories" || r.Method == "model.catalog.mutate" || r.Method == "model.catalog.defaults" {
+	if r.Method == "model.catalog" || r.Method == "model.categories" || r.Method == "model.catalog.mutate" || r.Method == "model.catalog.defaults" || r.Method == "model.config.export" || r.Method == "model.config.import" {
 		return catalogRPC(ctx, t, r)
 	}
 	if r.Method == "transcription.source" {

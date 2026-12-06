@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 type coreCatalogAuthority interface {
@@ -26,6 +26,7 @@ func (h *Host) catalogAuthority() (coreCatalogAuthority, error) {
 	return value, nil
 }
 func (h *Host) installCoreCatalog(mux *http.ServeMux) {
+	h.installModelConfig(mux)
 	for _, categories := range []bool{false, true} {
 		path := "GET /v1/core/model-providers"
 		if categories {
