@@ -19,7 +19,12 @@ func archivedDatabaseFixture(t *testing.T) ArchivedDatabaseRequest {
 	if e := os.WriteFile(manifest, raw, 0600); e != nil {
 		t.Fatal(e)
 	}
-	target := filepath.Join(base, "archive")
+	targetBase, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Chmod(targetBase, 0700)
+	target := filepath.Join(targetBase, "archive")
 	receipt, e := PreserveTree(ctx, TreeContract{Provider: "synthetic-history", SourceRevision: reader.Contract.SourceRevision, RootRelative: "frozen", MaximumFiles: 10, MaximumBytes: 16 << 20, MaximumFileBytes: 16 << 20}, TreeRequest{SnapshotRoot: base, Manifest: evidence(t, manifest), Destination: target})
 	if e != nil {
 		t.Fatal(e)
