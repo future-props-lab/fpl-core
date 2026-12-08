@@ -110,6 +110,15 @@ func readConfig(root, instance string) (Config, error) {
 	if out.Schema != 1 || out.Instance != instance || out.Revision < 0 {
 		return out, fmt.Errorf("CLI 设置归属或版本不匹配")
 	}
+	// The generic ACP connection was added after schema 1 shipped. Project
+	// its disabled defaults only when both new keys are absent; never repair
+	// missing legacy settings, partially written ACP settings, or the source file.
+	_, hasEnabled := out.Settings["fpl_code_agents_acp_enabled"]
+	_, hasExecutable := out.Settings["fpl_code_agents_acp_executable"]
+	if out.Settings != nil && !hasEnabled && !hasExecutable {
+		out.Settings["fpl_code_agents_acp_enabled"] = json.RawMessage("false")
+		out.Settings["fpl_code_agents_acp_executable"] = json.RawMessage(`""`)
+	}
 	return out, checkSettings(out.Settings)
 }
 
