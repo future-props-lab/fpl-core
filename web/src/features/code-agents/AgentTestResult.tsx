@@ -8,6 +8,8 @@ type Task = components["schemas"]["TaskOut"];
 const active = (status: string) =>
   ["queued", "running", "processing"].includes(status);
 const statuses: Record<Task["status"], string> = {
+  waiting_input: "等待输入",
+  waiting_auth: "等待授权",
   queued: "等待执行",
   running: "执行中",
   processing: "生成中",
@@ -100,4 +102,4 @@ export function AgentTestResult({ taskId }: { taskId: string }) {
     </section>
   );
 }
-import {coreApiUrl} from '@platform/embedded';
+import { coreApiUrl } from "@platform/embedded";

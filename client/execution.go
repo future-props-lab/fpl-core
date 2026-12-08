@@ -63,6 +63,13 @@ func (c *Client) CancelTask(ctx context.Context, session, id string) (protocol.T
 	err := c.call(ctx, session, "task.cancel", map[string]string{"id": id}, &result)
 	return result, err
 }
+
+// ContinueAgent supplies new input to the original remote task with its own receipt.
+func (c *Client) ContinueAgent(ctx context.Context, session, id string, input protocol.AgentInput) (protocol.Task, error) {
+	var result protocol.Task
+	err := c.call(ctx, session, "task.input", map[string]any{"id": id, "input": input}, &result)
+	return result, err
+}
 func (c *Client) TaskEvents(ctx context.Context, session, id string, after int64) ([]protocol.TaskEvent, error) {
 	var result []protocol.TaskEvent
 	err := c.call(ctx, session, "task.events", map[string]any{"id": id, "after": after}, &result)

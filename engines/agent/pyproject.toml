@@ -2,7 +2,7 @@
 name = "fpl-agent-engine"
 version = "0.1.0"
 requires-python = ">=3.13,<3.14"
-dependencies = ["pydantic==2.14.4", "PyYAML==6.0.4", "jsonschema==4.26.0", "httpx==0.28.1", "websockets==15.0.1", "pillow==12.3.0", "future-props-lab-sdk==0.1.0"]
+dependencies = ["pydantic==2.14.4", "PyYAML==6.0.4", "jsonschema==4.26.0", "httpx==0.28.1", "websockets==15.0.1", "pillow==12.3.0", "future-props-lab-sdk==0.1.0", "agent-client-protocol==1.1.0"]
 
 [tool.uv.sources]
 future-props-lab-sdk = { path = "sdk" }

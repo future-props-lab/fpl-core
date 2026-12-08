@@ -10,7 +10,6 @@ export const capabilities = [
   "video_enhancement",
   "speech_synthesis",
   "speech_recognition",
-  "voice",
   "audio_generation",
 ] as const;
 export type Capability = (typeof capabilities)[number];
@@ -24,7 +23,32 @@ export type TaskStatus =
   | "completed"
   | "failed"
   | "cancelled"
-  | "interrupted";
+  | "interrupted"
+  | "waiting_input"
+  | "waiting_auth";
+export interface ContentPart {
+  type:
+    | "text"
+    | "image"
+    | "audio"
+    | "video"
+    | "file"
+    | "tool_call"
+    | "tool_result"
+    | "data";
+  text?: string;
+  resource_id?: string;
+  field?: string;
+  call_id?: string;
+  name?: string;
+  arguments?: Json;
+  data?: Json;
+}
+export interface AgentInput {
+  request_id: string;
+  text: string;
+  parts?: ContentPart[];
+}
 export interface Execution {
   request_id: string;
   application_id: string;
@@ -35,9 +59,11 @@ export interface Execution {
   model?: string;
   prompt?: string;
   messages?: {
-    role: "user" | "assistant";
+    role: "user" | "assistant" | "system" | "developer" | "tool";
     content: string;
     resource_ids?: string[];
+    parts?: ContentPart[];
+    tool_call_id?: string;
   }[];
   parameters?: Record<string, Json>;
   resource_ids?: string[];

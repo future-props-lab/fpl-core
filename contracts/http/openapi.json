@@ -2972,27 +2972,6 @@
         }
       }
     },
-    "/v1/model-test/realtime-options": {
-      "get": {
-        "operationId": "realtime_options_v1_model_test_realtime_options_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RealtimeVoiceOptionsOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Realtime Options",
-        "tags": [
-          "model-test"
-        ]
-      }
-    },
     "/v1/fpl-connection": {
       "get": {
         "tags": [
@@ -4692,7 +4671,8 @@
                 "claude-code",
                 "opencode",
                 "dsh",
-                "pi"
+                "pi",
+                "acp"
               ],
               "title": "Agent Id",
               "type": "string"
@@ -8603,6 +8583,68 @@
         ],
         "title": "Choice"
       },
+      "ContentPart": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "enum": [
+              "text",
+              "image",
+              "audio",
+              "video",
+              "file",
+              "tool_call",
+              "tool_result",
+              "data"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 100000,
+            "title": "Text",
+            "type": "string"
+          },
+          "resource_id": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Resource Id",
+            "type": "string"
+          },
+          "field": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Field",
+            "type": "string"
+          },
+          "call_id": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Call Id",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Name",
+            "type": "string"
+          },
+          "arguments": {
+            "default": null,
+            "title": "Arguments"
+          },
+          "data": {
+            "default": null,
+            "title": "Data"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "ContentPart",
+        "type": "object"
+      },
       "DeleteOut": {
         "properties": {
           "deleted": {
@@ -8653,27 +8695,28 @@
         "title": "EntryPatch"
       },
       "Execution": {
+        "additionalProperties": false,
         "properties": {
           "request_id": {
-            "type": "string",
             "maxLength": 160,
             "minLength": 1,
-            "title": "Request Id"
+            "title": "Request Id",
+            "type": "string"
           },
           "application_id": {
-            "type": "string",
             "maxLength": 100,
             "minLength": 1,
-            "title": "Application Id"
+            "title": "Application Id",
+            "type": "string"
           },
           "session_id": {
-            "type": "string",
+            "default": "",
             "maxLength": 160,
             "title": "Session Id",
-            "default": ""
+            "type": "string"
           },
           "kind": {
-            "type": "string",
+            "default": "model",
             "enum": [
               "model",
               "agent",
@@ -8681,10 +8724,10 @@
               "integration"
             ],
             "title": "Kind",
-            "default": "model"
+            "type": "string"
           },
           "capability": {
-            "type": "string",
+            "default": "chat",
             "enum": [
               "chat",
               "vision",
@@ -8698,91 +8741,89 @@
               "audio_generation"
             ],
             "title": "Capability",
-            "default": "chat"
+            "type": "string"
           },
           "connection_id": {
-            "type": "string",
+            "default": "",
             "maxLength": 160,
             "title": "Connection Id",
-            "default": ""
+            "type": "string"
           },
           "model": {
-            "type": "string",
+            "default": "",
             "maxLength": 160,
             "title": "Model",
-            "default": ""
+            "type": "string"
           },
           "prompt": {
-            "type": "string",
+            "default": "",
             "maxLength": 100000,
             "title": "Prompt",
-            "default": ""
+            "type": "string"
           },
           "messages": {
             "items": {
               "$ref": "#/components/schemas/HistoryMessage"
             },
-            "type": "array",
             "maxItems": 200,
-            "title": "Messages"
+            "title": "Messages",
+            "type": "array"
           },
           "parameters": {
             "additionalProperties": true,
-            "type": "object",
-            "title": "Parameters"
+            "title": "Parameters",
+            "type": "object"
           },
           "resource_ids": {
             "items": {
               "type": "string"
             },
-            "type": "array",
             "maxItems": 30,
-            "title": "Resource Ids"
+            "title": "Resource Ids",
+            "type": "array"
           },
           "tools": {
             "items": {
               "additionalProperties": true,
               "type": "object"
             },
-            "type": "array",
             "maxItems": 100,
-            "title": "Tools"
+            "title": "Tools",
+            "type": "array"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "request_id",
           "application_id"
         ],
-        "title": "Execution"
+        "title": "Execution",
+        "type": "object"
       },
       "ExecutionSnapshotOut": {
         "properties": {
           "request_id": {
-            "type": "string",
-            "title": "Request Id"
+            "title": "Request Id",
+            "type": "string"
           },
           "application_id": {
-            "type": "string",
-            "title": "Application Id"
+            "title": "Application Id",
+            "type": "string"
           },
           "session_id": {
-            "type": "string",
-            "title": "Session Id"
+            "title": "Session Id",
+            "type": "string"
           },
           "kind": {
-            "type": "string",
             "enum": [
               "model",
               "agent",
               "local",
               "integration"
             ],
-            "title": "Kind"
+            "title": "Kind",
+            "type": "string"
           },
           "capability": {
-            "type": "string",
             "enum": [
               "chat",
               "vision",
@@ -8795,49 +8836,49 @@
               "voice",
               "audio_generation"
             ],
-            "title": "Capability"
+            "title": "Capability",
+            "type": "string"
           },
           "connection_id": {
-            "type": "string",
-            "title": "Connection Id"
+            "title": "Connection Id",
+            "type": "string"
           },
           "model": {
-            "type": "string",
-            "title": "Model"
+            "title": "Model",
+            "type": "string"
           },
           "prompt": {
-            "type": "string",
-            "title": "Prompt"
+            "title": "Prompt",
+            "type": "string"
           },
           "parameters": {
             "additionalProperties": true,
-            "type": "object",
-            "title": "Parameters"
+            "title": "Parameters",
+            "type": "object"
           },
           "resource_ids": {
             "items": {
               "type": "string"
             },
-            "type": "array",
-            "title": "Resource Ids"
+            "title": "Resource Ids",
+            "type": "array"
           },
           "tools": {
             "items": {
               "additionalProperties": true,
               "type": "object"
             },
-            "type": "array",
-            "title": "Tools"
+            "title": "Tools",
+            "type": "array"
           },
           "messages": {
             "items": {
               "$ref": "#/components/schemas/HistoryMessage"
             },
-            "type": "array",
-            "title": "Messages"
+            "title": "Messages",
+            "type": "array"
           }
         },
-        "type": "object",
         "required": [
           "request_id",
           "application_id",
@@ -8851,7 +8892,8 @@
           "resource_ids",
           "tools"
         ],
-        "title": "ExecutionSnapshotOut"
+        "title": "ExecutionSnapshotOut",
+        "type": "object"
       },
       "ExternalConnectionInput": {
         "properties": {
@@ -9198,36 +9240,53 @@
         "title": "HistoryInventory"
       },
       "HistoryMessage": {
+        "additionalProperties": false,
         "properties": {
           "role": {
-            "type": "string",
             "enum": [
               "user",
-              "assistant"
+              "assistant",
+              "system",
+              "developer",
+              "tool"
             ],
-            "title": "Role"
+            "title": "Role",
+            "type": "string"
           },
           "content": {
-            "type": "string",
+            "default": "",
             "maxLength": 100000,
             "title": "Content",
-            "default": ""
+            "type": "string"
           },
           "resource_ids": {
             "items": {
               "type": "string"
             },
-            "type": "array",
-            "maxItems": 5,
-            "title": "Resource Ids"
+            "maxItems": 30,
+            "title": "Resource Ids",
+            "type": "array"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/ContentPart"
+            },
+            "maxItems": 64,
+            "title": "Parts",
+            "type": "array"
+          },
+          "tool_call_id": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Tool Call Id",
+            "type": "string"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "role"
         ],
-        "title": "HistoryMessage"
+        "title": "HistoryMessage",
+        "type": "object"
       },
       "ImportResult": {
         "properties": {
@@ -10309,31 +10368,30 @@
       "ResourceOut": {
         "properties": {
           "id": {
-            "type": "string",
-            "title": "Id"
+            "title": "Id",
+            "type": "string"
           },
           "name": {
-            "type": "string",
-            "title": "Name"
+            "title": "Name",
+            "type": "string"
           },
           "mime_type": {
-            "type": "string",
-            "title": "Mime Type"
+            "title": "Mime Type",
+            "type": "string"
           },
           "byte_size": {
-            "type": "integer",
-            "title": "Byte Size"
+            "title": "Byte Size",
+            "type": "integer"
           },
           "application_id": {
-            "type": "string",
-            "title": "Application Id"
+            "title": "Application Id",
+            "type": "string"
           },
           "sha256": {
-            "type": "string",
-            "title": "Sha256"
+            "title": "Sha256",
+            "type": "string"
           }
         },
-        "type": "object",
         "required": [
           "id",
           "name",
@@ -10342,7 +10400,8 @@
           "application_id",
           "sha256"
         ],
-        "title": "ResourceOut"
+        "title": "ResourceOut",
+        "type": "object"
       },
       "RpcIn": {
         "properties": {
@@ -10729,20 +10788,20 @@
       "TaskErrorOut": {
         "properties": {
           "code": {
-            "type": "string",
-            "title": "Code"
+            "title": "Code",
+            "type": "string"
           },
           "message": {
-            "type": "string",
-            "title": "Message"
+            "title": "Message",
+            "type": "string"
           }
         },
-        "type": "object",
         "required": [
           "code",
           "message"
         ],
-        "title": "TaskErrorOut"
+        "title": "TaskErrorOut",
+        "type": "object"
       },
       "TaskListOut": {
         "properties": {
@@ -10763,14 +10822,13 @@
       "TaskOut": {
         "properties": {
           "id": {
-            "type": "string",
-            "title": "Id"
+            "title": "Id",
+            "type": "string"
           },
           "request": {
             "$ref": "#/components/schemas/ExecutionSnapshotOut"
           },
           "status": {
-            "type": "string",
             "enum": [
               "queued",
               "running",
@@ -10779,17 +10837,20 @@
               "failed",
               "cancelled",
               "recoverable",
-              "interrupted"
+              "interrupted",
+              "waiting_input",
+              "waiting_auth"
             ],
-            "title": "Status"
+            "title": "Status",
+            "type": "string"
           },
           "progress": {
-            "type": "integer",
-            "title": "Progress"
+            "title": "Progress",
+            "type": "integer"
           },
           "text": {
-            "type": "string",
-            "title": "Text"
+            "title": "Text",
+            "type": "string"
           },
           "result": {
             "anyOf": [
@@ -10812,24 +10873,23 @@
             ]
           },
           "created_at": {
-            "type": "number",
-            "title": "Created At"
+            "title": "Created At",
+            "type": "number"
           },
           "updated_at": {
-            "type": "number",
-            "title": "Updated At"
+            "title": "Updated At",
+            "type": "number"
           },
           "provider_task_id": {
-            "type": "string",
-            "title": "Provider Task Id"
+            "title": "Provider Task Id",
+            "type": "string"
           },
           "can_resume": {
-            "type": "boolean",
+            "default": false,
             "title": "Can Resume",
-            "default": false
+            "type": "boolean"
           }
         },
-        "type": "object",
         "required": [
           "id",
           "request",
@@ -10842,16 +10902,18 @@
           "updated_at",
           "provider_task_id"
         ],
-        "title": "TaskOut"
+        "title": "TaskOut",
+        "type": "object"
       },
       "TaskResultOut": {
+        "additionalProperties": true,
         "properties": {
           "resources": {
             "items": {
               "$ref": "#/components/schemas/ResourceOut"
             },
-            "type": "array",
-            "title": "Resources"
+            "title": "Resources",
+            "type": "array"
           },
           "usage": {
             "anyOf": [
@@ -10863,12 +10925,12 @@
                 "type": "null"
               }
             ],
+            "default": null,
             "title": "Usage"
           }
         },
-        "additionalProperties": true,
-        "type": "object",
-        "title": "TaskResultOut"
+        "title": "TaskResultOut",
+        "type": "object"
       },
       "ToolApiCatalogOut": {
         "properties": {
@@ -11583,24 +11645,51 @@
       },
       "AgentOut": {
         "properties": {
-          "available": {
-            "title": "Available",
-            "type": "boolean"
+          "id": {
+            "enum": [
+              "codex",
+              "claude-code",
+              "opencode",
+              "dsh",
+              "pi",
+              "acp"
+            ],
+            "title": "Id",
+            "type": "string"
           },
-          "enabled": {
-            "title": "Enabled",
-            "type": "boolean"
+          "name": {
+            "title": "Name",
+            "type": "string"
           },
           "executable": {
             "title": "Executable",
             "type": "string"
           },
-          "harness_efforts": {
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "models": {
             "items": {
-              "$ref": "#/components/schemas/NamedOption"
+              "$ref": "#/components/schemas/ModelOption"
             },
-            "maxItems": 100,
-            "title": "Harness Efforts",
+            "title": "Models",
             "type": "array"
           },
           "harness_options_model": {
@@ -11613,22 +11702,16 @@
                 "type": "null"
               }
             ],
+            "default": null,
             "title": "Harness Options Model"
           },
-          "id": {
-            "enum": [
-              "codex",
-              "claude-code",
-              "opencode",
-              "dsh",
-              "pi"
-            ],
-            "title": "Id",
-            "type": "string"
-          },
-          "message": {
-            "title": "Message",
-            "type": "string"
+          "harness_efforts": {
+            "items": {
+              "$ref": "#/components/schemas/NamedOption"
+            },
+            "maxItems": 100,
+            "title": "Harness Efforts",
+            "type": "array"
           },
           "model_catalog": {
             "default": "not_checked",
@@ -11639,25 +11722,6 @@
               "unavailable"
             ],
             "title": "Model Catalog",
-            "type": "string"
-          },
-          "models": {
-            "items": {
-              "$ref": "#/components/schemas/ModelOption"
-            },
-            "title": "Models",
-            "type": "array"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "version": {
-            "title": "Version",
             "type": "string"
           }
         },
@@ -12845,6 +12909,29 @@
       },
       "ModelEntryIn": {
         "properties": {
+          "expected_catalog_revision": {
+            "minimum": 0,
+            "title": "Expected Catalog Revision",
+            "type": "integer"
+          },
+          "slug": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Slug",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Label",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Description",
+            "type": "string"
+          },
           "capabilities": {
             "items": {
               "enum": [
@@ -12882,33 +12969,10 @@
             "title": "Categories",
             "type": "array"
           },
-          "description": {
-            "default": "",
-            "maxLength": 255,
-            "title": "Description",
-            "type": "string"
-          },
           "enabled": {
             "default": true,
             "title": "Enabled",
             "type": "boolean"
-          },
-          "expected_catalog_revision": {
-            "minimum": 0.0,
-            "title": "Expected Catalog Revision",
-            "type": "integer"
-          },
-          "label": {
-            "default": "",
-            "maxLength": 160,
-            "title": "Label",
-            "type": "string"
-          },
-          "slug": {
-            "maxLength": 160,
-            "minLength": 1,
-            "title": "Slug",
-            "type": "string"
           }
         },
         "required": [
@@ -12926,9 +12990,58 @@
               "ready",
               "not_installed",
               "stopped",
-              "unsupported_platform"
+              "unsupported_platform",
+              "retired"
             ],
             "title": "Availability",
+            "type": "string"
+          },
+          "origin": {
+            "default": "user",
+            "enum": [
+              "user",
+              "role_template"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "template_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Template Key"
+          },
+          "managed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Managed Fields",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "provider_id": {
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
             "type": "string"
           },
           "capabilities": {
@@ -12968,56 +13081,9 @@
             "title": "Categories",
             "type": "array"
           },
-          "description": {
-            "title": "Description",
-            "type": "string"
-          },
           "enabled": {
             "title": "Enabled",
             "type": "boolean"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          },
-          "managed_fields": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Managed Fields",
-            "type": "array"
-          },
-          "origin": {
-            "default": "user",
-            "enum": [
-              "user",
-              "role_template"
-            ],
-            "title": "Origin",
-            "type": "string"
-          },
-          "provider_id": {
-            "title": "Provider Id",
-            "type": "string"
-          },
-          "slug": {
-            "title": "Slug",
-            "type": "string"
-          },
-          "template_key": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Template Key"
           }
         },
         "required": [
@@ -13052,11 +13118,6 @@
       },
       "ModelOption": {
         "properties": {
-          "fast_available": {
-            "default": false,
-            "title": "Fast Available",
-            "type": "boolean"
-          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -13089,6 +13150,11 @@
             "maxItems": 100,
             "title": "Variants",
             "type": "array"
+          },
+          "fast_available": {
+            "default": false,
+            "title": "Fast Available",
+            "type": "boolean"
           }
         },
         "required": [
@@ -15145,43 +15211,10 @@
       },
       "ProviderIn": {
         "properties": {
-          "api_key": {
-            "default": "",
-            "title": "Api Key",
-            "type": "string"
-          },
-          "base_url": {
-            "default": "",
-            "maxLength": 512,
-            "title": "Base Url",
-            "type": "string"
-          },
-          "enabled": {
-            "default": true,
-            "title": "Enabled",
-            "type": "boolean"
-          },
           "expected_catalog_revision": {
-            "minimum": 0.0,
+            "minimum": 0,
             "title": "Expected Catalog Revision",
             "type": "integer"
-          },
-          "kind": {
-            "enum": [
-              "local_qwen_tts",
-              "local_zonos_tts",
-              "local_relayvsr",
-              "local_ffmpeg",
-              "volcengine_image",
-              "openai",
-              "deepseek",
-              "anthropic",
-              "volcengine_video",
-              "zealman_video",
-              "autodl_video"
-            ],
-            "title": "Kind",
-            "type": "string"
           },
           "name": {
             "maxLength": 120,
@@ -15198,7 +15231,43 @@
                 "type": "null"
               }
             ],
+            "default": null,
             "title": "Supplier Id"
+          },
+          "kind": {
+            "enum": [
+              "local_qwen_tts",
+              "local_zonos_tts",
+              "local_relayvsr",
+              "local_ffmpeg",
+              "volcengine_image",
+              "openai",
+              "openai_responses",
+              "a2a",
+              "deepseek",
+              "anthropic",
+              "volcengine_video",
+              "zealman_video",
+              "autodl_video"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "base_url": {
+            "default": "",
+            "maxLength": 512,
+            "title": "Base Url",
+            "type": "string"
+          },
+          "api_key": {
+            "default": "",
+            "title": "Api Key",
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
           }
         },
         "required": [
@@ -15228,8 +15297,71 @@
       },
       "ProviderOut": {
         "properties": {
-          "api_key_hint": {
-            "title": "Api Key Hint",
+          "origin": {
+            "default": "user",
+            "enum": [
+              "user",
+              "role_template"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "template_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Template Key"
+          },
+          "managed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Managed Fields",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Supplier Id"
+          },
+          "kind": {
+            "enum": [
+              "local_qwen_tts",
+              "local_zonos_tts",
+              "local_relayvsr",
+              "local_ffmpeg",
+              "volcengine_image",
+              "openai",
+              "openai_responses",
+              "a2a",
+              "deepseek",
+              "anthropic",
+              "volcengine_video",
+              "zealman_video",
+              "autodl_video"
+            ],
+            "title": "Kind",
             "type": "string"
           },
           "base_url": {
@@ -15244,33 +15376,9 @@
             "title": "Has Api Key",
             "type": "boolean"
           },
-          "id": {
-            "title": "Id",
+          "api_key_hint": {
+            "title": "Api Key Hint",
             "type": "string"
-          },
-          "kind": {
-            "enum": [
-              "local_qwen_tts",
-              "local_zonos_tts",
-              "local_relayvsr",
-              "local_ffmpeg",
-              "volcengine_image",
-              "openai",
-              "deepseek",
-              "anthropic",
-              "volcengine_video",
-              "zealman_video",
-              "autodl_video"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "managed_fields": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Managed Fields",
-            "type": "array"
           },
           "models": {
             "items": {
@@ -15278,41 +15386,6 @@
             },
             "title": "Models",
             "type": "array"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "origin": {
-            "default": "user",
-            "enum": [
-              "user",
-              "role_template"
-            ],
-            "title": "Origin",
-            "type": "string"
-          },
-          "supplier_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Supplier Id"
-          },
-          "template_key": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Template Key"
           }
         },
         "required": [
@@ -16515,6 +16588,36 @@
           }
         },
         "title": "WorkflowVideoParameters",
+        "type": "object"
+      },
+      "AgentInput": {
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Request Id",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 100000,
+            "title": "Text",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/ContentPart"
+            },
+            "maxItems": 64,
+            "title": "Parts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "title": "AgentInput",
         "type": "object"
       },
       "AccountList": {

@@ -61,9 +61,11 @@ export function catalogModelStatus(
   model: CatalogModel,
   provider: CatalogProvider,
 ) {
+  if (model.availability === "retired") return "接入已退役";
   if (!provider.enabled) return "连接已停用";
   if (model.availability && model.availability !== "ready")
     return {
+      retired: "接入已退役",
       not_installed: "本地模型未安装",
       stopped: "本地服务已停止",
       unsupported_platform: "当前平台不支持",

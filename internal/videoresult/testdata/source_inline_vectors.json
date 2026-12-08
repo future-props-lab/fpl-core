@@ -1,6 +1,6 @@
 {
   "source_sha256": {
-    "python/dsh_core_worker/models.py": "e19f8e4ce1901c2e649f3fd49b9ef72b81bc497622c6faf9fae9889698a53be8",
+    "python/dsh_core_worker/models.py": "f37d7e0a002f8313402b2de10dc691c8527d94603f5200d84ac88e3a8ac47978",
     "python/dsh_core_worker/resources.py": "6448cf1621aebe33386c00aeee33dc8d7899bd10b01c2a52a30999ba06be8a27"
   },
   "python": "3.13",

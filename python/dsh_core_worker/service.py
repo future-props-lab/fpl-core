@@ -231,8 +231,6 @@ def create_tenant_app(root, web_root=None, origin="http://127.0.0.1:9310", *, ac
             "task.cancel",
             "task.resume",
             "local.manage",
-            "voice.command",
-            "voice.events",
         }
         if body.method not in allowed:
             raise CoreError("操作未开放", "forbidden")
@@ -428,10 +426,6 @@ def create_tenant_app(root, web_root=None, origin="http://127.0.0.1:9310", *, ac
     from .integrations.assembly import register as register_integrations
 
     register_integrations(app)
-
-    from .voice_http import register_voice
-
-    register_voice(app, origin)
 
     from .web_routes import register_routes
 

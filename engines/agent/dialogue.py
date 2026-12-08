@@ -27,7 +27,7 @@ class DialogueInput(BaseModel):
     runtime_path: str
     callback_socket: str
     callback_token: str = Field(min_length=32, max_length=128)
-    agent_id: Literal["codex", "claude-code", "opencode", "dsh", "pi"]
+    agent_id: Literal["codex", "claude-code", "opencode", "dsh", "pi", "acp"]
     executable: str
     model: str = Field(default="", max_length=160)
     prompt: str = Field(min_length=1, max_length=400_000)

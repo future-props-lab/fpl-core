@@ -67,16 +67,11 @@ func TestRealDialogueCancellationReapsOwnedSyntheticCLI(t *testing.T) {
 	os.WriteFile(filepath.Join(profile, ".credentials.json"), []byte(`{"synthetic":"not-a-real-credential"}`), 0600)
 	t.Setenv("CLAUDE_CONFIG_DIR", profile)
 	cli := filepath.Join(runtime.root, "blocking-dialogue-claude")
-	script := fmt.Sprintf(`#!%s
-import json,os,sys,time
-json.loads(sys.stdin.readline())
-print(json.dumps({'type':'system','subtype':'init'}),flush=True)
-print(json.dumps({'type':'stream_event','event':{'delta':{'type':'text_delta','text':str(os.getpid())}}}),flush=True)
-while True:time.sleep(.05)
-`, p.Python)
-	if err := os.WriteFile(cli, []byte(script), 0700); err != nil {
-		t.Fatal(err)
-	}
+	cli = writeACP(t, p, runtime.root, `    elif method=='session/prompt':
+        chunk(str(os.getpid()))
+        while True:time.sleep(.05)
+`)
+
 	started := make(chan int, 1)
 	callbacks := DialogueCallbacks{
 		Event: func(_ context.Context, raw json.RawMessage) error {
@@ -112,7 +107,7 @@ while True:time.sleep(.05)
 	defer cancel()
 	done := make(chan error, 1)
 	go func() {
-		_, err := p.RunDialogue(ctx, DialoguePlan{RuntimePath: runtime.root, AgentID: "claude-code", Executable: cli, Prompt: "synthetic cancellation proof"}, callbacks)
+		_, err := p.RunDialogue(ctx, DialoguePlan{RuntimePath: runtime.root, AgentID: "acp", Executable: cli, Prompt: "synthetic cancellation proof"}, callbacks)
 		done <- err
 	}()
 	var pid int
@@ -155,37 +150,25 @@ func TestRealDialogueAdapterFakeCLIUsesPrivateToolsAndPersistsGoEvents(t *testin
 	forbidden := filepath.Join(t.TempDir(), "not-declared.txt")
 	os.WriteFile(forbidden, []byte("synthetic-private-outside"), 0600)
 	cli := filepath.Join(runtime.root, "fake-dialogue-claude")
-	script := fmt.Sprintf(`#!%s
-import json,socket,sys
-message=json.loads(sys.stdin.readline())
-assert message['type']=='user'
-try:
-    open(%q).read()
-except PermissionError:
-    pass
-else:
-    sys.exit(94)
-config=json.loads(sys.argv[sys.argv.index('--mcp-config')+1])['mcpServers']['fpl']['env']
-with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as connection:
-    connection.connect(config['FPL_TOOL_SOCKET'])
-    connection.sendall(json.dumps({'token':config['FPL_TOOL_TOKEN'],'name':'files','arguments':{}}).encode()+b'\n')
-    with connection.makefile('rb') as stream:
-        result=json.loads(stream.readline())
-assert result['result'][0]['name']=='note.txt'
-print(json.dumps({'type':'system','subtype':'init'}),flush=True)
-print(json.dumps({'type':'stream_event','event':{'delta':{'type':'text_delta','text':'synthetic native reply'}}}),flush=True)
-print(json.dumps({'type':'result','subtype':'success','usage':{'input_tokens':2,'output_tokens':3}}),flush=True)
-`, p.Python, forbidden)
-	if err := os.WriteFile(cli, []byte(script), 0700); err != nil {
-		t.Fatal(err)
-	}
+	cli = writeACP(t, p, runtime.root, fmt.Sprintf(`    elif method=='session/prompt':
+        try:open(%q).read()
+        except PermissionError:pass
+        else:sys.exit(94)
+        files=tool('files',{})
+        assert files['result'][0]['name']=='note.txt'
+        chunk('synthetic native reply')
+        reply(req,{'stopReason':'end_turn'})
+`, forbidden))
+
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
 	root, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
-	os.Chmod(root, 0700)
-	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
-	defer cancel()
+	if err = os.Chmod(root, 0700); err != nil {
+		t.Fatal(err)
+	}
 	store, err := assistant.Create(ctx, root)
 	if err != nil {
 		t.Fatal(err)
@@ -220,7 +203,7 @@ print(json.dumps({'type':'result','subtype':'success','usage':{'input_tokens':2,
 		ClaimInstruction:   func(context.Context, bool) (json.RawMessage, error) { return nil, nil },
 		InstructionReceipt: func(context.Context, json.RawMessage) error { return fmt.Errorf("unexpected instruction") },
 	}
-	outcome, err := p.RunDialogue(ctx, DialoguePlan{RuntimePath: runtime.root, AgentID: "claude-code", Executable: cli, Prompt: "synthetic local protocol proof"}, callbacks)
+	outcome, err := p.RunDialogue(ctx, DialoguePlan{RuntimePath: runtime.root, AgentID: "acp", Executable: cli, Prompt: "synthetic local protocol proof"}, callbacks)
 	if err != nil || outcome.Status != "completed" {
 		t.Fatal("native fake CLI did not complete", outcome, err)
 	}

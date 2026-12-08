@@ -20,7 +20,7 @@ Capability = Literal[
 ]
 CAPABILITIES = list(get_args(Capability))
 PROVIDERS = list(get_args(ProviderKind))
-AGENTS = ["codex", "claude-code", "opencode", "dsh", "pi"]
+AGENTS = ["codex", "claude-code", "opencode", "dsh", "pi", "acp"]
 
 
 class RequestModel(BaseModel):
@@ -71,17 +71,36 @@ class Connection(RequestModel):
 
 
 class AgentConnection(RequestModel):
-    id: Literal["codex", "claude-code", "opencode", "dsh", "pi"]
+    id: Literal["codex", "claude-code", "opencode", "dsh", "pi", "acp"]
     executable: str = Field(default="", max_length=4096)
     enabled: bool = True
     model: str = Field(default="", max_length=160)
     options: dict[str, Any] = Field(default_factory=dict)
 
 
+class ContentPart(RequestModel):
+    type: Literal["text", "image", "audio", "video", "file", "tool_call", "tool_result", "data"]
+    text: str = Field(default="", max_length=100000)
+    resource_id: str = Field(default="", max_length=160)
+    field: str = Field(default="", max_length=100)
+    call_id: str = Field(default="", max_length=160)
+    name: str = Field(default="", max_length=160)
+    arguments: Any = None
+    data: Any = None
+
+
+class AgentInput(RequestModel):
+    request_id: str = Field(min_length=1, max_length=160)
+    text: str = Field(default="", max_length=100000)
+    parts: list[ContentPart] = Field(default_factory=list, max_length=64)
+
+
 class HistoryMessage(RequestModel):
-    role: Literal["user", "assistant"]
+    role: Literal["user", "assistant", "system", "developer", "tool"]
     content: str = Field(default="", max_length=100000)
-    resource_ids: list[str] = Field(default_factory=list, max_length=5)
+    resource_ids: list[str] = Field(default_factory=list, max_length=30)
+    parts: list[ContentPart] = Field(default_factory=list, max_length=64)
+    tool_call_id: str = Field(default="", max_length=160)
 
 
 class Execution(RequestModel):

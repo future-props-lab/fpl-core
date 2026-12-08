@@ -119,6 +119,7 @@ def register_routes(app, content_response):
                         "opencode": "OpenCode",
                         "dsh": "DeepSeek Harness",
                         "pi": "Pi CLI",
+                        "acp": "通用 ACP 智能体",
                     }[identity],
                     "executable": connection[1] if connection else "",
                     "enabled": bool(connection),

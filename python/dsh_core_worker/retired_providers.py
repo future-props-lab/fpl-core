@@ -19,7 +19,8 @@ REMOVED_ERROR = {"code": "provider_removed", "message": "此供应商适配器�
 
 
 def retired_task(task):
-    return task.get("connection", {}).get("kind") in RETIRED_PROVIDER_KINDS
+    from .standard_retirement import retired_task as standard_retired
+    return task.get("connection", {}).get("kind") in RETIRED_PROVIDER_KINDS or standard_retired(task)
 
 
 def retire_providers(store):
@@ -51,7 +52,7 @@ def retire_providers(store):
         for row in store.db.execute("SELECT value FROM tasks").fetchall():
             task = json.loads(row[0])
             if not (
-                retired_task(task) or task.get("request", {}).get("connection_id") in removed_ids
+                task.get("connection", {}).get("kind") in RETIRED_PROVIDER_KINDS or task.get("request", {}).get("connection_id") in removed_ids
             ):
                 if task.get("connection", {}).get("credential_ref"):
                     retained_refs.add(task["connection"]["credential_ref"])

@@ -45,25 +45,23 @@ func TestAssistantHTTPThroughRealPythonAndSyntheticCLI(t *testing.T) {
 	cli := filepath.Join(root, "synthetic-claude")
 	script := fmt.Sprintf(`#!%s
 import json,socket,sys
-args=sys.argv[1:]
-if args==['--version']: print('claude 2.1.259');sys.exit(0)
-if args==['auth','status']:sys.exit(0)
-if args==['--help']:print('--effort');sys.exit(0)
-message=json.loads(sys.stdin.readline())
-assert message['type']=='user'
-config=json.loads(sys.argv[sys.argv.index('--mcp-config')+1])['mcpServers']['fpl']['env']
-def tool(name,arguments):
-    with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as c:
-        c.connect(config['FPL_TOOL_SOCKET'])
-        c.sendall(json.dumps({'token':config['FPL_TOOL_TOKEN'],'name':name,'arguments':arguments}).encode()+b'\n')
-        with c.makefile('rb') as s:return json.loads(s.readline())
-files=tool('files',{})
-assert files['result'][0]['name']=='note.txt',files
-content=tool('read_file',{'kind':'scripts','name':'note.txt'})
-assert content['result']['content']=='真实文件正文',content
-print(json.dumps({'type':'system','subtype':'init'}),flush=True)
-print(json.dumps({'type':'stream_event','event':{'delta':{'type':'text_delta','text':'HTTP→Go→Python→工具→持久正文'}}}),flush=True)
-print(json.dumps({'type':'result','subtype':'success','usage':{'input_tokens':2,'output_tokens':3}}),flush=True)
+config={}
+def send(v):print(json.dumps(v),flush=True)
+def reply(req,v):send({'jsonrpc':'2.0','id':req['id'],'result':v})
+for line in sys.stdin:
+    req=json.loads(line);method=req['method'];p=req.get('params',{})
+    if method=='initialize':reply(req,{'protocolVersion':1})
+    elif method=='session/new':config=p;reply(req,{'sessionId':'fixture'})
+    elif method=='session/prompt':
+        env={v['name']:v['value'] for v in config['mcpServers'][0]['env']}
+        def tool(name,args):
+            with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as c:
+                c.connect(env['FPL_TOOL_SOCKET']);c.sendall(json.dumps({'token':env['FPL_TOOL_TOKEN'],'name':name,'arguments':args}).encode()+b'\n')
+                with c.makefile('rb') as stream:return json.loads(stream.readline())
+        assert tool('files',{})['result'][0]['name']=='note.txt'
+        assert tool('read_file',{'kind':'scripts','name':'note.txt'})['result']['content']=='真实文件正文'
+        send({'jsonrpc':'2.0','method':'session/update','params':{'sessionId':'fixture','update':{'sessionUpdate':'agent_message_chunk','content':{'type':'text','text':'HTTP→Go→Python→工具→持久正文'}}}})
+        reply(req,{'stopReason':'end_turn'})
 `, probe.Python)
 	if err = os.WriteFile(cli, []byte(script), 0700); err != nil {
 		t.Fatal(err)
@@ -76,11 +74,11 @@ print(json.dumps({'type':'result','subtype':'success','usage':{'input_tokens':2,
 	if err != nil {
 		t.Fatal(err)
 	}
-	config.Settings["fpl_code_agents_claude_executable"], _ = json.Marshal(cli)
+	config.Settings["fpl_code_agents_acp_executable"], _ = json.Marshal(cli)
 	if err = privatefile.JSON(filepath.Join(root, "agent-runtime", "config.json"), config); err != nil {
 		t.Fatal(err)
 	}
-	if err = agents.Enable(context.Background(), "claude-code", func(context.Context) error { return nil }); err != nil {
+	if err = agents.Enable(context.Background(), "acp", func(context.Context) error { return nil }); err != nil {
 		t.Fatal(err)
 	}
 	b, _, owner := businessFixture(t)
@@ -97,7 +95,7 @@ print(json.dumps({'type':'result','subtype':'success','usage':{'input_tokens':2,
 		t.Fatal(err)
 	}
 	h := turnHandler(t, b)
-	w := request(t, h, "POST", "/v1/amadeus/conversations/"+conversation.ID+"/runs", `{"agent_id":"claude-code","codex_image_generation":false}`, &owner, b.Identity.Origin)
+	w := request(t, h, "POST", "/v1/amadeus/conversations/"+conversation.ID+"/runs", `{"agent_id":"acp","codex_image_generation":false}`, &owner, b.Identity.Origin)
 	if w.Code != 200 {
 		t.Fatal(w.Code, w.Body.String())
 	}

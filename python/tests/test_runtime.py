@@ -6,7 +6,6 @@ import pytest
 
 from dsh_core_worker.contracts import CoreError, Execution
 from dsh_core_worker.extracted.apps.model_service.providers.common import ProviderRequestError
-from dsh_core_worker.local_models import process
 from dsh_core_worker.runtime import Runtime
 from dsh_core_worker.store import Store
 
@@ -196,42 +195,19 @@ async def test_profile_lock(runtime):
     assert error.value.code == "profile_busy"
 
 
-@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="FFmpeg is not installed")
-async def test_real_ffmpeg_public_task(runtime, tmp_path):
-    source = tmp_path / "input.mp4"
-    await process(
-        "ffmpeg",
-        "-nostdin",
-        "-y",
-        "-f",
-        "lavfi",
-        "-i",
-        "color=c=blue:s=64x64:d=0.15",
-        "-c:v",
-        "libx264",
-        source,
-    )
-    resource = runtime.resources.put(source.read_bytes(), "input.mp4", "video/mp4")
-    task = await runtime.invoke(
-        "local.manage",
-        {"model_id": "ffmpeg-video-sharpen", "action": "enable", "request_id": "enable"},
-    )
-    assert (await settle(runtime, task["id"]))["status"] == "completed"
-    task = await runtime.invoke(
-        "task.submit",
-        {
-            "request_id": "enhance",
-            "application_id": "core",
-            "kind": "local",
-            "capability": "video_enhancement",
-            "model": "ffmpeg-video-sharpen",
-            "resource_ids": [resource["id"]],
-        },
-    )
-    result = await settle(runtime, task["id"])
-    assert result["status"] == "completed", result
-    output = result["result"]["resources"][0]
-    assert output["byte_size"] > 100 and runtime.resources.path(output["id"])[0].is_file()
+async def test_retired_ffmpeg_model_does_not_start_a_local_engine(runtime, tmp_path):
+    original = runtime.store.root / "local-models" / "retained-weight"
+    original.parent.mkdir(exist_ok=True)
+    original.write_bytes(b"retained-model")
+    for method, body in [
+        ("local.manage", {"model_id":"ffmpeg-video-sharpen", "action":"enable", "request_id":"enable"}),
+        ("task.submit", {"request_id":"enhance", "application_id":"core", "kind":"local", "capability":"video_enhancement", "model":"ffmpeg-video-sharpen"}),
+    ]:
+        with pytest.raises(CoreError) as error:
+            await runtime.invoke(method, body)
+        assert error.value.code == "connection_retired"
+    assert original.read_bytes() == b"retained-model"
+    assert runtime.store.tasks() == []
 
 
 def test_harness_proxy_environment_preserves_proxy_and_normalizes_ipv6():

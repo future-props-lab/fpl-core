@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -18,7 +19,7 @@ func TestApplicationSDKQueueOnlyCancelPreservesIssuedImageRequest(t *testing.T) 
 		once.Do(func() { close(started) })
 		select {
 		case <-release:
-			json.NewEncoder(w).Encode(map[string]any{"data": []any{map[string]any{"url": f.uri}}})
+			json.NewEncoder(w).Encode(map[string]any{"data": []any{map[string]any{"b64_json": base64.StdEncoding.EncodeToString(f.original)}}})
 		case <-r.Context().Done():
 		}
 	})

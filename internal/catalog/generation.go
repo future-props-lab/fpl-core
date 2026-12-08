@@ -5,9 +5,8 @@ import (
 	"slices"
 	"unicode/utf8"
 
-	"github.com/future-props-lab/fpl-core/internal/generationcatalog"
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 // GenerationModel supplies only the current account's planning metadata. It
@@ -34,10 +33,8 @@ func (c Catalog) GenerationModel(ctx context.Context, q protocol.GenerationModel
 			if found {
 				return result, fault.New(409, "ambiguous_generation_model", "模型标识对应多个连接，需先核对目录")
 			}
-			// Only declared native drivers may advertise generation planning. An
-			// unrelated generic text transport cannot become a media driver by label.
-			if q.Kind == "image" && p.Kind != "volcengine_image" || q.Kind == "video" && p.Kind != "autodl_video" && p.Kind != "zealman_video" {
-				return result, fault.New(503, "generation_driver_unavailable", "当前模型尚无已接入的原生生成执行器")
+			if !StandardKind(p.Kind) {
+				return result, fault.New(410, "connection_retired", "请使用兼容生成协议服务")
 			}
 			result = protocol.GenerationModel{ModelID: m.ID, ProviderID: p.ID, ProviderKind: p.Kind, ProviderName: p.Name, ModelSlug: m.Slug, ReferenceRules: generationReferenceRules(p.Kind, m.Slug)}
 			found = true
@@ -45,15 +42,6 @@ func (c Catalog) GenerationModel(ctx context.Context, q protocol.GenerationModel
 	}
 	if !found {
 		return result, fault.New(409, "generation_model_unavailable", "当前账号的生成模型不存在、已停用或用途不匹配")
-	}
-	if _, ok, err := generationcatalog.Template(result.ProviderKind, result.ModelSlug, false); err != nil {
-		return protocol.GenerationModel{}, err
-	} else if !ok {
-		return protocol.GenerationModel{}, fault.New(409, "generation_model_unavailable", "当前模型未登记原生生成参数")
-	}
-	result.TemporaryUploadConfigured, err = c.generationUploadConfigured(ctx)
-	if err != nil {
-		return protocol.GenerationModel{}, err
 	}
 
 	return result, nil

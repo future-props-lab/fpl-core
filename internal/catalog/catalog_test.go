@@ -105,7 +105,7 @@ func TestModelValidationAndUnknownStoredFields(t *testing.T) {
 	if strings.Contains(string(public), "private_extension") {
 		t.Fatal("unknown private field exposed")
 	}
-	if _, err := c.Mutate(ctx, "model", "create", "", "p-example", Mutation{Expected: pointer[int64](2), Slug: pointer("invalid"), Capabilities: pointer([]string{"speech_synthesis"})}); err == nil {
+	if _, err := c.Mutate(ctx, "model", "create", "", "p-example", Mutation{Expected: pointer[int64](2), Slug: pointer("invalid"), Capabilities: pointer([]string{"voice"})}); err == nil {
 		t.Fatal("incompatible capability accepted")
 	}
 	if _, err := c.Mutate(ctx, "model", "create", "", "p-example", Mutation{Expected: pointer[int64](2), Slug: pointer("chat"), Label: pointer("Chat"), Capabilities: pointer([]string{"chat"})}); err != nil {

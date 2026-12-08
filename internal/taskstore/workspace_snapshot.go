@@ -180,11 +180,11 @@ func (s *Store) workspaceState(ctx context.Context, application string) (out wor
 		}
 		return nil
 	}
-	configWhere := `id IN ('catalog','connections','defaults','settings','_go_source_catalog_retired_v1') OR id GLOB 'credential:*'`
-	if err = preflight(`SELECT count(*),COALESCE(sum(length(CAST(value AS BLOB))),0),COALESCE(max(length(CAST(value AS BLOB))),0) FROM configs WHERE ` + configWhere); err != nil {
+	configWhere := `id IN ('catalog','connections','defaults','settings','_go_source_catalog_retired_v1') OR id GLOB 'credential:*' OR id GLOB '_standard_retired_v1:*' OR EXISTS (SELECT 1 FROM tasks WHERE json_extract(tasks.value,'$.request.application_id')=? AND (configs.id GLOB 'agent-input:' || tasks.id || ':*' OR configs.id = 'agent-cancel:' || tasks.id))`
+	if err = preflight(`SELECT count(*),COALESCE(sum(length(CAST(value AS BLOB))),0),COALESCE(max(length(CAST(value AS BLOB))),0) FROM configs WHERE `+configWhere, application); err != nil {
 		return out, err
 	}
-	rows, err := tx.QueryContext(ctx, `SELECT id,revision,value FROM configs WHERE `+configWhere+` ORDER BY id`)
+	rows, err := tx.QueryContext(ctx, `SELECT id,revision,value FROM configs WHERE `+configWhere+` ORDER BY id`, application)
 	if err != nil {
 		return out, err
 	}

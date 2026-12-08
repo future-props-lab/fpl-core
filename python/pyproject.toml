@@ -6,7 +6,7 @@ requires-python = ">=3.11"
 dependencies = ["argon2-cffi>=25.1,<26", "httpx>=0.28,<0.29", "pydantic>=2.10,<3", "websockets>=15,<16", "pillow>=12,<13", "pyyaml>=6,<7", "jsonschema>=4.25,<5", "fastapi>=0.116,<1", "uvicorn>=0.35,<1", "cryptography>=45,<47", "python-multipart>=0.0.20,<1", "sqlalchemy[asyncio]>=2.0.40,<3", "aiosqlite>=0.21,<1", "mcp>=2.0,<3", "httpx2>=2,<3"]
 
 [dependency-groups]
-dev = ["pytest>=8.4,<9", "pytest-asyncio>=1.1,<2", "ruff>=0.12"]
+dev = ["agent-client-protocol==1.1.0", "pytest>=8.4,<9", "pytest-asyncio>=1.1,<2", "ruff>=0.12"]
 
 [build-system]
 requires = ["hatchling"]

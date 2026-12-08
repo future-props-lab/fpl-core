@@ -40,6 +40,9 @@ func (s *Store) Recover(ctx context.Context) error {
 		return err
 	}
 	for _, task := range tasks {
+		if (task.Status == "waiting_input" || task.Status == "waiting_auth") && hasModelQueryEvidence(task) {
+			continue
+		}
 		if observations[task.ID] {
 			continue
 		}

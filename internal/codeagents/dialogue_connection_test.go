@@ -22,10 +22,10 @@ func (p dialogueProbe) RunDialogue(ctx context.Context, plan DialoguePlan, callb
 	return p.execute(ctx, plan, callbacks)
 }
 
-func TestConnectionSignatureMatchesOriginalASCIIJSON(t *testing.T) {
+func TestACPConnectionSignatureHasNewProtocolDomain(t *testing.T) {
 	// Evaluated from the frozen execution_signature declaration using AST only.
 	got, err := connectionSignature("claude-code", "/private/synthetic/工具/claude")
-	if err != nil || got != "984cd61303a91930eef3812333d965d9bd43dc386ee15656d816cfa6cfa1742e" {
+	if err != nil || got != "7c1700b08520525bf160a29f2a82f79623c1a59787af50d8c897dac11de39869" {
 		t.Fatal(got, err)
 	}
 }

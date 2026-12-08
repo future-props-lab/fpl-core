@@ -22,13 +22,16 @@ type Category struct {
 	SubType *string `json:"sub_type"`
 }
 
-var categories = []Category{{ID: "text_generation", Label: "文本生成", Type: "text"}, {ID: "other_general", Label: "通用能力", Type: "text"}, {ID: "image_generation", Label: "图像生成", Type: "image"}, {ID: "video_generation", Label: "视频生成", Type: "video"}, {ID: "video_enhancement", Label: "视频增强", Type: "video"}, {ID: "speech_synthesis", Label: "语音合成", Type: "audio"}, {ID: "speech_recognition", Label: "语音识别", Type: "audio"}, {ID: "music_generation", Label: "音乐生成", Type: "audio"}, {ID: "end_to_end_speech", Label: "实时语音", Type: "audio"}}
-var capabilities = map[string][]string{"openai": {"chat", "vision", "tools", "speech_recognition"}, "deepseek": {"chat", "tools"}, "anthropic": {"chat", "vision", "tools"}, "volcengine_image": {"image_generation"}, "volcengine_video": {"video_generation"}, "zealman_video": {"video_generation"}, "autodl_video": {"video_generation"}, "local_qwen_tts": {"speech_synthesis"}, "local_zonos_tts": {"speech_synthesis"}, "local_relayvsr": {"video_enhancement"}, "local_ffmpeg": {"video_enhancement"}}
+var categories = []Category{{ID: "text_generation", Label: "文本生成", Type: "text"}, {ID: "other_general", Label: "通用能力", Type: "text"}, {ID: "image_generation", Label: "图像生成", Type: "image"}, {ID: "video_generation", Label: "视频生成", Type: "video"}, {ID: "video_enhancement", Label: "视频增强", Type: "video"}, {ID: "speech_synthesis", Label: "语音合成", Type: "audio"}, {ID: "speech_recognition", Label: "语音识别", Type: "audio"}, {ID: "music_generation", Label: "音乐生成", Type: "audio"}}
+var capabilities = map[string][]string{"openai": {"chat", "vision", "tools", "speech_recognition", "speech_synthesis", "image_generation", "video_generation", "audio_generation"}, "openai_responses": {"chat", "vision", "tools", "speech_recognition", "speech_synthesis", "image_generation", "video_generation", "audio_generation"}, "a2a": {"chat", "vision", "tools"}, "deepseek": {"chat", "tools"}, "anthropic": {"chat", "vision", "tools"}, "volcengine_image": {"image_generation"}, "volcengine_video": {"video_generation"}, "zealman_video": {"video_generation"}, "autodl_video": {"video_generation"}, "local_qwen_tts": {"speech_synthesis"}, "local_zonos_tts": {"speech_synthesis"}, "local_relayvsr": {"video_enhancement"}, "local_ffmpeg": {"video_enhancement"}}
 
 func Categories() []Category { return append([]Category(nil), categories...) }
 func ProviderCapabilities() map[string][]string {
 	out := map[string][]string{}
 	for k, v := range capabilities {
+		if RetiredKind(k) {
+			continue
+		}
 		out[k] = append([]string(nil), v...)
 	}
 	return out
@@ -81,10 +84,32 @@ func (c Catalog) View(ctx context.Context) (View, error) {
 		return View{}, err
 	}
 	view := View{Revision: revision, Providers: []ProviderView{}, Suppliers: []SupplierView{}, Defaults: d.Defaults}
+	for purpose, id := range view.Defaults {
+		if purpose == "voice" {
+			delete(view.Defaults, purpose)
+			continue
+		}
+		for _, p := range d.Providers {
+			if RetiredKind(p.Kind) {
+				for _, m := range p.Models {
+					if m.ID == id {
+						delete(view.Defaults, purpose)
+					}
+				}
+			}
+		}
+	}
 	for _, p := range d.Providers {
 		secret, err := c.Secret(ctx, credentialReference(p.ID))
 		if err != nil {
 			return view, err
+		}
+		if RetiredKind(p.Kind) {
+			p.Enabled = false
+			for i := range p.Models {
+				p.Models[i].Enabled = false
+				p.Models[i].Availability = "retired"
+			}
 		}
 		view.Providers = append(view.Providers, publicProvider(p, secret != ""))
 	}
@@ -147,6 +172,9 @@ type Selection struct {
 }
 
 func (c Catalog) Save(ctx context.Context, d Document, expected int64, secretReference string, secret *string) (View, error) {
+	if err := c.ArchiveStandardRetirement(ctx); err != nil {
+		return View{}, err
+	}
 	connections := []Connection{}
 	providerIDs := map[string]bool{}
 	validID := regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,79}$`)
@@ -156,6 +184,13 @@ func (c Catalog) Save(ctx context.Context, d Document, expected int64, secretRef
 	}
 	for index := range d.Providers {
 		p := &d.Providers[index]
+		if RetiredKind(p.Kind) {
+			p.Enabled = false
+			for i := range p.Models {
+				p.Models[i].Enabled = false
+				p.Models[i].Availability = "retired"
+			}
+		}
 		if (!validID.MatchString(p.ID) && !canonicalLegacyProviderID(p.ID)) || providerIDs[p.ID] || len(p.Models) > 500 || len(p.BaseURL) > 1024 {
 			return View{}, fault.New(422, "validation", "连接标识重复、无效或模型数量超限")
 		}
@@ -235,6 +270,9 @@ func (c Catalog) Save(ctx context.Context, d Document, expected int64, secretRef
 					continue
 				}
 				found = true
+				if RetiredKind(p.Kind) {
+					continue
+				}
 				if !p.Enabled || !m.Enabled || !slices.Contains(m.Capabilities, capability) {
 					return View{}, fault.New(422, "validation", "默认模型不支持所选用途或已停用")
 				}

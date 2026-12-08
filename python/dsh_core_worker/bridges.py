@@ -202,8 +202,6 @@ class Bridges:
             "task.events",
             "task.cancel",
             "task.resume",
-            "voice.command",
-            "voice.events",
         ):
             task = runtime.store.task(params["id"])
             prefix = f"b-{bridge.id}-"

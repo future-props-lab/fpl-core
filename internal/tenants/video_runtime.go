@@ -2,7 +2,6 @@ package tenants
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net"
 	"net/http"
@@ -15,9 +14,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/resources"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/internal/videoexecution"
-	"github.com/future-props-lab/fpl-core/internal/videoreference"
 	"github.com/future-props-lab/fpl-core/internal/videoresult"
-	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 // Initialization/upgrade are explicit profile maintenance. Open never creates
@@ -56,28 +53,13 @@ func requireVideoResultsEmpty(ctx context.Context, root string, store *taskstore
 	return staged.RequireEmpty(ctx)
 }
 
-func newVideoDriver(t *Tenant) (*videoexecution.Driver, error) {
+func newVideoDriver(t *Tenant) (execution.Driver, error) {
 	// Configured supplier endpoints retain the catalog's HTTPS / local HTTP
 	// policy. Generated result URLs use their stricter pinned-public transport.
 	transport := &http.Transport{Proxy: nil, DialContext: (&net.Dialer{Timeout: 15 * time.Second}).DialContext, TLSHandshakeTimeout: 15 * time.Second, ResponseHeaderTimeout: 120 * time.Second, MaxResponseHeaderBytes: 64 << 10}
-	uploader, err := videoreference.New(func(ctx context.Context) (string, error) {
-		cfg, err := t.Store.Config(ctx, "settings", json.RawMessage(`{}`))
-		if err != nil {
-			return "", err
-		}
-		var settings map[string]json.RawMessage
-		if json.Unmarshal(cfg.Value, &settings) != nil {
-			return "", fault.New(409, "settings_unavailable", "公共设置无法核验")
-		}
-		var endpoint string
-		if raw, ok := settings["temporary_upload_url"]; ok && json.Unmarshal(raw, &endpoint) != nil {
-			return "", fault.New(422, "upload_unconfigured", "临时素材服务配置无效")
-		}
-		return endpoint, nil
-	}, videoreference.NewTransport())
-	if err != nil {
-		return nil, err
-	}
-	images := &imageexecution.Driver{Fallback: execution.NewHTTPDriver(t.Catalog, t.Resources), Catalog: t.Catalog, References: t.Resources, Results: t.VideoResults, Transport: transport}
-	return &videoexecution.Driver{Fallback: images, Catalog: t.Catalog, References: t.Resources, Results: t.VideoResults, Temporary: uploader, Transport: transport}, nil
+	standard := execution.NewHTTPDriver(t.Catalog, t.Resources)
+	standard.Results = t.VideoResults
+	images := &imageexecution.Driver{Fallback: standard, Catalog: t.Catalog, Results: t.VideoResults, Transport: transport}
+	history := &videoexecution.Driver{Fallback: images, Catalog: t.Catalog, Results: t.VideoResults, Transport: transport}
+	return &execution.StandardGate{Active: standard, Historical: history}, nil
 }

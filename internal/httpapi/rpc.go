@@ -364,6 +364,24 @@ func invoke(ctx context.Context, t *tenants.Tenant, application string, r rpcReq
 		v, err := t.Execution.Submit(ctx, body)
 		return v.Public(), err
 	}
+	if r.Method == "task.input" {
+		body, err := rpcParams[struct {
+			ID    string              `json:"id"`
+			Input protocol.AgentInput `json:"input"`
+		}](r.Params)
+		if err != nil {
+			return nil, err
+		}
+		v, err := t.Store.Task(ctx, body.ID)
+		if err != nil {
+			return nil, err
+		}
+		if application != "core" && v.Request.ApplicationID != application {
+			return nil, fault.New(404, "not_found", "任务不存在")
+		}
+		v, err = t.Execution.ContinueAgent(ctx, body.ID, body.Input)
+		return v.Public(), err
+	}
 	if r.Method == "task.get" || r.Method == "task.events" || r.Method == "task.cancel" || r.Method == "task.resume" || r.Method == "task.reconcile" {
 		body, err := rpcParams[struct {
 			ID         string `json:"id"`

@@ -140,7 +140,7 @@ func TestCodeAgentPublicSDKKeepsBrowserAudienceAndChecksLateRevocation(t *testin
 	}
 	defer sdk.CloseIdleConnections()
 	out, err := sdk.CodeAgents(ctx, browser.Token, "", false)
-	if err != nil || !out.CanEnable || len(out.Items) != 5 {
+	if err != nil || !out.CanEnable || len(out.Items) != len(codeagents.Definitions()) {
 		t.Fatal(out, err)
 	}
 	plugin, err := sdk.DelegatePlugin(ctx, browser.Token)

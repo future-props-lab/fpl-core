@@ -149,12 +149,6 @@ class Client(_Configuration, SyncResources):
                 raise TaskTimeout(task_id)
             time.sleep(min(interval, remaining))
 
-    def realtime(self):
-        from .realtime import RealtimeConnection
-
-        if self._api_key:
-            raise ValueError("Realtime requires a Session client; login first")
-        return RealtimeConnection(self)
 
 
 class AsyncClient(_Configuration, AsyncResources):
@@ -230,10 +224,3 @@ class AsyncClient(_Configuration, AsyncResources):
             if remaining <= 0:
                 raise TaskTimeout(task_id)
             await asyncio.sleep(min(interval, remaining))
-
-    def realtime(self):
-        from .realtime import AsyncRealtimeConnection
-
-        if self._api_key:
-            raise ValueError("Realtime requires a Session client; login first")
-        return AsyncRealtimeConnection(self)

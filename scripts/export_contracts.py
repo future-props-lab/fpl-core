@@ -2,11 +2,13 @@
 
 import json
 import tempfile
+import sys
 from pathlib import Path
 
+root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(root / "python"))
 from dsh_core_worker.service import create_app
 
-root = Path(__file__).resolve().parents[1]
 (root / ".local").mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(dir=root / ".local", prefix="contracts-") as directory:
     app = create_app(Path(directory))

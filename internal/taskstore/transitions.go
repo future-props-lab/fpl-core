@@ -59,7 +59,7 @@ func (s *Store) transitionTx(ctx context.Context, tx *sql.Tx, id, expected strin
 		return task, fault.New(422, "invalid_transition", "任务身份、输入与连接快照不能改变")
 	}
 	switch task.Status {
-	case "queued", "running", "processing", "completed", "failed", "cancelled", "recoverable", "interrupted":
+	case "queued", "running", "processing", "completed", "failed", "cancelled", "recoverable", "interrupted", "waiting_input", "waiting_auth":
 	default:
 		return task, fault.New(422, "invalid_transition", "任务状态无效")
 	}

@@ -3,11 +3,11 @@
 from .transport import CliError
 
 
-async def live_acp(protocol, session_id, prompt, event, instructions):
+async def live_acp(protocol, session_id, prompt, event, instructions, *, image_input=()):
     replacement = None
     awaiting = None
 
-    async def start(text):
+    async def start(text, attachments=()):
         protocol.sequence += 1
         identity = protocol.sequence
         await protocol.send(
@@ -15,7 +15,7 @@ async def live_acp(protocol, session_id, prompt, event, instructions):
                 "jsonrpc": "2.0",
                 "id": identity,
                 "method": "session/prompt",
-                "params": {"sessionId": session_id, "prompt": [{"type": "text", "text": text}]},
+                "params": {"sessionId": session_id, "prompt": [{"type": "text", "text": text}, *attachments]},
             }
         )
         return identity
@@ -34,7 +34,7 @@ async def live_acp(protocol, session_id, prompt, event, instructions):
             }
         )
 
-    request_id = await start(prompt)
+    request_id = await start(prompt, image_input)
     instructions.send = steer
     try:
         while value := await protocol.read():

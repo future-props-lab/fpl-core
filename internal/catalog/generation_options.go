@@ -5,9 +5,8 @@ import (
 	"encoding/json"
 	"slices"
 
-	"github.com/future-props-lab/fpl-core/internal/generationcatalog"
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 func (c Catalog) generationUploadConfigured(ctx context.Context) (bool, error) {
@@ -31,10 +30,6 @@ func (c Catalog) GenerationOptions(ctx context.Context) (protocol.GenerationOpti
 	if err != nil {
 		return result, err
 	}
-	configured, err := c.generationUploadConfigured(ctx)
-	if err != nil {
-		return result, err
-	}
 	for _, provider := range view.Providers {
 		if !provider.Enabled {
 			continue
@@ -43,24 +38,29 @@ func (c Catalog) GenerationOptions(ctx context.Context) (protocol.GenerationOpti
 			if !model.Enabled {
 				continue
 			}
-			row, ok, err := generationcatalog.Template(provider.Kind, model.Slug, configured)
-			if err != nil {
-				return result, err
-			}
-			if !ok || !slices.Contains(model.Capabilities, row.Kind+"_generation") {
+			if !StandardKind(provider.Kind) {
 				continue
 			}
-			row.ID = model.ID
-			row.ProviderID = provider.ID
-			row.ProviderName = provider.Name
-			row.ProviderKind = provider.Kind
-			row.Slug = model.Slug
-			row.Label = model.Label
-			row.Description = model.Description
-			if row.Label == "" {
-				row.Label = row.Slug
+			for _, kind := range []string{"image", "video"} {
+				if !slices.Contains(model.Capabilities, kind+"_generation") {
+					continue
+				}
+				row := protocol.GenerationOption{Kind: kind, Sizes: []string{}, ReferenceMIMETypes: []string{"image/png", "image/jpeg", "image/webp"}, MaxReferenceImages: 1}
+				if kind == "image" {
+					row.MaxReferenceImages = 16
+				}
+				row.ID = model.ID
+				row.ProviderID = provider.ID
+				row.ProviderName = provider.Name
+				row.ProviderKind = provider.Kind
+				row.Slug = model.Slug
+				row.Label = model.Label
+				row.Description = model.Description
+				if row.Label == "" {
+					row.Label = row.Slug
+				}
+				result.Models = append(result.Models, row)
 			}
-			result.Models = append(result.Models, row)
 		}
 	}
 	return result, nil

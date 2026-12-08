@@ -25,7 +25,7 @@ func (c Catalog) Options(ctx context.Context) (protocol.ModelOptions, error) {
 				continue
 			}
 			result.Models = append(result.Models, protocol.ApplicationModel{ByteLimit: protocol.MaxTranscriptionBytes, ID: m.ID, Label: p.Name + " · " + m.Label, ConnectionID: p.ID, ProviderID: p.ID, ProviderName: p.Name, Model: m.Slug, Capabilities: m.Capabilities})
-			if p.Kind == "openai" && slices.Contains(m.Capabilities, "speech_recognition") {
+			if StandardKind(p.Kind) && slices.Contains(m.Capabilities, "speech_recognition") {
 				result.Transcription.Items = append(result.Transcription.Items, protocol.TranscriptionModel{ID: m.ID, ProviderID: p.ID, ProviderName: p.Name, ProviderKind: p.Kind, Slug: m.Slug, Label: m.Label, Description: m.Description, MaxInputBytes: protocol.MaxTranscriptionBytes, Parameters: TranscriptionCapabilities()})
 			}
 		}

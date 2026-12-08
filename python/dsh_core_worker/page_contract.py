@@ -9,7 +9,50 @@ from .contracts import CoreError
 
 
 def page_contract():
-    return json.loads(Path(__file__).with_name("fpl_page_contract.json").read_text())
+    contract = json.loads(Path(__file__).with_name("fpl_page_contract.json").read_text())
+    # Adopt the maintained public schemas, instead of letting the frozen page
+    # snapshot silently override new protocol kinds and SDK content contracts.
+    from .contracts import AgentInput, Execution, HistoryMessage
+    from .http_schemas import TaskOut
+    from .extracted.contracts.agent_runtime.catalog import AgentOut
+    from .extracted.contracts.model_service.schemas.model_service import (
+        ProviderIn,
+        ProviderOut,
+        ModelEntryIn,
+        ModelEntryOut,
+    )
+
+    schemas = contract["components"]["schemas"]
+
+    for model in (
+        AgentInput,
+        Execution,
+        HistoryMessage,
+        TaskOut,
+        AgentOut,
+        ProviderIn,
+        ProviderOut,
+        ModelEntryIn,
+        ModelEntryOut,
+    ):
+        schema = model.model_json_schema(ref_template="#/components/schemas/{model}")
+        schemas.update(schema.pop("$defs", {}))
+        schemas[model.__name__] = schema
+    from typing import get_args
+    from .extracted.contracts.agent_runtime.identifiers import AgentId
+
+    for path in list(contract["paths"]):
+        if "/realtime" in path:
+            del contract["paths"][path]
+    for path, operations in contract["paths"].items():
+        if path.startswith("/v1/code-agents/"):
+            for operation in operations.values():
+                if not isinstance(operation, dict):
+                    continue
+                for parameter in operation.get("parameters", []):
+                    if parameter.get("name") == "agent_id":
+                        parameter["schema"]["enum"] = list(get_args(AgentId))
+    return contract
 
 
 def install_contract(app):

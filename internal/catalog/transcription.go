@@ -6,9 +6,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/textutil"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 func (c Catalog) TranscriptionParameters(ctx context.Context, r protocol.TranscriptionParameterRequest) (protocol.TranscriptionResolution, error) {
@@ -21,7 +21,7 @@ func (c Catalog) TranscriptionParameters(ctx context.Context, r protocol.Transcr
 	for _, p := range v.Providers {
 		for _, m := range p.Models {
 			if m.ID == r.ModelID {
-				found = p.Kind == "openai" && p.Enabled && m.Enabled && slices.Contains(m.Capabilities, "speech_recognition")
+				found = StandardKind(p.Kind) && p.Enabled && m.Enabled && slices.Contains(m.Capabilities, "speech_recognition")
 			}
 		}
 	}

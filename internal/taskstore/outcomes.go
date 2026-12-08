@@ -14,11 +14,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
+	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/google/uuid"
 )
 
@@ -133,7 +133,7 @@ func (s *Store) Settle(ctx context.Context, task Task, outcome protocol.TaskOutc
 		}
 		if current.Outcome == nil {
 			switch current.Status {
-			case "running", "processing", "cancelled", "interrupted", "recoverable":
+			case "running", "processing", "cancelled", "interrupted", "recoverable", "waiting_input", "waiting_auth":
 			default:
 				return Task{}, fault.New(409, "invalid_outcome", "任务状态不能交付此结果")
 			}
@@ -198,7 +198,7 @@ func (s *Store) applyOutcome(ctx context.Context, receipt outcomeReceipt) (task 
 			return nil
 		}
 		switch task.Status {
-		case "running", "processing", "cancelled", "interrupted", "recoverable":
+		case "running", "processing", "cancelled", "interrupted", "recoverable", "waiting_input", "waiting_auth":
 		default:
 			return fault.New(409, "invalid_outcome", "任务状态不能交付此结果")
 		}
@@ -208,7 +208,7 @@ func (s *Store) applyOutcome(ctx context.Context, receipt outcomeReceipt) (task 
 		if len(outcome.Result) > 0 {
 			task.Result = outcome.Result
 		}
-		if prior == "running" || prior == "processing" || prior == "recoverable" {
+		if prior == "running" || prior == "processing" || prior == "recoverable" || prior == "waiting_input" || prior == "waiting_auth" {
 			task.Status = outcome.Status
 			task.Error = outcome.Error
 			if outcome.Status == "completed" {
@@ -216,6 +216,8 @@ func (s *Store) applyOutcome(ctx context.Context, receipt outcomeReceipt) (task 
 			}
 		} else if outcome.Status == "completed" {
 			task.Error = &TaskError{Code: "stopped_result_retained", Message: "本地执行已停止；供应商确认结果已保留"}
+		} else if outcome.Status == "failed" && outcome.Error != nil && outcome.Error.Code == "a2a_cancel_confirmed" {
+			task.Error = outcome.Error
 		} else if outcome.Status == "failed" {
 			task.Error = &TaskError{Code: "stopped_provider_rejected", Message: "本地执行已停止；已收到失败回执，原错误与已有输出已保留"}
 		}

@@ -9,6 +9,8 @@ ProviderKind = Literal[
     "local_ffmpeg",
     "volcengine_image",
     "openai",
+    "openai_responses",
+    "a2a",
     "deepseek",
     "anthropic",
     "volcengine_video",

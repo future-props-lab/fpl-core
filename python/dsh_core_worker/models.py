@@ -120,6 +120,9 @@ class Models:
         )
 
     async def execute(self, task, request, connection, emit, scratch):
+        from .standard_retirement import retired_task, ERROR
+        if retired_task(task):
+            raise CoreError(ERROR["message"], ERROR["code"], status=410)
         if connection.get("kind") == "harness":
             return await self.host(
                 "harness.generate", {"task_id": task["id"], "request": request.model_dump()}
@@ -312,6 +315,3 @@ class Models:
             data, "generated." + mime.split("/")[-1], mime, request.application_id
         )
         return {"resources": [resource], "provider_task_id": task["provider_task_id"]}
-
-    async def voice_command(self, identity, command, value):
-        raise CoreError("当前没有可用的实时语音供应商", "capability_unavailable", status=409)

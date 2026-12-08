@@ -9,7 +9,7 @@ import (
 )
 
 func (b *Broker) scheduleLocked(t taskstore.Task) {
-	if b.closing || b.quiescing || t.Status != "queued" || taskstore.ExecutionOwner(t) != taskstore.ModelOwner || b.active[t.ID] != nil {
+	if b.closing || b.quiescing || t.Status != "queued" || taskstore.ExecutionOwner(t) != taskstore.ModelOwner || b.active[t.ID] != nil || retiredTask(t) {
 		return
 	}
 	run, cancel := context.WithTimeout(context.Background(), time.Hour)
@@ -29,6 +29,16 @@ func (b *Broker) ResumeNativeQueue(ctx context.Context) error {
 	defer b.mu.Unlock()
 	for _, t := range rows {
 		if t.Status != "queued" || taskstore.ExecutionOwner(t) != taskstore.ModelOwner {
+			continue
+		}
+		if retiredTask(t) {
+			if _, err = b.Store.Transition(ctx, t.ID, t.Status, func(task *taskstore.Task) error {
+				task.Status = "interrupted"
+				task.Error = &taskstore.TaskError{Code: "connection_retired", Message: "原接入已退役，未重新提交；历史回执和文件保留"}
+				return nil
+			}); err != nil {
+				return err
+			}
 			continue
 		}
 		cfg, err := b.Store.Config(ctx, "lifecycle:"+t.Request.ApplicationID, json.RawMessage(`{}`))

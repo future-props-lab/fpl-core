@@ -27,6 +27,7 @@ type ModelObservation struct {
 	Problem       *TaskError      `json:"problem,omitempty"`
 	Interrupted   bool            `json:"interrupted"`
 	QueryEvidence bool            `json:"query_evidence,omitempty"`
+	Waiting       string          `json:"waiting,omitempty"`
 }
 
 func (ModelObservation) Format(state fmt.State, _ rune) {
@@ -66,6 +67,9 @@ func modelIssueBinding(task Task) (string, error) {
 }
 
 func validateModelObservation(observation ModelObservation) error {
+	if observation.Waiting != "" && observation.Waiting != "waiting_input" && observation.Waiting != "waiting_auth" && observation.Waiting != "processing" {
+		return fault.New(422, "invalid_agent_wait", "远程智能体等待状态无效")
+	}
 	for _, raw := range []json.RawMessage{observation.Private, observation.Partial} {
 		if len(raw) > 2<<20 || len(raw) != 0 && !json.Valid(raw) {
 			return fault.New(422, "invalid_model_observation", "模型观察无效或超过限制")
@@ -181,6 +185,9 @@ func (s *Store) projectModelObservations(ctx context.Context, journal modelObser
 			return fault.New(409, "model_outcome_confirmed", "任务已有确认结果，未覆盖")
 		}
 		for _, record := range journal.Records {
+			if record.Waiting != "" && (task.Status == "running" || task.Status == "processing" || task.Status == "waiting_input" || task.Status == "waiting_auth") {
+				task.Status = record.Waiting
+			}
 			if record.QueryEvidence {
 				if err := markModelQueryEvidence(task); err != nil {
 					return err

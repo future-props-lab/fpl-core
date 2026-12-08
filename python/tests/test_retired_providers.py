@@ -171,21 +171,13 @@ def test_removed_kinds_are_not_public_or_accepted(kind):
         Connection(id="removed", name="Removed", kind=kind, base_url="https://example.com")
 
 
-def test_realtime_compatibility_endpoints_have_no_provider(tmp_path):
-    origin = "http://testserver"
-    app = create_app(tmp_path / "service", origin=origin)
+def test_realtime_endpoints_are_removed(tmp_path):
+    app = create_app(tmp_path / "service", origin="http://testserver")
     with TestClient(app) as client:
-        session = client.post(
-            "/v1/session", json={"ticket": app.state.access.ticket()}, headers={"Origin": origin}
-        )
-        assert session.status_code == 200
-        assert client.get("/v1/model-test/realtime-options").json() == {"models": []}
-        with client.websocket_connect(
-            "/v1/model-test/realtime", headers={"Origin": origin}
-        ) as socket:
-            assert socket.receive_json()["code"] == "capability_unavailable"
-        contract = client.get("/v1/openapi.json").json()
-        assert "senseaudio" not in json.dumps(contract).lower()
+        accounts = app.state.accounts
+        token, _ = accounts.issue(accounts.initial["id"])
+        response = client.get("/v1/model-test/realtime-options", headers={"Cookie": "core_session=" + token})
+        assert response.status_code == 404
 
 
 def test_shared_message_sanitizer_still_redacts_secrets():
@@ -209,8 +201,8 @@ def test_all_active_accounts_retire_on_service_startup(tmp_path):
             token, _ = accounts.issue(profile["id"])
             response = client.get("/v1/state", headers={"Cookie": "core_session=" + token})
             assert response.status_code == 200, response.text
-            assert [p["id"] for p in response.json()["connections"]["value"]] == ["ark"]
-            assert set(response.json()["defaults"]["value"]) == {"video_generation"}
+            assert response.json()["connections"]["value"] == []
+            assert response.json()["defaults"]["value"] == {}
         for tenant in app.state.account_services.apps.values():
             assert tenant.state.runtime.running == {}
 

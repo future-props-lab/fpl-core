@@ -8,12 +8,32 @@ import (
 	"time"
 
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 func (b Business) installTasks(mux *http.ServeMux) {
+	mux.HandleFunc("POST /v1/tasks/{id}/input", handle(func(w http.ResponseWriter, r *http.Request) error {
+		t, err := b.tenant(r)
+		if err != nil {
+			return err
+		}
+		input, err := jsonio.Decode[protocol.AgentInput](w, r, 2<<20)
+		if err != nil {
+			return err
+		}
+		ctx, err := b.modelCoreContext(r)
+		if err != nil {
+			return err
+		}
+		task, err := t.Execution.ContinueAgent(ctx, r.PathValue("id"), input)
+		if err != nil {
+			return err
+		}
+		jsonio.Write(w, 200, task.Public())
+		return nil
+	}))
 	mux.HandleFunc("POST /v1/tasks", handle(func(w http.ResponseWriter, r *http.Request) error {
 		t, err := b.tenant(r)
 		if err != nil {

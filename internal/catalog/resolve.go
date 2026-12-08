@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 func (c Catalog) Resolve(ctx context.Context, r *protocol.Execution) (Connection, error) {
@@ -61,11 +61,17 @@ func (c Catalog) Resolve(ctx context.Context, r *protocol.Execution) (Connection
 		if p.ID != r.ConnectionID {
 			continue
 		}
+		if RetiredKind(p.Kind) {
+			return Connection{}, fault.New(410, "connection_retired", "此模型接入已退役，请配置兼容协议服务；历史记录与模型文件保留")
+		}
 		if !p.Enabled {
 			return Connection{}, fault.New(422, "connection_disabled", "模型连接已停用")
 		}
 		for _, m := range p.Models {
 			if m.Slug == r.Model && m.Enabled && slices.Contains(m.Capabilities, r.Capability) {
+				if p.Kind == "a2a" {
+					r.Kind = "agent"
+				}
 				reference := credentialReference(p.ID)
 				if strings.HasPrefix(p.Kind, "local_") {
 					reference = ""

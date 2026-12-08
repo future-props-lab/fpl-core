@@ -5,7 +5,7 @@ import { AgentLogo } from "./AgentLogo";
 import { ExternalAgentAccess } from "./ExternalAgentAccess";
 
 const states: Record<string, { label: string; tone: string }> = {
-  unchecked: {label:"未检测",tone:"muted"},
+  unchecked: { label: "未检测", tone: "muted" },
   ready: { label: "已连接", tone: "ok" },
   ready_to_enable: { label: "待启用", tone: "muted" },
   disabled: { label: "未启用", tone: "muted" },
@@ -19,6 +19,13 @@ const states: Record<string, { label: string; tone: string }> = {
 };
 
 const guides = {
+  acp: {
+    binary: "acp-agent",
+    installUrl: "https://agentclientprotocol.com/get-started/agents",
+    title: "配置 ACP 智能体",
+    command: "",
+    instruction: "填写已安装的 ACP 适配器绝对路径；模型列表通过会话协商获取。",
+  },
   codex: {
     binary: "codex",
     installUrl: "https://learn.chatgpt.com/docs/codex/cli",

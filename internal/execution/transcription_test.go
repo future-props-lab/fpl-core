@@ -70,7 +70,7 @@ func TestGoTranscriptionSendsOneOwnedMultipartAndPersistsText(t *testing.T) {
 	defer server.Close()
 	driver := NewHTTPDriver(b.Catalog, library)
 	var output strings.Builder
-	result, err := driver.Execute(ctx, protocol.Execution{Kind: "model", Capability: "speech_recognition", Model: "whisper-1", ResourceIDs: []string{resource.ID}, Parameters: map[string]any{"language": "zh"}}, catalog.Connection{Kind: "openai", BaseURL: server.URL + "/v1", CredentialRef: "test"}, func(text string) error { output.WriteString(text); return nil })
+	result, err := driver.Execute(context.WithValue(ctx, modelAuthorityKey{}, ModelAuthority{id: "synthetic-authorized", check: func(context.Context) error { return nil }}), protocol.Execution{Kind: "model", Capability: "speech_recognition", Model: "whisper-1", ResourceIDs: []string{resource.ID}, Parameters: map[string]any{"language": "zh"}}, catalog.Connection{Kind: "openai", BaseURL: server.URL + "/v1", CredentialRef: "test"}, func(text string) error { output.WriteString(text); return nil })
 	if err != nil || calls != 1 || output.String() != "合成识别文本" || !json.Valid(result) {
 		t.Fatal("ASR receipt", err, calls, output.String())
 	}

@@ -15,15 +15,15 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 type Definition struct{ ID, Name, Prefix string }
 
 func Definitions() []Definition {
-	return []Definition{{"codex", "Codex", "codex"}, {"claude-code", "Claude Code", "claude"}, {"opencode", "OpenCode", "opencode"}, {"dsh", "DeepSeek Harness", "dsh"}, {"pi", "Pi", "pi"}}
+	return []Definition{{"codex", "Codex", "codex"}, {"claude-code", "Claude Code", "claude"}, {"opencode", "OpenCode", "opencode"}, {"dsh", "DeepSeek Harness", "dsh"}, {"pi", "Pi", "pi"}, {"acp", "通用 ACP 智能体", "acp"}}
 }
 
 type Config struct {

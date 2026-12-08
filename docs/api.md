@@ -161,3 +161,7 @@ Core 在已认证的外框、查询 Provider 和页面 Suspense 内挂载首页�
 本地进入与一次性桌面启动签发的产品会话固定有效期为 30 天，session／CSRF cookie 同步设置 `Max-Age=2592000`；退出或撤销仍立即生效。密码登录保持原 24 小时有效期。期限从签发时计算，不自动续期；旧会话需重新登录后取得新期限。
 
 调用方 middleware 只对明确的 password-session／local-session 路由豁免既有 session 与 CSRF 验证，继续验证 Host、Origin 和跨站请求；提供方验证登录 state。`/__desktop/session` 的一次性启动密钥要求不变；普通 `/v1/core/session/local` 仍不可经产品代理调用。浏览器 state 过期后通过产品原 login 入口重取，提示用户再次点击。
+
+## 标准模型与智能体
+
+模型和智能体协议、SDK、参数扩展、回执续接及退役迁移见 [标准模型与智能体接入](standard-model-protocols.md)。远程智能体新增 `waiting_input` / `waiting_auth` 状态及 `task.input` 续接端口。

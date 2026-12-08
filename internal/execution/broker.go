@@ -10,8 +10,8 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/catalog"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 type Emit func(string) error
@@ -154,6 +154,9 @@ func (b *Broker) run(ctx context.Context, id string) {
 	if taskstore.ExecutionOwner(pending) != taskstore.ModelOwner {
 		return
 	}
+	if retiredTask(pending) {
+		return
+	}
 	if err := b.authorizeCredential(ctx, pending.CredentialID); err != nil {
 		_, _ = b.Cancel(context.Background(), id)
 		return
@@ -235,6 +238,14 @@ func (b *Broker) retainObservation(task taskstore.Task, observation taskstore.Mo
 
 func (b *Broker) settle(task taskstore.Task, result json.RawMessage, executionErr error) {
 	result = append(json.RawMessage(nil), result...)
+	var waiting *AgentWaiting
+	if errors.As(executionErr, &waiting) {
+		observation := taskstore.ModelObservation{Private: json.RawMessage(`{"agent_wait":true}`), Partial: result, Waiting: waiting.State}
+		if _, err := b.Store.ObserveModel(context.Background(), task, observation); err != nil {
+			b.retainObservation(task, observation)
+		}
+		return
+	}
 	if executionErr == nil && !json.Valid(result) {
 		executionErr = &OutcomeError{Code: "invalid_result", Message: "执行结果未确认", Uncertain: true}
 	}
@@ -272,7 +283,7 @@ func (b *Broker) settle(task taskstore.Task, result json.RawMessage, executionEr
 	}
 }
 
-func (b *Broker) Cancel(ctx context.Context, id string) (taskstore.Task, error) {
+func (b *Broker) cancelLocal(ctx context.Context, id string) (taskstore.Task, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	t, err := b.Store.Task(ctx, id)

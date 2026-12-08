@@ -47,7 +47,7 @@ class ModelEntryIn(BaseModel):
 
 
 class ModelEntryOut(BaseModel):
-    availability: Literal["ready", "not_installed", "stopped", "unsupported_platform"] = "ready"
+    availability: Literal["ready", "not_installed", "stopped", "unsupported_platform", "retired"] = "ready"
     origin: Literal["user", "role_template"] = "user"
     template_key: str | None = None
     managed_fields: list[str] = Field(default_factory=list)

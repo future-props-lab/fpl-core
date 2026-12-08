@@ -6,7 +6,6 @@ import fcntl
 import json
 import shutil
 import traceback
-from collections import deque
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -40,8 +39,10 @@ class Runtime:
             raise CoreError("此配置已有执行进程", "profile_busy") from None
         self.store = Store(root)
         from .retired_providers import retire_providers
+        from .standard_retirement import retire
 
         try:
+            retire(self.store)
             retire_providers(self.store)
         except BaseException:
             self.store.db.close()
@@ -55,7 +56,6 @@ class Runtime:
         self.host = host
         self.running = {}
         self.gate = asyncio.Semaphore(4)
-        self.voice_events = {}
         self.closing = False
         self.store.recover()
         for task in self.store.tasks(active=True):
@@ -77,11 +77,6 @@ class Runtime:
             raise CoreError("缺少必要请求字段", "validation") from None
 
     async def dispatch(self, method, p):
-        if method == "voice.events":
-            self.store.task(p["id"])
-            return [
-                e for e in self.voice_events.get(p["id"], []) if e["seq"] > int(p.get("after", 0))
-            ]
         if method == "host.event":
             task = self.store.task(p["id"])
             if task["status"] not in ("running", "processing"):
@@ -221,6 +216,9 @@ class Runtime:
                 self.schedule(task["id"])
             return task
         if method == "local.manage":
+            from .standard_retirement import MODEL_IDS, ERROR
+            if p["model_id"] in MODEL_IDS:
+                raise CoreError(ERROR["message"], ERROR["code"], status=410)
             action = p["action"]
             if action not in ("install", "repair", "enable", "stop", "uninstall"):
                 raise CoreError("未知本地模型操作")
@@ -269,8 +267,6 @@ class Runtime:
                 self.store.update(p["id"], status="queued" if local else "recoverable", error=None)
                 self.schedule(p["id"])
             return self.store.task(p["id"])
-        if method == "voice.command":
-            return await self.models.voice_command(p["id"], p["command"], p.get("value", ""))
         raise CoreError("未知接口方法", "method_not_found")
 
     def validate_parameters(self, request):
@@ -372,6 +368,9 @@ class Runtime:
             request.model = request.model or connection.model
             return {**connection.model_dump(), "executable": executable}
         if request.kind == "local":
+            from .standard_retirement import MODEL_IDS, ERROR
+            if request.model in MODEL_IDS:
+                raise CoreError(ERROR["message"], ERROR["code"], status=410)
             from .extracted.config.local_models import definition
 
             model = definition(request.model)
@@ -392,6 +391,9 @@ class Runtime:
             ),
             None,
         )
+        from .standard_retirement import KINDS, ERROR
+        if connection and connection.get("kind") in KINDS:
+            raise CoreError(ERROR["message"], ERROR["code"], status=410)
         if not connection or not connection["enabled"]:
             raise CoreError("请选择已启用的模型连接", "connection_unavailable")
         model = next(
@@ -405,6 +407,12 @@ class Runtime:
         return connection
 
     def schedule(self, identity):
+        from .standard_retirement import retired_task, ERROR
+        task = self.store.task(identity)
+        if retired_task(task):
+            if task["status"] not in TERMINAL:
+                self.store.update(identity, status="interrupted", error=ERROR)
+            return
         if self.closing or identity in self.running:
             return
         run = asyncio.create_task(self.execute(identity))
@@ -431,12 +439,6 @@ class Runtime:
                     self.store.update(identity, status="running")
 
                     async def emit(kind, value):
-                        if kind == "voice" and value.get("type") == "audio":
-                            buffer = self.voice_events.setdefault(identity, deque(maxlen=256))
-                            buffer.append(
-                                {"seq": buffer[-1]["seq"] + 1 if buffer else 1, "value": value}
-                            )
-                            return
                         current = self.store.task(identity)
                         if kind == "assistant_delta":
                             text = current["text"] + value["text"]
@@ -504,7 +506,8 @@ class Runtime:
                 error={"code": code, "message": message},
             )
         finally:
-            if scratch.exists():
+            from .standard_retirement import retired_task
+            if scratch.exists() and not retired_task(self.store.task(identity)):
                 await asyncio.to_thread(shutil.rmtree, scratch)
             await self.notify("task.changed", {"id": identity})
 

@@ -9,8 +9,8 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/catalog"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 // ModelRecovery carries only the original account's saved evidence. The driver
@@ -63,7 +63,7 @@ func (b *Broker) Reconcile(ctx context.Context, id string) (taskstore.Task, erro
 		}
 		return task, fault.New(409, "model_outcome_review_required", "旧未知回执须先显式核验转换；没有重发")
 	}
-	if task.Status != "interrupted" && task.Status != "cancelled" && task.Status != "recoverable" && task.Status != "failed" {
+	if task.Status != "interrupted" && task.Status != "cancelled" && task.Status != "recoverable" && task.Status != "failed" && task.Status != "waiting_input" && task.Status != "waiting_auth" {
 		return task, fault.New(409, "model_attempt_active", "原任务尚未进入核对状态")
 	}
 	evidence, err := b.Store.ModelEvidence(ctx, id)
@@ -123,7 +123,7 @@ func (b *Broker) reconcile(ctx context.Context, task taskstore.Task, actor strin
 		if err != nil {
 			return err
 		}
-		if current.Outcome != nil || !taskstore.Terminal(current.Status) && current.Status != "recoverable" {
+		if current.Outcome != nil || !taskstore.Terminal(current.Status) && current.Status != "recoverable" && current.Status != "waiting_input" && current.Status != "waiting_auth" {
 			return fault.New(409, "model_reconciliation_changed", "原任务已变化，未继续核对")
 		}
 		return nil

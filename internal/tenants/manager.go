@@ -334,6 +334,10 @@ func (m *Manager) Open(ctx context.Context, a protocol.Account) (*Tenant, error)
 			staged.Close()
 		}
 	}()
+	if err := (catalog.Catalog{Store: store, Cipher: cipher}).ArchiveStandardRetirement(ctx); err != nil {
+		store.Close()
+		return nil, err
+	}
 	if err := store.Recover(ctx); err != nil {
 		store.Close()
 		return nil, err

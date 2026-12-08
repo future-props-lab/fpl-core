@@ -14,7 +14,6 @@ USER_PERMISSIONS = READ_PERMISSIONS | {
     "models.use",
     "configuration.manage",
     "diagnostics.model",
-    "diagnostics.realtime",
     "tools.sensitive",
 }
 ADMIN_PERMISSIONS = USER_PERMISSIONS | {"projects.certify", CLOUD_CONTROL_PERMISSION}

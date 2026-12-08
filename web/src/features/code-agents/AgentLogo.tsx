@@ -11,6 +11,12 @@ export function AgentLogo({
   id: Agent["id"];
   size?: number;
 }) {
+  if (id === "acp")
+    return (
+      <span aria-hidden="true" style={{ fontSize: size }}>
+        ◇
+      </span>
+    );
   if (id === "pi")
     return (
       <ResponsiveImage

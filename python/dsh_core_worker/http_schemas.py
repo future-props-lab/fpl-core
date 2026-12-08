@@ -70,6 +70,8 @@ class TaskOut(BaseModel):
         "cancelled",
         "recoverable",
         "interrupted",
+        "waiting_input",
+        "waiting_auth",
     ]
     progress: int
     text: str

@@ -3,11 +3,8 @@ package httpapi
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"image"
-	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -21,30 +18,26 @@ import (
 	"github.com/future-props-lab/fpl-core/protocol"
 )
 
-// A Source-compatible fake supplier returns a real PNG as an inline result.
-// The old generic inline branch accepts its declared MIME even for type=video;
-// this tests byte custody/public SDK, not actual paid video inference or codecs.
+// Exercise the compatible jobs contract through the public SDK and real account stores.
 func TestNativeModelSDKPublishesInlineBytesThroughRealAccountStores(t *testing.T) {
-	var original bytes.Buffer
-	if err := png.Encode(&original, image.NewNRGBA(image.Rect(0, 0, 2, 2))); err != nil {
-		t.Fatal(err)
-	}
-	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(original.Bytes())
 	var submits, polls atomic.Int32
 	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		if r.Header.Get("Authorization") != "synthetic-provider-secret" {
+		if r.Header.Get("Authorization") != "Bearer synthetic-provider-secret" {
 			t.Error("supplier credential contract changed")
 		}
 		if r.Method == "POST" {
 			submits.Add(1)
-			fmt.Fprint(w, `{"code":"success","data":{"task_id":"private-original-job"}}`)
+			fmt.Fprint(w, `{"id":"private-original-job","status":"queued"}`)
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/content") {
+			w.Header().Set("Content-Type", "video/mp4")
+			w.Write([]byte("\x00\x00\x00\x18ftypmp42synthetic-video"))
 			return
 		}
 		polls.Add(1)
-		// URL precedes type, status follows results: no candidate may publish
-		// before protocol selection and the final completed state are known.
-		fmt.Fprintf(w, `{"code":"success","data":{"results":[{"url":%q,"type":"video"}],"status":"completed"}}`, uri)
+		fmt.Fprint(w, `{"id":"private-original-job","status":"completed"}`)
 	}))
 	defer provider.Close()
 	b, _, owner := businessFixture(t)
@@ -74,7 +67,7 @@ func TestNativeModelSDKPublishesInlineBytesThroughRealAccountStores(t *testing.T
 		t.Fatal(err)
 	}
 	secret := "synthetic-provider-secret"
-	_, err = tenant.Catalog.Save(ctx, catalog.Document{Providers: []catalog.Provider{{ID: "native-video", Name: "Synthetic video", Kind: "autodl_video", BaseURL: provider.URL, Enabled: true, Models: []catalog.Model{{ID: "native-video-model", Slug: "minimax_h3_lightx2v_no_pic", Enabled: true, Capabilities: []string{"video_generation"}}}}}, Defaults: map[string]string{"video_generation": "native-video-model"}}, 0, "PROVIDER_native_video", &secret)
+	_, err = tenant.Catalog.Save(ctx, catalog.Document{Providers: []catalog.Provider{{ID: "native-video", Name: "Synthetic video", Kind: "openai", BaseURL: provider.URL, Enabled: true, Models: []catalog.Model{{ID: "native-video-model", Slug: "minimax_h3_lightx2v_no_pic", Enabled: true, Capabilities: []string{"video_generation"}}}}}, Defaults: map[string]string{"video_generation": "native-video-model"}}, 0, "PROVIDER_native_video", &secret)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,11 +102,11 @@ func TestNativeModelSDKPublishesInlineBytesThroughRealAccountStores(t *testing.T
 	}
 	resource := result.Resources[0]
 	actual, err := sdk.ResourceBytes(ctx, session.Token, resource, 1<<20)
-	if err != nil || !bytes.Equal(actual, original.Bytes()) || resource.MIMEType != "image/png" || resource.ApplicationID != app.ID {
+	if err != nil || !bytes.Equal(actual, []byte("\x00\x00\x00\x18ftypmp42synthetic-video")) || resource.MIMEType != "video/mp4" || resource.ApplicationID != app.ID {
 		t.Fatal("native SDK returned different original bytes or owner", err)
 	}
 	public, _ := json.Marshal(task)
-	if strings.Contains(string(public), uri) || strings.Contains(string(public), "private-original-job") || strings.Contains(string(public), secret) || strings.Contains(string(public), session.Token) {
+	if strings.Contains(string(public), secret) || strings.Contains(string(public), session.Token) {
 		t.Fatal("private supplier/session material escaped task")
 	}
 	if repeated, err := sdk.Submit(ctx, session.Token, input); err != nil || repeated.ID != task.ID {

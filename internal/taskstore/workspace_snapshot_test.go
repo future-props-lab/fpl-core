@@ -28,8 +28,14 @@ func TestWorkspaceSnapshotKeepsExactApplicationNamespaceAndUnconfirmedEvidence(t
 	}
 	foreign := request("foreign")
 	foreign.ApplicationID = "dsh-video-editor"
-	if _, _, err = s.Admit(ctx, foreign, json.RawMessage(`{}`)); err != nil {
+	foreignTask, _, err := s.Admit(ctx, foreign, json.RawMessage(`{}`))
+	if err != nil {
 		t.Fatal(err)
+	}
+	for _, key := range []string{"agent-input:" + owned.ID + ":reply", "agent-cancel:" + owned.ID, "agent-input:" + foreignTask.ID + ":reply", "agent-cancel:" + foreignTask.ID} {
+		if _, err = s.SaveConfig(ctx, key, json.RawMessage(`{"state":"issued_intent"}`), 0); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for _, r := range []protocol.Resource{{ID: "owned", ApplicationID: input.ApplicationID}, {ID: "foreign", ApplicationID: foreign.ApplicationID}, {ID: "shared-reference", ApplicationID: "core"}} {
 		if _, err = s.RecordResource(ctx, r); err != nil {
@@ -63,7 +69,7 @@ func TestWorkspaceSnapshotKeepsExactApplicationNamespaceAndUnconfirmedEvidence(t
 	if _, err = json.Marshal(snapshot); err == nil {
 		t.Fatal("private config/task snapshot serialized")
 	}
-	if len(snapshot.state.Configs) != 1 || snapshot.state.Configs[0].Value != string(config) || len(snapshot.state.Tasks) != 1 || snapshot.state.Tasks[0].ID != owned.ID || len(snapshot.state.Resources) != 2 || len(snapshot.state.Artifacts) != 1 || string(snapshot.state.Artifacts[0].Bytes) != string(pending) {
+	if len(snapshot.state.Configs) != 3 || snapshot.state.Configs[2].Value != string(config) || len(snapshot.state.Tasks) != 1 || snapshot.state.Tasks[0].ID != owned.ID || len(snapshot.state.Resources) != 2 || len(snapshot.state.Artifacts) != 1 || string(snapshot.state.Artifacts[0].Bytes) != string(pending) {
 		t.Fatal("snapshot lost original bytes or included foreign controller state")
 	}
 	before, err := s.Task(ctx, owned.ID)

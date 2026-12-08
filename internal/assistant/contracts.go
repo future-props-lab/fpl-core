@@ -11,7 +11,31 @@ import (
 //go:embed contracts.json
 var contractData []byte
 var contracts = sync.OnceValue(func() *contract.Bundle {
-	b, err := contract.New(contractData)
+	var current map[string]any
+	if err := json.Unmarshal(contractData, &current); err != nil {
+		panic(err)
+	}
+	definitions := current["$defs"].(map[string]any)
+	for _, definition := range definitions {
+		object, ok := definition.(map[string]any)
+		if !ok {
+			continue
+		}
+		properties, ok := object["properties"].(map[string]any)
+		if !ok {
+			continue
+		}
+		if field, ok := properties["agent_id"].(map[string]any); ok {
+			if values, ok := field["enum"].([]any); ok {
+				field["enum"] = append(values, "acp")
+			}
+		}
+	}
+	raw, err := json.Marshal(current)
+	if err != nil {
+		panic(err)
+	}
+	b, err := contract.New(raw)
 	if err != nil {
 		panic(err)
 	}

@@ -941,23 +941,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/model-test/realtime-options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Realtime Options */
-        get: operations["realtime_options_v1_model_test_realtime_options_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/fpl-connection": {
         parameters: {
             query?: never;
@@ -3060,6 +3043,49 @@ export interface components {
              */
             action: "create" | "update" | "skip";
         };
+        /** ContentPart */
+        ContentPart: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "text" | "image" | "audio" | "video" | "file" | "tool_call" | "tool_result" | "data";
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Resource Id
+             * @default
+             */
+            resource_id: string;
+            /**
+             * Field
+             * @default
+             */
+            field: string;
+            /**
+             * Call Id
+             * @default
+             */
+            call_id: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Arguments
+             * @default null
+             */
+            arguments: unknown;
+            /**
+             * Data
+             * @default null
+             */
+            data: unknown;
+        };
         /** DeleteOut */
         DeleteOut: {
             /**
@@ -3307,7 +3333,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "user" | "assistant";
+            role: "user" | "assistant" | "system" | "developer" | "tool";
             /**
              * Content
              * @default
@@ -3315,6 +3341,13 @@ export interface components {
             content: string;
             /** Resource Ids */
             resource_ids?: string[];
+            /** Parts */
+            parts?: components["schemas"]["ContentPart"][];
+            /**
+             * Tool Call Id
+             * @default
+             */
+            tool_call_id: string;
         };
         /** ImportResult */
         ImportResult: {
@@ -3987,7 +4020,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "queued" | "running" | "processing" | "completed" | "failed" | "cancelled" | "recoverable" | "interrupted";
+            status: "queued" | "running" | "processing" | "completed" | "failed" | "cancelled" | "recoverable" | "interrupted" | "waiting_input" | "waiting_auth";
             /** Progress */
             progress: number;
             /** Text */
@@ -4010,8 +4043,11 @@ export interface components {
         TaskResultOut: {
             /** Resources */
             resources?: components["schemas"]["ResourceOut"][];
-            /** Usage */
-            usage?: {
+            /**
+             * Usage
+             * @default null
+             */
+            usage: {
                 [key: string]: unknown;
             } | null;
         } & {
@@ -4341,37 +4377,40 @@ export interface components {
         };
         /** AgentOut */
         AgentOut: {
-            /** Available */
-            available: boolean;
-            /** Enabled */
-            enabled: boolean;
-            /** Executable */
-            executable: string;
-            /** Harness Efforts */
-            harness_efforts?: components["schemas"]["NamedOption"][];
-            /** Harness Options Model */
-            harness_options_model?: string | null;
             /**
              * Id
              * @enum {string}
              */
-            id: "codex" | "claude-code" | "opencode" | "dsh" | "pi";
+            id: "codex" | "claude-code" | "opencode" | "dsh" | "pi" | "acp";
+            /** Name */
+            name: string;
+            /** Executable */
+            executable: string;
+            /** Version */
+            version: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Available */
+            available: boolean;
+            /** Status */
+            status: string;
             /** Message */
             message: string;
+            /** Models */
+            models?: components["schemas"]["ModelOption"][];
+            /**
+             * Harness Options Model
+             * @default null
+             */
+            harness_options_model: string | null;
+            /** Harness Efforts */
+            harness_efforts?: components["schemas"]["NamedOption"][];
             /**
              * Model Catalog
              * @default not_checked
              * @enum {string}
              */
             model_catalog: "not_checked" | "discovered" | "preset" | "unavailable";
-            /** Models */
-            models?: components["schemas"]["ModelOption"][];
-            /** Name */
-            name: string;
-            /** Status */
-            status: string;
-            /** Version */
-            version: string;
         };
         /** BatchDeleteIn */
         BatchDeleteIn: {
@@ -4761,29 +4800,29 @@ export interface components {
         };
         /** ModelEntryIn */
         ModelEntryIn: {
-            /** Capabilities */
-            capabilities?: ("speech_synthesis" | "chat" | "vision" | "tools" | "image_generation" | "video_generation" | "video_enhancement" | "speech_recognition" | "voice" | "audio_generation")[];
-            /** Categories */
-            categories?: ("text_generation" | "other_general" | "speech_synthesis" | "speech_recognition" | "music_generation" | "video_generation" | "video_enhancement" | "image_generation" | "end_to_end_speech")[];
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /**
-             * Enabled
-             * @default true
-             */
-            enabled: boolean;
             /** Expected Catalog Revision */
             expected_catalog_revision: number;
+            /** Slug */
+            slug: string;
             /**
              * Label
              * @default
              */
             label: string;
-            /** Slug */
-            slug: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Capabilities */
+            capabilities?: ("speech_synthesis" | "chat" | "vision" | "tools" | "image_generation" | "video_generation" | "video_enhancement" | "speech_recognition" | "voice" | "audio_generation")[];
+            /** Categories */
+            categories?: ("text_generation" | "other_general" | "speech_synthesis" | "speech_recognition" | "music_generation" | "video_generation" | "video_enhancement" | "image_generation" | "end_to_end_speech")[];
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
         };
         /** ModelEntryOut */
         ModelEntryOut: {
@@ -4792,33 +4831,36 @@ export interface components {
              * @default ready
              * @enum {string}
              */
-            availability: "ready" | "not_installed" | "stopped" | "unsupported_platform";
-            /** Capabilities */
-            capabilities: ("speech_synthesis" | "chat" | "vision" | "tools" | "image_generation" | "video_generation" | "video_enhancement" | "speech_recognition" | "voice" | "audio_generation")[];
-            /** Categories */
-            categories: ("text_generation" | "other_general" | "speech_synthesis" | "speech_recognition" | "music_generation" | "video_generation" | "video_enhancement" | "image_generation" | "end_to_end_speech")[];
-            /** Description */
-            description: string;
-            /** Enabled */
-            enabled: boolean;
-            /** Id */
-            id: string;
-            /** Label */
-            label: string;
-            /** Managed Fields */
-            managed_fields?: string[];
+            availability: "ready" | "not_installed" | "stopped" | "unsupported_platform" | "retired";
             /**
              * Origin
              * @default user
              * @enum {string}
              */
             origin: "user" | "role_template";
+            /**
+             * Template Key
+             * @default null
+             */
+            template_key: string | null;
+            /** Managed Fields */
+            managed_fields?: string[];
+            /** Id */
+            id: string;
             /** Provider Id */
             provider_id: string;
             /** Slug */
             slug: string;
-            /** Template Key */
-            template_key?: string | null;
+            /** Label */
+            label: string;
+            /** Description */
+            description: string;
+            /** Capabilities */
+            capabilities: ("speech_synthesis" | "chat" | "vision" | "tools" | "image_generation" | "video_generation" | "video_enhancement" | "speech_recognition" | "voice" | "audio_generation")[];
+            /** Categories */
+            categories: ("text_generation" | "other_general" | "speech_synthesis" | "speech_recognition" | "music_generation" | "video_generation" | "video_enhancement" | "image_generation" | "end_to_end_speech")[];
+            /** Enabled */
+            enabled: boolean;
         };
         /** ModelMutationOut */
         ModelMutationOut: {
@@ -4828,11 +4870,6 @@ export interface components {
         };
         /** ModelOption */
         ModelOption: {
-            /**
-             * Fast Available
-             * @default false
-             */
-            fast_available: boolean;
             /** Id */
             id: string;
             /** Label */
@@ -4841,6 +4878,11 @@ export interface components {
             reasoning_efforts?: ("none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | "ultra")[];
             /** Variants */
             variants?: components["schemas"]["NamedOption"][];
+            /**
+             * Fast Available
+             * @default false
+             */
+            fast_available: boolean;
         };
         /** ModelSupplierIn */
         ModelSupplierIn: {
@@ -5521,32 +5563,35 @@ export interface components {
         };
         /** ProviderIn */
         ProviderIn: {
+            /** Expected Catalog Revision */
+            expected_catalog_revision: number;
+            /** Name */
+            name: string;
             /**
-             * Api Key
-             * @default
+             * Supplier Id
+             * @default null
              */
-            api_key: string;
+            supplier_id: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "local_qwen_tts" | "local_zonos_tts" | "local_relayvsr" | "local_ffmpeg" | "volcengine_image" | "openai" | "openai_responses" | "a2a" | "deepseek" | "anthropic" | "volcengine_video" | "zealman_video" | "autodl_video";
             /**
              * Base Url
              * @default
              */
             base_url: string;
             /**
+             * Api Key
+             * @default
+             */
+            api_key: string;
+            /**
              * Enabled
              * @default true
              */
             enabled: boolean;
-            /** Expected Catalog Revision */
-            expected_catalog_revision: number;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "local_qwen_tts" | "local_zonos_tts" | "local_relayvsr" | "local_ffmpeg" | "volcengine_image" | "openai" | "deepseek" | "anthropic" | "volcengine_video" | "zealman_video" | "autodl_video";
-            /** Name */
-            name: string;
-            /** Supplier Id */
-            supplier_id?: string | null;
         };
         /** ProviderMutationOut */
         ProviderMutationOut: {
@@ -5556,37 +5601,43 @@ export interface components {
         };
         /** ProviderOut */
         ProviderOut: {
-            /** Api Key Hint */
-            api_key_hint: string;
-            /** Base Url */
-            base_url: string;
-            /** Enabled */
-            enabled: boolean;
-            /** Has Api Key */
-            has_api_key: boolean;
-            /** Id */
-            id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "local_qwen_tts" | "local_zonos_tts" | "local_relayvsr" | "local_ffmpeg" | "volcengine_image" | "openai" | "deepseek" | "anthropic" | "volcengine_video" | "zealman_video" | "autodl_video";
-            /** Managed Fields */
-            managed_fields?: string[];
-            /** Models */
-            models: components["schemas"]["ModelEntryOut"][];
-            /** Name */
-            name: string;
             /**
              * Origin
              * @default user
              * @enum {string}
              */
             origin: "user" | "role_template";
-            /** Supplier Id */
-            supplier_id?: string | null;
-            /** Template Key */
-            template_key?: string | null;
+            /**
+             * Template Key
+             * @default null
+             */
+            template_key: string | null;
+            /** Managed Fields */
+            managed_fields?: string[];
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Supplier Id
+             * @default null
+             */
+            supplier_id: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "local_qwen_tts" | "local_zonos_tts" | "local_relayvsr" | "local_ffmpeg" | "volcengine_image" | "openai" | "openai_responses" | "a2a" | "deepseek" | "anthropic" | "volcengine_video" | "zealman_video" | "autodl_video";
+            /** Base Url */
+            base_url: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Has Api Key */
+            has_api_key: boolean;
+            /** Api Key Hint */
+            api_key_hint: string;
+            /** Models */
+            models: components["schemas"]["ModelEntryOut"][];
         };
         /** RealtimeNumberParameterOut */
         RealtimeNumberParameterOut: {
@@ -6012,6 +6063,18 @@ export interface components {
             video_subject_to_replace?: string | null;
             /** Width */
             width?: number | null;
+        };
+        /** AgentInput */
+        AgentInput: {
+            /** Request Id */
+            request_id: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /** Parts */
+            parts?: components["schemas"]["ContentPart"][];
         };
         /** AccountList */
         AccountList: {
@@ -8471,26 +8534,6 @@ export interface operations {
             };
         };
     };
-    realtime_options_v1_model_test_realtime_options_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RealtimeVoiceOptionsOut"];
-                };
-            };
-        };
-    };
     status_v1_fpl_connection_get: {
         parameters: {
             query?: never;
@@ -9777,7 +9820,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                agent_id: "codex" | "claude-code" | "opencode" | "dsh" | "pi";
+                agent_id: "codex" | "claude-code" | "opencode" | "dsh" | "pi" | "acp";
             };
             cookie?: never;
         };

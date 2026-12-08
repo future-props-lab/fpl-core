@@ -241,7 +241,6 @@ def test_catalog_empty_agents_local_models_and_all_read_pages(service):
         "/v1/code-agents",
         "/v1/resources",
         "/v1/tasks",
-        "/v1/model-test/realtime-options",
     ]:
         response = client.get(url)
         assert response.status_code == 200, (url, response.text)

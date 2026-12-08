@@ -2,4 +2,4 @@
 
 from typing import Literal
 
-AgentId = Literal["codex", "claude-code", "opencode", "dsh", "pi"]
+AgentId = Literal["codex", "claude-code", "opencode", "dsh", "pi", "acp"]

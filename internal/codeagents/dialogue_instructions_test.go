@@ -30,23 +30,14 @@ func TestRealDialogueDeliversOwnedInstructionAndPersistsNativeAcknowledgement(t 
 	}
 	t.Setenv("CLAUDE_CONFIG_DIR", profile)
 	cli := filepath.Join(runtime.root, "fake-instruction-claude")
-	script := fmt.Sprintf(`#!%s
-import json,sys
-initial=json.loads(sys.stdin.readline())
-assert initial['type']=='user'
-print(json.dumps({'type':'system','subtype':'init'}),flush=True)
-interrupt=json.loads(sys.stdin.readline())
-assert interrupt['type']=='control_request' and interrupt['request']['subtype']=='interrupt'
-print(json.dumps({'type':'result','subtype':'error_during_execution'}),flush=True)
-extra=json.loads(sys.stdin.readline())
-assert extra['type']=='user' and '追加 中文' in extra['message']['content']
-print(json.dumps(extra),flush=True)
-print(json.dumps({'type':'stream_event','event':{'delta':{'type':'text_delta','text':'synthetic reply after instruction'}}}),flush=True)
-print(json.dumps({'type':'result','subtype':'success','user_message_uuids':[extra['uuid']]}),flush=True)
-`, p.Python)
-	if err := os.WriteFile(cli, []byte(script), 0700); err != nil {
-		t.Fatal(err)
-	}
+	cli = writeACP(t, p, runtime.root, `    elif method=='session/prompt':
+        text=''.join(p.get('text','') for p in params['prompt'])
+        if '追加 中文' in text:
+            chunk('synthetic reply after instruction');reply(req,{'stopReason':'end_turn'})
+        else:pending=req
+    elif method=='session/cancel':reply(pending,{'stopReason':'cancelled'})
+`)
+
 	root, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -108,7 +99,7 @@ print(json.dumps({'type':'result','subtype':'success','user_message_uuids':[extr
 			return owned.SettleInstruction(ctx, raw)
 		},
 	}
-	outcome, err := p.RunDialogue(ctx, DialoguePlan{RuntimePath: runtime.root, AgentID: "claude-code", Executable: cli, Prompt: "synthetic instruction proof"}, callbacks)
+	outcome, err := p.RunDialogue(ctx, DialoguePlan{RuntimePath: runtime.root, AgentID: "acp", Executable: cli, Prompt: "synthetic instruction proof"}, callbacks)
 	if err != nil || outcome.Status != "completed" || !submitted.Load() || acknowledged.Load() != 1 {
 		t.Fatal("native instruction handshake", outcome, submitted.Load(), acknowledged.Load(), err)
 	}

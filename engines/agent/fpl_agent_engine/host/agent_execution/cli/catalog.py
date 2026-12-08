@@ -102,6 +102,10 @@ async def inspect_executable(agent_id, path, *, codex_profile=None):
             "message": "未找到可执行 CLI，请安装后重新检测",
         }
     try:
+        from .standard_acp import adapter_path
+        adapter_path(agent_id, path)
+        if agent_id == "acp":
+            return {**result, "available":True, "status":"ready", "message":"ACP 可执行入口已配置"}
         code, output = await _probe_output(path, ["--version"])
         version = re.search(rb"(\d+)\.(\d+)\.(\d+)", output)
         if code or not version or tuple(map(int, version.groups())) < definition.minimum:
@@ -210,16 +214,11 @@ async def inspect_connection(
                 result["model_catalog"] = "unavailable"
                 logger.warning("%s model discovery failed (%s)", agent_id, type(exc).__name__)
 
-        if result["available"] and profile is not None:
-            async with probe_codex(path, profile) as request:
-                if discover_models:
-                    await populate_models(lambda: codex_models(request))
-        elif result["available"] and discover_models and agent_id != "codex":
-            await populate_models(
-                lambda: read_model_catalog(
-                    agent_id, path, **({"harness_model": harness_model} if harness_model else {})
-                )
-            )
+        if result["available"]:
+            from .standard_acp import probe
+            await populate_models(lambda: probe(agent_id, path, settings.runtime_path, selected_model=harness_model))
+            if result.get("model_catalog") == "unavailable":
+                result.update(available=False, status="probe_failed", message="ACP 会话协商失败，请检查适配器与登录状态")
         return result
     except Exception as exc:
         logger.warning("CLI detection failed for %s (%s)", agent_id, type(exc).__name__)

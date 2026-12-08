@@ -18,6 +18,9 @@ def restore(core_root):
                 pass
 
             for identity in enabled:
+                from .standard_retirement import MODEL_IDS
+                if identity in MODEL_IDS:
+                    continue
                 model = definition(identity)
                 if not installer.is_installed(model):
                     await installer.install(model, report, repair=True)

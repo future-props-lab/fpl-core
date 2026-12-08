@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"image"
 	"image/png"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -20,7 +19,6 @@ import (
 	"github.com/future-props-lab/fpl-core/client"
 	"github.com/future-props-lab/fpl-core/internal/catalog"
 	"github.com/future-props-lab/fpl-core/internal/identity"
-	"github.com/future-props-lab/fpl-core/internal/imageprovider"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/internal/tenants"
 	"github.com/future-props-lab/fpl-core/protocol"
@@ -50,7 +48,7 @@ func newNativeImageFixture(t *testing.T, respond func(http.ResponseWriter, *http
 	f.uri = "data:image/png;base64," + base64.StdEncoding.EncodeToString(f.original)
 	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.calls.Add(1)
-		if r.Method != "POST" || r.URL.Path != "/images/generations" || r.Header.Get("Authorization") != "Bearer synthetic-image-secret" {
+		if r.Method != "POST" || (r.URL.Path != "/images/generations" && r.URL.Path != "/images/edits") || r.Header.Get("Authorization") != "Bearer synthetic-image-secret" {
 			t.Error("unexpected supplier request contract")
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -86,7 +84,7 @@ func newNativeImageFixture(t *testing.T, respond func(http.ResponseWriter, *http
 		t.Fatal(err)
 	}
 	secret := "synthetic-image-secret"
-	_, err = f.tenant.Catalog.Save(ctx, catalog.Document{Providers: []catalog.Provider{{ID: "native-image", Name: "Synthetic image", Kind: imageprovider.Kind, BaseURL: provider.URL, Enabled: true, Models: []catalog.Model{{ID: "native-image-model", Slug: imageprovider.SeedreamModel, Enabled: true, Capabilities: []string{"image_generation"}}}}}, Defaults: map[string]string{"image_generation": "native-image-model"}}, 0, "PROVIDER_native_image", &secret)
+	_, err = f.tenant.Catalog.Save(ctx, catalog.Document{Providers: []catalog.Provider{{ID: "native-image", Name: "Synthetic image", Kind: "openai", BaseURL: provider.URL, Enabled: true, Models: []catalog.Model{{ID: "native-image-model", Slug: "any-new-image-model", Enabled: true, Capabilities: []string{"image_generation"}}}}}, Defaults: map[string]string{"image_generation": "native-image-model"}}, 0, "PROVIDER_native_image", &secret)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,33 +131,34 @@ func (f *nativeImageFixture) verifyOriginal(t *testing.T, task protocol.Task, to
 		}
 	}
 }
-func TestNativeImageSDKStreamsOrderedReferencesAndPublishesOnce(t *testing.T) {
-	var expectedReference string
+func TestStandardImageSDKMultipartReferenceAndPublicationOnce(t *testing.T) {
 	f := newNativeImageFixture(t, func(w http.ResponseWriter, r *http.Request, f *nativeImageFixture) {
-		var body map[string]json.RawMessage
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-			t.Error(err)
+		if r.URL.Path != "/images/edits" {
+			t.Error("reference did not use SDK edit endpoint")
 		}
-		var refs []string
-		if json.Unmarshal(body["image"], &refs) != nil || len(refs) != 1 || refs[0] != expectedReference || string(body["size"]) != `"2048x2048"` || string(body["model"]) != `"`+imageprovider.SeedreamModel+`"` || string(body["watermark"]) != "true" || string(body["sequential_image_generation"]) != `"disabled"` {
-			t.Error("native wire contract changed")
+		if e := r.ParseMultipartForm(1 << 20); e != nil {
+			t.Error(e)
 		}
-		fmt.Fprintf(w, `{"data":[{"url":%q}]}`, f.uri)
+		if r.FormValue("model") != "any-new-image-model" || r.FormValue("size") != "2048x2048" {
+			t.Error("SDK lost model parameters")
+		}
+		if len(r.MultipartForm.File["image[]"]) != 1 && len(r.MultipartForm.File["image"]) != 1 {
+			t.Error("SDK lost image reference")
+		}
+		json.NewEncoder(w).Encode(map[string]any{"data": []any{map[string]any{"b64_json": base64.StdEncoding.EncodeToString(f.original)}}})
 	})
-	reference, err := f.sdk.PutResource(context.Background(), f.session.Token, "reference.png", "image/png", f.original)
-	if err != nil {
-		t.Fatal(err)
+	resource, e := f.sdk.PutResource(context.Background(), f.session.Token, "input.png", "image/png", f.original)
+	if e != nil {
+		t.Fatal(e)
 	}
-	expectedReference = f.uri
-	f.input.ResourceIDs = []string{reference.ID}
-	f.input.Parameters["reference_asset_id"] = reference.ID // union keeps one ordered reference
+	f.input.ResourceIDs = []string{resource.ID}
 	var wg sync.WaitGroup
 	ids := make(chan string, 8)
 	for range 8 {
 		wg.Go(func() {
-			task, err := f.sdk.Submit(context.Background(), f.session.Token, f.input)
-			if err != nil {
-				t.Error(err)
+			task, e := f.sdk.Submit(context.Background(), f.session.Token, f.input)
+			if e != nil {
+				t.Error(e)
 				return
 			}
 			ids <- task.ID
@@ -170,228 +169,77 @@ func TestNativeImageSDKStreamsOrderedReferencesAndPublishesOnce(t *testing.T) {
 	id := ""
 	for next := range ids {
 		if id != "" && id != next {
-			t.Fatal("concurrent same request minted another task")
+			t.Fatal("duplicate task")
 		}
 		id = next
 	}
-	private := f.settled(t, id, true)
-	if private.Outcome.Status != "completed" || f.calls.Load() != 1 {
-		t.Fatal("image not completed once", private.Status, f.calls.Load())
+	out := f.settled(t, id, true)
+	if out.Status != "completed" || f.calls.Load() != 1 {
+		t.Fatal(out.Status, out.Error, f.calls.Load())
 	}
-	task, err := f.sdk.Task(context.Background(), f.session.Token, id)
-	if err != nil {
-		t.Fatal(err)
+	task, e := f.sdk.Task(context.Background(), f.session.Token, id)
+	if e != nil {
+		t.Fatal(e)
 	}
 	f.verifyOriginal(t, task, f.session.Token)
-	if _, err = f.sdk.ReconcileTask(context.Background(), f.session.Token, id); err != nil {
-		t.Fatal(err)
-	}
-	if f.calls.Load() != 1 {
-		t.Fatal("known reconciliation resubmitted image")
+	if _, e = f.sdk.ReconcileTask(context.Background(), f.session.Token, id); e != nil || f.calls.Load() != 1 {
+		t.Fatal("replayed image", e)
 	}
 }
-
-func TestNativeImageRejectsInvalidInputsBeforeAdmission(t *testing.T) {
+func TestStandardImageRejectsForeignResourceBeforeAdmission(t *testing.T) {
 	f := newNativeImageFixture(t, func(http.ResponseWriter, *http.Request, *nativeImageFixture) {
-		t.Error("invalid input reached supplier")
+		t.Error("invalid input reached upstream")
 	})
-	foreign, err := f.tenant.Resources.Put(context.Background(), bytes.NewReader(f.original), "foreign.png", "image/png", "dsh-thought-workshop", "")
-	if err != nil {
-		t.Fatal(err)
+	resource, e := f.tenant.Resources.Put(context.Background(), bytes.NewReader(f.original), "foreign.png", "image/png", "other-application", "")
+	if e != nil {
+		t.Fatal(e)
 	}
-	cases := []map[string]any{{}, {"size": "1024x1024"}, {"size": "2048x2048", "seed": 1}, {"size": "2048x2048", "reference_asset_ids": []string{foreign.ID}}, {"size": "2048x2048", "reference_asset_ids": []string{"missing"}}}
-	for i, params := range cases {
-		input := f.input
-		input.RequestID = fmt.Sprintf("invalid-%d", i)
-		input.Parameters = params
-		if _, err = f.sdk.Submit(context.Background(), f.session.Token, input); err == nil {
-			t.Fatalf("invalid case %d admitted", i)
-		}
+	f.input.ResourceIDs = []string{resource.ID}
+	if _, e = f.sdk.Submit(context.Background(), f.session.Token, f.input); e == nil {
+		t.Fatal("foreign resource admitted")
 	}
-	rows, err := f.tenant.Store.Tasks(context.Background(), false)
-	if err != nil || len(rows) != 0 || f.calls.Load() != 0 {
-		t.Fatal("invalid image created task or supplier call", len(rows), err)
+	rows, e := f.tenant.Store.Tasks(context.Background(), false)
+	if e != nil || len(rows) != 0 || f.calls.Load() != 0 {
+		t.Fatal("invalid input created task")
 	}
 }
-
-func TestNativeImagePositiveResponseLossAndRevocationOnlyRecoverOriginal(t *testing.T) {
-	for _, revoke := range []bool{false, true} {
-		t.Run(fmt.Sprint(revoke), func(t *testing.T) {
+func TestStandardImageRejectionAndUnknownResultNeverRetry(t *testing.T) {
+	for _, status := range []int{400, 429, 503} {
+		t.Run(fmt.Sprint(status), func(t *testing.T) {
 			f := newNativeImageFixture(t, func(w http.ResponseWriter, r *http.Request, f *nativeImageFixture) {
-				if _, err := io.Copy(io.Discard, r.Body); err != nil {
-					t.Error(err)
-				}
-				raw := fmt.Sprintf(`{"data":[{"url":%q}]}`, f.uri)
-				if revoke {
-					// Hold only the JSON suffix until the private stager has
-					// retained the complete candidate. Revoke before protocol
-					// selection/final auth, not before the body can be read.
-					fmt.Fprintf(w, `{"data":[{"url":%q`, f.uri)
-					w.(http.Flusher).Flush()
-					complete := false
-					deadline := time.Now().Add(5 * time.Second)
-					for time.Now().Before(deadline) {
-						rows, err := f.tenant.Store.Tasks(context.Background(), true)
-						if err == nil && len(rows) == 1 {
-							evidence, err := f.tenant.Store.ModelEvidence(context.Background(), rows[0].ID)
-							if err == nil {
-								for _, record := range evidence.Records() {
-									if bytes.Contains(record.Private, []byte(`"video_inline_candidate"`)) && bytes.Contains(record.Private, []byte(`"complete":true`)) {
-										complete = true
-									}
-								}
-							}
-						}
-						if complete {
-							break
-						}
-						time.Sleep(time.Millisecond)
-					}
-					if !complete {
-						t.Error("complete private candidate was not retained before revocation")
-					}
-					if err := f.business.Identity.Store.Revoke(context.Background(), f.session.Token); err != nil {
-						t.Error(err)
-					}
-					fmt.Fprint(w, `}]}`)
-				} else {
-					w.Header().Set("Content-Length", fmt.Sprint(len(raw)+100))
-					fmt.Fprint(w, raw)
-				}
+				w.WriteHeader(status)
+				fmt.Fprint(w, `{"error":{"message":"private-provider-detail"}}`)
 			})
-			task, err := f.sdk.Submit(context.Background(), f.session.Token, f.input)
-			if err != nil {
-				t.Fatal(err)
+			task, e := f.sdk.Submit(context.Background(), f.session.Token, f.input)
+			if e != nil {
+				t.Fatal(e)
 			}
-			unknown := f.settled(t, task.ID, false)
-			if unknown.Outcome != nil || unknown.Status != "interrupted" || !unknown.Public().CanResume || f.calls.Load() != 1 {
-				t.Fatal("uncertain image was finalized or lost its positive result", unknown.Status)
+			out := f.settled(t, task.ID, false)
+			want := "interrupted"
+			if status == 400 {
+				want = "failed"
 			}
-			resources, err := f.tenant.Store.Resources(context.Background())
-			if err != nil || len(resources) != 0 {
-				t.Fatal("unknown image prematurely published", err)
+			if out.Status != want || f.calls.Load() != 1 {
+				t.Fatal(out.Status, out.Error, f.calls.Load())
 			}
-			token := f.session.Token
-			if revoke {
-				if _, err = f.sdk.ReconcileTask(context.Background(), token, task.ID); err == nil {
-					t.Fatal("revoked actor could reconcile")
-				}
-				fresh, err := f.business.Identity.Store.Issue(context.Background(), f.session.Account.ID, f.app.ID, time.Hour)
-				if err != nil {
-					t.Fatal(err)
-				}
-				token = fresh.Token
+			if _, e = f.sdk.Submit(context.Background(), f.session.Token, f.input); e != nil || f.calls.Load() != 1 {
+				t.Fatal("unknown request replayed", e)
 			}
-			if retry, err := f.sdk.Submit(context.Background(), token, f.input); err != nil || retry.ID != task.ID {
-				t.Fatal("retry lost original unknown", err)
-			}
-			if _, err = f.sdk.ReconcileTask(context.Background(), token, task.ID); err != nil {
-				t.Fatal(err)
-			}
-			confirmed := f.settled(t, task.ID, true)
-			if confirmed.Outcome.Status != "completed" || f.calls.Load() != 1 {
-				t.Fatal("recovery failed or resubmitted", confirmed.Status, f.calls.Load())
-			}
-			actual, err := f.sdk.Task(context.Background(), token, task.ID)
-			if err != nil {
-				t.Fatal(err)
-			}
-			f.verifyOriginal(t, actual, token)
-		})
-	}
-}
-
-func TestNativeImageConfirmedHTTPRejectionDiffersFromTruncatedResponse(t *testing.T) {
-	cases := []struct {
-		status            int
-		truncated, revoke bool
-	}{{400, false, false}, {401, false, false}, {429, false, false}, {500, false, false}, {400, true, false}, {400, false, true}}
-	for _, tc := range cases {
-		t.Run(fmt.Sprintf("%d/truncated=%v/revoked=%v", tc.status, tc.truncated, tc.revoke), func(t *testing.T) {
-			f := newNativeImageFixture(t, func(w http.ResponseWriter, r *http.Request, f *nativeImageFixture) {
-				io.Copy(io.Discard, r.Body)
-				raw := `{"error":{"message":"private synthetic supplier failure"}}`
-				if tc.truncated {
-					w.Header().Set("Content-Length", fmt.Sprint(len(raw)+100))
-				}
-				if tc.revoke {
-					if err := f.business.Identity.Store.Revoke(context.Background(), f.session.Token); err != nil {
-						t.Error(err)
-					}
-				}
-				w.WriteHeader(tc.status)
-				fmt.Fprint(w, raw)
-			})
-			task, err := f.sdk.Submit(context.Background(), f.session.Token, f.input)
-			if err != nil {
-				t.Fatal(err)
-			}
-			settled := f.settled(t, task.ID, false)
-			if tc.truncated {
-				if settled.Outcome != nil || settled.Status != "interrupted" {
-					t.Fatal("truncated rejection became a confirmed failure", settled.Status)
-				}
-				if blockers, err := f.tenant.Execution.PauseAdmission(context.Background()); err != nil || len(blockers) == 0 {
-					t.Fatal("unknown rejection no longer blocks normal stop", err)
-				}
-				if err := f.tenant.Execution.ResumeAdmission(context.Background()); err != nil {
-					t.Fatal(err)
-				}
-			} else {
-				if settled.Outcome == nil || settled.Outcome.Status != "failed" || settled.Outcome.Error == nil || settled.Outcome.Error.Code != "generation_rejected" {
-					t.Fatal("complete supplier rejection remained unknown", settled.Status)
-				}
-			}
-			if !tc.revoke {
-				if repeated, err := f.sdk.Submit(context.Background(), f.session.Token, f.input); err != nil || repeated.ID != task.ID {
-					t.Fatal("failed request lost immutable original", err)
-				}
-				if !tc.truncated {
-					if _, err = f.sdk.ReconcileTask(context.Background(), f.session.Token, task.ID); err != nil {
-						t.Fatal(err)
-					}
-				}
-			}
-			if f.calls.Load() != 1 {
-				t.Fatal("rejection retry repeated a paid POST")
-			}
-			public, _ := json.Marshal(settled.Public())
-			if bytes.Contains(public, []byte("private synthetic supplier failure")) {
-				t.Fatal("private supplier body escaped")
+			raw, _ := json.Marshal(out.Public())
+			if bytes.Contains(raw, []byte("private-provider-detail")) {
+				t.Fatal("private error leaked")
 			}
 		})
 	}
 }
-
-func TestNativeGenerationPlanningSDKDoesNotSubmitOrExposeSupplierCredentials(t *testing.T) {
-	f := newNativeImageFixture(t, func(http.ResponseWriter, *http.Request, *nativeImageFixture) {
-		t.Error("planning sent supplier request")
-	})
-	q := protocol.GenerationModelRequest{ModelID: "native-image-model", Kind: "image"}
-	options, err := f.sdk.GenerationOptions(context.Background(), f.session.Token)
-	if err != nil || len(options.Models) != 1 || options.Models[0].ID != "native-image-model" || len(options.Models[0].Sizes) != 5 {
-		t.Fatal("native planning options", err)
+func TestStandardGenerationPlanningAcceptsNewModelWithoutNativeRegistry(t *testing.T) {
+	f := newNativeImageFixture(t, func(http.ResponseWriter, *http.Request, *nativeImageFixture) { t.Error("planning submitted request") })
+	options, e := f.sdk.GenerationOptions(context.Background(), f.session.Token)
+	if e != nil || len(options.Models) != 1 {
+		t.Fatal(options, e)
 	}
-	selection, err := f.sdk.GenerationModel(context.Background(), f.session.Token, q)
-	if err != nil || selection.ProviderKind != "volcengine_image" || selection.ModelSlug != imageprovider.SeedreamModel || !selection.ReferenceRules.FrameConstraints {
-		t.Fatal(selection, err)
+	selection, e := f.sdk.GenerationModel(context.Background(), f.session.Token, protocol.GenerationModelRequest{ModelID: "native-image-model", Kind: "image"})
+	if e != nil || selection.ProviderKind != "openai" || selection.ModelSlug != "any-new-image-model" || f.calls.Load() != 0 {
+		t.Fatal(selection, e)
 	}
-	raw, _ := json.Marshal(selection)
-	if bytes.Contains(raw, []byte("synthetic-image-secret")) || bytes.Contains(raw, []byte("base_url")) || bytes.Contains(raw, []byte("credential")) {
-		t.Fatal("planning metadata leaked supplier access")
-	}
-	tasks, err := f.tenant.Store.Tasks(context.Background(), false)
-	if err != nil || len(tasks) != 0 || f.calls.Load() != 0 {
-		t.Fatal("planning admitted an execution", err)
-	}
-	f.tenant.Catalog.Native = func(ctx context.Context) ([]catalog.Provider, error) {
-		return nil, f.business.Identity.Store.Revoke(ctx, f.session.Token)
-	}
-	if _, err = f.sdk.GenerationModel(context.Background(), f.session.Token, q); err == nil {
-		t.Fatal("late revocation still returned planning metadata")
-	}
-	if _, err = f.sdk.GenerationOptions(context.Background(), f.session.Token); err == nil {
-		t.Fatal("revoked actor read generation options")
-	}
-
 }

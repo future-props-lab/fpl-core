@@ -2,9 +2,8 @@ import { useState } from "react";
 import { CompactPanelTabs } from "@shared/ui/CompactPanelTabs";
 import "./model-compact-panels.css";
 
-export function useModelCompactPanels(
-  kind: "generation" | "transcription" | "realtime",
-) {
+export function useModelCompactPanels(kind: "generation" | "transcription") {
+  void kind;
   const [panel, setPanel] = useState("result");
   return {
     panel,
@@ -17,12 +16,10 @@ export function useModelCompactPanels(
         options={[
           {
             value: "result",
-            label: kind === "realtime" ? "语音对话" : "测试结果",
+            label: "测试结果",
           },
           { value: "settings", label: "参数与资源" },
-          ...(kind === "realtime"
-            ? []
-            : [{ value: "history", label: "历史记录" }]),
+          { value: "history", label: "历史记录" },
         ]}
       />
     ),

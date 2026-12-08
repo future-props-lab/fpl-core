@@ -1,6 +1,8 @@
 """OpenCode JSON events, DeepSeek Harness ACP and Pi RPC with declared MCP tools."""
 
 import asyncio
+import base64
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -55,7 +57,7 @@ class JsonLines:
 
 
 async def initialize_acp(protocol, event):
-    await protocol.rpc(
+    return await protocol.rpc(
         "initialize",
         {
             "protocolVersion": 1,
@@ -129,10 +131,33 @@ async def acp(
     instructions=None,
     kind="dsh",
     model_variant=None,
+    reasoning_effort=None,
+    service_tier=None,
+    image_input=(),
+    save_image=None,
 ):
     session_id = None
     titles = {}
     parts = []
+    saved_images = set()
+
+    async def image(content):
+        if content.get("type") != "image":
+            return False
+        if save_image is None:
+            raise CliError("此会话没有图像保存授权")
+        try:
+            data = base64.b64decode(content["data"], validate=True)
+        except (ValueError, KeyError):
+            raise CliError("ACP 图片结果无效") from None
+        if not 0 < len(data) <= 50 * 1024 * 1024:
+            raise CliError("ACP 图片结果超过大小限制")
+        identity = "acp-image-" + hashlib.sha256(data).hexdigest()
+        if identity not in saved_images:
+            await emit("image_generation", {"item_id":identity,"status":"started"})
+            await save_image(identity, data)
+            saved_images.add(identity)
+        return True
 
     async def event(value):
         method, params = value.get("method"), value.get("params") or {}
@@ -145,6 +170,8 @@ async def acp(
                 titles[update.get("toolCallId")] = update.get("title")
             if update.get("sessionUpdate") == "agent_message_chunk":
                 content = update.get("content") or {}
+                if await image(content):
+                    return
                 if content.get("type") == "text" and isinstance(content.get("text"), str):
                     parts.append(content["text"])
                     await emit("assistant_delta", {"text": content["text"]})
@@ -169,7 +196,9 @@ async def acp(
                 }
             await protocol.send(response)
 
-    await initialize_acp(protocol, event)
+    initialized = await initialize_acp(protocol, event)
+    if image_input and not initialized.get("agentCapabilities", {}).get("promptCapabilities", {}).get("image"):
+        raise CliError("此 ACP 智能体没有声明图片输入能力")
     servers = [
         {
             "name": name,
@@ -183,19 +212,16 @@ async def acp(
     session_id = created.get("sessionId")
     if not isinstance(session_id, str) or not session_id:
         raise CliError("ACP 未返回会话 ID")
-    if model and kind == "opencode":
-        if acp_option(created, "model"):
-            created = await set_acp_option(protocol, event, session_id, created, "model", model)
-        else:
-            await protocol.rpc(
-                "session/set_model", {"sessionId": session_id, "modelId": model}, event
-            )
-        if model_variant:
-            await set_acp_option(protocol, event, session_id, created, "effort", model_variant)
-    elif model:
+    if model:
         created = await set_acp_option(
-            protocol, event, session_id, created, "model", model, confirm=harness_effort is not None
+            protocol, event, session_id, created, "model", model
         )
+    for key, selected in (("reasoning_effort", reasoning_effort), ("effort", model_variant), ("service_tier", service_tier)):
+        if selected is not None:
+            option = acp_option(created, key)
+            if not option and key == "reasoning_effort": option = acp_option(created, "thought_level")
+            if not option: raise CliError("ACP 适配器没有声明所选配置；未发送模型请求")
+            created = await set_acp_option(protocol, event, session_id, created, option["id"], selected)
     if harness_effort is not None:
         configured = await set_acp_option(
             protocol, event, session_id, created, "reasoning_effort", harness_effort
@@ -205,17 +231,15 @@ async def acp(
     if instructions is not None:
         from .live_acp import live_acp
 
-        await live_acp(protocol, session_id, prompt, event, instructions)
-        await protocol.rpc("session/close", {"sessionId": session_id}, event)
+        await live_acp(protocol, session_id, prompt, event, instructions, image_input=image_input)
         return "".join(parts)
     result = await protocol.rpc(
         "session/prompt",
-        {"sessionId": session_id, "prompt": [{"type": "text", "text": prompt}]},
+        {"sessionId": session_id, "prompt": [{"type": "text", "text": prompt}, *image_input]},
         event,
     )
     if result.get("stopReason") != "end_turn":
         raise CliError("DeepSeek Harness 未正常完成本轮任务")
-    await protocol.rpc("session/close", {"sessionId": session_id}, event)
     return "".join(parts)
 
 
@@ -376,7 +400,11 @@ async def converse(
             stderr=asyncio.subprocess.DEVNULL,
             limit=MAX_BYTES,
         )
-        protocol = JsonLines(process, diagnostics=kind == "dsh")
+        if kind == "dsh" or live_opencode:
+            from .acp_sdk import SDKProtocol
+            protocol = SDKProtocol(process)
+        else:
+            protocol = JsonLines(process)
         try:
             if kind == "dsh" or live_opencode:
                 return await acp(
@@ -407,4 +435,6 @@ async def converse(
                 return await pi(protocol, prompt, emit, instructions)
             return await opencode(protocol, prompt, emit)
         finally:
+            if hasattr(protocol, "close"):
+                await protocol.close()
             await close_transport(process)
