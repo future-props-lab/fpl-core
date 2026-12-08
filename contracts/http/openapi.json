@@ -8737,7 +8737,6 @@
               "video_enhancement",
               "speech_synthesis",
               "speech_recognition",
-              "voice",
               "audio_generation"
             ],
             "title": "Capability",

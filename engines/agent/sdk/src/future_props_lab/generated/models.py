@@ -121,18 +121,18 @@ class AddTransitionOperation(WireModel):
     type: Literal['addTransition'] = Field(default=..., alias='type')
 
 class AgentOut(WireModel):
-    available: bool = Field(default=..., alias='available')
-    enabled: bool = Field(default=..., alias='enabled')
-    executable: str = Field(default=..., alias='executable')
-    harness_efforts: list[NamedOption] | None = Field(default=None, alias='harness_efforts', max_length=100)
-    harness_options_model: str | None = Field(default=None, alias='harness_options_model')
-    id: Literal['codex', 'claude-code', 'opencode', 'dsh', 'pi'] = Field(default=..., alias='id')
-    message: str = Field(default=..., alias='message')
-    model_catalog: Literal['not_checked', 'discovered', 'preset', 'unavailable'] = Field(default='not_checked', alias='model_catalog')
-    models: list[ModelOption] | None = Field(default=None, alias='models')
+    id: Literal['codex', 'claude-code', 'opencode', 'dsh', 'pi', 'acp'] = Field(default=..., alias='id')
     name: str = Field(default=..., alias='name')
-    status: str = Field(default=..., alias='status')
+    executable: str = Field(default=..., alias='executable')
     version: str = Field(default=..., alias='version')
+    enabled: bool = Field(default=..., alias='enabled')
+    available: bool = Field(default=..., alias='available')
+    status: str = Field(default=..., alias='status')
+    message: str = Field(default=..., alias='message')
+    models: list[ModelOption] = Field(default_factory=list, alias='models')
+    harness_options_model: str | None = Field(default=None, alias='harness_options_model')
+    harness_efforts: list[NamedOption] = Field(default_factory=list, alias='harness_efforts', max_length=100)
+    model_catalog: Literal['not_checked', 'discovered', 'preset', 'unavailable'] = Field(default='not_checked', alias='model_catalog')
 
 class AlignAudioSeamOperation(WireModel):
     fade_duration_us: int = Field(default=..., alias='fadeDurationUs', ge=50000.0, le=1000000.0)
@@ -3299,38 +3299,38 @@ class ModelDefaultsIn(WireModel):
     expected_revision: int = Field(default=..., alias='expected_revision', ge=0.0)
 
 class ModelEntryIn(WireModel):
-    capabilities: list[Literal['speech_synthesis', 'chat', 'vision', 'tools', 'image_generation', 'video_generation', 'video_enhancement', 'speech_recognition', 'voice', 'audio_generation']] | None = Field(default=None, alias='capabilities')
-    categories: list[Literal['text_generation', 'other_general', 'speech_synthesis', 'speech_recognition', 'music_generation', 'video_generation', 'video_enhancement', 'image_generation', 'end_to_end_speech']] | None = Field(default=None, alias='categories')
-    description: str = Field(default='', alias='description', max_length=255)
-    enabled: bool = Field(default=True, alias='enabled')
-    expected_catalog_revision: int = Field(default=..., alias='expected_catalog_revision', ge=0.0)
-    label: str = Field(default='', alias='label', max_length=160)
+    expected_catalog_revision: int = Field(default=..., alias='expected_catalog_revision', ge=0)
     slug: str = Field(default=..., alias='slug', min_length=1, max_length=160)
+    label: str = Field(default='', alias='label', max_length=160)
+    description: str = Field(default='', alias='description', max_length=255)
+    capabilities: list[Literal['speech_synthesis', 'chat', 'vision', 'tools', 'image_generation', 'video_generation', 'video_enhancement', 'speech_recognition', 'voice', 'audio_generation']] = Field(default_factory=list, alias='capabilities')
+    categories: list[Literal['text_generation', 'other_general', 'speech_synthesis', 'speech_recognition', 'music_generation', 'video_generation', 'video_enhancement', 'image_generation', 'end_to_end_speech']] = Field(default_factory=list, alias='categories')
+    enabled: bool = Field(default=True, alias='enabled')
 
 class ModelEntryOut(WireModel):
-    availability: Literal['ready', 'not_installed', 'stopped', 'unsupported_platform'] = Field(default='ready', alias='availability')
-    capabilities: list[Literal['speech_synthesis', 'chat', 'vision', 'tools', 'image_generation', 'video_generation', 'video_enhancement', 'speech_recognition', 'voice', 'audio_generation']] = Field(default=..., alias='capabilities')
-    categories: list[Literal['text_generation', 'other_general', 'speech_synthesis', 'speech_recognition', 'music_generation', 'video_generation', 'video_enhancement', 'image_generation', 'end_to_end_speech']] = Field(default=..., alias='categories')
-    description: str = Field(default=..., alias='description')
-    enabled: bool = Field(default=..., alias='enabled')
-    id: str = Field(default=..., alias='id')
-    label: str = Field(default=..., alias='label')
-    managed_fields: list[str] | None = Field(default=None, alias='managed_fields')
+    availability: Literal['ready', 'not_installed', 'stopped', 'unsupported_platform', 'retired'] = Field(default='ready', alias='availability')
     origin: Literal['user', 'role_template'] = Field(default='user', alias='origin')
+    template_key: str | None = Field(default=None, alias='template_key')
+    managed_fields: list[str] = Field(default_factory=list, alias='managed_fields')
+    id: str = Field(default=..., alias='id')
     provider_id: str = Field(default=..., alias='provider_id')
     slug: str = Field(default=..., alias='slug')
-    template_key: str | None = Field(default=None, alias='template_key')
+    label: str = Field(default=..., alias='label')
+    description: str = Field(default=..., alias='description')
+    capabilities: list[Literal['speech_synthesis', 'chat', 'vision', 'tools', 'image_generation', 'video_generation', 'video_enhancement', 'speech_recognition', 'voice', 'audio_generation']] = Field(default=..., alias='capabilities')
+    categories: list[Literal['text_generation', 'other_general', 'speech_synthesis', 'speech_recognition', 'music_generation', 'video_generation', 'video_enhancement', 'image_generation', 'end_to_end_speech']] = Field(default=..., alias='categories')
+    enabled: bool = Field(default=..., alias='enabled')
 
 class ModelMutationOut(WireModel):
     model: ModelEntryOut = Field(default=..., alias='model')
     revision: int = Field(default=..., alias='revision')
 
 class ModelOption(WireModel):
-    fast_available: bool = Field(default=False, alias='fast_available')
     id: str = Field(default=..., alias='id')
     label: str = Field(default=..., alias='label')
-    reasoning_efforts: list[Literal['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra']] | None = Field(default=None, alias='reasoning_efforts')
-    variants: list[NamedOption] | None = Field(default=None, alias='variants', max_length=100)
+    reasoning_efforts: list[Literal['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra']] = Field(default_factory=list, alias='reasoning_efforts')
+    variants: list[NamedOption] = Field(default_factory=list, alias='variants', max_length=100)
+    fast_available: bool = Field(default=False, alias='fast_available')
 
 class ModelSupplierIn(WireModel):
     expected_catalog_revision: int = Field(default=..., alias='expected_catalog_revision', ge=0.0)
@@ -3663,7 +3663,7 @@ class MoveClipOperation(WireModel):
     type: Literal['moveClip'] = Field(default=..., alias='type')
 
 class NamedOption(WireModel):
-    id: str = Field(default=..., alias='id')
+    id: str = Field(default=..., alias='id', pattern='^[A-Za-z0-9_][A-Za-z0-9_.+-]{0,79}$')
     label: str = Field(default=..., alias='label', max_length=160)
 
 class ObjectBinding(WireModel):
@@ -4152,31 +4152,31 @@ class ProviderEnabledIn(WireModel):
     expected_catalog_revision: int = Field(default=..., alias='expected_catalog_revision', ge=0.0)
 
 class ProviderIn(WireModel):
-    api_key: str = Field(default='', alias='api_key', repr=False)
-    base_url: str = Field(default='', alias='base_url', max_length=512)
-    enabled: bool = Field(default=True, alias='enabled')
-    expected_catalog_revision: int = Field(default=..., alias='expected_catalog_revision', ge=0.0)
-    kind: Literal['local_qwen_tts', 'local_zonos_tts', 'local_relayvsr', 'local_ffmpeg', 'volcengine_image', 'openai', 'deepseek', 'anthropic', 'senseaudio_image', 'volcengine_video', 'senseaudio_video', 'zealman_video', 'autodl_video', 'senseaudio_asr', 'senseaudio_asr_pro', 'senseaudio_realtime', 'senseaudio_music', 'senseaudio_sfx'] = Field(default=..., alias='kind')
+    expected_catalog_revision: int = Field(default=..., alias='expected_catalog_revision', ge=0)
     name: str = Field(default=..., alias='name', min_length=1, max_length=120)
     supplier_id: str | None = Field(default=None, alias='supplier_id')
+    kind: Literal['local_qwen_tts', 'local_zonos_tts', 'local_relayvsr', 'local_ffmpeg', 'volcengine_image', 'openai', 'openai_responses', 'a2a', 'deepseek', 'anthropic', 'volcengine_video', 'zealman_video', 'autodl_video'] = Field(default=..., alias='kind')
+    base_url: str = Field(default='', alias='base_url', max_length=512)
+    api_key: str = Field(default='', alias='api_key', repr=False)
+    enabled: bool = Field(default=True, alias='enabled')
 
 class ProviderMutationOut(WireModel):
     provider: ProviderOut = Field(default=..., alias='provider')
     revision: int = Field(default=..., alias='revision')
 
 class ProviderOut(WireModel):
-    api_key_hint: str = Field(default=..., alias='api_key_hint', repr=False)
+    origin: Literal['user', 'role_template'] = Field(default='user', alias='origin')
+    template_key: str | None = Field(default=None, alias='template_key')
+    managed_fields: list[str] = Field(default_factory=list, alias='managed_fields')
+    id: str = Field(default=..., alias='id')
+    name: str = Field(default=..., alias='name')
+    supplier_id: str | None = Field(default=None, alias='supplier_id')
+    kind: Literal['local_qwen_tts', 'local_zonos_tts', 'local_relayvsr', 'local_ffmpeg', 'volcengine_image', 'openai', 'openai_responses', 'a2a', 'deepseek', 'anthropic', 'volcengine_video', 'zealman_video', 'autodl_video'] = Field(default=..., alias='kind')
     base_url: str = Field(default=..., alias='base_url')
     enabled: bool = Field(default=..., alias='enabled')
-    has_api_key: bool = Field(default=..., alias='has_api_key', repr=False)
-    id: str = Field(default=..., alias='id')
-    kind: Literal['local_qwen_tts', 'local_zonos_tts', 'local_relayvsr', 'local_ffmpeg', 'volcengine_image', 'openai', 'deepseek', 'anthropic', 'senseaudio_image', 'volcengine_video', 'senseaudio_video', 'zealman_video', 'autodl_video', 'senseaudio_asr', 'senseaudio_asr_pro', 'senseaudio_realtime', 'senseaudio_music', 'senseaudio_sfx'] = Field(default=..., alias='kind')
-    managed_fields: list[str] | None = Field(default=None, alias='managed_fields')
+    has_api_key: bool = Field(default=..., alias='has_api_key')
+    api_key_hint: str = Field(default=..., alias='api_key_hint')
     models: list[ModelEntryOut] = Field(default=..., alias='models')
-    name: str = Field(default=..., alias='name')
-    origin: Literal['user', 'role_template'] = Field(default='user', alias='origin')
-    supplier_id: str | None = Field(default=None, alias='supplier_id')
-    template_key: str | None = Field(default=None, alias='template_key')
 
 class PublicationConfig(WireModel):
     articles: list[ArticleConfig] = Field(default=..., alias='articles')
@@ -6549,6 +6549,85 @@ class WorkflowVideoParameters(WireModel):
     video_subject_to_replace: str | None = Field(default=None, alias='video_subject_to_replace')
     width: int | None = Field(default=None, alias='width')
 
+class AgentInput(WireModel):
+    request_id: str = Field(default=..., alias='request_id', min_length=1, max_length=160)
+    text: str = Field(default='', alias='text', max_length=100000)
+    parts: list[ContentPart] = Field(default_factory=list, alias='parts', max_length=64)
+
+class ContentPart(WireModel):
+    type: Literal['text', 'image', 'audio', 'video', 'file', 'tool_call', 'tool_result', 'data'] = Field(default=..., alias='type')
+    text: str = Field(default='', alias='text', max_length=100000)
+    resource_id: str = Field(default='', alias='resource_id', max_length=160)
+    field: str = Field(default='', alias='field', max_length=100)
+    call_id: str = Field(default='', alias='call_id', max_length=160)
+    name: str = Field(default='', alias='name', max_length=160)
+    arguments: Any = Field(default=None, alias='arguments')
+    data: Any = Field(default=None, alias='data')
+
+class Execution(WireModel):
+    request_id: str = Field(default=..., alias='request_id', min_length=1, max_length=160)
+    application_id: str = Field(default=..., alias='application_id', min_length=1, max_length=100)
+    session_id: str = Field(default='', alias='session_id', max_length=160)
+    kind: Literal['model', 'agent', 'local', 'integration'] = Field(default='model', alias='kind')
+    capability: Literal['chat', 'vision', 'tools', 'image_generation', 'video_generation', 'video_enhancement', 'speech_synthesis', 'speech_recognition', 'audio_generation'] = Field(default='chat', alias='capability')
+    connection_id: str = Field(default='', alias='connection_id', max_length=160)
+    model: str = Field(default='', alias='model', max_length=160)
+    prompt: str = Field(default='', alias='prompt', max_length=100000)
+    messages: list[HistoryMessage] = Field(default_factory=list, alias='messages', max_length=200)
+    parameters: dict[str, Any] = Field(default_factory=dict, alias='parameters')
+    resource_ids: list[str] = Field(default_factory=list, alias='resource_ids', max_length=30)
+    tools: list[dict[str, Any]] = Field(default_factory=list, alias='tools', max_length=100)
+
+class ExecutionSnapshotOut(WireModel):
+    request_id: str = Field(default=..., alias='request_id')
+    application_id: str = Field(default=..., alias='application_id')
+    session_id: str = Field(default=..., alias='session_id')
+    kind: Literal['model', 'agent', 'local', 'integration'] = Field(default=..., alias='kind')
+    capability: Literal['chat', 'vision', 'tools', 'image_generation', 'video_generation', 'video_enhancement', 'speech_synthesis', 'speech_recognition', 'voice', 'audio_generation'] = Field(default=..., alias='capability')
+    connection_id: str = Field(default=..., alias='connection_id')
+    model: str = Field(default=..., alias='model')
+    prompt: str = Field(default=..., alias='prompt')
+    parameters: dict[str, Any] = Field(default=..., alias='parameters')
+    resource_ids: list[str] = Field(default=..., alias='resource_ids')
+    tools: list[dict[str, Any]] = Field(default=..., alias='tools')
+    messages: list[HistoryMessage] = Field(default_factory=list, alias='messages')
+
+class HistoryMessage(WireModel):
+    role: Literal['user', 'assistant', 'system', 'developer', 'tool'] = Field(default=..., alias='role')
+    content: str = Field(default='', alias='content', max_length=100000)
+    resource_ids: list[str] = Field(default_factory=list, alias='resource_ids', max_length=30)
+    parts: list[ContentPart] = Field(default_factory=list, alias='parts', max_length=64)
+    tool_call_id: str = Field(default='', alias='tool_call_id', max_length=160)
+
+class ResourceOut(WireModel):
+    id: str = Field(default=..., alias='id')
+    name: str = Field(default=..., alias='name')
+    mime_type: str = Field(default=..., alias='mime_type')
+    byte_size: int = Field(default=..., alias='byte_size')
+    application_id: str = Field(default=..., alias='application_id')
+    sha256: str = Field(default=..., alias='sha256')
+
+class TaskErrorOut(WireModel):
+    code: str = Field(default=..., alias='code')
+    message: str = Field(default=..., alias='message')
+
+class TaskOut(WireModel):
+    id: str = Field(default=..., alias='id')
+    request: ExecutionSnapshotOut = Field(default=..., alias='request')
+    status: Literal['queued', 'running', 'processing', 'completed', 'failed', 'cancelled', 'recoverable', 'interrupted', 'waiting_input', 'waiting_auth'] = Field(default=..., alias='status')
+    progress: int = Field(default=..., alias='progress')
+    text: str = Field(default=..., alias='text')
+    result: TaskResultOut | None = Field(default=..., alias='result')
+    error: TaskErrorOut | None = Field(default=..., alias='error')
+    created_at: float = Field(default=..., alias='created_at')
+    updated_at: float = Field(default=..., alias='updated_at')
+    provider_task_id: str = Field(default=..., alias='provider_task_id')
+    can_resume: bool = Field(default=False, alias='can_resume')
+
+class TaskResultOut(WireModel):
+    resources: list[ResourceOut] = Field(default_factory=list, alias='resources')
+    usage: dict[str, Any] | None = Field(default=None, alias='usage')
+
 AccessAction.model_rebuild()
 AccessStatus.model_rebuild()
 AccountAvatarDeleteIn.model_rebuild()
@@ -7476,3 +7555,12 @@ VisualWorkshopProjectPatchIn.model_rebuild()
 WorkflowNumericParameterOut.model_rebuild()
 WorkflowVideoCapabilitiesOut.model_rebuild()
 WorkflowVideoParameters.model_rebuild()
+AgentInput.model_rebuild()
+ContentPart.model_rebuild()
+Execution.model_rebuild()
+ExecutionSnapshotOut.model_rebuild()
+HistoryMessage.model_rebuild()
+ResourceOut.model_rebuild()
+TaskErrorOut.model_rebuild()
+TaskOut.model_rebuild()
+TaskResultOut.model_rebuild()

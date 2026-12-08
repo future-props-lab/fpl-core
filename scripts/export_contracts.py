@@ -15,3 +15,7 @@ with tempfile.TemporaryDirectory(dir=root / ".local", prefix="contracts-") as di
     output = root / "web/src/generated/openapi.json"
     output.write_text(json.dumps(app.openapi(), ensure_ascii=False, indent=2) + "\n")
 print("Exported Core OpenAPI")
+
+import runpy
+
+runpy.run_path(str(root / "scripts/contracts/generate_sdk.py"), run_name="__main__")

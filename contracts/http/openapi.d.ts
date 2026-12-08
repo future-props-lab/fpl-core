@@ -3125,7 +3125,7 @@ export interface components {
              * @default chat
              * @enum {string}
              */
-            capability: "chat" | "vision" | "tools" | "image_generation" | "video_generation" | "video_enhancement" | "speech_synthesis" | "speech_recognition" | "voice" | "audio_generation";
+            capability: "chat" | "vision" | "tools" | "image_generation" | "video_generation" | "video_enhancement" | "speech_synthesis" | "speech_recognition" | "audio_generation";
             /**
              * Connection Id
              * @default

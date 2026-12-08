@@ -11,13 +11,7 @@ class Models:
     def __init__(self, client):
         self._client = client
 
-    def list_local_models(self) -> models.LocalModelsOut:
-        'List Models. GET /v1/local-models'
-        return self._client._call('GET', '/v1/local-models', parameters=[], response_type=models.LocalModelsOut)
 
-    def attach_local_model(self, *, body: models.LocalModelAttachIn | dict) -> models.ModelCatalogOut:
-        'Attach Model. POST /v1/local-models/attach'
-        return self._client._call('POST', '/v1/local-models/attach', parameters=[], body=body, media_type='application/json', response_type=models.ModelCatalogOut)
 
     def defaults(self, *, body: models.ModelDefaultsIn | dict) -> models.ModelCatalogOut:
         'Defaults. PUT /v1/model-catalog/defaults'
@@ -83,13 +77,7 @@ class AsyncModels:
     def __init__(self, client):
         self._client = client
 
-    async def list_local_models(self) -> models.LocalModelsOut:
-        'List Models. GET /v1/local-models'
-        return await self._client._call('GET', '/v1/local-models', parameters=[], response_type=models.LocalModelsOut)
 
-    async def attach_local_model(self, *, body: models.LocalModelAttachIn | dict) -> models.ModelCatalogOut:
-        'Attach Model. POST /v1/local-models/attach'
-        return await self._client._call('POST', '/v1/local-models/attach', parameters=[], body=body, media_type='application/json', response_type=models.ModelCatalogOut)
 
     async def defaults(self, *, body: models.ModelDefaultsIn | dict) -> models.ModelCatalogOut:
         'Defaults. PUT /v1/model-catalog/defaults'

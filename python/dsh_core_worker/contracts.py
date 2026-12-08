@@ -18,7 +18,8 @@ Capability = Literal[
     "voice",
     "audio_generation",
 ]
-CAPABILITIES = list(get_args(Capability))
+CAPABILITIES = [value for value in get_args(Capability) if value != "voice"]
+ActiveCapability = Literal[tuple(CAPABILITIES)]
 PROVIDERS = list(get_args(ProviderKind))
 AGENTS = ["codex", "claude-code", "opencode", "dsh", "pi", "acp"]
 
@@ -108,7 +109,7 @@ class Execution(RequestModel):
     application_id: str = Field(min_length=1, max_length=100)
     session_id: str = Field(default="", max_length=160)
     kind: Literal["model", "agent", "local", "integration"] = "model"
-    capability: Capability = "chat"
+    capability: ActiveCapability = "chat"
     connection_id: str = Field(default="", max_length=160)
     model: str = Field(default="", max_length=160)
     prompt: str = Field(default="", max_length=100000)

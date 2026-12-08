@@ -63,3 +63,7 @@ A2A 保存原 Task ID、Context ID、消息 ID 和冻结的 Agent Card。`waitin
 ## 验证范围
 
 实现通过隔离的协议服务、官方 SDK stdio 对端及真实 Core 账号/任务/资源存储验证；未调用真实付费模型。实际测试命令和当前结果见 [构建验收](../.agent-workbench/requirements/进行中/core-standard-protocol.md)。
+
+## Python 智能体 SDK
+
+`future_props_lab.Client` / `AsyncClient` 提供 `tasks.submit/get/cancel/reconcile/continue_agent`，使用同一份 Execution、ContentPart、AgentInput 与 TaskOut。`pnpm contracts:generate` 同步刷新所采用 SDK 的 Core 协议 DTO；其余工坊历史 DTO 保留。退役的 realtime 与 local-model attach 不再作为 SDK 活动方法导出。

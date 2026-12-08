@@ -1,5 +1,4 @@
 import { LoadingState } from "@shared/ui/LoadingState";
-import { LocalModelsPanel } from "./LocalModelsPanel";
 import type { ReactNode } from "react";
 import { AccountDefaults } from "./AccountDefaults";
 import { ModelConfigExchange } from "./ModelConfigExchange";
@@ -127,7 +126,15 @@ export function ModelServicePage({
         renderHeader(
           catalog.data && (
             <>
-              <ModelConfigExchange revision={catalog.data.revision} canWrite={canWrite} onImported={() => queryClient.invalidateQueries({queryKey:modelQueryKeys.catalog})} />
+              <ModelConfigExchange
+                revision={catalog.data.revision}
+                canWrite={canWrite}
+                onImported={() =>
+                  queryClient.invalidateQueries({
+                    queryKey: modelQueryKeys.catalog,
+                  })
+                }
+              />
               <AccountDefaults catalog={catalog.data} canWrite={canWrite} />
             </>
           ),
@@ -136,11 +143,19 @@ export function ModelServicePage({
         <header className="page-header">
           <div>
             <h1>模型服务</h1>
-            <p>按用途发现模型，按协议类型浏览接入连接。</p>
+            <p>统一接入本地与远程模型，按能力选择，按连接管理。</p>
           </div>
           {catalog.data && (
             <>
-              <ModelConfigExchange revision={catalog.data.revision} canWrite={canWrite} onImported={() => queryClient.invalidateQueries({queryKey:modelQueryKeys.catalog})} />
+              <ModelConfigExchange
+                revision={catalog.data.revision}
+                canWrite={canWrite}
+                onImported={() =>
+                  queryClient.invalidateQueries({
+                    queryKey: modelQueryKeys.catalog,
+                  })
+                }
+              />
               <AccountDefaults catalog={catalog.data} canWrite={canWrite} />
             </>
           )}
@@ -175,17 +190,6 @@ export function ModelServicePage({
               actions={actions}
               permissions={{ canWrite, canTest }}
               onTestModel={onTestModel}
-              renderLocalModels={(onOpenConnection) =>
-                catalog.data && (
-                  <LocalModelsPanel
-                    catalog={catalog.data}
-                    canWrite={canWrite}
-                    canTest={canTest}
-                    onTestModel={onTestModel}
-                    onOpenConnection={onOpenConnection}
-                  />
-                )
-              }
               advancedInfo={`目录版本 ${catalog.data.revision}`}
               onRefresh={async () => {
                 await catalog.refetch({ throwOnError: true });

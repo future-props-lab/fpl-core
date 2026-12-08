@@ -99,9 +99,6 @@ class Testing:
         'Retry Materialization. POST /v1/model-test/generation-tasks/{task_id}/retry-materialization'
         return self._client._call('POST', '/v1/model-test/generation-tasks/{task_id}/retry-materialization', parameters=[('task_id', 'path', task_id)], response_type=models.ModelTestGenerationTaskOut)
 
-    def realtime_options(self) -> models.RealtimeVoiceOptionsOut:
-        'Realtime Options. GET /v1/model-test/realtime-options'
-        return self._client._call('GET', '/v1/model-test/realtime-options', parameters=[], response_type=models.RealtimeVoiceOptionsOut)
 
     def transcription_options(self) -> models.ModelTestTranscriptionOptionListOut:
         'Transcription Options. GET /v1/model-test/transcription-options'
@@ -223,9 +220,6 @@ class AsyncTesting:
         'Retry Materialization. POST /v1/model-test/generation-tasks/{task_id}/retry-materialization'
         return await self._client._call('POST', '/v1/model-test/generation-tasks/{task_id}/retry-materialization', parameters=[('task_id', 'path', task_id)], response_type=models.ModelTestGenerationTaskOut)
 
-    async def realtime_options(self) -> models.RealtimeVoiceOptionsOut:
-        'Realtime Options. GET /v1/model-test/realtime-options'
-        return await self._client._call('GET', '/v1/model-test/realtime-options', parameters=[], response_type=models.RealtimeVoiceOptionsOut)
 
     async def transcription_options(self) -> models.ModelTestTranscriptionOptionListOut:
         'Transcription Options. GET /v1/model-test/transcription-options'

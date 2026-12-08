@@ -83,13 +83,11 @@ test("通用调用保留多模态素材和扩展参数，明暗及窄屏可用",
     page.getByLabel("模型", { exact: true }).locator("option"),
   ).toHaveCount(2);
   await page.getByLabel("输入", { exact: true }).fill("请解释图片");
-  await page
-    .getByLabel("输入素材")
-    .setInputFiles({
-      name: "reference.png",
-      mimeType: "image/png",
-      buffer: Buffer.from("fixture"),
-    });
+  await page.getByLabel("输入素材").setInputFiles({
+    name: "reference.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("fixture"),
+  });
   await expect(page.getByText("reference.png", { exact: true })).toBeVisible();
   await page.getByText("模型参数", { exact: true }).click();
   await page
@@ -117,6 +115,7 @@ test("通用调用保留多模态素材和扩展参数，明暗及窄屏可用",
           `../.local/core-standard-protocol-20261209/screenshots/models-${theme}-${width}.png`,
         ),
         fullPage: true,
+        animations: "disabled",
       });
     }
 });

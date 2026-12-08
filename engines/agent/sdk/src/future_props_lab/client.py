@@ -9,6 +9,7 @@ from urllib.parse import quote, urlsplit
 import httpx
 from pydantic import TypeAdapter
 
+from .tasks import Tasks, AsyncTasks
 from .encoding import UNSET, Unset, encode, form_fields
 from .errors import ApiError, RevisionConflict, TaskFailed, TaskTimeout
 from .generated.resources import AsyncResources, SyncResources
@@ -74,6 +75,7 @@ class _Configuration:
 
 
 class Client(_Configuration, SyncResources):
+    tasks: "Tasks"
     def __init__(
         self,
         *,
@@ -87,6 +89,7 @@ class Client(_Configuration, SyncResources):
 
         self._configure(base_url, api_key, origin)
         self._http = httpx.Client(timeout=timeout, transport=transport, follow_redirects=False)
+        self.tasks = Tasks(self)
         for name, resource in RESOURCES.items():
             setattr(self, name, resource(self))
 
@@ -152,6 +155,7 @@ class Client(_Configuration, SyncResources):
 
 
 class AsyncClient(_Configuration, AsyncResources):
+    tasks: "AsyncTasks"
     def __init__(
         self,
         *,
@@ -165,6 +169,7 @@ class AsyncClient(_Configuration, AsyncResources):
 
         self._configure(base_url, api_key, origin)
         self._http = httpx.AsyncClient(timeout=timeout, transport=transport, follow_redirects=False)
+        self.tasks = AsyncTasks(self)
         for name, resource in ASYNC_RESOURCES.items():
             setattr(self, name, resource(self))
 
