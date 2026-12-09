@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EditorSessionController} from '../web/src/shared/lifecycle/sessionController.ts';
-import {EditorSaveRegistry} from '../web/src/shared/lifecycle/saveRegistry.ts';
-import {bindEditorSessionIdentity,getEditorSessionId,editorSessionIdentity,retireEditorSessionIdentity} from '../web/src/shared/lifecycle/sessionIdentity.ts';
-import {createEditorSessionPort} from '../web/src/shared/lifecycle/sessionPort.ts';
+import {EditorSessionController} from '../packages/js/design/editor-session/src/sessionController.ts';
+import {EditorSaveRegistry} from '../packages/js/design/editor-session/src/saveRegistry.ts';
+import {bindEditorSessionIdentity,getEditorSessionId,editorSessionIdentity,retireEditorSessionIdentity} from '../packages/js/design/editor-session/src/sessionIdentity.ts';
+import {createEditorSessionPort} from '../packages/js/design/editor-session/src/sessionPort.ts';
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
-function fixture() {
+function fixture(options={}) {
  const calls=[],changes=[],registry=new EditorSaveRegistry();
  let state={phase:'idle',operation:''},locked=false,n=0,available=true,clean=true,failClose=false;
  const port={inspect:async()=>({supported:available,serviceScope:'service'}),poll:async(input,options)=>{
@@ -14,7 +14,7 @@ function fixture() {
   return {...state};
  }};
  const interaction={prepare(){locked=true;return()=>{locked=false};},settled:async()=>{},verify(){if(!clean)throw Error('unsaved');},clean:()=>clean,dispose(){}};
- const controller=new EditorSessionController({application:'test',port,registry,identity:()=>`lease-${++n}`,interaction,changed:s=>changes.push(s)});
+ const controller=new EditorSessionController({application:'test',port,registry,identity:()=>`lease-${++n}`,interaction,changed:s=>changes.push(s),...options});
  return {controller,registry,calls,changes,port,setState:s=>state=s,setSupported:s=>available=s,setClean:s=>clean=s,setFailClose:s=>failClose=s,locked:()=>locked};
 }
 test('waits for real persistence; successful acknowledgement retains lock until blocked/resume',async()=>{
@@ -43,6 +43,19 @@ test('persistence failure preserves rejection and limits errors by Unicode codep
  try{await f.controller.tick();f.setState({phase:'saving',operation:'one'});await f.controller.tick();
  assert.equal(f.calls.at(-1).input.saved,false);assert.equal(Array.from(f.calls.at(-1).input.error).length,300);assert(!f.locked());
  }finally{f.controller.dispose();}
+});
+test('an unresponsive save times out, unlocks the editor, and never acknowledges a late completion',async()=>{
+ const f=fixture({saveTimeoutMs:10}),saving=deferred();let signal;
+ f.registry.register(s=>{signal=s;return saving.promise;});
+ try {
+  await f.controller.tick();f.setState({phase:'saving',operation:'unresponsive'});
+  await f.controller.tick();
+  assert(signal.aborted);assert(!f.locked());
+  assert.equal(f.calls.at(-1).input.saved,false);
+  assert.match(f.calls.at(-1).input.error,/保存响应超时/);
+  saving.resolve();await Promise.resolve();await Promise.resolve();
+  assert(!f.calls.some(c=>c.input.saved===true));
+ } finally {saving.resolve();f.controller.dispose();}
 });
 test('unsupported service is not sent speculative session requests',async()=>{
  const f=fixture();f.setSupported(false);try{await f.controller.tick();await f.controller.tick();assert.equal(f.calls.length,0);assert(f.changes.at(-1).connected);}finally{f.controller.dispose();}

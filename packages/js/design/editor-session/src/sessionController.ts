@@ -18,6 +18,7 @@ export type EditorSessionControllerOptions = {
   interaction: EditorInteraction;
   changed(state: EditorConnectionState): void;
   interval?: number;
+  saveTimeoutMs?: number;
 };
 /** Owns one window lease. Stale scopes may finish I/O but never send a save acknowledgement. */
 export class EditorSessionController {
@@ -63,11 +64,35 @@ export class EditorSessionController {
   private async save(reason: "stop" | "signout") {
     this.abort.signal.throwIfAborted();
     this.release ||= this.options.interaction.prepare(reason);
-    await this.options.interaction.settled();
-    await this.options.registry.flush(this.abort.signal);
-    await this.options.interaction.settled();
-    this.abort.signal.throwIfAborted();
-    this.options.interaction.verify();
+    const timeout = new AbortController();
+    const signal = AbortSignal.any([this.abort.signal, timeout.signal]);
+    const timer = setTimeout(
+      () =>
+        timeout.abort(
+          new Error("保存响应超时，草稿仍保留；请核对连接后重试。"),
+        ),
+      this.options.saveTimeoutMs ?? 12000,
+    );
+    let rejectAborted: (() => void) | undefined;
+    try {
+      await Promise.race([
+        (async () => {
+          await this.options.interaction.settled();
+          await this.options.registry.flush(signal);
+          await this.options.interaction.settled();
+          signal.throwIfAborted();
+          this.options.interaction.verify();
+        })(),
+        new Promise<never>((_, reject) => {
+          rejectAborted = () => reject(signal.reason);
+          signal.addEventListener("abort", rejectAborted, { once: true });
+          if (signal.aborted) rejectAborted();
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+      if (rejectAborted) signal.removeEventListener("abort", rejectAborted);
+    }
   }
   tick(): Promise<void> {
     if (!this.active || this.closed || this.hidden) return Promise.resolve();
