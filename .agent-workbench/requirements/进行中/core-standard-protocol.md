@@ -47,13 +47,19 @@
 - 采用用户选定第 2 套工作台，核对宽窄屏明暗主题、媒体预览、草稿和未知回执恢复。 · 通过
 - 固定远程 Core 与六工坊版本组合，核对正式入口更新、原账号连续及实际安装状态；未切换项明确保留。 · 阻塞 · 远程推送按用户决定暂缓；本地 gitlink 与锁文件已固定，三个 Go 入口、两个 Python 兼容入口和视觉保留项已核对，待推送后复核远程组合。
 
+### 2026-12-09T12:36:00+08:00 · core-standard-protocol-installation-remote-20261209
+
+代码版本 0.5.0-standard-studio-delivery
+
+- 固定远程 Core 与六工坊版本组合，核对正式入口更新、原账号连续及实际安装状态；未切换项明确保留。 · 通过
+
 ## 代码审核
 
 核对标准模型/智能体/退役/调用方实现与测试；核对安装后入口指纹、明暗与宽窄屏截图、媒体预览、草稿保护与未知回执恢复；隔离组合检出并构建通过。未将真实付费模型、视觉后端切换或远程推送写作已验证。
 
 ## 交付与后续
 
-Core d73e899（本地提交，未推送）完成标准模型、ACP/A2A 与退役；六工坊调用方采用共享工作台与更新提示。剪辑/演示/思绪已切换 Go 0.6.0-dev 并核对页面指纹；Galgame/录音为显式 Python 兼容入口，页面已更新；视觉旧实例按未知远端结果与进行中任务显式保留。隔离组合按 workshops.lock.json 检出并构建通过。远程推送按用户决定暂缓，推送后再核对远程组合。
+已推送 Core 与六工坊、工作区组合；远程 main 与本地 HEAD 逐项一致。剪辑/演示/思绪为 Go 0.6.0-dev 且页面指纹与回执一致；Galgame/录音为显式 Python 兼容入口，页面已更新；视觉旧实例按未知远端结果与进行中任务显式保留，候选二进制与页面已构建。隔离组合按 workshops.lock.json 检出并构建通过。真实付费模型与公网部署未验证。
 
 <details>
 <summary>验收结构数据</summary>
@@ -64,7 +70,7 @@ Core d73e899（本地提交，未推送）完成标准模型、ACP/A2A 与退役
   <title>Core 标准协议与 SDK 接入</title>
   <description>按已确认方案改造嵌入式 Core，模型采用 OpenAI 兼容 SDK、视频采用 LiteLLM videos 合约，本机智能体采用 ACP、远程智能体采用 A2A。撤下旧非兼容主动路由、内置 TTS 和实时通话，保留历史和数据。</description>
   <version>0.5.0-standard-studio-delivery</version>
-  <status>active</status>
+  <status>completed</status>
   <verification>
     <kind>api</kind>
   </verification>
@@ -126,7 +132,7 @@ Core d73e899（本地提交，未推送）完成标准模型、ACP/A2A 与退役
     <reviewer>Claude（自审）</reviewer>
     <summary>核对标准模型/智能体/退役/调用方实现与测试；核对安装后入口指纹、明暗与宽窄屏截图、媒体预览、草稿保护与未知回执恢复；隔离组合检出并构建通过。未将真实付费模型、视觉后端切换或远程推送写作已验证。</summary>
   </review>
-  <delivery>Core d73e899（本地提交，未推送）完成标准模型、ACP/A2A 与退役；六工坊调用方采用共享工作台与更新提示。剪辑/演示/思绪已切换 Go 0.6.0-dev 并核对页面指纹；Galgame/录音为显式 Python 兼容入口，页面已更新；视觉旧实例按未知远端结果与进行中任务显式保留。隔离组合按 workshops.lock.json 检出并构建通过。远程推送按用户决定暂缓，推送后再核对远程组合。</delivery>
+  <delivery>已推送 Core 与六工坊、工作区组合；远程 main 与本地 HEAD 逐项一致。剪辑/演示/思绪为 Go 0.6.0-dev 且页面指纹与回执一致；Galgame/录音为显式 Python 兼容入口，页面已更新；视觉旧实例按未知远端结果与进行中任务显式保留，候选二进制与页面已构建。隔离组合按 workshops.lock.json 检出并构建通过。真实付费模型与公网部署未验证。</delivery>
   <runs>
     <run>
       <id>core-standard-protocol-build-final</id>
@@ -1369,6 +1375,265 @@ Core d73e899（本地提交，未推送）完成标准模型、ACP/A2A 与退役
         </files>
       </bundle>
     </run>
+    <run>
+      <id>core-standard-protocol-installation-remote-20261209</id>
+      <at>2026-12-09T12:36:00+08:00</at>
+      <version>0.5.0-standard-studio-delivery</version>
+      <branch>main</branch>
+      <environment>macOS arm64；GitHub 远程 future-props-lab 各仓库 main；本机原账号。</environment>
+      <preparation>推送工作区与八个子仓库本地提交；逐仓库用 ls-remote 核对远程 main 等于本地 HEAD。</preparation>
+      <reportRoot>.local/core-standard-protocol-20261209/report-delivery</reportRoot>
+      <reportFile>.local/core-standard-protocol-20261209/report-delivery/report.html</reportFile>
+      <sources>
+        <source>
+          <file>tests/integration/workshops.lock.json</file>
+          <hash>bb00072039e896af578af748be7244fafbae85d99d6cd5a9e4ade4fb42b0f481</hash>
+        </source>
+      </sources>
+      <results>
+        <result>
+          <criterionId>installation</criterionId>
+          <standard>固定远程 Core 与六工坊版本组合，核对正式入口更新、原账号连续及实际安装状态；未切换项明确保留。</standard>
+          <status>passed</status>
+          <evidenceList>
+            <evidence>
+              <title>远程与本地提交核对</title>
+              <file>.local/core-standard-protocol-20261209/report-delivery/receipts/remote-verification.json</file>
+              <hash>80353bb84e556beeb2ff875069b4affbb1e63059fcf6f35d358dbb9a14d26602</hash>
+            </evidence>
+            <evidence>
+              <title>实际安装状态</title>
+              <file>.local/core-standard-protocol-20261209/report-delivery/receipts/installation-state.json</file>
+              <hash>661124df0e479c451a890fe948583962ce1a1665f2474f755075b90efcb0e006</hash>
+            </evidence>
+            <evidence>
+              <title>页面部署回执</title>
+              <file>.local/core-standard-protocol-20261209/report-delivery/receipts/web-install.json</file>
+              <hash>16ef2c0db5c81d51ea0128f61f46ca062216abc8c5aa84f4cc9f7c3423e27864</hash>
+            </evidence>
+          </evidenceList>
+        </result>
+      </results>
+      <cases>
+        <case>
+          <id>core-standard-installation</id>
+          <criterionId>installation</criterionId>
+          <title>入口安装状态与远程版本组合</title>
+          <status>passed</status>
+          <role>本机所有者</role>
+          <device>macOS arm64</device>
+          <steps>
+            <step>
+              <text>推送后逐仓库核对远程 main，并复核入口与保留项</text>
+              <expected>远程与本地一致，入口页面与回执一致，视觉保留</expected>
+              <actual>九个仓库远程与本地 HEAD 全部一致；三个 Go 入口 ready 且指纹一致；两个 Python 入口页面已更新；视觉旧实例保留</actual>
+            </step>
+          </steps>
+          <evidenceList>
+            <evidence>
+              <title>远程核对</title>
+              <file>.local/core-standard-protocol-20261209/report-delivery/receipts/remote-verification.json</file>
+            </evidence>
+          </evidenceList>
+        </case>
+      </cases>
+      <snapshot></snapshot>
+      <bundle>
+        <root>.agent-workbench/evidence/core-standard-protocol/core-standard-protocol-installation-remote-20261209-3f6f648f76f81832</root>
+        <files>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/logs/build-final.log</file>
+            <hash>1084d2fceceaca5431017dbdd75f3422a20bbee523f4c8deef7e4b44a898edb9</hash>
+            <size>9304</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/logs/connector-final.log</file>
+            <hash>67b5ec2f921ef5e3c9a96d833569b04a4ecbbf1f3f589c70bb831c795b3068d2</hash>
+            <size>10914</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/logs/editor-update-tests-final.log</file>
+            <hash>dc96b1784a628ea18049adc4f85e0b34cf1b8b4b5469d5adbfb9039c5d6323ef</hash>
+            <size>2614</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/logs/embedded-studio-bridge-final.log</file>
+            <hash>a0885ba7486855312b28f171dd5fbe8b10adf194447fb816bd12582bb4b2d49c</hash>
+            <size>6131</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/logs/go-final.log</file>
+            <hash>de7af15a2d96fb3016e42708ecd93567ea555cc3ea6f5df158eac24fbb45046f</hash>
+            <size>5203</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/logs/isolated-combination-build.log</file>
+            <hash>b6d5526d9258d015bc0464d11b30cb6afc612c391208246100ddcfcfec32ce22</hash>
+            <size>171</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/logs/prepare-combination.log</file>
+            <hash>f35d2cf2442a7506127d27acd441eb8d302f7a47ab4e395488f6634d8e60d6a3</hash>
+            <size>1608</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/logs/python-final.log</file>
+            <hash>726e896909f842533cffaaa887222b1b94c93aba774f65150ed169db284012ca</hash>
+            <size>919</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/logs/studio-and-editor-tests.log</file>
+            <hash>88ffc978936c1ff1b6472005fc8a8a0b8214160cc65c334df5ff3e8c9decc5e8</hash>
+            <size>1475</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/logs/studio-draft-tests.log</file>
+            <hash>e13e0707f2225bd2a81e3a606e562e41afa5eaa7d1c6a768934e7111e3748ac9</hash>
+            <size>346</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/logs/studio-typecheck.log</file>
+            <hash>e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</hash>
+            <size>0</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/logs/typecheck-final.log</file>
+            <hash>8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92</hash>
+            <size>15</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/receipts/installation-state.json</file>
+            <hash>661124df0e479c451a890fe948583962ce1a1665f2474f755075b90efcb0e006</hash>
+            <size>3463</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/receipts/isolated-combination-revisions.json</file>
+            <hash>fc4bd181b45f2f9142b02a7d78524dd913450c21c7ae1e79e1cae06808ef22a3</hash>
+            <size>514</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/receipts/native-install.json</file>
+            <hash>ab65adbff3873b9fcea6b67d4317f5585ce0f8eaaeac31b034ea4b06423ce00b</hash>
+            <size>421</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/receipts/pin-receipt.json</file>
+            <hash>8a7e4621549e3126a95c29fc4e7d9e6c51a49599565e89a9a23073011f9dd557</hash>
+            <size>1674</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/receipts/remote-verification.json</file>
+            <hash>80353bb84e556beeb2ff875069b4affbb1e63059fcf6f35d358dbb9a14d26602</hash>
+            <size>1610</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/receipts/web-install.json</file>
+            <hash>16ef2c0db5c81d51ea0128f61f46ca062216abc8c5aa84f4cc9f7c3423e27864</hash>
+            <size>1260</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/report.html</file>
+            <hash>27dc32b371f837c0451e9f5d3a20a124a53bc2470cdf32d8ff7772a78b91c50a</hash>
+            <size>7600</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/installed-dark-1440.png</file>
+            <hash>12141d86104dbcad7fc459ab5b7ccf4a43333bbedc20a7148f1f3ecd63e27ebf</hash>
+            <size>99317</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/installed-dark-390.png</file>
+            <hash>0fc09f9ecd1ca03e499623828cdbfb717d699f102b0840426f97548a3d398bef</hash>
+            <size>57136</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/installed-light-1440.png</file>
+            <hash>fbca565dc536149a097b063eba6273b31c145474c5d0dae2ecebda79ceefdea7</hash>
+            <size>97667</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/installed-light-390.png</file>
+            <hash>98aa828dc8614f4c78f486d5c2ab1b7b5607845c1426dfe70a54d6fd28f03c9e</hash>
+            <size>54937</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/picker-dark-390.png</file>
+            <hash>ba7cd1cf9fe82e620957bf6c371ea49731e3a78bf4bd36aa2b6beac4b5d194d8</hash>
+            <size>59407</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/picker-light-1440.png</file>
+            <hash>bcfdfaa73581d6c631ad1b2f069e59de33ab25e49f1d6bc5488ebe66a1a4789a</hash>
+            <size>92340</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/studio-agent-receipt-after-reload.jpg</file>
+            <hash>acafaf8d0645233c81c0d7375e17782f343aca7bdf1ec9e33f05e9375ceb2418</hash>
+            <size>65945</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/studio-agent-result.jpg</file>
+            <hash>9c4aee25aa82ba9d75cd093d7b57df150386b229a79402bd30efde522eea6a64</hash>
+            <size>63492</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/studio-dark-desktop-final.jpg</file>
+            <hash>231994e6ea1be7c75edf7df14a1231b453b673b873bd9ae39ac4b23245e5659d</hash>
+            <size>188381</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/studio-dark-mobile-final.jpg</file>
+            <hash>3a7e3aafea334d07ba842d8ec26f4e7d68adf3e1740a7d8b0ac2e91317feb656</hash>
+            <size>40166</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/studio-data-update.jpg</file>
+            <hash>004dc4f85680abebfae985aed9fb91ff1a46fad143f9bb157dd00740de30a3ae</hash>
+            <size>66604</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/studio-input-comparison-final.jpg</file>
+            <hash>12ce19502c03e2fd0763c4c6152b8b0efa733df56438cefbab43236f7a11baeb</hash>
+            <size>78220</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/studio-light-desktop-final.jpg</file>
+            <hash>d8bd7f2f94eab5dc6f10a8baf04726dd50ba63e1840186c249471dd8be5c6148</hash>
+            <size>191209</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/studio-light-mobile-final.jpg</file>
+            <hash>514f0b80e886a6e61fa8c0ac6e44ac0ac80eeb0d994b07ca76535da5c28ac81a</hash>
+            <size>41235</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/studio-pending-agent-final.jpg</file>
+            <hash>814281d91cadc36806cd863c1f73dc65516906255a31ca9d8ef85e3678ba97ee</hash>
+            <size>64837</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/studio-pending-result-final.jpg</file>
+            <hash>4e8530e0fd53fdd1b8d3698a12c29c6a5f48deb1d1247234ae79002581bc75ae</hash>
+            <size>69735</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/studio-receipt-after-reload.jpg</file>
+            <hash>81ada0ededd0f54c38cac4677ac89a7fa84df030cc871819e251b87cbf245f92</hash>
+            <size>123432</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/studio-reference-comparison-final.jpg</file>
+            <hash>f13fdfdd568e116ed8350db6ec93393e4ef14daf5877e59168224224263db367</hash>
+            <size>375256</size>
+          </asset>
+          <asset>
+            <file>.local/core-standard-protocol-20261209/report-delivery/screenshots/studio-version-update.jpg</file>
+            <hash>c4e350f9ba8146082c27d74fd8d098d01eeb47f9ae62605da0ae1b1c7d377251</hash>
+            <size>65007</size>
+          </asset>
+        </files>
+      </bundle>
+    </run>
   </runs>
   <reviewHistory>
     <entry>
@@ -1419,6 +1684,14 @@ Core d73e899（本地提交，未推送）完成标准模型、ACP/A2A 与退役
     <operation>
       <id>append-core-standard-delivery-final-20261209</id>
       <digest>aad2def69b87514cc310895b920227d08f47d744eca661535400f85529fbd280</digest>
+    </operation>
+    <operation>
+      <id>append-core-standard-installation-remote-20261209</id>
+      <digest>369a8afcdccd1d44da71c91436d5cb830f4fe7d1575afbb5c597cb9dac946850</digest>
+    </operation>
+    <operation>
+      <id>close-core-standard-protocol-20261209</id>
+      <digest>742573fcaf8649e31eaf9d3560bb7daab08448e2aa88921e24180cae1ed00c6e</digest>
     </operation>
   </operations>
 </acceptance>
