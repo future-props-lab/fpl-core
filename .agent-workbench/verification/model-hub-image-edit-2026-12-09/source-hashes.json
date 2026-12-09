@@ -1,0 +1,6 @@
+{
+  "internal/execution/standard_sdk.go": "87eb2da93b2f1f9c637422ce53d24c5f613c54f27a3a7a05d3fb0292b09370cc",
+  "internal/execution/standard_image_edit_test.go": "f2ee4efff68164c1683d0f35955a0162c034d8ba08e88e30e88fe0b56de80aaa",
+  "internal/execution/standard_json_numbers_test.go": "527469cb9549aaae6c347d41552f8491ffe824323fb11ff6af022496c71a1d05",
+  "internal/execution/standard_audio.go": "80646ee21bce018a3c8f9dcb6fe13e5bfcf44beecf0d4d4cadc26b8780efb5c4"
+}

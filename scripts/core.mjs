@@ -12,6 +12,7 @@ const environment = {
 };
 const command = process.argv[2] || "start",
   extra = process.argv.slice(3);
+if (!["test", "contracts"].includes(command)) throw Error("独立 Core 服务入口已退役。请启动对应工坊；Core 随工坊内嵌运行。");
 let args;
 if (command === "setup")
   args = ["sync", "--project", resolve(root, "python"), "--locked"];

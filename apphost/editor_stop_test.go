@@ -3,6 +3,7 @@ package apphost
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -63,5 +64,29 @@ func TestControlledStopWaitsForSaveAndResumesOnlyCompletedLeases(t *testing.T) {
 	}
 	if len(reopened.state.Sessions) != 0 {
 		t.Fatal("completed old editor leases retained on clean restart")
+	}
+}
+
+func TestStopReportsActualSaveFailureWithoutDiscardingLease(t *testing.T) {
+	b, _ := editorFixture(t)
+	ctx := context.Background()
+	window := "isolated-failed-editor"
+	if _, e := b.session(ctx, "owner", editorInput{ID: window}); e != nil {
+		t.Fatal(e)
+	}
+	if _, e := b.command(ctx, "begin", "failed-stop"); e != nil {
+		t.Fatal(e)
+	}
+	saved := false
+	if _, e := b.session(ctx, "owner", editorInput{ID: window, Operation: "failed-stop", Saved: &saved, Error: "画布存在保存冲突，请先选择要使用的版本"}); e != nil {
+		t.Fatal(e)
+	}
+	e := b.PrepareStop(ctx, "failed-stop")
+	var f *fault.Error
+	if !errors.As(e, &f) || f.Code != "editor_save_failed" || !strings.Contains(f.Detail, "画布存在保存冲突") {
+		t.Fatal("original save error was hidden", e)
+	}
+	if b.Ready() || len(b.state.Sessions) != 1 || b.state.Sessions[window].Ack != "" {
+		t.Fatal("failure bypassed unsaved editor protection")
 	}
 }

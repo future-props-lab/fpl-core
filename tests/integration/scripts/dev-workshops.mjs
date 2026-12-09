@@ -4,12 +4,13 @@ import {spawn,execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {randomBytes} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {access, mkdir, open, readFile, writeFile, unlink} from 'node:fs/promises';
+import {access, mkdir, open, readFile, writeFile, unlink, lstat} from 'node:fs/promises';
 import {watch} from 'node:fs';
 import {resolve, dirname} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createServer as httpServer} from 'node:http';
 import {existingDesktopState} from '../repos/fpl-core/packages/desktop-runtime/state.mjs';
+import {developmentDesktopExecutable} from '../../../packages/desktop-runtime/development-app.mjs';
 import {claimDesktopState, backendIdle} from '../repos/fpl-core/packages/desktop-runtime/lifecycle.mjs';
 
 export const workspace = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,12 +40,7 @@ export async function restartDevelopmentBackend({backend, idle, stop, launch}) {
 }
 
 export async function desktopExecutable(product) {
-  const root=resolve(workspace,"repos", product.id);
-  const electron=createRequire(resolve(root,'desktop/package.json'))('electron');
-  if(process.platform!=='darwin')return electron;
-  const {stdout}=await execute('python3',[resolve(workspace,'scripts/prepare_hot_dev_desktop.py'),
-    '--root',root,'--electron',electron,'--id',product.id,'--title',product.title]);
-  return stdout.trim();
+  return developmentDesktopExecutable({root:resolve(workspace,'repos',product.id),id:product.id,title:product.title});
 }
 
 // Only same-origin local clients can reach the authenticated development proxy.
@@ -81,7 +77,7 @@ export function sourceImports(code, core) {
 async function stopChild(child) {
   if (!child || child.exitCode !== null || child.signalCode !== null) return;
   child.kill('SIGTERM');
-  for(let i=0;i<150 && child.exitCode===null && child.signalCode===null;i++) await delay(100);
+  for(let i=0;i<1800 && child.exitCode===null && child.signalCode===null;i++) await delay(100);
   if(child.exitCode===null && child.signalCode===null) throw Error(`进程 ${child.pid} 仍未停止，请检查日志；没有强制结束任务。`);
 }
 async function ready(origin, child, expected) {
@@ -94,6 +90,10 @@ async function ready(origin, child, expected) {
 }
 async function startProduct(product, options) {
   const root=resolve(workspace,"repos", product.id), core=resolve(workspace,'repos/fpl-core');
+  if(['video-editor','presentation-workshop','thought-workshop'].includes(product.id)&&!options.legacyPython){
+    const {startNativeSource}=await import(pathToFileURL(resolve(core,'tests/integration/scripts/native-source.mjs')).href);
+    return startNativeSource({root,product,options});
+  }
   const runtime=resolve(root,'.runtime/hot-dev'), state=await existingDesktopState('dsh-'+product.id);
   const origin=`http://127.0.0.1:${product.webPort}`, backendOrigin=`http://127.0.0.1:${product.backendPort}`;
   const require=createRequire(resolve(root,'web/package.json'));
@@ -223,11 +223,25 @@ async function startProduct(product, options) {
       get closed(){return closing;}};
   } catch(error){await close();throw error;}
 }
+async function existingController() {
+  let raw,info;
+  try {info=await lstat(record);raw=await readFile(record,'utf8');} catch(error){if(error.code==='ENOENT')return null;throw error;}
+  if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o077))throw Error('开发控制记录权限不安全');
+  const value=JSON.parse(raw);
+  if(!Number.isInteger(value.pid)||value.pid<1||!Number.isInteger(value.port)||typeof value.token!=='string')throw Error('开发控制记录无效');
+  try{process.kill(value.pid,0);}catch(error){
+    if(error.code!=='ESRCH')throw error;
+    if(await readFile(record,'utf8')===raw)await unlink(record);
+    return null;
+  }
+  return value;
+}
 async function main() {
   const args=process.argv.slice(2),command=['status','stop'].includes(args[0])?args.shift():'start';
   if(args.includes('--help')) {console.log('node scripts/dev-workshops.mjs [工坊名 ... | --all] [--desktop] [--browser]\n默认提供浏览器 URL；--desktop 同时打开桌面窗口，--browser 自动打开浏览器。\nnode scripts/dev-workshops.mjs status|stop');return;}
   if(command!=='start') {
-    const saved=JSON.parse(await readFile(record,'utf8'));
+    const saved=await existingController();
+    if(!saved){console.log(JSON.stringify({running:false,applications:[]}));return;}
     const response=await fetch(`http://127.0.0.1:${saved.port}/${command}`,{method:command==='stop'?'POST':'GET',headers:{'x-dev-control':saved.token},signal:AbortSignal.timeout(3000)});
     if(!response.ok)throw Error('开发控制器身份校验失败');
     console.log(await response.text());return;
@@ -236,12 +250,13 @@ async function main() {
   if(args.some(a=>a.startsWith('--')&&!['--all','--desktop','--browser'].includes(a)))throw Error('未知参数，请查看 --help');
   const selected=args.includes('--all')?products:products.filter(p=>names.includes(p.id));
   if(!selected.length || names.some(n=>!products.some(p=>p.id===n)))throw Error('请指定工坊名或 --all；可运行 --help');
-  try {
-    const saved=JSON.parse(await readFile(record,'utf8'));
+  const savedController=await existingController();
+  if(savedController){
+    const saved=savedController;
     const response=await fetch(`http://127.0.0.1:${saved.port}/start`,{method:'POST',headers:{'x-dev-control':saved.token,'Content-Type':'application/json'},body:JSON.stringify({ids:selected.map(p=>p.id),desktop:args.includes('--desktop'),browser:args.includes('--browser')})});
     if(!response.ok)throw Error(await response.text());
     console.log(await response.text());return;
-  } catch(error){if(error.code!=='ENOENT')throw error;}
+  }
   await mkdir(controlRoot,{recursive:true,mode:0o700});
   const active=[];let stopping=false;
   async function shutdown(){if(stopping)return;stopping=true;try{for(const item of active.filter(p=>!p.closed)){const state=await item.canClose();if(state!=='idle')throw Error(`${item.id}: ${state}，保留运行实例`);}for(const item of [...active].reverse())await item.close();await new Promise(r=>control.close(r));await unlink(record).catch(()=>{});process.exit(0);}catch(error){stopping=false;console.error(error.message);}}

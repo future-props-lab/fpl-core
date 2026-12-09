@@ -1,63 +1,32 @@
-"""Acceptance uses real packaged binaries, public APIs, and isolated synthetic content."""
-import json
-import os
+"""Retained acceptance IDs, migrated from the retired Hub to application-owned Core."""
+import json,os,subprocess
 from pathlib import Path
-import subprocess
-import time
-
 import pytest
+ROOT=Path(os.environ.get('FPL_WORKSPACE',Path(__file__).resolve().parents[2]))
+if not (ROOT/'repos/fpl-core').exists():
+ ROOT=Path(__file__).resolve().parents[6]
+OUT=ROOT/'.local/library-relocation/retirement-regression'
 
-ROOT = Path(__file__).resolve().parents[2]
+def invoke(name,cwd,args,evidence,env=None,timeout=300):
+ OUT.mkdir(parents=True,exist_ok=True);log=OUT/(name+'.log')
+ with log.open('w') as f:r=subprocess.run(args,cwd=cwd,env={**os.environ,**(env or {})},stdout=f,stderr=subprocess.STDOUT,timeout=timeout)
+ if evidence:evidence.step(name,'隔离状态；无真实模型、用户数据或独立 Core 进程。');evidence.attach(log,mime='text/plain')
+ assert r.returncode==0,log.read_text()[-5000:]
 
+def evidence_for(request):
+ try:return request.getfixturevalue('twp_evidence')
+ except pytest.FixtureLookupError:return None
 
 @pytest.mark.twp('unified-hub.lifecycle')
 def test_core_hub_lifecycle(request):
-    run = str(time.time_ns())
-    output = ROOT / '.local/unified-hub-lifecycle' / run
-    completed = subprocess.run(
-        ['node', 'scripts/verify_core_hub_lifecycle.mjs'], cwd=ROOT,
-        env={**os.environ, 'FPL_HUB_RUN': run}, capture_output=True, text=True, timeout=600,
-    )
-    try:
-        evidence = request.getfixturevalue('twp_evidence')
-    except pytest.FixtureLookupError:
-        evidence = None
-    if completed.returncode != 0 and evidence:
-        for failure in output.glob('failure*'):
-            evidence.attach(failure, mime='image/png' if failure.suffix == '.png' else 'text/plain')
-    assert completed.returncode == 0, completed.stderr[-6000:]
-    result = json.loads((output / 'result.json').read_text())
-    assert result['passed']
-    names = {step['name'] for step in result['steps']}
-    assert {'source-backup', 'install', 'migrate', 'migration-replay', 'uninstall', 'reinstall-readback'} <= names
-    if evidence is None:
-        return
-    for step in result['steps']:
-        evidence.step(step['name'], json.dumps(step['detail'], ensure_ascii=False))
-    evidence.attach(output / 'result.json', mime='application/json')
-    evidence.attach(output / 'build-manifest.json', mime='application/json')
-    for name in ['migrated-note.png', 'uninstalled-data-retained.png', 'reinstalled-note.png']:
-        evidence.attach(output / name, mime='image/png')
-
+ evidence=evidence_for(request)
+ invoke('actual-packed-dsh-application-lifecycle',ROOT,['node','repos/fpl-core/tests/integration/scripts/verify-embedded-dsh.mjs'],evidence)
+ report=json.loads((ROOT/'.local/library-relocation/embedded-harness/report.json').read_text());assert report['passed'] and report['standaloneCoreRegistered'] is False
+ assert {c['app'] for c in report['calls']}=={'visual-workshop','video-editor','presentation-workshop','thought-workshop','galgame-workshop','audio-annotation'}
+ if evidence:evidence.attach(ROOT/'.local/library-relocation/embedded-harness/report.json',mime='application/json')
 
 @pytest.mark.twp('unified-hub.safety')
 def test_core_hub_safety(request):
-    output = ROOT / '.local/unified-hub-safety' / str(time.time_ns())
-    output.mkdir(parents=True)
-    commands = [
-        ('core-task-scope', ROOT / 'repos/fpl-core', ['.runtime/worker-venv/bin/python', '-m', 'pytest', 'python/tests/test_application_lifecycle.py', '-q']),
-        ('thought-save-barrier', ROOT / 'repos/thought-workshop', ['.runtime/venv/bin/python', '-m', 'pytest', 'tests/test_hub_lifecycle.py', '-q']),
-        ('download-and-removal', ROOT / 'repos/fpl-core', ['node', '--test', 'tests/app-distribution.test.mjs', 'tests/hub-uninstall.test.mjs']),
-    ]
-    try:
-        evidence = request.getfixturevalue('twp_evidence')
-    except pytest.FixtureLookupError:
-        evidence = None
-    for name, cwd, command in commands:
-        completed = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=120)
-        log = output / (name + '.txt')
-        log.write_text(completed.stdout + completed.stderr)
-        if evidence:
-            evidence.step(name, '提供方测试使用隔离状态；远端未知结果由测试夹具模拟。')
-            evidence.attach(log, mime='text/plain')
-        assert completed.returncode == 0, log.read_text()[-6000:]
+ evidence=evidence_for(request);go=ROOT/'.runtime/toolchains/go1.27.4/go/bin/go';env={'GOPROXY':'off','GOTOOLCHAIN':'local','GOMODCACHE':str(ROOT/'.runtime/go-mod-cache'),'GOCACHE':str(ROOT/'.runtime/go-build-cache')}
+ invoke('provider-save-gates-and-unknown-task-restart',ROOT/'repos/fpl-core',[str(go),'test','./apphost','./embedded','-count=1'],evidence,env,600)
+ invoke('local-artifacts-cancellation-tamper-and-download',ROOT/'repos/fpl-core',['node','--test','tests/embedded-dsh-runtime.test.mjs','tests/app-distribution.test.mjs'],evidence)

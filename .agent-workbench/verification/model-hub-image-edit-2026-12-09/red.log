@@ -1,0 +1,9 @@
+--- FAIL: TestStandardImageEditSendsUniqueFieldsAndOrderedResourceFiles (0.22s)
+    standard_image_edit_test.go:55: multipart field prompt appeared 2 times: [standard input standard input]
+    standard_image_edit_test.go:60: wrong multipart prompt: [standard input standard input]
+    standard_image_edit_test.go:60: wrong multipart n: []
+    standard_image_edit_test.go:60: wrong multipart size: []
+    standard_image_edit_test.go:60: wrong multipart seed: []
+FAIL
+FAIL	github.com/future-props-lab/fpl-core/internal/execution	1.075s
+FAIL

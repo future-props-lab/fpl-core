@@ -21,7 +21,6 @@
       "import": "./lib/lifecycle.js"
     },
     "./package.json": "./package.json",
-    "./service-manifest.json": "./lib/runtime/service.json",
     "./runtime-manager": {
       "types": "./lib/runtime-manager.d.ts",
       "import": "./lib/runtime-manager.js"
@@ -66,21 +65,16 @@
     "test:consumer": "tsc --noEmit --strict --skipLibCheck --target es2023 --module nodenext --moduleResolution nodenext examples/consumer.ts examples/home-consumer.ts",
     "build:connector": "node scripts/build.mjs",
     "build:dashboard": "pnpm --dir web build",
-    "setup:service": "node scripts/core.mjs setup",
     "start": "node scripts/core.mjs start",
-    "start:with-dsh": "node scripts/core.mjs start-with-dsh",
-    "dashboard": "node scripts/core.mjs dashboard",
     "stop": "node scripts/core.mjs stop",
     "status": "node scripts/core.mjs status",
     "test:python": "node scripts/core.mjs test",
     "contracts:generate": "node scripts/core.mjs contracts",
     "test:connector": "node --test tests/*.test.mjs",
     "release:service": "pnpm build:dashboard && node scripts/release-service.mjs",
-    "test:harness": "node scripts/verify-harness.mjs",
+    "test:harness": "node tests/integration/scripts/verify-embedded-dsh.mjs",
     "prepack": "node scripts/prepack.mjs",
-    "build:local": "node scripts/build-local.mjs",
-    "build:hub": "node scripts/build-hub.mjs",
-    "test:hub": "node scripts/build-hub.mjs && node --test tests/app-distribution.test.mjs tests/hub-uninstall.test.mjs"
+    "build:local": "node scripts/build-local.mjs"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.1.0",

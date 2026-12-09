@@ -24,7 +24,7 @@ export const remoteInfo = createTypertRemoteInfo(
         service: "dshCore",
         invocation: { kind: "direct" },
         description:
-          "Read Core bridge status or save this profile’s pairing credential.",
+          "Inspect application connections and explicitly control an application.",
         parameters: [
           {
             name: "request",

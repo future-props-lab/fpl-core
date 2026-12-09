@@ -17,7 +17,7 @@
 
 </div>
 
-FPL Core 提供公共模型、编程智能体、本地模型、任务与资源能力。你可以独立运行看板，也可以把公共 Core 内嵌在工坊里，集中管理创作需要的连接与配置。
+FPL Core 提供公共模型、智能体、任务与资源能力，本地模型通过标准服务接入。公共 Core 以内嵌库随各工坊运行；每个工坊独立管理自己的账号、模型配置、任务与素材。DSH 连接器提供本进程的工坊注册、工具和文件传输，不启动独立 Core 服务。
 
 ## 一套公共能力，连接不同创作
 
@@ -66,24 +66,13 @@ FPL Core 提供公共模型、编程智能体、本地模型、任务与资源�
 
 <a id="quick-start"></a>
 
-## 启动独立看板
+## 在工坊中使用
 
-准备 Git、Node.js 22+、pnpm 和 uv，然后执行：
+按对应工坊的 README 启动应用。源码和 App 使用该工坊的同一份 Library 数据，Core 能力随应用进程运行。
 
-```sh
-git clone https://github.com/future-props-lab/fpl-core.git
-cd fpl-core
-pnpm install --frozen-lockfile
-pnpm setup:service
-pnpm build
-pnpm start
-```
+本仓库的 `pnpm start` 不再启动独立 Core。维护连接层可运行 `pnpm build:connector`、`pnpm typecheck`、`pnpm test:connector`；独立模型与任务操作请在目标工坊中完成。
 
-打开 [本机看板](http://127.0.0.1:9310)，默认免密进入本机所有者。各工坊的桌面入口已内嵌公共 Core；使用工坊时，按对应项目 README 安装即可。
-
-本地 MLX / Metal 模型需要 Apple Silicon 与 macOS 15+；不同模型的硬件和运行条件见[能力盘点](docs/scope.md)。
-
-<a id="documentation"></a>
+DSH 包仍使用 `@dsh-plugin-fpl/dsh-core` 名称，供现有工坊注入 `ctx.dshCore`；它提供应用注册、原生工具、各工坊生命周期和 DSH 文件传输。旧 Core endpoint、配对凭据及统一账号服务配置已退役，不能作为正常运行入口。迁移保全的旧实例数据保持离线，不能当作新账号初始化来源。
 
 ## 使用与开发文档
 
@@ -107,6 +96,6 @@ pnpm start
 
 目录与文件归档说明见[目录导航](.agent-workbench/structure.md)。
 
-公共包、兼容入口和本地预览见[模块与构建入口](docs/component-layout.md)，联合验收见[跨工坊验收](tests/integration/README.md)。
+公共包、兼容入口和本地预览见[模块与构建入口](.agent-workbench/system/component-layout.md)，联合验收见[跨工坊验收](tests/integration/README.md)。
 
 模型接口与 SDK、ACP / A2A 接入和旧模型迁移见 [标准协议接入说明](docs/standard-model-protocols.md)。

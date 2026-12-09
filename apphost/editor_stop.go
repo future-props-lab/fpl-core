@@ -3,6 +3,8 @@ package apphost
 import (
 	"context"
 	"encoding/json"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
@@ -25,19 +27,23 @@ func (b *EditorBarrier) PrepareStop(ctx context.Context, operation string) error
 	for {
 		b.mu.Lock()
 		saved := b.inflight == 0
-		failed := false
+		failures := []string{}
 		for _, row := range b.state.Sessions {
 			if row.Ack != operation {
 				saved = false
 			}
 			if row.Error != "" {
-				failed = true
+				failures = append(failures, row.Error)
 			}
 		}
 		state = b.summary()
 		b.mu.Unlock()
-		if failed {
-			return editorBlocked("editor_save_failed", "编辑窗口保存失败，服务仍保留运行", state)
+		if len(failures) > 0 {
+			sort.Strings(failures)
+			if len(failures) > 3 {
+				failures = failures[:3]
+			}
+			return editorBlocked("editor_save_failed", "编辑窗口保存失败："+strings.Join(failures, "；")+"。服务仍保留运行", state)
 		}
 		if saved {
 			state, err = b.command(ctx, "finish", operation)

@@ -96,6 +96,11 @@ func Lookup(ctx context.Context, q Query, scope Scope) (json.RawMessage, bool, e
 	if fingerprint != scope.Fingerprint {
 		return nil, false, conflict()
 	}
+	decoded, decodeErr := ResolveResult(ctx, q, scope, []byte(result))
+	if decodeErr != nil {
+		return nil, false, decodeErr
+	}
+	result = string(decoded)
 	if !json.Valid([]byte(result)) || bytes.Equal(bytes.TrimSpace([]byte(result)), []byte("null")) {
 		return nil, false, fmt.Errorf("操作回执内容无效；没有改写原记录")
 	}
@@ -114,6 +119,9 @@ func stamp() string {
 // Reserve binds the complete input before preparation or other reversible cross-component work.
 func Reserve(ctx context.Context, db *sql.DB, scope Scope) error {
 	if err := scope.validate(); err != nil {
+		return err
+	}
+	if err := PrepareSession(ctx, db); err != nil {
 		return err
 	}
 	return sqlite.Transaction(ctx, db, func(tx *sql.Tx) error {
@@ -156,6 +164,11 @@ func Record(ctx context.Context, tx *sql.Tx, scope Scope, result any) error {
 	if fingerprint != scope.Fingerprint {
 		return conflict()
 	}
+	decoded, decodeErr := ResolveResult(ctx, tx, scope, []byte(previous))
+	if decodeErr != nil {
+		return decodeErr
+	}
+	previous = string(decoded)
 	if !json.Valid([]byte(previous)) || bytes.Equal(bytes.TrimSpace([]byte(previous)), []byte("null")) {
 		return fmt.Errorf("原操作回执不可读；没有覆盖")
 	}
@@ -169,7 +182,11 @@ func Record(ctx context.Context, tx *sql.Tx, scope Scope, result any) error {
 		}
 		return nil
 	}
-	update, err := tx.ExecContext(ctx, "UPDATE project_operation_receipts SET result=? WHERE owner_user_id=? AND resource_kind=? AND resource_id=? AND request_id=? AND fingerprint=?", string(raw), scope.Owner, scope.Kind, scope.Resource, scope.Request, scope.Fingerprint)
+	stored, err := StoreSessionResult(ctx, tx, scope, raw)
+	if err != nil {
+		return err
+	}
+	update, err := tx.ExecContext(ctx, "UPDATE project_operation_receipts SET result=? WHERE owner_user_id=? AND resource_kind=? AND resource_id=? AND request_id=? AND fingerprint=?", string(stored), scope.Owner, scope.Kind, scope.Resource, scope.Request, scope.Fingerprint)
 	if err != nil {
 		return err
 	}
@@ -196,6 +213,9 @@ func EraseResource(ctx context.Context, tx *sql.Tx, owner, kind, resource, excep
 	if exceptRequest != "" {
 		query += " AND request_id!=?"
 		args = append(args, exceptRequest)
+	}
+	if err := clearSessionResource(ctx, tx, owner, kind, resource, exceptRequest); err != nil {
+		return err
 	}
 	_, err := tx.ExecContext(ctx, query, args...)
 	return err

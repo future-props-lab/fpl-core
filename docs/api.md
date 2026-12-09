@@ -1,14 +1,10 @@
 # API 与运行契约
 
-Core 独立拥有配置、任务、会话、资源、凭据和本地执行。HTTP 入口为 `/v1`；根级 `/health`、`/ready` 仅返回服务就绪信息及实例标识。运行中的 `/v1/openapi.json` 是看板客户端的契约来源。`pnpm contracts:generate` 更新 `web/src/generated/`。
-
-已配对连接可调用 `application.lifecycle` RPC，参数为已登记的 `application_id`、`action`（stop/resume）和同一次操作的 `operation`。Core 根据连接身份加应用作用域，不接受跨应用停止；stop 持久化关闭新任务准入并返回 `blocked` 列表。仅尚未发出的排队任务取消可构成安全回执；本地取消且远端结果未知时返回 `remote_result_unconfirmed`，调用方须保留程序和数据。resume 必须匹配停止操作，不自动重放原任务。此接口不包含工坊编辑器或私有业务队列，调用方另由提供方协调。
+Core 作为公开 Go/Python 库嵌入各工坊，账号、供应商配置、任务与资源由所属工坊持有。普通运行不启动独立 Core 端口。本文中 Core HTTP 能力由应用装配并按其公开前缀提供；实际路由以提供方 OpenAPI、Go 接口及契约测试为准。
 
 ## 本机访问
 
-Core 默认监听 `127.0.0.1:9310`。浏览器默认通过 `POST /v1/session/local` 建立本机所有者会话，必须通过 Host 和 Origin 验证；有有效会话时保留其账号并验证 CSRF。启动器通过 120 秒、单次使用的票据换取 HttpOnly、SameSite=Strict 的本机会话；票据使用 URL fragment 传递，页面立即清除。写请求同时检查 Origin、Host 和 `X-Core-CSRF`。会话不在服务重启后恢复，可通过 `pnpm dashboard` 重新打开。
-
-DSH 使用独立配对凭据连接 `/v1/bridge`，凭据保存于 DSH Credentials，不进入 URL 或日志。配对可在看板撤销，撤销立即断开连接。供应商密钥由 Core 加密，密文与模型目录在同一 SQLite 事务中提交；解密密钥保存于 `.runtime/core/access/secret.key`。
+使用目标工坊的桌面或源码入口。Go 工坊通过受控 `/__desktop/entry` 和本地登录 state 恢复原账号；Python 工坊由桌面启动密钥建立产品会话。普通写入继续验证 Host、Origin、会话与 CSRF。存储不可用时明确失败，不以空库代替。
 
 ## 看板页面协议
 
@@ -24,14 +20,14 @@ SenseAudio 适配器已退役。账号运行时在任务恢复前，以同一事
 
 ## DSH 公共调用接口
 
-`@dsh-plugin-fpl/dsh-core` 继续提供 `ctx.dshCore`；独立服务包和 DSH 插件分别发布。连接层通过所属公开启动器管理本机生命周期，不保存业务数据库。
+`@dsh-plugin-fpl/dsh-core` 保留 `ctx.dshCore` 名称，作为 DSH 进程内适配器，不接收旧 Core endpoint 或全局配对配置。
 
-- `registerApplication({id,name,tools,dashboard?})`：登记应用和带 JSON Schema 的工具；可选 dashboard 发布看板入口，返回注销函数。
-- `submit(request, signal?)`：返回持久任务回执。请求使用 `request_id`、`application_id`、`session_id`、能力、模型、输入、参数和资源 ID。
-- `task(id)`、`events(id,after)`、`cancel(id)`：查询、按游标读取及显式取消。
-- `putResource`、`importResource`、`resource`、`resourceChunk`：小文件或最多 256 MB 分块交接。
+- `registerApplication({id,name,tools,dashboard?})` 登记本进程应用，返回注销函数。
+- `registerNativeTools` 按提供方完整 schema 校验工具请求与响应；业务请求发往对应工坊。
+- `localServiceConfiguration(id)` 返回该工坊 Library 凭据位置，或明确选择的既有数据根；不读取旧共享 Core 安装登记，不初始化业务数据。
+- `importResourceStream`、`importResource`、`putResource`、`resource`、`resourceChunk` 在 DSH 自有传输目录交接附件，验证长度及 SHA-256。流式传输最大256 MiB，单块最多1 MiB，小文件读取最多8 MiB。
 
-连接层将应用 ID 绑定到配对身份，不能通过请求参数指定其他连接的应用或任务。Core 可读取该 DSH 连接公布的原生模型目录，通过认证的双向 WS 回调模型与应用工具。连接层的设置远程端点只开放连接状态和配对保存；模型配置、密钥管理和通用内部回调不向 DSH 工具开放。
+模型调用、任务提交、查询和取消使用目标工坊公开接口。适配器不再提供全局 `submit/task/events/cancel` 或共享账号服务。
 
 ## 任务与恢复
 
@@ -43,65 +39,37 @@ SenseAudio 适配器已退役。账号运行时在任务恢复前，以同一事
 
 ## 持久路径
 
-- `.runtime/core/state/`：Core SQLite（含供应商凭据密文）、资源、本地模型与任务工作目录。
-- `.runtime/core/access/`：加密密钥、配对记录及单次启动票据。
-- `.runtime/worker-venv/`：独立 Python 运行环境。
-- `.runtime/releases/`、`.runtime/packages/`：独立服务运行包和 DSH 连接层安装包。
-- `.local/`：可清理的隔离测试、截图与 trace，不参与正式运行。
+应用业务数据位于 `~/Library/Application Support/FPL/dsh-<应用名>/`。Go 应用的内嵌 Core 状态位于自己的 `core/`；现有 Python 桌面位于自己的 `embedded-core/`。账号密钥、任务回执和原件随所属应用保存。源码与正常 App 使用同一数据根。
+
+DSH 自身只保存宿主集成与文件传输数据；程序、解释器、网页构建保留在提供方 `.runtime/`。历史独立 Core 及唯一恢复材料离线保存在 Library，不作为正常启动入口。见[存储与迁移](storage.md)。
 
 ## 插件应用目录
 
-`GET /v1/applications` 向本机已认证看板返回启用的应用入口。应用通过 DSH 插件生命周期登记：
+应用通过 `ctx.dshCore.registerApplication` 登记稳定 ID、工具和可选 dashboard。`invoke({method:'state',params:{}})` 返回 `mode: embedded-applications` 和本进程应用列表；不存在独立 Core 的应用目录同步或配对 WebSocket。URL 不包含凭据。停用插件注销能力，应用和已提交任务继续运行。
 
-```ts
-ctx.effect(() => ctx.dshCore.registerApplication({
-  id: "my-notes", name: "我的笔记",
-  dashboard: {
-    category: "knowledge", description: "笔记与知识整理",
-    package_name: "@dsh-plugin-fpl/my-notes", version: "1.0.0",
-    capabilities: ["笔记"], icon: "notebook",
-    url: "http://127.0.0.1:19320/",
-  },
-}));
-```
+## 集成配置
 
-分类为 visual / knowledge / media / development，对应首页的四个文件夹。url 和 icon_url 限本机 HTTP(S)，不得包含凭据。可只先登记元信息，此时状态为 no_entry；可打开时为 ready，连接丢失后为 offline。应用的页面、接口、鉴权和业务状态由应用插件或其独立服务提供；Core 提供目录及公共任务/资源能力。看板通过独立窗口打开应用入口，不执行插件上传的任意脚本。
+MCP、Skill、工具 API 与外部连接的配置、凭据和回执由所属工坊持有。通过其公开配置接口和显式导出/导入交换，普通导出不含明文密钥。导入配置不自动启用或执行。旧独立 Core 的全局 DSH 配对及 Host 安装授权路径已退役。
 
-连接层重连通过 applications.sync 原子发布完整目录，移除断线期间卸载的条目；动态启用使用 application.register，停用/卸载使用 application.unregister。配对身份限定应用 ID 命名空间，撤销连接后不再展示其条目。未声明 dashboard 的内部调用方仍可提交任务，不出现在应用列表。
+## 工坊模型参数目录
 
-可直接打包安装的示例见 [dashboard-app](../examples/dashboard-app/README.md)。
+工坊通过内嵌 Core 的公开模型目录取得供应商、模型及参数选项，并在任务入队时重新校验和冻结。目录响应不包含密钥。DSH 调用提供方公开工具，不通过独立 Core WebSocket 查询目录。
 
-## 集成中心（0.3.0）
+## 内嵌账号与跨工坊授权
 
-四类配置由 `/v1/integrations/{tool-apis|mcp|skills|external-connections}` 管理，明确调用返回 Core 任务回执。`ctx.dshCore.registerIntegrationAdapter` 发布应用拥有的集成适配器；看板通过 dsh-adapters、transfer-candidates、transfers/preview、transfers/{id}/apply 和 transfers/{id} 完成两端独立配置复制。正式 HTTP schema 由 OpenAPI 生成；插件类型、导入回执与安全/恢复边界见 [集成中心](integrations.md)。
+工坊独立保存账号及供应商配置。历史迁移保持原账号 ID、项目归属、凭据和任务，不使用新账号覆盖原身份。各应用中的授权和密钥访问由自己的内嵌 Core 验证。
 
-DSH 配对入口已合并到「集成中心 → 外部连接」，与飞书连接逐项展示；旧 `/settings` 保留重定向。导入副本停用，不执行命令、HTTP 调用或 Skill 注册。只有所有者明确启用后，DSH 连接层才将所选副本加入宿主工具/Skill 注册表；这部分 profile 配置与密钥由 DSH 自有存储管理，不承载独立 Core 的业务库。
+跨工坊交接使用提供方签发的短期、精确请求授权，绑定当前账号、来源/目标应用、方法、路径及内容摘要。目标保存自己的原件；不共享数据库，不读取另一工坊私有路径。签名 HTTP 交接和未知任务不重放由联动验收覆盖。
 
-## 工坊模型参数目录（0.3.1）
+飞书等远端写入由持有凭据和步骤回执的应用执行；结果未知时保留待核对状态，不盲目再次写入。
 
-配对 WS 的 `capabilities` 响应新增只读 `generation_options` 与 `temporary_upload_configured`。目录包含 Core 模型 ID、供应商种类、slug、图片尺寸、参考数量、随机种子支持、提示词上限、视频能力与工作流参数；不包含密钥、凭据引用或供应商地址。看板的 `/v1/model-test/generation-options` 使用相同目录。应用按该目录构建请求，Core 在执行入队时再次校验。
+## 本机服务生命周期
 
+`manageService` 默认 false，只连接已运行工坊。显式启停须提供本应用的 `nativeGo` 程序和既有数据，或明确的服务目录；不从旧共享 Core 的托管记录自动选择安装。
 
-## Core 0.4：统一账号与独立工坊
+`ctx.dshCore.manageLocalService` 返回 start/stop/resume 控制，调用提供方公开 CLI。`invoke` 仅提供 state、setup.status 及明确登记的本应用启停。未选择控制的应用拒绝 setup.start/stop/resume。`id: core` 始终拒绝。
 
-`/v1/identity/login|logout|me` 管理 Core 会话；`/account` 管理账号与应用授权。管理员创建、禁用、重置账号，私人模型配置、资源与任务仍隔离。初始本机账号保留原 Core 状态；其他账号有独立运行目录。密码重置和禁用立即撤销会话，禁用还取消该账号的在途 Core 任务。
-
-应用后端在管理员会话中登记本机 origin/callback，保存仅本机可读的 client secret。浏览器向 Core 发起授权，使用一次性、应用/回调/状态绑定的 code，由应用后端交换并持续 introspect；不向浏览器暴露应用 secret。应用撤权后停止其在途 Core 任务并拒绝后续调用。DSH 的初始配对仍兼容，账号管理与机器执行能力归管理员。
-
-公开 HTTP 定义见生成的 `/v1/openapi.json`。受绑定应用的 WebSocket RPC 增加 `model.options`、`model.transcription-parameters`、`task.find` 与 `external.*`；限定在应用的 bridge/application scope。模型目录脱敏，语音参数复用 Core 拥有的供应商语言别名、默认值与大小限制。未知提交结果通过 request_id 查询，不自动重放付费请求。
-
-Core 的 peer-grant/peer-verify 签发绑定当前账号、来源/目标应用、方法、路径、查询、请求字节摘要、组件断言与元数据的短期授权。目标自行签发其组件断言；读取原件的派生授权保留父授权和深度上限。应用不共享数据库或本地路径。
-
-飞书 `external.*` 通过 Core 自有凭据、同步意图、步骤回执和终结账本执行；思绪只持有自己的笔记和请求关联。真实远端结果未知时保留待核对状态，重试原请求查询回执，不能盲目重新写入。
-
-
-应用后端目录 `/v1/identity/directory` 支持应用 session，或无 session 的明确 owner_user_id 模式。两者都需要 client secret；后台模式必须通过该账号仍启用和仍授权当前应用的检查，只返回用户名、显示名、活动状态等公开值。完整输入和响应在生成 OpenAPI 中；此模式不签发浏览器身份或访问其他账号的私人 Core 状态。
-
-
-## 本机服务生命周期（0.5）
-
-ctx.dshCore.manageLocalService({id,endpoint,installation,serviceDirectory?}) 提供可等待的 start()/stop()，仅供本机插件调用，不经 WS/HTTP RPC 开放。启动验证安装归属，调用固定的提供方 CLI，串行处理快速开关；Core 卸载等待工坊停止。失败时显示明确错误与私有日志。Config 的 manageService 默认 true，false 为仅连接模式；serviceDirectory 覆写本机包安装描述。
-
+保存、未知结果和在途任务检查归应用；失败保留原实例。停用/卸载插件只解除注册，不停止应用或取消任务。
 
 ## 文件管理（原版浏览器适配）
 
@@ -148,7 +116,7 @@ Core 在已认证的外框、查询 Provider 和页面 Suspense 内挂载首页�
 - `account.id`、只读的 `account.permissions`：本次会话身份与权限。产品应桥接自己的账号上下文并按权限显示写入操作，服务端仍负责授权。
 - `mascot`：Core 管理的首页角色节点。每个定制首页放置一次，在自身作用域内安排 `.home-hero-pet` 的位置与尺寸；图片、动画、品牌资源路径、减少动态效果与失败回退继续由 Core 管理。
 
-未传入 `home` 时沿用当前产品首页或独立 Core 首页。首页布局、品牌拼贴与项目查询归产品仓库；Core 不导入产品私有业务组件。该扩展不改变 HTTP 契约。公共声明由 `pnpm test:consumer` 的首页消费者示例检查。
+未传入 `home` 时沿用应用选择的默认首页。首页布局、品牌拼贴与项目查询归产品仓库；Core 不导入产品私有业务组件。该扩展不改变 HTTP 契约。公共声明由 `pnpm test:consumer` 的首页消费者示例检查。
 
 可选的 `WorkshopHomeFrame` 提供标题、工具链接、文案、操作区、插画与角色叠放，以及任意最近内容插槽。它只负责展示；产品仍可完全自定义首页，不要求采用此布局。`className` 可调整本工坊的构图，例如录音标注使用分行列表，演示将角色安放在画架台面上。
 

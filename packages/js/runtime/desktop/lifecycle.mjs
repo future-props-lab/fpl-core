@@ -15,7 +15,7 @@ function equal(a, b) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-export async function claimDesktopState(root, {mode, onSwitch, onWait = () => {}, timeout = 300000}) {
+export async function claimDesktopState(root, {mode, onSwitch, onWait = () => {}, timeout = 300000, controlTimeout = 5000, retryDelay = 500}) {
   const path = join(root, '.desktop-runtime.json');
   const deadline = Date.now() + timeout;
   let file;
@@ -36,9 +36,20 @@ export async function claimDesktopState(root, {mode, onSwitch, onWait = () => {}
           continue;
         }
         if (!Number.isInteger(previous.port) || previous.port < 1024 || previous.port > 65535 || typeof previous.token !== 'string') throw Error('运行记录无效');
-        const response = await fetch(`http://127.0.0.1:${previous.port}/switch`, {
-          method:'POST', headers:{'x-fpl-runtime':previous.token}, signal:AbortSignal.timeout(5000),
-        });
+        let response;
+        try {
+          response = await fetch(`http://127.0.0.1:${previous.port}/switch`, {
+            method:'POST', headers:{'x-fpl-runtime':previous.token}, signal:AbortSignal.timeout(controlTimeout),
+          });
+        } catch (error) {
+          // A public switch can outlive one HTTP request while the old backend
+          // drains. Re-observe its lease; never delete an alive owner's record.
+          if ((error.name === 'TimeoutError' || error.name === 'AbortError' || error instanceof TypeError) && Date.now() < deadline) {
+            onWait('waiting-for-public-release');
+            await delay(retryDelay); continue;
+          }
+          throw error;
+        }
         if (!response.ok) throw Error('运行实例身份校验失败');
         const result = await response.json();
         onWait(result.state);
@@ -47,7 +58,7 @@ export async function claimDesktopState(root, {mode, onSwitch, onWait = () => {}
         await delay(500);
       } catch (error) {
         if (error.code === 'ENOENT') continue;
-        // Connection loss is only recoverable once its owner exits.
+        // Other failures retain the current owner and its state.
         throw error;
       }
     }
@@ -97,7 +108,7 @@ export async function backendIdle(origin, secret) {
 export async function stopBackend(child) {
   if (!child || child.exitCode !== null || child.signalCode !== null) return;
   child.kill('SIGTERM');
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < 1800; i++) {
     if (child.exitCode !== null || child.signalCode !== null) return;
     await delay(100);
   }

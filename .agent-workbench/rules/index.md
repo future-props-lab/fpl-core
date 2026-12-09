@@ -11,4 +11,4 @@
 | 启停服务、调整环境、配置或存储 | [运行与数据](runtime.md) |
 | 选择验证、构建、安装或交付方式 | [验证与交付](delivery.md) |
 
-背景按需查阅：[使用与命令](../../README.md)、[范围](../../docs/scope.md)、[接口契约](../../docs/api.md)、[历史决定](../../docs/decisions.md)。历史记录不自动成为有效约束。
+背景按需查阅：[使用与命令](../../README.md)、[范围](../../docs/scope.md)、[接口契约](../../docs/api.md)、[历史决定](../verification/legacy-decisions.md)。历史记录不自动成为有效约束。

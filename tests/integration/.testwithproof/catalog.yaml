@@ -6,17 +6,22 @@ features:
       - id: three-go-source-embedded.independence
         title: 原账号、模型、项目与原件连续及三个原生窗口独立退出
         expected: 沿三个已发布原目录进入同一原账号，模型目录与切换前一致、原项目不丢失、抽样原件完整摘要一致并关联全量迁入回执，43个Skills的全部版本文件数量与总字节闭包保留（1018文件）；每个进程只使用自身应用端口；一个退出或重启不改变另外两个进程和会话；三个原生窗口并行进入原账号并独立关闭，思绪六条未知上传继续保全；零模型调用。与各应用编辑、预览、导出和保存重启验收共同交付。
-        tests: [{executor: threeGoSourceEmbedded, id: three-go-source-embedded.independence}]
-        evidence: [steps, screenshot, trace, file]
+        tests:
+          [
+            { executor: threeGoSourceEmbedded, id: three-go-source-embedded.independence }
+          ]
+        evidence: [ steps, screenshot, trace, file ]
         reviewRequired: true
   - id: three-go-embedded
     title: 三个 Go 工坊的单进程与模型配置互导
     criteria:
       - id: three-go-embedded.independence
         title: 隔离新根中的并行运行、单独退出及无密钥配置互导
-        expected: 三个真实提供方二进制各只监听一个应用端口，无独立 Core 进程或连接；隔离目录中的本地账号各自持有模型配置，只经显式导入交换，普通导出无明文 Key；一个退出与重启不改变另两个进程和会话；三个既有 Electron 源码外壳各自本地进入，关闭窗口先完成保存协议再只停止自己的后端。原工作空间与未知任务恢复另行核验，不能用新账号替代迁入。
-        tests: [{executor: threeGoEmbedded, id: three-go-embedded.independence}]
-        evidence: [steps, screenshot, trace, file]
+        expected: 三个真实提供方二进制各只监听一个应用端口，无独立 Core
+          进程或连接；隔离目录中的本地账号各自持有模型配置，只经显式导入交换，普通导出无明文 Key；一个退出与重启不改变另两个进程和会话；三个既有
+          Electron 源码外壳各自本地进入，关闭窗口先完成保存协议再只停止自己的后端。原工作空间与未知任务恢复另行核验，不能用新账号替代迁入。
+        tests: [ { executor: threeGoEmbedded, id: three-go-embedded.independence } ]
+        evidence: [ steps, screenshot, trace, file ]
         reviewRequired: true
   - id: file-browser
     title: 六工坊旧版文件管理与素材选择
@@ -24,8 +29,8 @@ features:
       - id: file-browser.rebuild
         title: 非空文件页、目录操作及真实编辑器选用
         expected: 六个工坊在隔离账号中展示真实文件和缩略图，紧凑工具栏、目录管理、预览、明暗与窄屏正常；项目附件与原生素材均可见，编辑器选用后结果保持，移除引用保留原件，未登录读取被拒绝。
-        tests: [{executor: fileBrowser, id: file-browser.rebuild}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fileBrowser, id: file-browser.rebuild } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
   - id: distribution
     title: 独立服务随插件分发
@@ -33,8 +38,8 @@ features:
       - id: distribution.payloads
         title: 七个载荷和公开契约
         expected: 七份包的摘要、文件清单、平台和入口匹配，缺少可选 inventory 时 Core 可导入。
-        tests: [{executor: packages, id: distribution.payloads}]
-        evidence: [steps, file]
+        tests: [ { executor: packages, id: distribution.payloads } ]
+        evidence: [ steps, file ]
         reviewRequired: false
   - id: managed-setup
     title: 两代真实 DSH 安装、授权与原生工具
@@ -43,14 +48,14 @@ features:
       - id: managed-setup.current
         title: 桌面内置 DSH 0.2.2-rc.1
         expected: 七服务安装启动，证明授权，六工坊原生读写与资源交接，安装设置可见，正常停止。
-        tests: [{executor: hosts, id: managed-setup.current}]
-        evidence: [steps, file, screenshot]
+        tests: [ { executor: hosts, id: managed-setup.current } ]
+        evidence: [ steps, file, screenshot ]
         reviewRequired: true
       - id: managed-setup.next
         title: npm DSH 0.2.2-rc.5 与 uv 缺失
         expected: 缺 uv 时准备固定工具；缺 FFmpeg 可诊断；其余安装、授权、工具和页面与当前版一致。
-        tests: [{executor: hosts, id: managed-setup.next}]
-        evidence: [steps, file, screenshot]
+        tests: [ { executor: hosts, id: managed-setup.next } ]
+        evidence: [ steps, file, screenshot ]
         reviewRequired: true
   - id: protocol-regression
     title: 提供方回归和异常路径
@@ -58,18 +63,18 @@ features:
       - id: protocol-regression.all
         title: 七插件构建与自动测试
         expected: 授权、CAS、幂等、取消、传输清理、公开类型和既有业务测试通过；模拟依赖明确标识。
-        tests: [{executor: regressions, id: protocol-regression.all}]
-        evidence: [steps, file]
+        tests: [ { executor: regressions, id: protocol-regression.all } ]
+        evidence: [ steps, file ]
         reviewRequired: false
   - id: independent-workflows
     title: 七服务业务与界面联动
     description: 真实 HTTP/WS、Chrome、FFmpeg；仅供应商和外部账号由提供方公开夹具模拟。
     criteria:
       - id: independent-workflows.all
-        title: 账号隔离、导出、ASR 和跨工坊交接
-        expected: 公开组合验收通过，七服务页面无脚本/API 错误，宽屏、860 和 390 像素界面留下证据。
-        tests: [{executor: workflows, id: independent-workflows.all}]
-        evidence: [steps, file, screenshot]
+        title: 各工坊内嵌账号隔离、导出、ASR 与签名交接
+        expected: 原验收范围迁到各提供方隔离测试：账号/资源保全、未知任务不重提、导出发布、ASR 单次提交和跨工坊签名交接均通过；无真实模型调用。
+        tests: [ { executor: workflows, id: independent-workflows.all } ]
+        evidence: [ steps, file, screenshot ]
         reviewRequired: true
 
   - id: embedded-desktop
@@ -79,50 +84,50 @@ features:
       - id: embedded-desktop.visual
         title: 视觉打包应用不依赖外部 Core
         expected: 包内 Python 启动，自动建立产品会话，模型与集成页面可见，退出后后端正常停止。
-        tests: [{executor: desktop, id: embedded-desktop.visual}]
-        evidence: [steps, file, screenshot]
+        tests: [ { executor: desktop, id: embedded-desktop.visual } ]
+        evidence: [ steps, file, screenshot ]
         reviewRequired: true
       - id: embedded-desktop.migration
         title: 旧数据迁移与恢复
         expected: 显式迁移保留项目、账号、引用与任务回执，重复导入和中断恢复不重复执行。
-        tests: [{executor: visualMigration, id: embedded-desktop.migration}]
-        evidence: [steps, file]
+        tests: [ { executor: visualMigration, id: embedded-desktop.migration } ]
+        evidence: [ steps, file ]
         reviewRequired: true
       - id: embedded-desktop.video
         title: 视频剪辑工坊独立桌面
         expected: 无外部 Core 启动，公共页面可用，项目入口直达本工坊列表，媒体工具随包交付并正常关闭。
-        tests: [{executor: desktopVideo, id: embedded-desktop.video}]
-        evidence: [steps, file, screenshot]
+        tests: [ { executor: desktopVideo, id: embedded-desktop.video } ]
+        evidence: [ steps, file, screenshot ]
         reviewRequired: true
       - id: embedded-desktop.presentation
         title: 演示工坊独立桌面
         expected: 无外部 Core 启动，公共页面可用，项目入口直达本工坊列表，媒体工具随包交付并正常关闭。
-        tests: [{executor: desktopPresentation, id: embedded-desktop.presentation}]
-        evidence: [steps, file, screenshot]
+        tests: [ { executor: desktopPresentation, id: embedded-desktop.presentation } ]
+        evidence: [ steps, file, screenshot ]
         reviewRequired: true
       - id: embedded-desktop.thought
         title: 思绪工坊独立桌面
         expected: 无外部 Core 启动，公共页面可用，项目入口直达本工坊列表，媒体工具随包交付并正常关闭。
-        tests: [{executor: desktopThought, id: embedded-desktop.thought}]
-        evidence: [steps, file, screenshot]
+        tests: [ { executor: desktopThought, id: embedded-desktop.thought } ]
+        evidence: [ steps, file, screenshot ]
         reviewRequired: true
       - id: embedded-desktop.galgame
         title: Galgame 工坊独立桌面
         expected: 无外部 Core 启动，公共页面可用，项目入口直达本工坊列表，媒体工具随包交付并正常关闭。
-        tests: [{executor: desktopGalgame, id: embedded-desktop.galgame}]
-        evidence: [steps, file, screenshot]
+        tests: [ { executor: desktopGalgame, id: embedded-desktop.galgame } ]
+        evidence: [ steps, file, screenshot ]
         reviewRequired: true
       - id: embedded-desktop.audio
         title: 录音标注工坊独立桌面
         expected: 无外部 Core 启动，公共页面可用，项目入口直达本工坊列表，媒体工具随包交付并正常关闭。
-        tests: [{executor: desktopAudio, id: embedded-desktop.audio}]
-        evidence: [steps, file, screenshot]
+        tests: [ { executor: desktopAudio, id: embedded-desktop.audio } ]
+        evidence: [ steps, file, screenshot ]
         reviewRequired: true
       - id: embedded-desktop.remaining
         title: 跨工坊与 DSH 组合
         expected: 五工坊独立桌面运行，跨工坊交接和 DSH 可选连接通过。
         tests: []
-        evidence: [steps, file, screenshot]
+        evidence: [ steps, file, screenshot ]
         reviewRequired: true
 
   - id: desktop-recovery
@@ -130,44 +135,45 @@ features:
     criteria:
       - id: desktop-recovery.ui
         title: 首页、品牌素材、菜单与添加连接
-        expected: 六个本机候选显示创意、集成、AI 能力三个区域，红莉栖素材正常，重复顶栏和 DSH 迁移按钮移除，飞书与 DSH 合并下拉，设置从应用菜单进入。
-        tests: [{executor: recoveryUi, id: desktop-recovery.ui}]
-        evidence: [steps, file, screenshot]
+        expected: 六个本机候选显示创意、集成、AI 能力三个区域，红莉栖素材正常，重复顶栏和 DSH 迁移按钮移除，飞书与 DSH
+          合并下拉，设置从应用菜单进入。
+        tests: [ { executor: recoveryUi, id: desktop-recovery.ui } ]
+        evidence: [ steps, file, screenshot ]
         reviewRequired: true
       - id: desktop-recovery.data
         title: 真实项目和模型零丢失恢复
         expected: 六个真实目标由提供方核验原有主键完整，数据库和外键通过；所有启用的本地模型已恢复，原始来源和桌面副本保留。
-        tests: [{executor: recoveryData, id: desktop-recovery.data}]
-        evidence: [steps, file]
+        tests: [ { executor: recoveryData, id: desktop-recovery.data } ]
+        evidence: [ steps, file ]
         reviewRequired: true
       - id: desktop-recovery.identity
         title: 历史账号映射与重启可见性
         expected: 旧本机 owner 与原 Core 账号两种来源都保留原业务身份，重复修复不改变业务所有者，重启后原项目与资源可见。
-        tests: [{executor: visualMigration, id: embedded-desktop.migration}]
-        evidence: [steps, file]
+        tests: [ { executor: visualMigration, id: embedded-desktop.migration } ]
+        evidence: [ steps, file ]
         reviewRequired: true
       - id: desktop-recovery.cache-upgrade
         title: 更新界面缓存并保留本地数据
         expected: 保留旧占位图缓存的桌面状态升级后读取原素材，原账号身份与 localStorage 内容保持。
-        tests: [{executor: cacheUpgrade, id: desktop-recovery.cache-upgrade}]
-        evidence: [steps, file]
+        tests: [ { executor: cacheUpgrade, id: desktop-recovery.cache-upgrade } ]
+        evidence: [ steps, file ]
         reviewRequired: false
 
   - id: unified-hub
-    title: 统一入口与思绪业务内容生命周期
+    title: 独立 Core 退役与工坊生命周期
     description: Apple Silicon 本地候选，隔离应用下载源；业务内容由真实内嵌桌面导出。
     criteria:
       - id: unified-hub.lifecycle
-        title: 按需安装、业务迁入、自动保存卸载与重装读回
-        expected: 干净 PATH 下启动包内 Core，安装并授权思绪，迁入知识库、笔记历史、模板、表格和附件；重试不重复创建；卸载自动保存两个窗口并保留数据；重装读回同一文档和附件摘要。
-        tests: [{executor: unifiedHub, id: unified-hub.lifecycle}]
-        evidence: [steps, file, screenshot]
+        title: 真实 DSH 包只连接各工坊，不注册独立 Core
+        expected: 七个实际插件包经真实 Harness 跑通六工坊只读工具；无独立 Core 注册与启动，插件断开不停止提供方。
+        tests: [ { executor: unifiedHub, id: unified-hub.lifecycle } ]
+        evidence: [ steps, file, screenshot ]
         reviewRequired: true
       - id: unified-hub.safety
-        title: 保存失败、任务隔离和移除中断恢复
-        expected: 缺失或失败的保存回执、未知远端结果阻止移除；只停止登记的应用任务，停止屏障持久化；程序移除中断可续完，业务数据保留。
-        tests: [{executor: unifiedHub, id: unified-hub.safety}]
-        evidence: [steps, file]
+        title: 保存屏障、任务隔离、资源与下载安全
+        expected: 嵌入式提供方的保存与停机屏障、未知结果重启不重提、账号隔离，以及 DSH 传输校验/取消、下载校验通过。
+        tests: [ { executor: unifiedHub, id: unified-hub.safety } ]
+        evidence: [ steps, file ]
         reviewRequired: false
 
   - id: four-go-pages
@@ -177,26 +183,26 @@ features:
       - id: four-go-pages.visual-workshop
         title: 视觉首页与项目入口
         expected: 原生 Go 服务上的独立首页、项目页面进入已登录内容，关键 API 无失败，并留下截图和 trace。
-        tests: [{executor: fourGoPages, id: four-go-pages.visual-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourGoPages, id: four-go-pages.visual-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-go-pages.video-editor
         title: 剪辑首页与项目入口
         expected: 原生 Go 服务上的独立首页、项目页面进入已登录内容，关键 API 无失败，并留下截图和 trace。
-        tests: [{executor: fourGoPages, id: four-go-pages.video-editor}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourGoPages, id: four-go-pages.video-editor } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-go-pages.presentation-workshop
         title: 演示首页与项目入口
         expected: 原生 Go 服务上的独立首页、项目页面进入已登录内容，关键 API 无失败，并留下截图和 trace。
-        tests: [{executor: fourGoPages, id: four-go-pages.presentation-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourGoPages, id: four-go-pages.presentation-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-go-pages.thought-workshop
         title: 思绪首页与项目入口
         expected: 原生 Go 服务上的独立首页、项目页面进入已登录内容，关键 API 无失败，并留下截图和 trace。
-        tests: [{executor: fourGoPages, id: four-go-pages.thought-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourGoPages, id: four-go-pages.thought-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
 
   - id: four-harness
@@ -206,28 +212,28 @@ features:
       - id: four-harness.host
         title: 原生工具、应用隔离与停用
         expected: 四个插件同时登记、经宿主执行器调用各自公开读工具，插件停用仅解绑，提供方继续运行。
-        tests: [{executor: fourHarness, id: four-harness.host}]
-        evidence: [steps, file]
+        tests: [ { executor: fourHarness, id: four-harness.host } ]
+        evidence: [ steps, file ]
         reviewRequired: false
 
       - id: four-harness.visual-migration
         title: 旧视觉绑定恢复与新插件审批
         expected: 新视觉独立插件读取旧格式项目及任务回执，未知任务不重放，真实宿主审批拒绝不写入，编辑后同意仅写一次。
-        tests: [{executor: fourHarness, id: four-harness.visual-migration}]
-        evidence: [steps, file]
+        tests: [ { executor: fourHarness, id: four-harness.visual-migration } ]
+        evidence: [ steps, file ]
         reviewRequired: false
 
       - id: four-harness.host-rc1
         title: 旧版 DSH 0.2.2-rc.1 四插件同载
         expected: 真实旧版宿主加载四份实际包、公开读取、按需启动与解绑通过；业务提供方是合成夹具。
-        tests: [{executor: fourHarness, id: four-harness.host-rc1}]
-        evidence: [steps, file]
+        tests: [ { executor: fourHarness, id: four-harness.host-rc1 } ]
+        evidence: [ steps, file ]
         reviewRequired: false
       - id: four-harness.visual-migration-rc1
         title: 旧版 DSH 视觉绑定迁移
         expected: 恢复旧绑定，拒绝审批零写入，批准后只写一次，不重放未知任务。
-        tests: [{executor: fourHarness, id: four-harness.visual-migration-rc1}]
-        evidence: [steps, file]
+        tests: [ { executor: fourHarness, id: four-harness.visual-migration-rc1 } ]
+        evidence: [ steps, file ]
         reviewRequired: false
 
   - id: four-native-harness
@@ -237,40 +243,43 @@ features:
       - id: four-native-harness.visual-workshop
         title: visual-workshop 原生工具读写
         expected: 实际插件包在 DSH 执行器读取并创建项目，再次读取可见；停用插件后 Go 服务仍就绪。
-        tests: [{executor: fourNativeHarness, id: four-native-harness.visual-workshop}]
-        evidence: [steps, file]
+        tests: [ { executor: fourNativeHarness, id: four-native-harness.visual-workshop } ]
+        evidence: [ steps, file ]
         reviewRequired: false
       - id: four-native-harness.video-editor
         title: video-editor 原生工具读写
         expected: 实际插件包在 DSH 执行器读取并创建项目，再次读取可见；停用插件后 Go 服务仍就绪。
-        tests: [{executor: fourNativeHarness, id: four-native-harness.video-editor}]
-        evidence: [steps, file]
+        tests: [ { executor: fourNativeHarness, id: four-native-harness.video-editor } ]
+        evidence: [ steps, file ]
         reviewRequired: false
       - id: four-native-harness.presentation-workshop
         title: presentation-workshop 原生工具读写
         expected: 实际插件包在 DSH 执行器读取并创建项目，再次读取可见；停用插件后 Go 服务仍就绪。
-        tests: [{executor: fourNativeHarness, id: four-native-harness.presentation-workshop}]
-        evidence: [steps, file]
+        tests:
+          [
+            { executor: fourNativeHarness, id: four-native-harness.presentation-workshop }
+          ]
+        evidence: [ steps, file ]
         reviewRequired: false
       - id: four-native-harness.thought-workshop
         title: thought-workshop 原生工具读写
         expected: 实际插件包在 DSH 执行器读取并创建项目，再次读取可见；停用插件后 Go 服务仍就绪。
-        tests: [{executor: fourNativeHarness, id: four-native-harness.thought-workshop}]
-        evidence: [steps, file]
+        tests: [ { executor: fourNativeHarness, id: four-native-harness.thought-workshop } ]
+        evidence: [ steps, file ]
         reviewRequired: false
 
       - id: four-native-harness.core-bridge
         title: Core 实际连接插件与原生 Go 桥
         expected: 实际Core插件使用提供方颁发的桥凭据完成认证WebSocket RPC，停用后服务继续运行。
-        tests: [{executor: fourNativeHarness, id: four-native-harness.core-bridge}]
-        evidence: [steps, file]
+        tests: [ { executor: fourNativeHarness, id: four-native-harness.core-bridge } ]
+        evidence: [ steps, file ]
         reviewRequired: false
 
       - id: four-native-harness.assembled
         title: 实际 Core 与四独立插件同时加载
         expected: 实际Core配对后同载四应用插件，经宿主调用各自真实Go读取工具；Core目录逐应用登记和解绑；停插件不关闭五个Go服务。进程由外部夹具启动，未覆盖正式安装。
-        tests: [{executor: fourNativeHarness, id: four-native-harness.assembled}]
-        evidence: [steps, file]
+        tests: [ { executor: fourNativeHarness, id: four-native-harness.assembled } ]
+        evidence: [ steps, file ]
         reviewRequired: false
 
   - id: four-common-pages
@@ -280,26 +289,26 @@ features:
       - id: four-common-pages.visual-workshop
         title: visual-workshop 公共页面
         expected: 文件、模型与集成页面进入可用状态，无脚本或API错误，证据来自真实页面截图与trace。
-        tests: [{executor: fourCommonPages, id: four-common-pages.visual-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourCommonPages, id: four-common-pages.visual-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-common-pages.video-editor
         title: video-editor 公共页面
         expected: 文件、模型与集成页面进入可用状态，无脚本或API错误，证据来自真实页面截图与trace。
-        tests: [{executor: fourCommonPages, id: four-common-pages.video-editor}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourCommonPages, id: four-common-pages.video-editor } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-common-pages.presentation-workshop
         title: presentation-workshop 公共页面
         expected: 文件、模型与集成页面进入可用状态，无脚本或API错误，证据来自真实页面截图与trace。
-        tests: [{executor: fourCommonPages, id: four-common-pages.presentation-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourCommonPages, id: four-common-pages.presentation-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-common-pages.thought-workshop
         title: thought-workshop 公共页面
         expected: 文件、模型与集成页面进入可用状态，无脚本或API错误，证据来自真实页面截图与trace。
-        tests: [{executor: fourCommonPages, id: four-common-pages.thought-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourCommonPages, id: four-common-pages.thought-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
 
   - id: four-editor-content
@@ -309,26 +318,29 @@ features:
       - id: four-editor-content.visual-workshop
         title: visual-workshop 非空编辑
         expected: 在真实编辑器添加或修改内容，保存并刷新后保留，相关API无失败。
-        tests: [{executor: fourEditorContent, id: four-editor-content.visual-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourEditorContent, id: four-editor-content.visual-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-editor-content.video-editor
         title: video-editor 非空编辑
         expected: 在真实编辑器添加或修改内容，保存并刷新后保留，相关API无失败。
-        tests: [{executor: fourEditorContent, id: four-editor-content.video-editor}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourEditorContent, id: four-editor-content.video-editor } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-editor-content.presentation-workshop
         title: presentation-workshop 非空编辑
         expected: 在真实编辑器添加或修改内容，保存并刷新后保留，相关API无失败。
-        tests: [{executor: fourEditorContent, id: four-editor-content.presentation-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests:
+          [
+            { executor: fourEditorContent, id: four-editor-content.presentation-workshop }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-editor-content.thought-workshop
         title: thought-workshop 非空编辑
         expected: 在真实编辑器添加或修改内容，保存并刷新后保留，相关API无失败。
-        tests: [{executor: fourEditorContent, id: four-editor-content.thought-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourEditorContent, id: four-editor-content.thought-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
 
   - id: four-assistant-pages
@@ -338,26 +350,32 @@ features:
       - id: four-assistant-pages.visual-workshop
         title: visual-workshop 助手读取与视图
         expected: 原生Go应用中的公共助手能读取对话与能力目录，独立界面可交互，无API或脚本错误；不使用模拟目录掩盖未迁移服务。
-        tests: [{executor: fourAssistantPages, id: four-assistant-pages.visual-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourAssistantPages, id: four-assistant-pages.visual-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-assistant-pages.video-editor
         title: video-editor 助手读取与视图
         expected: 原生Go应用中的公共助手能读取对话与能力目录，独立界面可交互，无API或脚本错误；不使用模拟目录掩盖未迁移服务。
-        tests: [{executor: fourAssistantPages, id: four-assistant-pages.video-editor}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourAssistantPages, id: four-assistant-pages.video-editor } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-assistant-pages.presentation-workshop
         title: presentation-workshop 助手读取与视图
         expected: 原生Go应用中的公共助手能读取对话与能力目录，独立界面可交互，无API或脚本错误；不使用模拟目录掩盖未迁移服务。
-        tests: [{executor: fourAssistantPages, id: four-assistant-pages.presentation-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests:
+          [
+            {
+                executor: fourAssistantPages,
+                id: four-assistant-pages.presentation-workshop
+              }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-assistant-pages.thought-workshop
         title: thought-workshop 助手读取与视图
         expected: 原生Go应用中的公共助手能读取对话与能力目录，独立界面可交互，无API或脚本错误；不使用模拟目录掩盖未迁移服务。
-        tests: [{executor: fourAssistantPages, id: four-assistant-pages.thought-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourAssistantPages, id: four-assistant-pages.thought-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
 
   - id: four-editor-lifecycle
@@ -367,26 +385,35 @@ features:
       - id: four-editor-lifecycle.visual-workshop
         title: visual-workshop 停服保存与恢复
         expected: 输入法组合事件拒绝停止且服务保留；显式resume后，页面改动由公共保存回调持久化，原生stop成功，重启同一数据根内容保留。
-        tests: [{executor: fourEditorLifecycle, id: four-editor-lifecycle.visual-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourEditorLifecycle, id: four-editor-lifecycle.visual-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-editor-lifecycle.video-editor
         title: video-editor 停服保存与恢复
         expected: 输入法组合事件拒绝停止且服务保留；显式resume后，页面改动由公共保存回调持久化，原生stop成功，重启同一数据根内容保留。
-        tests: [{executor: fourEditorLifecycle, id: four-editor-lifecycle.video-editor}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourEditorLifecycle, id: four-editor-lifecycle.video-editor } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-editor-lifecycle.presentation-workshop
         title: presentation-workshop 停服保存与恢复
         expected: 输入法组合事件拒绝停止且服务保留；显式resume后，页面改动由公共保存回调持久化，原生stop成功，重启同一数据根内容保留。
-        tests: [{executor: fourEditorLifecycle, id: four-editor-lifecycle.presentation-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests:
+          [
+            {
+                executor: fourEditorLifecycle,
+                id: four-editor-lifecycle.presentation-workshop
+              }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-editor-lifecycle.thought-workshop
         title: thought-workshop 停服保存与恢复
         expected: 输入法组合事件拒绝停止且服务保留；显式resume后，页面改动由公共保存回调持久化，原生stop成功，重启同一数据根内容保留。
-        tests: [{executor: fourEditorLifecycle, id: four-editor-lifecycle.thought-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests:
+          [
+            { executor: fourEditorLifecycle, id: four-editor-lifecycle.thought-workshop }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
 
   - id: four-native-demand
@@ -396,14 +423,14 @@ features:
       - id: four-native-demand.current
         title: DSH 0.2.2-rc.1 原生按需启动
         expected: 插件启用不启动五服务，首个Core请求启动Core；四应用各自首工具请求只启动自身；独立登记，停用插件后五服务保活，最后由提供方CLI显式清理。
-        tests: [{executor: fourNativeDemand, id: four-native-demand.current}]
-        evidence: [steps, file]
+        tests: [ { executor: fourNativeDemand, id: four-native-demand.current } ]
+        evidence: [ steps, file ]
         reviewRequired: true
       - id: four-native-demand.next
         title: DSH 0.2.2-rc.5 原生按需启动
         expected: 插件启用不启动五服务，首个Core请求启动Core；四应用各自首工具请求只启动自身；独立登记，停用插件后五服务保活，最后由提供方CLI显式清理。
-        tests: [{executor: fourNativeDemand, id: four-native-demand.next}]
-        evidence: [steps, file]
+        tests: [ { executor: fourNativeDemand, id: four-native-demand.next } ]
+        evidence: [ steps, file ]
         reviewRequired: true
 
   - id: native-authorization
@@ -413,14 +440,14 @@ features:
       - id: native-authorization.existing-account
         title: 已有账号登录、Host批准与独立DSH授权
         expected: Core匿名页面显示显式登录，不自动创建本机会话；浏览器批准Host证明后提供方connect-core绑定新根但不生成插件token；用户经应用SSO后另行点击DSH授权，独立Bearer才可读本应用。
-        tests: [{executor: nativeAuthorization, id: native-authorization.existing-account}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: nativeAuthorization, id: native-authorization.existing-account } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: native-authorization.first-admin
         title: 生产模式首个真实管理员
         expected: 未开开发模式时虚拟登录被拒绝；私有证明URL去fragment后用户填写账号密码创建管理员，证明消费；退出后密码登录及原生停服重启保留同一账号，不自动建立本机会话。
-        tests: [{executor: nativeFirstAdmin, id: native-authorization.first-admin}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: nativeFirstAdmin, id: native-authorization.first-admin } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
 
   - id: native-managed
@@ -429,15 +456,17 @@ features:
     criteria:
       - id: native-managed.current
         title: DSH rc.1 全新安装与独立授权
-        expected: 启用不初始化；显式安装 Core 后浏览器创建真实首管理员，四应用程序准备后由 Host 证明授权连接，再经应用 SSO 逐一授权 DSH；实际 WS 和四工具可用，插件停用服务仍在，最后用公开 CLI 清理。
-        tests: [{executor: nativeManaged, id: native-managed.current}]
-        evidence: [steps, file, screenshot, trace]
+        expected: 启用不初始化；显式安装 Core 后浏览器创建真实首管理员，四应用程序准备后由 Host 证明授权连接，再经应用 SSO 逐一授权
+          DSH；实际 WS 和四工具可用，插件停用服务仍在，最后用公开 CLI 清理。
+        tests: [ { executor: nativeManaged, id: native-managed.current } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: native-managed.next
         title: DSH rc.5 全新安装与独立授权
-        expected: 同一五包在下一代真实 Host 走完整安装、正式账号、独立插件授权和工具读取；保留精确 SHA/SRI、截图和 trace，清理不按 PID 盲杀。
-        tests: [{executor: nativeManaged, id: native-managed.next}]
-        evidence: [steps, file, screenshot, trace]
+        expected: 同一五包在下一代真实 Host 走完整安装、正式账号、独立插件授权和工具读取；保留精确 SHA/SRI、截图和 trace，清理不按 PID
+          盲杀。
+        tests: [ { executor: nativeManaged, id: native-managed.next } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
 
   - id: four-assistant-records
@@ -447,26 +476,38 @@ features:
       - id: four-assistant-records.presentation-workshop
         title: presentation-workshop 附件、分叉与删除
         expected: 实际导入中文文本和大于1MiB二进制附件，列表、文本预览和下载摘要正确；从持久消息分叉保持正文而原件留在原会话，浏览器删除分支后原件仍在，再删除原会话并核对不可读取。
-        tests: [{executor: fourAssistantRecords, id: four-assistant-records.presentation-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests:
+          [
+            {
+                executor: fourAssistantRecords,
+                id: four-assistant-records.presentation-workshop
+              }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-assistant-records.thought-workshop
         title: thought-workshop 附件、分叉与删除
         expected: 实际导入中文文本和大于1MiB二进制附件，列表、文本预览和下载摘要正确；从持久消息分叉保持正文而原件留在原会话，浏览器删除分支后原件仍在，再删除原会话并核对不可读取。
-        tests: [{executor: fourAssistantRecords, id: four-assistant-records.thought-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests:
+          [
+            { executor: fourAssistantRecords, id: four-assistant-records.thought-workshop }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-assistant-records.visual-workshop
         title: visual-workshop 附件、分叉与删除
         expected: 实际导入中文文本和大于1MiB二进制附件，列表、文本预览和下载摘要正确；从持久消息分叉保持正文而原件留在原会话，浏览器删除分支后原件仍在，再删除原会话并核对不可读取。
-        tests: [{executor: fourAssistantRecords, id: four-assistant-records.visual-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests:
+          [
+            { executor: fourAssistantRecords, id: four-assistant-records.visual-workshop }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-assistant-records.video-editor
         title: video-editor 附件、分叉与删除
         expected: 实际导入中文文本和大于1MiB二进制附件，列表、文本预览和下载摘要正确；从持久消息分叉保持正文而原件留在原会话，浏览器删除分支后原件仍在，再删除原会话并核对不可读取。
-        tests: [{executor: fourAssistantRecords, id: four-assistant-records.video-editor}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourAssistantRecords, id: four-assistant-records.video-editor } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
 
   - id: four-file-imports
@@ -476,26 +517,26 @@ features:
       - id: four-file-imports.presentation-workshop
         title: presentation-workshop 目录与 ZIP 导入
         expected: 真实选择本地目录与 ZIP，中文路径、空目录及完成回执正确；文本预览与超过1MiB原件下载字节和摘要一致。
-        tests: [{executor: fourFileImports, id: four-file-imports.presentation-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourFileImports, id: four-file-imports.presentation-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-file-imports.thought-workshop
         title: thought-workshop 目录与 ZIP 导入
         expected: 真实选择本地目录与 ZIP，中文路径、空目录及完成回执正确；文本预览与超过1MiB原件下载字节和摘要一致。
-        tests: [{executor: fourFileImports, id: four-file-imports.thought-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourFileImports, id: four-file-imports.thought-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-file-imports.visual-workshop
         title: visual-workshop 目录与 ZIP 导入
         expected: 真实选择本地目录与 ZIP，中文路径、空目录及完成回执正确；文本预览与超过1MiB原件下载字节和摘要一致。
-        tests: [{executor: fourFileImports, id: four-file-imports.visual-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourFileImports, id: four-file-imports.visual-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-file-imports.video-editor
         title: video-editor 目录与 ZIP 导入
         expected: 真实选择本地目录与 ZIP，中文路径、空目录及完成回执正确；文本预览与超过1MiB原件下载字节和摘要一致。
-        tests: [{executor: fourFileImports, id: four-file-imports.video-editor}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourFileImports, id: four-file-imports.video-editor } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
 
   - id: four-integration-configuration
@@ -505,26 +546,50 @@ features:
       - id: four-integration-configuration.presentation-workshop
         title: presentation-workshop 集成配置管理
         expected: 浏览器实际创建、编辑和删除工具API/MCP；空编辑保留凭据，明确清除生效；刷新保留，原MCP工具列表来自持久事实；不执行验证、CLI或模型。
-        tests: [{executor: fourIntegrationConfiguration, id: four-integration-configuration.presentation-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests:
+          [
+            {
+                executor: fourIntegrationConfiguration,
+                id: four-integration-configuration.presentation-workshop
+              }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-integration-configuration.thought-workshop
         title: thought-workshop 集成配置管理
         expected: 浏览器实际创建、编辑和删除工具API/MCP；空编辑保留凭据，明确清除生效；刷新保留，原MCP工具列表来自持久事实；不执行验证、CLI或模型。
-        tests: [{executor: fourIntegrationConfiguration, id: four-integration-configuration.thought-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests:
+          [
+            {
+                executor: fourIntegrationConfiguration,
+                id: four-integration-configuration.thought-workshop
+              }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-integration-configuration.visual-workshop
         title: visual-workshop 集成配置管理
         expected: 浏览器实际创建、编辑和删除工具API/MCP；空编辑保留凭据，明确清除生效；刷新保留，原MCP工具列表来自持久事实；不执行验证、CLI或模型。
-        tests: [{executor: fourIntegrationConfiguration, id: four-integration-configuration.visual-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests:
+          [
+            {
+                executor: fourIntegrationConfiguration,
+                id: four-integration-configuration.visual-workshop
+              }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-integration-configuration.video-editor
         title: video-editor 集成配置管理
         expected: 浏览器实际创建、编辑和删除工具API/MCP；空编辑保留凭据，明确清除生效；刷新保留，原MCP工具列表来自持久事实；不执行验证、CLI或模型。
-        tests: [{executor: fourIntegrationConfiguration, id: four-integration-configuration.video-editor}]
-        evidence: [steps, file, screenshot, trace]
+        tests:
+          [
+            {
+                executor: fourIntegrationConfiguration,
+                id: four-integration-configuration.video-editor
+              }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
 
   - id: four-configuration-guard
@@ -534,26 +599,47 @@ features:
       - id: four-configuration-guard.presentation-workshop
         title: presentation-workshop 未保存配置阻止停止
         expected: 未保存集成草稿时stop拒绝且输入保留；显式resume后保存配置，再次stop正常退出；不执行外部服务或模型。
-        tests: [{executor: fourConfigurationGuard, id: four-configuration-guard.presentation-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests:
+          [
+            {
+                executor: fourConfigurationGuard,
+                id: four-configuration-guard.presentation-workshop
+              }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-configuration-guard.thought-workshop
         title: thought-workshop 未保存配置阻止停止
         expected: 未保存集成草稿时stop拒绝且输入保留；显式resume后保存配置，再次stop正常退出；不执行外部服务或模型。
-        tests: [{executor: fourConfigurationGuard, id: four-configuration-guard.thought-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests:
+          [
+            {
+                executor: fourConfigurationGuard,
+                id: four-configuration-guard.thought-workshop
+              }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-configuration-guard.visual-workshop
         title: visual-workshop 未保存配置阻止停止
         expected: 未保存集成草稿时stop拒绝且输入保留；显式resume后保存配置，再次stop正常退出；不执行外部服务或模型。
-        tests: [{executor: fourConfigurationGuard, id: four-configuration-guard.visual-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests:
+          [
+            {
+                executor: fourConfigurationGuard,
+                id: four-configuration-guard.visual-workshop
+              }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-configuration-guard.video-editor
         title: video-editor 未保存配置阻止停止
         expected: 未保存集成草稿时stop拒绝且输入保留；显式resume后保存配置，再次stop正常退出；不执行外部服务或模型。
-        tests: [{executor: fourConfigurationGuard, id: four-configuration-guard.video-editor}]
-        evidence: [steps, file, screenshot, trace]
+        tests:
+          [
+            { executor: fourConfigurationGuard, id: four-configuration-guard.video-editor }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
 
   - id: four-skill-reads
@@ -563,26 +649,26 @@ features:
       - id: four-skill-reads.presentation-workshop
         title: presentation-workshop Skill 真实内容
         expected: 原版本记录非空，实际SKILL.md/中文文本可读，图片解码像素[12,34,56,255]正确；三文件与版本列表一致，实际下载ZIP解包核对全文与图片像素，开关/标签保存并刷新保持；坏包拒绝后可上传v1/v2、默认切换刷新保持、v1原件下载不变；确认永久删除后刷新消失、旧ZIP404且原样例保留，不运行脚本或模型。
-        tests: [{executor: fourSkillReads, id: four-skill-reads.presentation-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourSkillReads, id: four-skill-reads.presentation-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-skill-reads.thought-workshop
         title: thought-workshop Skill 真实内容
         expected: 原版本记录非空，实际SKILL.md/中文文本可读，图片解码像素[12,34,56,255]正确；三文件与版本列表一致，实际下载ZIP解包核对全文与图片像素，开关/标签保存并刷新保持；坏包拒绝后可上传v1/v2、默认切换刷新保持、v1原件下载不变；确认永久删除后刷新消失、旧ZIP404且原样例保留，不运行脚本或模型。
-        tests: [{executor: fourSkillReads, id: four-skill-reads.thought-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourSkillReads, id: four-skill-reads.thought-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-skill-reads.visual-workshop
         title: visual-workshop Skill 真实内容
         expected: 原版本记录非空，实际SKILL.md/中文文本可读，图片解码像素[12,34,56,255]正确；三文件与版本列表一致，实际下载ZIP解包核对全文与图片像素，开关/标签保存并刷新保持；坏包拒绝后可上传v1/v2、默认切换刷新保持、v1原件下载不变；确认永久删除后刷新消失、旧ZIP404且原样例保留，不运行脚本或模型。
-        tests: [{executor: fourSkillReads, id: four-skill-reads.visual-workshop}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourSkillReads, id: four-skill-reads.visual-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: four-skill-reads.video-editor
         title: video-editor Skill 真实内容
         expected: 原版本记录非空，实际SKILL.md/中文文本可读，图片解码像素[12,34,56,255]正确；三文件与版本列表一致，实际下载ZIP解包核对全文与图片像素，开关/标签保存并刷新保持；坏包拒绝后可上传v1/v2、默认切换刷新保持、v1原件下载不变；确认永久删除后刷新消失、旧ZIP404且原样例保留，不运行脚本或模型。
-        tests: [{executor: fourSkillReads, id: four-skill-reads.video-editor}]
-        evidence: [steps, file, screenshot, trace]
+        tests: [ { executor: fourSkillReads, id: four-skill-reads.video-editor } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
 
   - id: native-video-export
@@ -591,8 +677,8 @@ features:
       - id: native-video-export.page
         title: 非空时间线保存、确定性导出和原片下载
         expected: 页面保存1秒色块并刷新保持、720p30预检30帧、导出完成后任务列表下载真实MP4；公开原片SHA一致，编码/帧数/中心像素符合原编辑，两个服务正常stop，0模型。预览和任务读取不得有API错误。
-        tests: [{executor: nativeVideoExport, id: native-video-export.page}]
-        evidence: [steps,file,screenshot,trace]
+        tests: [ { executor: nativeVideoExport, id: native-video-export.page } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
   - id: native-approved-integrations
     title: 四应用页面批准集成执行
@@ -600,8 +686,14 @@ features:
       - id: native-approved-integrations.pages
         title: 明确批准到账号自有工具任务及原回执
         expected: 四应用各自Chrome批准并执行，一次本地HTTP调用，原浏览器账号/审批指纹保护，完整9007199254740993和1.0回执保持；409拒重放，五Go服务正常stop，0模型。来源run为显式合成夹具，不调用模型。
-        tests: [{executor: nativeApprovedIntegrations, id: native-approved-integrations.pages}]
-        evidence: [steps,file,screenshot,trace]
+        tests:
+          [
+            {
+                executor: nativeApprovedIntegrations,
+                id: native-approved-integrations.pages
+              }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
 
   - id: public-source-history
@@ -611,24 +703,103 @@ features:
       - id: public-source-history.video-editor
         title: video-editor 原对话、事件与附件
         expected: 原账号历史会话与消息及工具事件可见，全部工作附件与原摘要一致；原运行状态和未知任务保持，旧运行/写入明确拒绝，新建独立对话与附件保存可重开，不调用外部模型或覆盖原项目；视觉重启由持有者正常窗口协调。
-        tests: [{executor: publicSourceHistory, id: public-source-history.video-editor}]
-        evidence: [steps,file,screenshot,trace]
+        tests: [ { executor: publicSourceHistory, id: public-source-history.video-editor } ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: public-source-history.presentation-workshop
         title: presentation-workshop 原对话、事件与附件
         expected: 原账号历史会话与消息及工具事件可见，全部工作附件与原摘要一致；原运行状态和未知任务保持，旧运行/写入明确拒绝，新建独立对话与附件保存可重开，不调用外部模型或覆盖原项目；视觉重启由持有者正常窗口协调。
-        tests: [{executor: publicSourceHistory, id: public-source-history.presentation-workshop}]
-        evidence: [steps,file,screenshot,trace]
+        tests:
+          [
+            {
+                executor: publicSourceHistory,
+                id: public-source-history.presentation-workshop
+              }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: public-source-history.thought-workshop
         title: thought-workshop 原对话、事件与附件
         expected: 原账号历史会话与消息及工具事件可见，全部工作附件与原摘要一致；原运行状态和未知任务保持，旧运行/写入明确拒绝，新建独立对话与附件保存可重开，不调用外部模型或覆盖原项目；视觉重启由持有者正常窗口协调。
-        tests: [{executor: publicSourceHistory, id: public-source-history.thought-workshop}]
-        evidence: [steps,file,screenshot,trace]
+        tests:
+          [
+            { executor: publicSourceHistory, id: public-source-history.thought-workshop }
+          ]
+        evidence: [ steps, file, screenshot, trace ]
         reviewRequired: true
       - id: public-source-history.visual-workshop
         title: visual-workshop 原对话、事件与附件
         expected: 原账号历史会话与消息及工具事件可见，全部工作附件与原摘要一致；原运行状态和未知任务保持，旧运行/写入明确拒绝，新建独立对话与附件保存可重开，不调用外部模型或覆盖原项目；视觉重启由持有者正常窗口协调。
-        tests: [{executor: publicSourceHistory, id: public-source-history.visual-workshop}]
-        evidence: [steps,file,screenshot,trace]
+        tests: [ { executor: publicSourceHistory, id: public-source-history.visual-workshop } ]
+        evidence: [ steps, file, screenshot, trace ]
+        reviewRequired: true
+
+  - id: library-relocation
+    title: 应用业务数据归位 Library
+    criteria:
+      - id: library-relocation.thought-workshop
+        title: thought-workshop 原账号双入口同根保全
+        expected: 当前原账号完整迁至 Library；源码和普通 App
+          入口保持相同账号、项目和原件全文摘要，正常关闭及重启通过，未知结果不重放，零模型；逐文件和业务账本保全由离线摘要另证，视觉保持运行。
+        tests: [ { executor: libraryRelocation, id: library-relocation.thought-workshop } ]
+        evidence: [ steps, screenshot, trace, file ]
+        reviewRequired: true
+      - id: library-relocation.presentation-workshop
+        title: presentation-workshop 原账号双入口同根保全
+        expected: 当前原账号完整迁至 Library；源码和普通 App
+          入口保持相同账号、项目和原件全文摘要，正常关闭及重启通过，未知结果不重放，零模型；逐文件和业务账本保全由离线摘要另证，视觉保持运行。
+        tests:
+          [
+            { executor: libraryRelocation, id: library-relocation.presentation-workshop }
+          ]
+        evidence: [ steps, screenshot, trace, file ]
+        reviewRequired: true
+      - id: library-relocation.video-editor
+        title: video-editor 原账号双入口同根保全
+        expected: 当前原账号完整迁至 Library；源码和普通 App
+          入口保持相同账号、项目和原件全文摘要，正常关闭及重启通过，未知结果不重放，零模型；逐文件和业务账本保全由离线摘要另证，视觉保持运行。
+        tests: [ { executor: libraryRelocation, id: library-relocation.video-editor } ]
+        evidence: [ steps, screenshot, trace, file ]
+        reviewRequired: true
+      - id: library-relocation.visual-workshop
+        title: 视觉原账号在 Library 双入口验收
+        expected: 源码与普通 App 同一 Library 根、原账号与实例，原画布/原件完整，公开保存停机及重启通过，独立 Core 未运行且零模型调用。
+        tests:
+          - executor: visualLibraryRelocation
+            id: library-relocation.visual-workshop
+        evidence:
+          - steps
+          - file
+          - screenshot
+          - trace
+        reviewRequired: true
+
+  - id: legacy-library-relocation
+    title: 旧独立应用原账号 Library 归位
+    criteria:
+      - id: legacy-library-relocation.galgame-workshop
+        title: galgame-workshop 源码与普通 App 原账号同根
+        expected: 完整校验恢复的原独立账号位于
+          Library，全部当前业务行除既有账号别名与不同历史迁移账本外相同，两套账本均保留；源码与普通App通过公开生命周期交接同一根，账号和原项目数量相同，正常退出、零模型调用，视觉保持运行。
+        tests:
+          [
+            {
+                executor: legacyLibraryRelocation,
+                id: legacy-library-relocation.galgame-workshop
+              }
+          ]
+        evidence: [ steps, screenshot, trace, file ]
+        reviewRequired: true
+      - id: legacy-library-relocation.audio-annotation
+        title: audio-annotation 源码与普通 App 原账号同根
+        expected: 完整校验恢复的原独立账号位于
+          Library，全部当前业务行除既有账号别名与不同历史迁移账本外相同，两套账本均保留；源码与普通App通过公开生命周期交接同一根，账号和原项目数量相同，正常退出、零模型调用，视觉保持运行。
+        tests:
+          [
+            {
+                executor: legacyLibraryRelocation,
+                id: legacy-library-relocation.audio-annotation
+              }
+          ]
+        evidence: [ steps, screenshot, trace, file ]
         reviewRequired: true

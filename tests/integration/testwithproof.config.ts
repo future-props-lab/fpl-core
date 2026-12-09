@@ -2,6 +2,9 @@ export default {
   name: "DSH independent services: managed setup candidate",
   root: ".",
   executors: {
+    visualLibraryRelocation:{type:"playwright",command:"node",args:["repos/video-editor/web/node_modules/@playwright/test/cli.js","test","--config","repos/fpl-core/tests/integration/visual-library-relocation.playwright.config.mjs"],dependencies:"real",timeoutMs:900000},
+    legacyLibraryRelocation:{type:"playwright",command:"node",args:["repos/video-editor/web/node_modules/@playwright/test/cli.js","test","--config","repos/fpl-core/tests/integration/legacy-library-relocation.playwright.config.mjs"],dependencies:"real",timeoutMs:900000},
+    libraryRelocation:{type:"playwright",command:"node",args:["repos/video-editor/web/node_modules/@playwright/test/cli.js","test","--config","repos/fpl-core/tests/integration/library-relocation.playwright.config.mjs"],dependencies:"real",timeoutMs:900000},
     publicSourceHistory: {type:"playwright",command:"node",args:["repos/video-editor/web/node_modules/@playwright/test/cli.js","test","--config","tests/integration/public-source-history.playwright.config.mjs"],dependencies:"real",timeoutMs:540000},
     threeGoSourceEmbedded: {type:"playwright",command:"node",args:["repos/video-editor/web/node_modules/@playwright/test/cli.js","test","--config","tests/integration/three-go-source-embedded.playwright.config.mjs"],dependencies:"real",timeoutMs:540000},
     threeGoEmbedded: {type:"playwright",command:"node",args:["repos/video-editor/web/node_modules/@playwright/test/cli.js","test","--config","tests/integration/three-go-embedded.playwright.config.mjs"],dependencies:"real",timeoutMs:420000},

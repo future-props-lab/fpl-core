@@ -6,4 +6,4 @@ Stage 接收受限普通 FD，保留原始 SHA、长度、文件名与展示名�
 
 `CheckVideoProjectRemoval` 与 `FinalizeVideoProjectRemoval` 分别在业务删除决定前后核验：同账号、已登记的视频项目、无外部引用／未决准备、项目和时间线投影确为对应删除版本，才排队删除本项目原件。`VideoProjectFolder` 仅把已登记有效项目映射到自身私有存储目录，调用方另行核验本机授权；不接受任意路径。
 
-实际 Core 资产全包 race 通过，包含工程包暂存不可见、清单变化、发布回执、晚授权撤销、回滚、SQL IGNORE 与重读。剪辑实际工程包、删除、正常重启的组合验收由提供方 [迁移报告](../../video-editor/docs/go-remaining-migration.md) 维护。未据此宣称正式安装或生产容量通过。
+实际 Core 资产全包 race 通过，包含工程包暂存不可见、清单变化、发布回执、晚授权撤销、回滚、SQL IGNORE 与重读。剪辑实际工程包、删除、正常重启的组合验收由提供方 [迁移报告](../../video-editor/.agent-workbench/requirements/%E8%BF%9B%E8%A1%8C%E4%B8%AD/go-remaining-migration.md) 维护。未据此宣称正式安装或生产容量通过。

@@ -94,3 +94,47 @@ func TestClosingDuringSaveStillRequiresDurableAcknowledgement(t *testing.T) {
 		t.Fatal("unsaved close treated as saved", state, err)
 	}
 }
+
+func TestLastConfirmedEditorCloseCleansOnlyItsMappedOwnerOutsideLock(t *testing.T) {
+	b, _ := editorFixture(t)
+	ctx := context.Background()
+	calls := []string{}
+	b.OnLastEditorClosed(func(_ context.Context, owner string) error {
+		if !b.Ready() {
+			t.Fatal("close cleanup changed admission")
+		}
+		calls = append(calls, owner)
+		return nil
+	})
+	for _, id := range []string{"first-synthetic-window", "second-synthetic-window"} {
+		if _, e := b.session(ctx, "canonical-a", editorInput{ID: id}); e != nil {
+			t.Fatal(e)
+		}
+	}
+	other := "other-account-window"
+	b.session(ctx, "canonical-b", editorInput{ID: other})
+	first := "first-synthetic-window"
+	b.session(ctx, "canonical-a", editorInput{ID: first, Close: true})
+	if e := b.cleanupClosedEditor(ctx, first, "canonical-a", "legacy-owner-a"); e != nil {
+		t.Fatal(e)
+	}
+	if len(calls) != 0 {
+		t.Fatal("another window still owns this account session")
+	}
+	last := "second-synthetic-window"
+	b.session(ctx, "canonical-a", editorInput{ID: last, Close: true})
+	if e := b.cleanupClosedEditor(ctx, last, "canonical-a", "legacy-owner-a"); e != nil {
+		t.Fatal(e)
+	}
+	if len(calls) != 1 || calls[0] != "legacy-owner-a" {
+		t.Fatal("canonical owner bypassed explicit data owner mapping", calls)
+	}
+	if _, e := b.command(ctx, "begin", "blocked-close"); e != nil {
+		t.Fatal(e)
+	}
+	b.session(ctx, "canonical-b", editorInput{ID: other, Close: true})
+	b.cleanupClosedEditor(ctx, other, "canonical-b", "legacy-owner-b")
+	if len(calls) != 1 {
+		t.Fatal("unsaved close cleared temporary state")
+	}
+}

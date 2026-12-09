@@ -11,7 +11,7 @@
 | `packages/js/runtime` | Electron 与 DSH 运行库；原 packages 下的宿主入口保留兼容路径。 |
 | `compat/go/fpl-kit` | 原 Go 导入路径的转发模块。联调工作区将旧路径解析到此处。 |
 | `tests/integration` | 按精确提交准备独立工坊、运行原工作区的验收。 |
-| [工坊目录与组件展示](../examples/design-preview/README.md) | 试用公共侧栏、文件选择器，以及目录使用的工坊卡片。 |
+| [工坊目录与组件展示](../../examples/design-preview/README.md) | 试用公共侧栏、文件选择器，以及目录使用的工坊卡片。 |
 
 身份模块的会话读取和撤销依赖 sessionRepository。当前 SQLite 适配器位于 `internal/identity/sqlite`，多表授权和颁发事务仍由原身份服务维护。增加存储类型时按业务接口逐步替换并复验事务语义。
 

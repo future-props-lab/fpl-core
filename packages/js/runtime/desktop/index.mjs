@@ -26,7 +26,7 @@ async function availablePort(preferred) {
 
 export async function runDesktop(config) {
   try { await runDesktopImpl(config); }
-  catch (error) { dialog.showErrorBox(config.title, String(error)); app.quit(); }
+  catch (error) { console.error("Desktop startup failed:", error); dialog.showErrorBox(config.title, String(error)); app.quit(); }
 }
 
 async function runDesktopImpl(config) {

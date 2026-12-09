@@ -11,10 +11,10 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"github.com/future-props-lab/fpl-core/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
+	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 type editorLease struct {
@@ -52,10 +52,11 @@ type EditorBarrier struct {
 	inflight    int
 	// Closed IDs are sealed for this server boot. An HTTP request from the old
 	// boot cannot survive restart; a new client lifecycle uses a new lease ID.
-	closed     map[string]string
-	coordinate func(context.Context, string, string) (protocol.LifecycleReceipt, error)
-	settle     func(context.Context) ([]protocol.LifecycleBlocker, error)
-	flush      func(string, string) bool
+	closed           map[string]string
+	coordinate       func(context.Context, string, string) (protocol.LifecycleReceipt, error)
+	settle           func(context.Context) ([]protocol.LifecycleBlocker, error)
+	flush            func(string, string) bool
+	lastEditorClosed func(context.Context, string) error
 }
 
 func initializeEditors(root string) error {
@@ -99,6 +100,32 @@ func (b *EditorBarrier) Configure(flush func(string, string) bool, settle func(c
 	b.flush = flush
 	b.settle = settle
 }
+
+// OnLastEditorClosed lets the provider discard its own account-scoped transient
+// state. Only an authenticated, confirmed close reaches this hook.
+func (b *EditorBarrier) OnLastEditorClosed(cleanup func(context.Context, string) error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.lastEditorClosed = cleanup
+}
+func (b *EditorBarrier) cleanupClosedEditor(ctx context.Context, id, canonical, owner string) error {
+	b.mu.Lock()
+	cleanup := b.lastEditorClosed
+	eligible := b.closed[id] == canonical && !b.paused()
+	for _, lease := range b.state.Sessions {
+		if lease.Owner == canonical {
+			eligible = false
+		}
+	}
+	b.mu.Unlock()
+	// Provider I/O runs outside the editor lock; account mapping comes from the
+	// authenticated principal rather than from untrusted request JSON.
+	if eligible && cleanup != nil {
+		return cleanup(ctx, owner)
+	}
+	return nil
+}
+
 func (b *EditorBarrier) paused() bool { return b.state.Phase != "idle" && b.state.Phase != "failed" }
 func (b *EditorBarrier) summary() EditorSummary {
 	return EditorSummary{b.state.Phase, b.state.Operation, append([]protocol.LifecycleBlocker{}, b.state.Blocked...)}
@@ -346,6 +373,11 @@ func (h *Host) installEditors(mux *http.ServeMux) {
 		out, err := b.session(r.Context(), p.Account.ID, input)
 		if err != nil {
 			return err
+		}
+		if input.Close {
+			if err := b.cleanupClosedEditor(r.Context(), input.ID, p.Account.ID, p.OwnerID); err != nil {
+				return err
+			}
 		}
 		jsonio.Write(w, 200, out)
 		return nil

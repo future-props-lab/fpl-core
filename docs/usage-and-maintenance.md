@@ -76,7 +76,7 @@ pnpm --dir web exec playwright install chromium
 pnpm --dir web test:e2e
 ```
 
-已有 Chrome 时可使用 `CORE_TEST_BROWSER_CHANNEL=chrome pnpm --dir web test:e2e`。所有自动测试使用 `.local/` 下的隔离状态。接口与恢复语义见 [API 契约](api.md)，迁移原因见 [架构决策](decisions.md)，证据见 [验收记录](../.agent-workbench/verification/README.md)。
+已有 Chrome 时可使用 `CORE_TEST_BROWSER_CHANNEL=chrome pnpm --dir web test:e2e`。所有自动测试使用 `.local/` 下的隔离状态。接口与恢复语义见 [API 契约](api.md)，迁移原因见 [架构决策](../.agent-workbench/verification/legacy-decisions.md)，证据见 [验收记录](../.agent-workbench/verification/README.md)。
 
 ## 独立运行包
 

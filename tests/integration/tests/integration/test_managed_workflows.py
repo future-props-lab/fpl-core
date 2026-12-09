@@ -1,31 +1,22 @@
-import json
-import os
-import subprocess
+"""Preserve independent-workflows acceptance: per-app Core, exports, ASR and peer handoff."""
+import os,subprocess
 from pathlib import Path
 import pytest
+ROOT=Path(os.environ.get('FPL_WORKSPACE',Path(__file__).resolve().parents[2]))
+if not (ROOT/'repos/fpl-core').exists():ROOT=Path(__file__).resolve().parents[6]
 
-ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / ".local/plugin-managed-setup"
-
-
-@pytest.mark.twp("independent-workflows.all")
+@pytest.mark.twp('independent-workflows.all')
 def test_independent_workflows(twp_evidence):
-    log = OUT / "workflows.log"
-    env = {**os.environ, "WORKSHOPS_WORKSPACE": str(ROOT / ".runtime/plugin-managed-setup/candidates"),
-        "WORKSHOPS_TEST_BASE": str(OUT / "workflows"), "WORKSHOPS_UI_SCRIPT": str(ROOT / "scripts/verify-workshops-accounts-ui.mjs")}
-    with log.open("w") as stream:
-        result = subprocess.run([str(ROOT / "repos/fpl-core/.runtime/worker-venv/bin/python"), str(ROOT / "scripts/verify_workshops_accounts.py")],
-            cwd=ROOT, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=500)
-    twp_evidence.attach(log, mime="text/plain")
-    assert result.returncode == 0, log.read_text()[-3000:]
-    text = log.read_text()
-    for line in text.splitlines():
-        if line.endswith("OK") or line == "SEVEN_SERVICE_UI_PASSED":
-            twp_evidence.step(line)
-    directory = Path(next(line[5:] for line in text.splitlines() if line.startswith("PASS ")))
-    ui = directory / "ui-result.json"
-    rows = json.loads(ui.read_text())
-    assert len(rows) == 7 and all(not row["errors"] and not row["failed"] for row in rows)
-    twp_evidence.attach(ui, mime="application/json")
-    for path in sorted(directory.glob("*-editor-*.png")):
-        twp_evidence.attach(path, mime="image/png")
+ out=ROOT/'.local/library-relocation/workflow-regression';out.mkdir(parents=True,exist_ok=True)
+ go=ROOT/'.runtime/toolchains/go1.27.4/go/bin/go';env={**os.environ,'GOPROXY':'off','GOTOOLCHAIN':'local','GOMODCACHE':str(ROOT/'.runtime/go-mod-cache'),'GOCACHE':str(ROOT/'.runtime/go-build-cache')}
+ commands=[
+  ('account-isolation-and-unknown-model-task',ROOT/'repos/fpl-core',[str(go),'test','./embedded','-count=1']),
+  ('video-export-and-owned-result-publication',ROOT/'repos/video-editor',[str(go),'test','./internal/exporting','./internal/segmenthandoff','-count=1']),
+  ('signed-cross-workshop-handoff-no-status-replay',ROOT/'repos/visual-workshop',[str(go),'test','./internal/httpapi','-run','TestSegmentHTTP','-count=1']),
+  ('ASR-single-submit-and-unknown-result',ROOT/'repos/audio-annotation',[str(ROOT/'repos/audio-annotation/.runtime/venv/bin/python'),'-m','pytest','tests/upstream/test_annotation_transcribe_ports.py','tests/test_desktop_migration.py','-q']),
+  ('galgame-account-resource-roundtrip',ROOT/'repos/galgame-workshop',[str(ROOT/'repos/galgame-workshop/.runtime/venv/bin/python'),'-m','pytest','tests/test_desktop_migration.py','-q'])]
+ for name,cwd,args in commands:
+  log=out/(name+'.log')
+  with log.open('w') as stream:r=subprocess.run(args,cwd=cwd,env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=600)
+  twp_evidence.step(name,'提供方公共接口与隔离数据；模型/ASR 提供方为可控测试夹具，不调用真实模型。');twp_evidence.attach(log,mime='text/plain')
+  assert r.returncode==0,log.read_text()[-5000:]

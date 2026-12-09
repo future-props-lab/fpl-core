@@ -50,7 +50,7 @@ Amadeus 历史或冒充代码代理执行记录。迁入只追加缺失事实，
 后续仅验收、文档和锁版本变更；Go 输入与冻结候选逐项等价，不声称所有二进制都由最新文档提交重建。
 各工坊 `fpl-core.lock.json` 固定经过验证的公共版本，组合由 `tests/integration/workshops.lock.json` 记录。
 
-公开复验说明见 [联动验收](../tests/integration/README.md)。本机只读报告在组合目录
+公开复验说明见 [联动验收](../../tests/integration/README.md)。本机只读报告在组合目录
 `.testwithproof/exports/2026-12-06T12-28-30-297Z-da915188/index.html`，视觉独立重启报告在其仓库
 `.testwithproof/exports/2026-12-06T12-27-45-052Z-ca4d85d1/index.html`。
 截图已由 Agent 查看；人工审阅仍 pending。报告／提交导致 current=false 时如实保留，

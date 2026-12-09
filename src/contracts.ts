@@ -189,11 +189,10 @@ export type CoreResult<T = Json> =
   | { ok: false; error: { code: string; message: string } };
 export const methods = [
   "state",
-  "credential.set",
-  "integrations.copies",
-  "integrations.enable",
-  "setup.status", "setup.install", "setup.cancel", "setup.start", "setup.stop", "setup.resume", "setup.open",
-  "setup.authorize.begin", "setup.authorize.finish",
+  "setup.status",
+  "setup.start",
+  "setup.stop",
+  "setup.resume",
 ] as const;
 export interface RpcRequest {
   method: (typeof methods)[number];
@@ -230,15 +229,9 @@ export interface CapabilityCatalog {
   generation_options?: { models: GenerationModelOption[] };
   temporary_upload_configured?: boolean;
 }
+/** Shared DSH transport, registration and local artifacts; models/tasks belong to each app. */
 export interface CoreApi {
-  importResourceStream(source: AsyncIterable<Uint8Array>, metadata: { name: string; mime_type: string; application_id: string; byte_size: number; sha256?: string }, signal?: AbortSignal): Promise<Resource>;
-  capabilities(): Promise<CapabilityCatalog>;
-  registerIntegrationAdapter(adapter: IntegrationAdapter): () => void;
-  events(id: string, after?: number): Promise<TaskEvent[]>;
   registerApplication(application: Application): () => void;
-  submit(request: Execution, signal?: AbortSignal): Promise<Task>;
-  task(id: string): Promise<Task>;
-  cancel(id: string): Promise<Task>;
   resource(id: string): Promise<Resource & { data_base64: string }>;
   resourceChunk(
     id: string,
@@ -257,10 +250,21 @@ export interface CoreApi {
     metadata: { name: string; mime_type: string; application_id: string },
     signal?: AbortSignal,
   ): Promise<Resource>;
+  importResourceStream(
+    source: AsyncIterable<Uint8Array>,
+    metadata: {
+      name: string;
+      mime_type: string;
+      application_id: string;
+      byte_size: number;
+      sha256?: string;
+    },
+    signal?: AbortSignal,
+  ): Promise<Resource>;
   putResource(data: {
     name: string;
     mime_type: string;
-    data_base64: string;
     application_id: string;
+    data_base64: string;
   }): Promise<Resource>;
 }

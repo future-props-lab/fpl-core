@@ -27,6 +27,9 @@ func fixture(t *testing.T) (*sql.DB, Scope) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := PrepareSession(context.Background(), db); err != nil {
+		t.Fatal(err)
+	}
 	return db, Scope{Owner: "synthetic-owner", Kind: "presentation", Resource: "project", Request: "once", Fingerprint: strings.Repeat("a", 64)}
 }
 

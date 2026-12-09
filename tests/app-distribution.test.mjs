@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
-import {cacheApplication,downloadUrl} from '../.runtime/hub/app/app-distribution.js';
+import {cacheApplication,downloadUrl} from '../lib/app-distribution.js';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 test('downloads require HTTPS or explicitly permitted isolated loopback',()=>{
  for(const url of ['file:///tmp/service.json','http://example.com/p','https://a:b@example.com/p','https://example.com/#secret']) assert.throws(()=>downloadUrl(url));

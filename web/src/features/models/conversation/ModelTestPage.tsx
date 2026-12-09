@@ -30,6 +30,7 @@ import {
   type StudioTask as Task,
 } from "./modelStudioComponents";
 import { useAccountId } from "@platform/auth/AccountAccess";
+import { CustomSelect } from "@shared/ui/CustomSelect";
 import { coreProduct } from "@platform/embedded";
 import { useEditorSave } from "@shared/lifecycle";
 import {
@@ -604,23 +605,31 @@ export function ModelTestPage(props: Props) {
         <section className="studio-input" aria-label="输入设置">
           <div className="studio-panel-heading">
             <h3>输入</h3>
-            <label className="studio-model-picker">
-              <span className="studio-sr-only">模型</span>
-              <select
-                aria-label="模型"
+            <div className="studio-model-picker">
+              <CustomSelect
+                ariaLabel="模型"
                 value={selected?.id ?? ""}
+                options={models.map((m) => ({
+                  value: m.id,
+                  label: m.label || m.slug,
+                  description: m.provider.name,
+                  icon: (
+                    <CapabilityIcon
+                      capability={
+                        m.capabilities.find((c) => supported.has(c)) ??
+                        m.capabilities[0] ??
+                        "chat"
+                      }
+                      size={15}
+                    />
+                  ),
+                }))}
+                onChange={setModelId}
                 disabled={busy || !models.length}
-                onChange={(e) => setModelId(e.target.value)}
-              >
-                {!models.length && <option value="">尚未配置模型</option>}
-                {models.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.provider.name} · {m.label || m.slug}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={14} aria-hidden="true" />
-            </label>
+                placeholder="尚未配置模型"
+                menuMinWidth={300}
+              />
+            </div>
           </div>
           <div className="studio-input-scroll">
             {!models.length && (

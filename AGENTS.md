@@ -7,3 +7,7 @@
 - 按任务查[约束索引](.agent-workbench/rules/index.md)。约束只写项目特有、当前有效的要求，使用相对链接；修改时检查重复、冲突和失效条目。
 
 跨仓库职责、设计包边界和联动验收遵循[跨工坊维护约定](.agent-workbench/rules/cross-workshop.md)。
+
+## Agent Workbench
+
+执行任务前读取 [Agent Workbench Skill](.agent-workbench/skills/agent-workbench/SKILL.md)，按其中流程读取项目约束，并留档重要修改与实际验证结果。
