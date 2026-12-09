@@ -1,2 +1,4 @@
-export function addApplicationBuild(request: Request) { return request; }
-export function observeApplicationBuild(_response: Response) {}
+export {
+  addApplicationBuild,
+  observeApplicationBuild,
+} from "@shared/lifecycle";

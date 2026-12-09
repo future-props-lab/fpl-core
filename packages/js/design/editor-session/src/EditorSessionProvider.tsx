@@ -19,6 +19,7 @@ import {
   retireEditorSessionIdentity,
 } from "./sessionIdentity";
 import { registerEditorSessionClose } from "./closeSession";
+import { registerEditorRequests } from "./editorRequest";
 import type { EditorSessionPort } from "./sessionPort";
 
 const SaveContext = createContext<EditorSaveRegistry | null>(null);
@@ -65,7 +66,11 @@ function ScopedEditorSession({
         : (service, id) => retireEditorSessionIdentity(scope, service, id),
       interaction: browserEditorInteraction(),
       changed: setState,
+      releaseIdleLeases: true,
     });
+    const unregisterRequests = registerEditorRequests(application, () =>
+      controller.beginRequest(),
+    );
     const unregister = registerEditorSessionClose(scope, () =>
       controller.close(),
     );
@@ -78,11 +83,14 @@ function ScopedEditorSession({
     controller.start();
     return () => {
       unregister();
+      unregisterRequests();
       window.removeEventListener("pagehide", hide);
       window.removeEventListener("pageshow", show);
       controller.dispose();
     };
   }, [application, scope, port, identity, registry]);
+  const hasConnected = useRef(false);
+  if (state.connected) hasConnected.current = true;
   const message =
     state.error ||
     (state.phase === "saving"
@@ -94,7 +102,7 @@ function ScopedEditorSession({
           : "");
   return (
     <SaveContext.Provider value={registry}>
-      {state.connected
+      {hasConnected.current
         ? children
         : connecting || <p role="status">正在连接编辑会话…</p>}
       {message &&

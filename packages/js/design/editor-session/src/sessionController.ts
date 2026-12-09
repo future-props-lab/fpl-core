@@ -19,6 +19,8 @@ export type EditorSessionControllerOptions = {
   changed(state: EditorConnectionState): void;
   interval?: number;
   saveTimeoutMs?: number;
+  /** List/settings pages have no persistent lease; writes register for their duration. */
+  releaseIdleLeases?: boolean;
 };
 /** Owns one window lease. Stale scopes may finish I/O but never send a save acknowledgement. */
 export class EditorSessionController {
@@ -38,6 +40,9 @@ export class EditorSessionController {
   private state: EditorSessionState = { phase: "idle", operation: "" };
   private id = "";
   private service = "";
+  private dormant = false;
+  private requests = 0;
+  private pendingClose = "";
   private readonly options: EditorSessionControllerOptions;
   constructor(options: EditorSessionControllerOptions) {
     this.options = options;
@@ -97,6 +102,14 @@ export class EditorSessionController {
   tick(): Promise<void> {
     if (!this.active || this.closed || this.hidden) return Promise.resolve();
     if (this.flight) return this.flight;
+    if (
+      this.dormant &&
+      !this.pendingClose &&
+      !this.options.registry.size &&
+      !this.requests &&
+      this.options.interaction.clean()
+    )
+      return Promise.resolve();
     this.flight = this.once()
       .catch((error) => {
         if (this.active)
@@ -109,7 +122,23 @@ export class EditorSessionController {
   }
   private async once() {
     const { port } = this.options;
-    if (!this.connected) {
+    if (this.pendingClose) {
+      await port.poll(
+        { id: this.pendingClose, close: true },
+        { signal: this.abort.signal },
+      );
+      this.pendingClose = "";
+      this.publish();
+      if (
+        this.dormant &&
+        !this.options.registry.size &&
+        !this.requests &&
+        this.options.interaction.clean()
+      )
+        return;
+    }
+    const alreadyConnected = this.connected;
+    if (!this.connected || this.dormant) {
       const capability = await port.inspect(this.abort.signal);
       this.abort.signal.throwIfAborted();
       this.supported = capability.supported;
@@ -117,6 +146,7 @@ export class EditorSessionController {
       this.id = this.options.identity(this.service, this.renew);
       this.renew = false;
       if (!this.supported) {
+        this.dormant = false;
         this.connected = true;
         this.publish();
         return;
@@ -130,6 +160,7 @@ export class EditorSessionController {
     this.abort.signal.throwIfAborted();
     this.state = state;
     this.connected = true;
+    this.dormant = false;
     this.bind();
     if (state.phase === "blocked") this.unlock();
     if (state.phase === "idle" || state.phase === "failed") {
@@ -138,6 +169,25 @@ export class EditorSessionController {
       this.unlock();
     }
     this.publish();
+    if (
+      alreadyConnected &&
+      this.options.releaseIdleLeases &&
+      !this.options.registry.size &&
+      !this.requests &&
+      ["idle", "failed"].includes(state.phase) &&
+      this.options.interaction.clean()
+    ) {
+      // Retire before I/O: a concurrent write must await this close, then acquire a fresh ID.
+      this.dormant = true;
+      this.pendingClose = this.id;
+      this.retire();
+      await port.poll(
+        { id: this.id, close: true },
+        { signal: this.abort.signal },
+      );
+      this.pendingClose = "";
+      return;
+    }
     if (
       state.phase !== "saving" ||
       !state.operation ||
@@ -198,6 +248,7 @@ export class EditorSessionController {
     this.bind();
     this.state = current;
     this.closed = false;
+    this.dormant = false;
     if (current.phase === "idle" || current.phase === "failed") this.unlock();
     this.publish();
   }
@@ -207,7 +258,14 @@ export class EditorSessionController {
     this.closed = true;
     try {
       await this.save("signout");
-      if (this.supported) {
+      if (this.pendingClose) {
+        await this.options.port.poll(
+          { id: this.pendingClose, close: true },
+          { signal: this.abort.signal, keepalive: true },
+        );
+        this.pendingClose = "";
+      }
+      if (this.supported && !this.dormant) {
         const state = await this.options.port.poll(
           { id: this.id },
           { signal: this.abort.signal },
@@ -247,7 +305,7 @@ export class EditorSessionController {
     }
     return async () => {
       if (!this.active) return;
-      if (this.supported) await this.reopen();
+      if (this.supported && !this.dormant) await this.reopen();
       else {
         this.closed = false;
         this.unlock();
@@ -259,7 +317,16 @@ export class EditorSessionController {
     this.hidden = true;
     // Cancel before sending close: a queued heartbeat must not revive the lease.
     this.abort.abort();
-    if (!this.supported || !this.id || !this.options.interaction.clean())
+    if (this.pendingClose)
+      void this.options.port
+        .poll({ id: this.pendingClose, close: true }, { keepalive: true })
+        .catch(() => {});
+    if (
+      !this.supported ||
+      this.dormant ||
+      !this.id ||
+      !this.options.interaction.clean()
+    )
       return;
     this.retire();
     void this.options.port
@@ -273,8 +340,34 @@ export class EditorSessionController {
     this.abort = new AbortController();
     this.hidden = false;
     this.connected = false;
+    this.dormant = false;
     this.publish();
     await this.tick();
+  }
+  /** Never wait for an active save flight: save callbacks themselves perform writes. */
+  async beginRequest(): Promise<() => void> {
+    if (!this.active || this.hidden || this.closed)
+      throw new Error("编辑窗口已关闭，请重新连接。");
+    this.requests++;
+    try {
+      if (!this.connected || this.dormant) {
+        await this.flight;
+        await this.tick();
+      }
+      this.abort.signal.throwIfAborted();
+      if (this.supported && (!this.connected || this.dormant))
+        throw new Error("编辑连接尚未确认，请重试。");
+      let released = false;
+      return () => {
+        if (!released) {
+          released = true;
+          this.requests--;
+        }
+      };
+    } catch (error) {
+      this.requests--;
+      throw error;
+    }
   }
   dispose() {
     this.pageHide();

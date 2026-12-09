@@ -15,7 +15,7 @@ from .access import Access
 from .applications import ApplicationListOut, Applications
 from .bridges import Bridge, Bridges
 from .catalog import Catalog
-from .contracts import CoreError, Execution
+from .contracts import AgentInput, CoreError, Execution
 from .conversations import Conversations
 from .credentials import ProviderCredentials
 from .http_schemas import BridgeListOut, ResourceListOut, TaskListOut, TaskOut
@@ -151,6 +151,8 @@ def create_tenant_app(root, web_root=None, origin="http://127.0.0.1:9310", *, ac
             "upload_conflict": 409,
             "task_busy": 409,
             "profile_busy": 409,
+            "not_recoverable": 409,
+            "standard_agent_runtime_required": 409,
         }.get(error.code, 422)
         return JSONResponse({"code": error.code, "detail": str(error), **error.details}, status)
 
@@ -263,6 +265,23 @@ def create_tenant_app(root, web_root=None, origin="http://127.0.0.1:9310", *, ac
     @app.post("/v1/tasks/{identity}/cancel", response_model=TaskOut)
     async def cancel(identity: str):
         return await app.state.runtime.invoke("task.cancel", {"id": identity})
+
+    @app.post("/v1/tasks/{identity}/reconcile", response_model=TaskOut)
+    async def reconcile(identity: str):
+        task = app.state.runtime.store.task(identity)
+        # Compatibility mode may only query an existing remote receipt. In
+        # particular this endpoint must never restart a historical local job.
+        if not task["provider_task_id"] and not task["result_url"]:
+            raise CoreError("该任务没有可核对的供应商回执", "not_recoverable")
+        return await app.state.runtime.invoke("task.resume", {"id": identity})
+
+    @app.post("/v1/tasks/{identity}/input", response_model=TaskOut)
+    async def agent_input(identity: str, body: AgentInput):
+        app.state.runtime.store.task(identity)
+        raise CoreError(
+            "当前历史 Python 兼容入口不支持智能体续接，请使用内嵌 Go Core 工坊入口",
+            "standard_agent_runtime_required",
+        )
 
     @app.get("/v1/tasks/{identity}/events")
     async def events(identity: str, after: int = 0):

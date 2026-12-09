@@ -100,3 +100,6 @@ export function CoreWorkspace({ home }: CoreWorkspaceProps = {}) {
 
 export { WorkshopHomeFrame } from "./features/home/WorkshopHomeFrame";
 export type { WorkshopHomeFrameProps } from "./features/home/WorkshopHomeFrame";
+
+// Embedding hosts can share lifecycle adapters without a second runtime entry.
+export {ApplicationUpdateNotice,withEditorRequest,addApplicationBuild,observeApplicationBuild} from "./shared/lifecycle";

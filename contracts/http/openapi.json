@@ -930,6 +930,94 @@
         }
       }
     },
+    "/v1/tasks/{identity}/reconcile": {
+      "post": {
+        "summary": "Reconcile",
+        "operationId": "reconcile_v1_tasks__identity__reconcile_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/{identity}/input": {
+      "post": {
+        "summary": "Agent Input",
+        "operationId": "agent_input_v1_tasks__identity__input_post",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/tasks/{identity}/events": {
       "get": {
         "summary": "Events",
@@ -8172,6 +8260,36 @@
           "can_export"
         ],
         "title": "AdapterOut"
+      },
+      "AgentInput": {
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Request Id",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 100000,
+            "title": "Text",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/ContentPart"
+            },
+            "maxItems": 64,
+            "title": "Parts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "title": "AgentInput",
+        "type": "object"
       },
       "ApplicationListOut": {
         "properties": {
@@ -16587,36 +16705,6 @@
           }
         },
         "title": "WorkflowVideoParameters",
-        "type": "object"
-      },
-      "AgentInput": {
-        "additionalProperties": false,
-        "properties": {
-          "request_id": {
-            "maxLength": 160,
-            "minLength": 1,
-            "title": "Request Id",
-            "type": "string"
-          },
-          "text": {
-            "default": "",
-            "maxLength": 100000,
-            "title": "Text",
-            "type": "string"
-          },
-          "parts": {
-            "items": {
-              "$ref": "#/components/schemas/ContentPart"
-            },
-            "maxItems": 64,
-            "title": "Parts",
-            "type": "array"
-          }
-        },
-        "required": [
-          "request_id"
-        ],
-        "title": "AgentInput",
         "type": "object"
       },
       "AccountList": {

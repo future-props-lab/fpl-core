@@ -349,6 +349,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tasks/{identity}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reconcile */
+        post: operations["reconcile_v1_tasks__identity__reconcile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tasks/{identity}/input": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agent Input */
+        post: operations["agent_input_v1_tasks__identity__input_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tasks/{identity}/events": {
         parameters: {
             query?: never;
@@ -2887,6 +2921,18 @@ export interface components {
             can_import: boolean;
             /** Can Export */
             can_export: boolean;
+        };
+        /** AgentInput */
+        AgentInput: {
+            /** Request Id */
+            request_id: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /** Parts */
+            parts?: components["schemas"]["ContentPart"][];
         };
         /** ApplicationListOut */
         ApplicationListOut: {
@@ -6064,18 +6110,6 @@ export interface components {
             /** Width */
             width?: number | null;
         };
-        /** AgentInput */
-        AgentInput: {
-            /** Request Id */
-            request_id: string;
-            /**
-             * Text
-             * @default
-             */
-            text: string;
-            /** Parts */
-            parts?: components["schemas"]["ContentPart"][];
-        };
         /** AccountList */
         AccountList: {
             /** Items */
@@ -7036,6 +7070,72 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reconcile_v1_tasks__identity__reconcile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agent_input_v1_tasks__identity__input_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentInput"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

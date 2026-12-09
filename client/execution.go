@@ -42,6 +42,15 @@ func (c *Client) Submit(ctx context.Context, session string, input protocol.Exec
 	err := c.call(ctx, session, "task.submit", input, &result)
 	return result, err
 }
+
+// Tasks returns only this application's history for the authenticated account.
+func (c *Client) Tasks(ctx context.Context, session string) ([]protocol.Task, error) {
+	var result struct {
+		Items []protocol.Task `json:"items"`
+	}
+	err := c.call(ctx, session, "task.list", struct{}{}, &result)
+	return result.Items, err
+}
 func (c *Client) Task(ctx context.Context, session, id string) (protocol.Task, error) {
 	var result protocol.Task
 	err := c.call(ctx, session, "task.get", map[string]string{"id": id}, &result)

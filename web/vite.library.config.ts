@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync,readdirSync,mkdirSync} from 'node:fs';
 import base from './vite.config';
 export default mergeConfig(base, defineConfig({
-  plugins: [{name:'assistant-public-types',apply:'build',buildStart(){
+  plugins: [{name:'assistant-public-types',apply:'build',generateBundle(){this.emitFile({type:'asset',fileName:'application-build.mjs',source:readFileSync(resolve(import.meta.dirname,'../packages/js/design/editor-session/build.mjs'),'utf8')});},buildStart(){
     writeFileSync(resolve(import.meta.dirname,'../packages/core-ui/shell.css'),
       ['responsive-sidebar.css','workshop-sidebar.css'].map(name=>readFileSync(resolve(import.meta.dirname,'../packages/js/design/layout/src',name),'utf8')).join('\n'));
 

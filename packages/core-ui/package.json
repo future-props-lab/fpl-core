@@ -33,6 +33,10 @@
     "./auth": {
       "types": "./auth.d.ts",
       "import": "./dist/auth.js"
+    },
+    "./build": {
+      "types": "./application-build.d.ts",
+      "import": "./dist/application-build.mjs"
     }
   },
   "files": [
@@ -45,7 +49,8 @@
     "assistant-ui.d.ts",
     "styles",
     "lifecycle.d.ts",
-    "auth.d.ts"
+    "auth.d.ts",
+    "application-build.d.ts"
   ],
   "peerDependencies": {
     "react": "^19",

@@ -3,6 +3,9 @@ export type EditorSave = (signal: AbortSignal) => Promise<unknown>;
 /** One registry belongs to one application/account scope, never a module singleton. */
 export class EditorSaveRegistry {
   private participants = new Map<symbol, EditorSave>();
+  get size() {
+    return this.participants.size;
+  }
   register(save: EditorSave) {
     const id = Symbol();
     this.participants.set(id, save);

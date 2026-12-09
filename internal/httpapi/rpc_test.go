@@ -49,6 +49,20 @@ func TestApplicationRPCRequiresAudienceGrantAndTaskOwnership(t *testing.T) {
 	if w := invoke(session.Token, "task.get", `{"id":"`+private.ID+`"}`, false); w.Code != 404 {
 		t.Fatal("application read another application's task", w.Code)
 	}
+	owned, _, err := tenant.Store.Admit(ctx, protocol.Execution{ApplicationID: app.ID, RequestID: "own-history", SessionID: "chat"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := invoke(session.Token, "task.list", "{}", false)
+	var history struct {
+		Items []protocol.Task `json:"items"`
+	}
+	if listed.Code != 200 || json.Unmarshal(listed.Body.Bytes(), &history) != nil || len(history.Items) != 1 || history.Items[0].ID != owned.ID {
+		t.Fatal("task list crossed application scope", listed.Code, listed.Body.String())
+	}
+	if w := invoke(session.Token, "task.list", `{"application_id":"core"}`, false); w.Code != 422 {
+		t.Fatal("caller selected a history audience", w.Code)
+	}
 	if w := invoke(owner.Token, "resource.upload.begin", `{"name":"test.txt","mime_type":"text/plain","byte_size":3}`, false); w.Code != 401 {
 		t.Fatal("Core cookie reused as application session", w.Code)
 	}

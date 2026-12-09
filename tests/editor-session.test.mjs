@@ -95,3 +95,54 @@ test('public browser port validates application and forwards cancellation/keepal
  assert.equal((await port.inspect(signal)).supported,true);await port.poll({id:'id',close:true},{signal,keepalive:true});assert.equal(calls[1].init.signal,signal);assert(calls[1].init.keepalive);
  await assert.rejects(createEditorSessionPort({application:'other',request}).inspect(signal),/其他应用/);
 });
+test('non-editing pages retire their lease, stay mounted, and activate a fresh lease for writes',async()=>{
+ const f=fixture({releaseIdleLeases:true});
+ try {
+  await f.controller.tick();const first=f.calls[0].input.id;
+  await f.controller.tick();assert(f.calls.at(-1).input.close);
+  const count=f.calls.length;for(let i=0;i<100;i++)await f.controller.tick();assert.equal(f.calls.length,count);
+  const release=await f.controller.beginRequest();assert.notEqual(f.calls.at(-1).input.id,first);
+  await f.controller.tick();assert(!f.calls.at(-1).input.close);
+  release();release();await f.controller.tick();assert(f.calls.at(-1).input.close);
+  assert(f.changes.at(-1).connected);
+ }finally{f.controller.dispose();}
+});
+test('concurrent writes keep a temporary lease until both complete',async()=>{
+ const f=fixture({releaseIdleLeases:true});try{
+  await f.controller.tick();await f.controller.tick();
+  const [one,two]=await Promise.all([f.controller.beginRequest(),f.controller.beginRequest()]);
+  one();await f.controller.tick();assert(!f.calls.at(-1).input.close);
+  two();await f.controller.tick();assert(f.calls.at(-1).input.close);
+ }finally{f.controller.dispose();}
+});
+test('save callback writes do not wait on their own controller flight',async()=>{
+ const f=fixture({releaseIdleLeases:true,saveTimeoutMs:200});
+ f.registry.register(async()=>{const release=await f.controller.beginRequest();release();});
+ try{await f.controller.tick();f.setState({phase:'saving',operation:'save-write'});await f.controller.tick();assert.equal(f.calls.at(-1).input.saved,true);}finally{f.controller.dispose();}
+});
+test('uncertain idle close is retried without reusing its old lease for a write',async()=>{
+ const f=fixture({releaseIdleLeases:true});try{
+  await f.controller.tick();const first=f.calls[0].input.id;f.setFailClose(true);await f.controller.tick();assert.match(f.changes.at(-1).error,/unknown close/);
+  f.setFailClose(false);const release=await f.controller.beginRequest();
+  assert.notEqual(f.calls.at(-1).input.id,first);
+  assert(f.calls.slice(1).filter(c=>c.input.id===first).every(c=>c.input.close||c===f.calls[1]));
+  release();
+ }finally{f.controller.dispose();}
+});
+test('a dirty interaction and real save participants never retire as an empty page',async()=>{
+ const f=fixture({releaseIdleLeases:true});try{
+  f.setClean(false);await f.controller.tick();await f.controller.tick();assert(!f.calls.some(c=>c.input.close));
+  f.setClean(true);const remove=f.registry.register(async()=>{});await f.controller.tick();assert(!f.calls.some(c=>c.input.close));
+  remove();await f.controller.tick();assert(f.calls.at(-1).input.close);
+ }finally{f.controller.dispose();}
+});
+test('BFCache return from an idle page re-registers once before becoming dormant again',async()=>{
+ const f=fixture({releaseIdleLeases:true});try{await f.controller.tick();await f.controller.tick();const old=f.calls[0].input.id;f.controller.pageHide();await f.controller.pageShow();assert.notEqual(f.calls.at(-1).input.id,old);assert(!f.calls.at(-1).input.close);await f.controller.tick();assert(f.calls.at(-1).input.close);}finally{f.controller.dispose();}
+});
+test('signout cannot hide an unconfirmed idle close',async()=>{
+ const f=fixture({releaseIdleLeases:true});try{
+  await f.controller.tick();f.setFailClose(true);await f.controller.tick();
+  await assert.rejects(f.controller.close(),/unknown close/);
+  f.setFailClose(false);await f.controller.close();assert(f.calls.at(-1).input.close);
+ }finally{f.controller.dispose();}
+});

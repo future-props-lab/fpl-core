@@ -29,6 +29,17 @@ import (
 func standardError(code string, uncertain bool) error {
 	return &OutcomeError{Code: code, Message: "模型操作未确认，请核对原任务；不会自动重新提交", Uncertain: uncertain}
 }
+
+// SDK overrides use reflection for map values and encode json.Number as its
+// underlying string. Preserve the public decoder's exact JSON number tokens
+// (including integers beyond float64 precision) with the SDK's raw JSON input.
+func sdkJSONBody(body map[string]any) (json.RawMessage, error) {
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return nil, standardError("invalid_input", false)
+	}
+	return json.RawMessage(raw), nil
+}
 func sdkError(err error) error {
 	if err == nil {
 		return nil
@@ -293,8 +304,12 @@ func (d *HTTPDriver) executeStandard(ctx context.Context, r protocol.Execution, 
 	if e != nil {
 		return nil, standardError("invalid_input", false)
 	}
+	encoded, e := sdkJSONBody(body)
+	if e != nil {
+		return nil, e
+	}
 	if c.Kind == "openai_responses" {
-		stream := client.Responses.NewStreaming(ctx, param.Override[responses.ResponseNewParams](body))
+		stream := client.Responses.NewStreaming(ctx, param.Override[responses.ResponseNewParams](encoded))
 		defer stream.Close()
 		complete := false
 		var final responses.Response
@@ -317,7 +332,7 @@ func (d *HTTPDriver) executeStandard(ctx context.Context, r protocol.Execution, 
 		}
 		return json.Marshal(map[string]any{"resources": []protocol.Resource{}, "usage": final.Usage, "output": final.Output})
 	}
-	stream := client.Chat.Completions.NewStreaming(ctx, param.Override[openai.ChatCompletionNewParams](body))
+	stream := client.Chat.Completions.NewStreaming(ctx, param.Override[openai.ChatCompletionNewParams](encoded))
 	defer stream.Close()
 	acc := openai.ChatCompletionAccumulator{}
 	finished := false
@@ -420,7 +435,11 @@ func (d *HTTPDriver) sdkSpeech(ctx context.Context, r protocol.Execution, client
 	if mt == "" {
 		return nil, standardError("unsupported_audio_format", false)
 	}
-	response, e := client.Audio.Speech.New(ctx, param.Override[openai.AudioSpeechNewParams](body))
+	encoded, e := sdkJSONBody(body)
+	if e != nil {
+		return nil, e
+	}
+	response, e := client.Audio.Speech.New(ctx, param.Override[openai.AudioSpeechNewParams](encoded))
 	if e != nil {
 		return nil, sdkError(e)
 	}
@@ -458,10 +477,32 @@ func (d *HTTPDriver) sdkImages(ctx context.Context, r protocol.Execution, client
 			files = append(files, openai.File(f, info.Name, info.MIMEType))
 		}
 		params := openai.ImageEditParams{Image: openai.ImageEditParamsImageUnion{OfFileArray: files}, Prompt: r.Prompt}
-		params.SetExtraFields(body)
+		// Prompt is already emitted by the typed multipart field. The SDK's
+		// extra multipart fields accept strings only; retain JSON numbers as
+		// their exact wire representation instead of silently dropping fields.
+		extra := map[string]any{}
+		for key, value := range body {
+			if key == "prompt" {
+				continue
+			}
+			if text, ok := value.(string); ok {
+				extra[key] = text
+			} else {
+				encoded, err := json.Marshal(value)
+				if err != nil {
+					return nil, standardError("invalid_input", false)
+				}
+				extra[key] = string(encoded)
+			}
+		}
+		params.SetExtraFields(extra)
 		result, e = client.Images.Edit(ctx, params)
 	} else {
-		result, e = client.Images.Generate(ctx, param.Override[openai.ImageGenerateParams](body))
+		encoded, err := sdkJSONBody(body)
+		if err != nil {
+			return nil, err
+		}
+		result, e = client.Images.Generate(ctx, param.Override[openai.ImageGenerateParams](encoded))
 	}
 	if e != nil {
 		return nil, sdkError(e)

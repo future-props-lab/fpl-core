@@ -133,7 +133,7 @@ export function ModelTestPage(props: Props) {
     media,
     pending: pending.current,
     pendingInput: pendingInput.current,
-    taskId: task?.id ?? draft?.taskId ?? "",
+    taskId: pending.current ? "" : (task?.id ?? ""),
   });
   const persist = () => {
     if (restored.error) throw new Error(restored.error);
@@ -175,7 +175,8 @@ export function ModelTestPage(props: Props) {
     return () => window.removeEventListener("beforeunload", beforeUnload);
   }, []);
   useEffect(() => {
-    const id = draft?.pendingInput?.task || draft?.taskId;
+    const id =
+      draft?.pendingInput?.task || (!draft?.pending ? draft?.taskId : "");
     if (!id) return;
     let disposed = false;
     fetchApiJson<Task>(`/v1/tasks/${encodeURIComponent(id)}`)
@@ -278,7 +279,7 @@ export function ModelTestPage(props: Props) {
   const submit = () =>
     perform(async () => {
       if (restored.error) throw new Error(restored.error);
-      if (!selected || pending.current) return;
+      if (!selected || pending.current || pendingInput.current) return;
       const extra: unknown = JSON.parse(parameters);
       if (!extra || typeof extra !== "object" || Array.isArray(extra))
         throw new Error("参数须为 JSON 对象");
@@ -314,6 +315,8 @@ export function ModelTestPage(props: Props) {
           : [],
       };
       pending.current = { request_id, body };
+      setTask(null);
+      setLegacy(null);
       try {
         persist();
       } catch (error) {
@@ -333,6 +336,8 @@ export function ModelTestPage(props: Props) {
           e.status !== 429
         )
           pending.current = null;
+        if (pending.current)
+          throw new Error("提交回执尚未确认，请核对原请求；输入已保留。");
         throw e;
       }
       pending.current = null;
@@ -399,6 +404,8 @@ export function ModelTestPage(props: Props) {
           e.status !== 429
         )
           pendingInput.current = null;
+        if (pendingInput.current)
+          throw new Error("续发回执尚未确认，请核对原智能体任务；输入已保留。");
         throw e;
       }
     });
@@ -766,7 +773,9 @@ export function ModelTestPage(props: Props) {
             <button
               type="button"
               className="btn primary studio-submit"
-              disabled={busy || !selected || !!pending.current}
+              disabled={
+                busy || !selected || !!pending.current || !!pendingInput.current
+              }
               onClick={() => void submit()}
             >
               {busy ? <Loader2 size={17} /> : <Sparkles size={17} />}
@@ -872,13 +881,35 @@ export function ModelTestPage(props: Props) {
               {!task && !legacy && (
                 <div className="standard-result-empty">
                   <div className="studio-empty-icon">
-                    <ImagePlus size={32} strokeWidth={1.3} aria-hidden="true" />
+                    {pending.current ? (
+                      <CircleAlert
+                        size={32}
+                        strokeWidth={1.3}
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <ImagePlus
+                        size={32}
+                        strokeWidth={1.3}
+                        aria-hidden="true"
+                      />
+                    )}
                   </div>
-                  <h3>生成结果会出现在这里</h3>
+                  <h3>
+                    {pending.current
+                      ? "提交结果待核对"
+                      : "生成结果会出现在这里"}
+                  </h3>
                   <p>
-                    输入提示词，添加参考素材，
-                    <br />
-                    选择模型后开始创作。
+                    {pending.current ? (
+                      "回执尚未确认，请使用核对入口查询原请求。"
+                    ) : (
+                      <>
+                        输入提示词，添加参考素材，
+                        <br />
+                        选择模型后开始创作。
+                      </>
+                    )}
                   </p>
                 </div>
               )}

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/internal/tenants"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
@@ -241,7 +242,7 @@ func readOnlyRPC(method string) bool {
 	switch method {
 	case "file-library.export-plan", "file-library.content", "file-library.entry", "resource-library.imports", "integrations.catalog", "integrations.validation-attempts", "file-library.page", "file-library.folders", "model.catalog", "model.categories":
 		return true
-	case "transcription.source", "task.find", "resource.find", "model.transcription-parameters", "model.generation-selection", "model.generation-options", "model.options", "model.reference", "model.resolve-reference", "task.get", "task.events", "resource.chunk", "resource.read", "resource.upload.status":
+	case "transcription.source", "task.list", "task.find", "resource.find", "model.transcription-parameters", "model.generation-selection", "model.generation-options", "model.options", "model.reference", "model.resolve-reference", "task.get", "task.events", "resource.chunk", "resource.read", "resource.upload.status":
 		return true
 	default:
 		return false
@@ -351,6 +352,26 @@ func invoke(ctx context.Context, t *tenants.Tenant, application string, r rpcReq
 			return nil, err
 		}
 		return t.Catalog.ResolveModelReference(ctx, body)
+	}
+	if r.Method == "task.list" {
+		if _, err := rpcParams[struct{}](r.Params); err != nil {
+			return nil, err
+		}
+		var tasks []taskstore.Task
+		var err error
+		if application == "core" {
+			tasks, err = t.Store.Tasks(ctx, false)
+		} else {
+			tasks, err = t.Store.ApplicationTasks(ctx, application)
+		}
+		if err != nil {
+			return nil, err
+		}
+		result := make([]protocol.Task, 0, len(tasks))
+		for _, task := range tasks {
+			result = append(result, task.Public())
+		}
+		return map[string]any{"items": result}, nil
 	}
 	if r.Method == "task.submit" {
 		body, err := rpcParams[protocol.Execution](r.Params)

@@ -36,7 +36,11 @@ func (d *HTTPDriver) sdkAudio(ctx context.Context, r protocol.Execution, client 
 	if media == "" {
 		return nil, standardError("unsupported_audio_format", false)
 	}
-	result, e := client.Chat.Completions.New(ctx, param.Override[openai.ChatCompletionNewParams](body))
+	encoded, e := sdkJSONBody(body)
+	if e != nil {
+		return nil, e
+	}
+	result, e := client.Chat.Completions.New(ctx, param.Override[openai.ChatCompletionNewParams](encoded))
 	if e != nil {
 		return nil, sdkError(e)
 	}

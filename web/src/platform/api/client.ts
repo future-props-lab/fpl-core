@@ -1,4 +1,5 @@
-import { coreRequest } from "@platform/embedded";
+import { withEditorRequest } from "@shared/lifecycle";
+import { coreRequest, coreProduct } from "@platform/embedded";
 import {
   addApplicationBuild,
   observeApplicationBuild,
@@ -26,6 +27,10 @@ export { ApiError, type ProblemDetail } from "@platform/api/errors";
 export const api = createClient<paths>({
   baseUrl: import.meta.env.VITE_API_BASE || "",
   credentials: "include",
+  fetch: (request) =>
+    withEditorRequest(coreProduct()?.application, request, (active) =>
+      fetch(active),
+    ),
 });
 
 function apiUrl(path: string): string {
@@ -49,25 +54,35 @@ export async function requestApi(
   init: TransferRequestInit = {},
 ): Promise<Response> {
   const { signal, onProgress, ...requestInit } = init;
-  const request = await coreRequest(addApplicationBuild(
-    applySessionHeaders(
-      new Request(apiUrl(path), { ...requestInit, credentials: "include" }),
+  const request = await coreRequest(
+    addApplicationBuild(
+      applySessionHeaders(
+        new Request(apiUrl(path), { ...requestInit, credentials: "include" }),
+      ),
     ),
-  ));
-  const response =
-    requestInit.body instanceof FormData && onProgress
-      ? await uploadRequest(
-          new Request(request, { signal }),
-          requestInit.body,
-          onProgress,
-        )
-      : signal
-        ? await fetch(request, { signal })
-        : await fetch(request);
+  );
+  const response = await withEditorRequest(
+    coreProduct()?.application,
+    request,
+    async (active) =>
+      requestInit.body instanceof FormData && onProgress
+        ? await uploadRequest(
+            new Request(active, { signal }),
+            requestInit.body,
+            onProgress,
+          )
+        : signal
+          ? await fetch(active, { signal })
+          : await fetch(active),
+  );
   observeApplicationBuild(response);
   if (response.headers.get("X-FPL-Auth-Required") === "1")
     window.dispatchEvent(new Event("fpl:auth-required"));
-  if (response.status === 401 && !["/v1/identity/me", "/v1/session"].includes(path)) notifyAuthRequired();
+  if (
+    response.status === 401 &&
+    !["/v1/identity/me", "/v1/session"].includes(path)
+  )
+    notifyAuthRequired();
   if (!response.ok) {
     const problem = await responseProblem(response);
     if (

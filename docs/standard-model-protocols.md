@@ -26,6 +26,10 @@ Core 使用工坊自己的账号、授权、任务和资源存储。配置服务
 
 Go 调用方使用 `client.Submit`、`Task`、`TaskEvents`、`ReconcileTask`、`ContinueAgent`。HTTP 对应 `/v1/tasks`、`/v1/tasks/{id}`、`/events`、`/reconcile`、`/input`；应用 RPC 对应 `task.submit/get/events/reconcile/input`。上传使用现有资源 API。`messages.parts` 支持 text/image/audio/video/file/tool_call/tool_result/data，媒体引用 Core `resource_id`，不接受本机绝对路径。
 
+嵌入式 Go 工坊浏览器使用本应用的 `/v1/core/tasks` 与 `/v1/core/resources` 入口。Host 从当前应用会话确定账号和应用范围，再调用同进程公开 SDK；浏览器不能指定其他应用或注入工具。列表在应用范围内截取历史，上传与下载按分段校验媒体回执，事件与 SSE 沿原任务读取。撤销会话后停止返回任务与媒体内容。
+
+显式历史 Python 兼容入口仍保留自己的执行实现，不是 Go SDK 的回退。其 `/reconcile` 仅允许核对已有远程回执；缺少回执不会重启本地任务。智能体 `/input` 明确返回 `standard_agent_runtime_required`，完整 ACP/A2A 能力需采用内嵌 Go Core 的工坊入口。契约生成同步输出 `contracts/http/openapi.json` 与前端 OpenAPI，再刷新采用的 Python SDK 类型，避免两份契约漂移。
+
 ```go
 request := protocol.Execution{
     RequestID: "caller-owned-operation-id", Capability: "vision",

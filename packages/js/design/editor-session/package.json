@@ -6,10 +6,16 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./build": {
+      "types": "./build.d.ts",
+      "import": "./build.mjs"
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "build.mjs",
+    "build.d.ts"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && esbuild src/index.ts --bundle --format=esm --jsx=automatic --external:react --external:react/* --external:react-dom --outdir=dist",

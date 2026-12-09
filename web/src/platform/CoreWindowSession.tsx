@@ -3,6 +3,7 @@ import { coreProduct } from "./embedded";
 import { requestApi } from "./api/client";
 import {
   createEditorSessionPort,
+  ApplicationUpdateNotice,
   EditorSessionProvider,
   editorSessionScope,
 } from "../shared/lifecycle";
@@ -30,6 +31,7 @@ export function CoreWindowSession({
       scope={editorSessionScope(application, owner)}
       port={port}
     >
+      <ApplicationUpdateNotice application={application} floating />
       {children}
     </EditorSessionProvider>
   );

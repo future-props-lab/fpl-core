@@ -40,3 +40,5 @@ export type WorkshopHomeFrameProps = {
 };
 /** Optional frame; products still own business data and actions. */
 export function WorkshopHomeFrame(props: WorkshopHomeFrameProps): ReactElement;
+
+export {ApplicationUpdateNotice,withEditorRequest,addApplicationBuild,observeApplicationBuild} from "./lifecycle";

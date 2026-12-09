@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dsh_core_worker.service import create_app
+from dsh_core_worker.contracts import Execution
 
 
 @pytest.fixture
@@ -47,6 +48,28 @@ def add_model(client, capability="chat", kind="openai", slug="test-model"):
     )
     assert response.status_code == 200, response.text
     return provider, response.json()["model"]
+
+
+def test_compatibility_input_and_reconcile_do_not_reissue_unknown_local_job(service):
+    app, client = service
+    async def seed():
+        task, _ = app.state.runtime.store.admit(
+            Execution(request_id="unknown-local", application_id="core", kind="local"),
+            {"kind": "historical_local"},
+        )
+        return app.state.runtime.store.update(task["id"], status="interrupted", text="partial")
+
+    task = client.portal.call(seed)
+    response = client.post("/v1/tasks/" + task["id"] + "/reconcile")
+    assert response.status_code == 409
+    response = client.post(
+        "/v1/tasks/" + task["id"] + "/input", json={"request_id": "reply", "text": "next"}
+    )
+    assert response.status_code == 409
+    assert "standard_agent_runtime_required" in response.text
+    current = client.get("/v1/tasks/" + task["id"]).json()
+    assert current["status"] == "interrupted" and current["text"] == "partial"
+    assert task["id"] not in app.state.runtime.running
 
 
 def test_session_ticket_is_single_use_and_origin_and_csrf_required(service):

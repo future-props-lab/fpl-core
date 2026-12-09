@@ -12,8 +12,12 @@ from dsh_core_worker.service import create_app
 (root / ".local").mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(dir=root / ".local", prefix="contracts-") as directory:
     app = create_app(Path(directory))
-    output = root / "web/src/generated/openapi.json"
-    output.write_text(json.dumps(app.openapi(), ensure_ascii=False, indent=2) + "\n")
+    content = json.dumps(app.openapi(), ensure_ascii=False, indent=2) + "\n"
+    canonical = root / "contracts/http/openapi.json"
+    canonical.write_text(content)
+    frontend = root / "web/src/generated/openapi.json"
+    if frontend.resolve() != canonical.resolve():
+        frontend.write_text(content)
 print("Exported Core OpenAPI")
 
 import runpy

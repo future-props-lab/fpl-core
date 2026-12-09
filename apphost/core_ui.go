@@ -30,6 +30,8 @@ func (h *Host) installCoreUI(mux *http.ServeMux) {
 			return nil
 		}))
 	}
+	h.installCoreTasks(mux)
+	h.installCoreMedia(mux)
 	h.installCoreCatalog(mux)
 	h.installApplicationPassword(mux)
 	h.installCodeAgents(mux)
