@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/future-props-lab/fpl-core/internal/catalog"
@@ -41,6 +42,14 @@ func (d *HTTPDriver) Validate(r protocol.Execution, c catalog.Connection) error 
 	if r.Capability == "speech_recognition" && len(r.ResourceIDs) != 1 {
 		return fault.New(422, "validation", "请选择一个待转写音频")
 	}
+	if r.Capability == "speech_synthesis" && len(r.ResourceIDs) != 0 {
+		return fault.New(422, "unsupported_speech_reference", "当前标准语音接口通过 voice 选择音色，不接收上传素材；请将这些素材标为本次不使用")
+	}
+	if r.Capability == "speech_recognition" {
+		if format, ok := r.Parameters["response_format"].(string); ok && !slices.Contains([]string{"json", "verbose_json"}, format) {
+			return fault.New(422, "unsupported_transcription_format", "当前转录结果读取支持 json 或 verbose_json，请调整 response_format")
+		}
+	}
 	if !slices.Contains([]string{"chat", "vision", "tools", "audio_generation"}, r.Capability) && (len(r.Messages) > 0 || len(r.Tools) > 0) {
 		return fault.New(422, "unsupported_content_layout", "此生成接口使用 prompt 和 resource_ids；不接受会话消息或工具定义")
 	}
@@ -60,8 +69,15 @@ func (d *HTTPDriver) ValidateContext(ctx context.Context, r protocol.Execution, 
 			}
 		}
 	}
+	counts := map[string]int{}
 	total := int64(0)
 	limit := int64(20 << 20)
+	if r.Capability == "video_generation" {
+		if _, _, err := standardVideoInput(r); err != nil {
+			return err
+		}
+		limit = 128 << 20
+	}
 	if r.Capability == "speech_recognition" {
 		limit = protocol.MaxTranscriptionBytes
 	}
@@ -71,10 +87,24 @@ func (d *HTTPDriver) ValidateContext(ctx context.Context, r protocol.Execution, 
 			return e
 		}
 		f.Close()
+		if r.Capability == "video_generation" {
+			for _, kind := range []string{"image", "audio", "video"} {
+				if strings.HasPrefix(info.MIMEType, kind+"/") {
+					counts[kind]++
+					break
+				}
+			}
+		}
+		if r.Capability == "video_generation" && info.ByteSize > 32<<20 {
+			return fault.New(413, "input_too_large", "单份视频参考素材不能超过32 MB")
+		}
 		total += info.ByteSize
 		if total > limit {
 			return fault.New(413, "input_too_large", "输入素材总大小超过此接口限制")
 		}
+	}
+	if r.Capability == "video_generation" {
+		return validateStandardVideoModel(r, counts, total)
 	}
 	return nil
 }

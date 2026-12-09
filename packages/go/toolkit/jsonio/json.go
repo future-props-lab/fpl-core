@@ -22,11 +22,14 @@ func Decode[T any](w http.ResponseWriter, r *http.Request, limit int64) (T, erro
 	d.DisallowUnknownFields()
 	d.UseNumber()
 	if err := d.Decode(&result); err != nil {
-		return result, fault.New(422, "invalid_request", "请求内容无效或超过大小限制")
+		return result, decodeProblem(err)
 	}
 	var trailing any
 	if err := d.Decode(&trailing); err != io.EOF {
-		return result, fault.New(422, "invalid_request", "请求必须包含一个 JSON 对象")
+		if err != nil {
+			return result, decodeProblem(err)
+		}
+		return result, fault.New(422, "invalid_request", "请求只能包含一份JSON内容，请勿连续拼接多个对象")
 	}
 	return result, nil
 }

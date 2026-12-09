@@ -10,3 +10,17 @@ The account catalog joins these templates to enabled providers and models. The
 public SDK returns parameter declarations only, with a fresh authorization check
 after reading. Unsupported native drivers are not advertised. A declaration is
 neither a prepared paid request nor permission to access reference files.
+
+`modelhub_parameters.json` pins 25 video workflows and the IndexTTS workflow's public parameter and
+reference definitions from World Line. It records the provider source hash;
+example seeds, default media URLs, local paths and channel settings are excluded.
+The provider remains responsible for routing and backend translation. Check a
+provider update with `python3 scripts/extract-modelhub-input-declarations.py
+<model-hub-checkout> --check`; regenerate only after reviewing the changed contract.
+`parameter_fields` is the additive public declaration for enum/string/boolean
+and numeric controls. Existing U06/U17 maintained profiles remain available.
+Absent declarations never imply generic resolution or reference limits.
+
+Speech-specific fields are returned in `parameter_models`, preserving the original
+image/video `models` kind union. Voice profiles remain owned by the standard
+speech provider; uploaded files are retained as inactive in that capability.

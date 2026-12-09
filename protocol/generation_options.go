@@ -14,6 +14,7 @@ type GenerationOption struct {
 	Slug                 string          `json:"slug"`
 	Label                string          `json:"label"`
 	Description          string          `json:"description"`
+	ParameterFields      json.RawMessage `json:"parameter_fields,omitempty"`
 	Sizes                []string        `json:"sizes"`
 	MaxReferenceImages   int             `json:"max_reference_images"`
 	SupportsSeed         *bool           `json:"supports_seed"`
@@ -23,5 +24,6 @@ type GenerationOption struct {
 	ReferenceMIMETypes   []string        `json:"reference_mime_types"`
 }
 type GenerationOptions struct {
-	Models []GenerationOption `json:"models"`
+	Models          []GenerationOption `json:"models"`
+	ParameterModels []GenerationOption `json:"parameter_models,omitempty"`
 }

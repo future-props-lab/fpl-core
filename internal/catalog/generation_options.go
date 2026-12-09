@@ -3,6 +3,7 @@ package catalog
 import (
 	"context"
 	"encoding/json"
+	"github.com/future-props-lab/fpl-core/internal/generationcatalog"
 	"slices"
 
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
@@ -41,13 +42,30 @@ func (c Catalog) GenerationOptions(ctx context.Context) (protocol.GenerationOpti
 			if !StandardKind(provider.Kind) {
 				continue
 			}
+			if slices.Contains(model.Capabilities, "speech_synthesis") {
+				fields, ok, err := generationcatalog.StandardSpeechFields(model.Slug)
+				if err != nil {
+					return result, err
+				}
+				if ok {
+					result.ParameterModels = append(result.ParameterModels, protocol.GenerationOption{ID: model.ID, ProviderID: provider.ID, ProviderName: provider.Name, Kind: "speech_synthesis", Slug: model.Slug, Label: model.Label, ParameterFields: fields})
+				}
+			}
 			for _, kind := range []string{"image", "video"} {
 				if !slices.Contains(model.Capabilities, kind+"_generation") {
 					continue
 				}
-				row := protocol.GenerationOption{Kind: kind, Sizes: []string{}, ReferenceMIMETypes: []string{"image/png", "image/jpeg", "image/webp"}, MaxReferenceImages: 1}
+				row := protocol.GenerationOption{Kind: kind, Sizes: []string{}, ReferenceMIMETypes: []string{}}
 				if kind == "image" {
-					row.MaxReferenceImages = 16
+					if declared, ok, err := generationcatalog.Template("volcengine_image", model.Slug, true); err != nil {
+						return result, err
+					} else if ok {
+						row = declared
+					}
+				} else if declared, ok, err := generationcatalog.StandardVideoTemplate(model.Slug); err != nil {
+					return result, err
+				} else if ok {
+					row = declared
 				}
 				row.ID = model.ID
 				row.ProviderID = provider.ID

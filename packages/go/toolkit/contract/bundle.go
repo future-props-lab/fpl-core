@@ -5,6 +5,7 @@ package contract
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -17,6 +18,7 @@ import (
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 	"github.com/santhosh-tekuri/jsonschema/v6"
+	"github.com/santhosh-tekuri/jsonschema/v6/kind"
 )
 
 const resourceURL = "https://fpl.invalid/embedded-contract.json"
@@ -136,6 +138,48 @@ func (b *Bundle) node(pointer string) (any, error) {
 }
 func invalid() error { return fault.New(422, "validation_error", "文档字段不符合接口约定") }
 
+// Expose only declaration names and JSON locations, never invalid values
+// (which may contain credentials, prompts or private document content).
+func invalidFields(name string, err error) error {
+	var validation *jsonschema.ValidationError
+	if !errors.As(err, &validation) {
+		return invalid()
+	}
+	paths := []string{}
+	var visit func(*jsonschema.ValidationError)
+	visit = func(e *jsonschema.ValidationError) {
+		if len(paths) >= 3 {
+			return
+		}
+		if len(e.Causes) > 0 {
+			for _, child := range e.Causes {
+				visit(child)
+			}
+			return
+		}
+		// A null fallback in an optional union is not an instruction to erase
+		// an invalid supplied object. Report the actual field constraint.
+		if t, ok := e.ErrorKind.(*kind.Type); ok && len(t.Want) == 1 && t.Want[0] == "null" {
+			return
+		}
+		parts := make([]string, len(e.InstanceLocation))
+		for i, p := range e.InstanceLocation {
+			parts[i] = escape(p)
+		}
+		path := "/" + strings.Join(parts, "/")
+		if len(path) > 160 {
+			path = path[:160] + "…"
+		}
+		reason := path + "：" + constraintReason(e.ErrorKind)
+		if !slices.Contains(paths, reason) {
+			paths = append(paths, reason)
+		}
+	}
+	visit(validation)
+	slices.Sort(paths)
+	return fault.New(422, "validation_error", "文档字段不符合接口约定（"+name+"："+strings.Join(paths, "；")+"）")
+}
+
 // Normalize returns a detached canonical JSON object with declared defaults, then validates it.
 // It never replaces missing business storage, generates identifiers or runs custom domain code.
 func (b *Bundle) Normalize(name string, raw []byte) (json.RawMessage, error) {
@@ -158,8 +202,14 @@ func (b *Bundle) normalize(name string, raw []byte, pythonNumbers bool) (json.Ra
 	if err != nil {
 		return nil, err
 	}
+	original := value
 	value, err = b.defaults(node, pointer, value, 0, pythonNumbers)
 	if err != nil {
+		if schema, compileErr := b.schema(pointer); compileErr == nil {
+			if validation := schema.Validate(original); validation != nil {
+				return nil, invalidFields(name, validation)
+			}
+		}
 		return nil, err
 	}
 	schema, err := b.schema(pointer)
@@ -167,7 +217,7 @@ func (b *Bundle) normalize(name string, raw []byte, pythonNumbers bool) (json.Ra
 		return nil, err
 	}
 	if err := schema.Validate(value); err != nil {
-		return nil, invalid()
+		return nil, invalidFields(name, err)
 	}
 	result, err := json.Marshal(value)
 	return result, err
@@ -182,7 +232,7 @@ func (b *Bundle) Validate(name string, raw []byte) error {
 		return err
 	}
 	if err := schema.Validate(value); err != nil {
-		return invalid()
+		return invalidFields(name, err)
 	}
 	return nil
 }

@@ -100,7 +100,7 @@ func TestGenerationOptionsOnlyJoinEnabledOwnedSupportedModels(t *testing.T) {
 		t.Fatal(err)
 	}
 	options, err := c.GenerationOptions(ctx)
-	if err != nil || len(options.Models) != 3 || options.Models[0].ID != "image" || len(options.Models[0].Sizes) != 0 || options.Models[2].Label != "Current workflow" || options.Models[2].Description != "Owned description" || options.Models[0].Icon != "autodl" || options.Models[2].Icon != "zealman" {
+	if err != nil || len(options.Models) != 3 || options.Models[0].ID != "image" || len(options.Models[0].Sizes) != 5 || options.Models[2].Label != "Current workflow" || options.Models[2].Description != "Owned description" || options.Models[0].Icon != "autodl" || options.Models[2].Icon != "zealman" {
 		t.Fatal(options, err)
 	}
 	if _, err = c.GenerationModel(ctx, protocol.GenerationModelRequest{ModelID: "unsupported", Kind: "image"}); err != nil {

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"mime"
+	"net"
 	"net/http"
 	"os"
 	"strconv"
@@ -27,7 +28,14 @@ import (
 )
 
 func standardError(code string, uncertain bool) error {
-	return &OutcomeError{Code: code, Message: "模型操作未确认，请核对原任务；不会自动重新提交", Uncertain: uncertain}
+	message := protocol.ModelFailureReason(code)
+	if message == "" {
+		message = "模型接口处理失败（" + code + "）"
+	}
+	if uncertain && !strings.Contains(message, "原任务") {
+		message += "；结果尚未确认，请核对原任务，不会自动重新提交"
+	}
+	return &OutcomeError{Code: code, Message: message, Uncertain: uncertain}
 }
 
 // SDK overrides use reflection for map values and encode json.Number as its
@@ -45,8 +53,32 @@ func sdkError(err error) error {
 		return nil
 	}
 	var api *openai.Error
-	if errors.As(err, &api) && api.StatusCode >= 400 && api.StatusCode < 500 && api.StatusCode != 408 && api.StatusCode != 409 && api.StatusCode != 429 {
-		return standardError("upstream_rejected", false)
+	if errors.As(err, &api) {
+		uncertain := !(api.StatusCode >= 400 && api.StatusCode < 500 && api.StatusCode != 408 && api.StatusCode != 409 && api.StatusCode != 429)
+		code := "upstream_rejected"
+		if uncertain {
+			code = "upstream_result_unknown"
+		}
+		reasons := map[int]string{400: "模型请求参数不正确", 401: "模型服务鉴权失败，请检查API密钥", 403: "模型服务拒绝访问，请检查模型授权", 404: "模型或接口不存在，请检查模型ID和接入地址", 413: "输入文件超过模型服务限制", 422: "模型参数未通过校验", 429: "模型服务限流或额度不足", 500: "模型服务内部错误", 502: "模型网关上游异常", 503: "模型服务暂不可用", 504: "模型服务响应超时"}
+		message := reasons[api.StatusCode]
+		if message == "" {
+			message = "模型服务返回异常"
+		}
+		message += fmt.Sprintf("（HTTP %d）", api.StatusCode)
+		if detail := protocol.PublicModelReason(api.Message); detail != "" {
+			message += "：" + detail
+		}
+		if uncertain {
+			message += "；结果尚未确认，请核对原任务，避免重复提交"
+		}
+		return &OutcomeError{Code: code, Message: message, Uncertain: uncertain}
+	}
+	var network net.Error
+	if errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &network) && network.Timeout()) {
+		return &OutcomeError{Code: "upstream_result_unknown", Message: "连接模型服务超时；结果尚未确认，请核对原任务，避免重复提交", Uncertain: true}
+	}
+	if errors.As(err, &network) {
+		return &OutcomeError{Code: "upstream_result_unknown", Message: "无法连接模型服务，请检查接入地址和服务运行状态；结果尚未确认，请核对原任务", Uncertain: true}
 	}
 	return standardError("upstream_result_unknown", true)
 }
@@ -276,10 +308,10 @@ func (d *HTTPDriver) ExecuteObserved(ctx context.Context, r protocol.Execution, 
 }
 func (d *HTTPDriver) executeStandard(ctx context.Context, r protocol.Execution, c catalog.Connection, emit Emit, observe func(taskstore.ModelObservation) error) (json.RawMessage, error) {
 	if e := d.Validate(r, c); e != nil {
-		return nil, standardError("unsupported_execution", false)
+		return nil, standardValidationError(e)
 	}
 	if e := d.ValidateContext(ctx, r, c); e != nil {
-		return nil, standardError("invalid_input", false)
+		return nil, standardValidationError(e)
 	}
 	if c.Kind == "a2a" {
 		return d.executeA2A(ctx, r, c, emit, nil, nil, observe)
@@ -423,7 +455,7 @@ func (d *HTTPDriver) sdkSpeech(ctx context.Context, r protocol.Execution, client
 	if _, ok := CurrentModelAuthority(ctx); !ok || d.Results == nil || observe == nil {
 		return nil, standardError("model_observer_required", false)
 	}
-	body := map[string]any{"model": r.Model, "input": r.Prompt, "voice": "alloy", "response_format": "wav"}
+	body := map[string]any{"model": r.Model, "input": r.Prompt, "response_format": "wav"}
 	for k, v := range r.Parameters {
 		if k == "model" || k == "input" || k == "stream_format" {
 			return nil, standardError("reserved_parameter", false)
@@ -444,6 +476,15 @@ func (d *HTTPDriver) sdkSpeech(ctx context.Context, r protocol.Execution, client
 		return nil, sdkError(e)
 	}
 	defer response.Body.Close()
+	if declared, _, err := mime.ParseMediaType(response.Header.Get("Content-Type")); err == nil && declared != "application/octet-stream" {
+		if declared == "audio/x-wav" || declared == "audio/wave" {
+			declared = "audio/wav"
+		}
+		if !strings.HasPrefix(declared, "audio/") {
+			return nil, standardError("invalid_result", true)
+		}
+		mt = declared
+	}
 	resource, e := d.saveStream(ctx, r, "speech", mt, response.Body, observe)
 	if e != nil {
 		return nil, e

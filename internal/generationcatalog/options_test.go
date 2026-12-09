@@ -53,7 +53,7 @@ func TestMaintainedSourceGenerationOptionsAndImmutableCopies(t *testing.T) {
 				var expected map[string]json.RawMessage
 				json.Unmarshal(raw, &got)
 				json.Unmarshal(want, &expected)
-				for _, key := range []string{"id", "provider_id", "provider_name", "provider_kind", "slug", "label", "description"} {
+				for _, key := range []string{"id", "provider_id", "provider_name", "provider_kind", "slug", "label", "description", "icon"} {
 					delete(got, key)
 				}
 				// JSON object ordering is not a wire semantic. Numeric token spelling in

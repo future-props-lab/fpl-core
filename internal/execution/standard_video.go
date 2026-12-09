@@ -12,6 +12,7 @@ import (
 	"net/textproto"
 	"net/url"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/future-props-lab/fpl-core/internal/catalog"
@@ -25,9 +26,10 @@ import (
 // This is the maintained LiteLLM-compatible jobs contract, not a removed
 // OpenAI VideosService. Only the SDK's public transport extension is used.
 type standardVideo struct {
-	ID       string `json:"id"`
-	Status   string `json:"status"`
-	Progress int    `json:"progress"`
+	ID       string              `json:"id"`
+	Status   string              `json:"status"`
+	Progress int                 `json:"progress"`
+	Error    *protocol.TaskError `json:"error,omitempty"`
 }
 type standardRecord struct {
 	Version  int    `json:"version"`
@@ -55,13 +57,9 @@ func (d *HTTPDriver) sdkVideo(ctx context.Context, r protocol.Execution, client 
 		if a.IsRecovery() {
 			return nil, standardError("original_video_id_missing", true)
 		}
-		body := map[string]any{"model": r.Model, "prompt": r.Prompt}
-		for k, v := range r.Parameters {
-			switch k {
-			case "model", "prompt", "input_reference", "file", "base_url", "api_key", "headers", "url":
-				return nil, standardError("reserved_parameter", false)
-			}
-			body[k] = v
+		body, files, err := standardVideoInput(r)
+		if err != nil {
+			return nil, err
 		}
 		var form bytes.Buffer
 		writer := multipart.NewWriter(&form)
@@ -78,27 +76,43 @@ func (d *HTTPDriver) sdkVideo(ctx context.Context, r protocol.Execution, client 
 				return nil, err
 			}
 		}
-		if len(r.ResourceIDs) > 0 {
-			if len(r.ResourceIDs) != 1 {
-				return nil, standardError("unsupported_reference_layout", false)
-			}
-			file, info, err := d.inputResource(ctx, r.ApplicationID, r.ResourceIDs[0])
+		for _, input := range files {
+			file, info, err := d.inputResource(ctx, r.ApplicationID, input.ID)
 			if err != nil {
 				return nil, standardError("invalid_input", false)
 			}
-			defer file.Close()
 			if info.ByteSize > 32<<20 {
+				file.Close()
 				return nil, standardError("input_too_large", false)
 			}
+			field := input.Field
+			if field == "" {
+				for _, kind := range []string{"image", "audio", "video"} {
+					if strings.HasPrefix(info.MIMEType, kind+"/") {
+						field = kind + "[]"
+						break
+					}
+				}
+				if field == "" {
+					file.Close()
+					return nil, standardError("invalid_input", false)
+				}
+			}
 			header := textproto.MIMEHeader{}
-			header.Set("Content-Disposition", mime.FormatMediaType("form-data", map[string]string{"name": "input_reference", "filename": info.Name}))
+			header.Set("Content-Disposition", mime.FormatMediaType("form-data", map[string]string{"name": field, "filename": info.Name}))
 			header.Set("Content-Type", info.MIMEType)
 			part, err := writer.CreatePart(header)
 			if err != nil {
+				file.Close()
 				return nil, err
 			}
-			if _, err = io.Copy(part, io.LimitReader(file, 32<<20+1)); err != nil {
+			n, err := io.Copy(part, io.LimitReader(file, 32<<20+1))
+			file.Close()
+			if err != nil {
 				return nil, err
+			}
+			if n > 32<<20 {
+				return nil, standardError("input_too_large", false)
 			}
 		}
 		if err := writer.Close(); err != nil {
@@ -145,7 +159,13 @@ func (d *HTTPDriver) sdkVideo(ctx context.Context, r protocol.Execution, client 
 			}
 			return json.Marshal(map[string]any{"resources": []protocol.Resource{resource}, "provider_task_id": id})
 		case "failed", "cancelled":
-			return nil, &OutcomeError{Code: "video_generation_" + video.Status, Message: "上游确认视频任务已结束：" + video.Status}
+			message := "模型服务确认视频任务已结束：" + video.Status
+			if video.Error != nil {
+				if reason := protocol.PublicModelReason(video.Error.Message); reason != "" {
+					message += "：" + reason
+				}
+			}
+			return nil, &OutcomeError{Code: "video_generation_" + video.Status, Message: message}
 		case "queued", "in_progress", "processing", "running":
 		default:
 			return nil, standardError("unknown_video_status", true)

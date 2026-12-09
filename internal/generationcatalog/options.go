@@ -41,3 +41,32 @@ func Template(kind, slug string, uploadConfigured bool) (protocol.GenerationOpti
 	}
 	return result, true, nil
 }
+
+// StandardVideoTemplate reuses declared model parameters over the standard
+// multipart video protocol. It never re-enables a historical provider driver.
+// Unknown or ambiguous model IDs retain the generic standard declaration.
+func StandardVideoTemplate(slug string) (protocol.GenerationOption, bool, error) {
+	if row, ok, err := modelHubTemplate(slug); ok || err != nil {
+		return row, ok, err
+	}
+	all, err := templates()
+	if err != nil {
+		return protocol.GenerationOption{}, false, err
+	}
+	var result protocol.GenerationOption
+	found := false
+	for kind := range all {
+		row, ok, err := Template(kind, slug, true)
+		if err != nil {
+			return result, false, err
+		}
+		if !ok || row.Kind != "video" {
+			continue
+		}
+		if found {
+			return protocol.GenerationOption{}, false, nil
+		}
+		result, found = row, true
+	}
+	return result, found, nil
+}

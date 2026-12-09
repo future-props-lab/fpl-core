@@ -84,3 +84,36 @@ func TestPythonIntegerFieldsAndSmartNumericUnionsKeepTheirDeclaredRepresentation
 		}
 	}
 }
+
+func TestValidationReportsFieldPathsWithoutPrivateValues(t *testing.T) {
+	bundle, err := New([]byte(`{"$defs":{"Request":{"type":"object","properties":{"duration":{"type":"integer","minimum":4},"workflow":{"anyOf":[{"type":"object","properties":{"seed":{"type":"integer"}}},{"type":"null"}]}}}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, input := range []string{`{"duration":2}`, `{"workflow":{"seed":"private-value-must-not-leak"}}`} {
+		_, err := bundle.Normalize("Request", []byte(input))
+		if err == nil || !strings.Contains(err.Error(), "Request") || strings.Contains(err.Error(), "private-value") {
+			t.Fatal(err)
+		}
+		want := "/duration"
+		if strings.Contains(input, "workflow") {
+			want = "/workflow/seed"
+		}
+		if !strings.Contains(err.Error(), want) {
+			t.Fatal("missing field location", err)
+		}
+	}
+}
+
+func TestValidationExplainsConstraintsWithoutRejectedContent(t *testing.T) {
+	b, err := New([]byte(`{"$defs":{"Input":{"type":"object","properties":{"duration":{"type":"integer","minimum":4,"maximum":15},"prompt":{"type":"string","maxLength":4},"images":{"type":"array","maxItems":2},"ratio":{"enum":["16:9","9:16"]},"seed":{"type":"integer"}},"required":["duration"]}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ raw, want string }{{`{"duration":2}`, "不能小于4"}, {`{"duration":16}`, "不能大于15"}, {`{"duration":6,"prompt":"private-prompt"}`, "最多允许4个字符"}, {`{"duration":6,"images":[1,2,3]}`, "最多允许2项"}, {`{"duration":6,"ratio":"private-value"}`, "16:9、9:16"}, {`{"duration":6,"seed":"private-key"}`, "应为整数"}, {`{}`, "缺少必填字段：duration"}} {
+		_, err := b.Normalize("Input", []byte(tc.raw))
+		if err == nil || !strings.Contains(err.Error(), tc.want) || strings.Contains(err.Error(), "private-") {
+			t.Fatal(tc.raw, err)
+		}
+	}
+}

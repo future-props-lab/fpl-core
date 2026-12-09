@@ -1,0 +1,1291 @@
+{
+  "source": "model-hub/plugins/autodl-workflow/workflows.json",
+  "sha256": "2f1d054e9005b7e2dbc422fb54b49bb851202a257d1805fdb008b11998e57aab",
+  "models": {
+    "minimax_h3_adl_int8_1080p": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "1080p竖",
+            "1080p横"
+          ],
+          "default": "1080p竖",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 7,
+        "audio": 3,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 1,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_adl_int8": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "768p竖",
+            "768p横"
+          ],
+          "default": "768p竖",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 6,
+        "audio": 3,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 1,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_zm_u24": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p横",
+            "480p竖",
+            "768p横",
+            "768p竖",
+            "480p(1:1)",
+            "768p(1:1)"
+          ],
+          "default": "768p竖",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 9,
+        "audio": 3,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 1,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_image_audio_to_video_v2_15s": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p竖",
+            "768p竖",
+            "480p横",
+            "768p横"
+          ],
+          "default": "768p竖",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 9,
+        "audio": 3,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 0,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_zm_u30": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p横",
+            "480p竖",
+            "768p横",
+            "768p竖",
+            "960p横",
+            "960p竖"
+          ],
+          "default": "768p竖",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 9,
+        "audio": 3,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 1,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_zm_nono": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p横",
+            "480p竖",
+            "768p横",
+            "768p竖",
+            "960p横",
+            "960p竖"
+          ],
+          "default": "768p竖",
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 9,
+        "audio": 3,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 1,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "indextts2-v1": {
+      "kind": "speech_synthesis",
+      "fields": {
+        "emo_afraid": {
+          "label": "情绪 · 恐惧",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.4,
+          "default": 0,
+          "required": false
+        },
+        "emo_angry": {
+          "label": "情绪 · 愤怒",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.4,
+          "default": 0,
+          "required": false
+        },
+        "emo_calm": {
+          "label": "情绪 · 平静",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.4,
+          "default": 0,
+          "required": false
+        },
+        "emo_control_method": {
+          "label": "情绪控制方式",
+          "type": "string",
+          "choices": [
+            "与音色参考音频相同",
+            "使用情感参考音频",
+            "使用情感向量控制"
+          ],
+          "default": "与音色参考音频相同",
+          "required": true
+        },
+        "emo_disgusted": {
+          "label": "情绪 · 厌恶",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.4,
+          "default": 0,
+          "required": false
+        },
+        "emo_happy": {
+          "label": "情绪 · 愉快",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.4,
+          "default": 0,
+          "required": false
+        },
+        "emo_melancholic": {
+          "label": "情绪 · 忧郁",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.4,
+          "default": 0,
+          "required": false
+        },
+        "emo_random": {
+          "label": "随机情绪",
+          "type": "boolean",
+          "default": false,
+          "required": false
+        },
+        "emo_sad": {
+          "label": "情绪 · 悲伤",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.4,
+          "default": 0,
+          "required": false
+        },
+        "emo_surprised": {
+          "label": "情绪 · 惊讶",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.4,
+          "default": 0,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 0,
+        "audio": 2,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 0,
+        "audio": 1,
+        "video": 0
+      },
+      "prompt_required": false
+    },
+    "minimax_h3_lightx2v_v5_15s": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p竖",
+            "768p竖",
+            "480p横",
+            "768p横",
+            "480p(1:1)",
+            "768p(1:1)"
+          ],
+          "default": "768p竖",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 9,
+        "audio": 0,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 1,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_lightx2v_no_pic": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p竖",
+            "768p竖",
+            "480p横",
+            "768p横",
+            "480p(1:1)",
+            "768p(1:1)"
+          ],
+          "default": "768p竖",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 0,
+        "audio": 0,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 0,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_lightx2v": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p竖",
+            "768p竖",
+            "480p横",
+            "768p横",
+            "480p(1:1)",
+            "768p(1:1)"
+          ],
+          "default": "768p竖",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 2,
+        "audio": 0,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 2,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_803": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "workflow_mode": {
+          "label": "生成模式",
+          "type": "string",
+          "choices": [
+            "高速模式",
+            "高质模式"
+          ],
+          "default": "高质模式",
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p竖(480*864)",
+            "768p竖(768*1376)",
+            "1088p竖(1088*1920)",
+            "1440p竖(1440*2560)",
+            "480p横(864*480)",
+            "768p横(1376*768)",
+            "1088p横(1920*1088)",
+            "1440p横(2560*1440)"
+          ],
+          "default": "768p竖(768*1376)",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 9,
+        "audio": 3,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 0,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_image_audio_to_video_v2": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p竖",
+            "768p竖",
+            "1080p竖",
+            "480p横",
+            "768p横",
+            "1080p横"
+          ],
+          "default": "768p竖",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 9,
+        "audio": 3,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 0,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_lightx2v_v5": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p竖",
+            "768p竖",
+            "1080p竖",
+            "480p横",
+            "768p横",
+            "1080p横",
+            "480p(1:1)",
+            "768p(1:1)",
+            "1080p(1:1)"
+          ],
+          "default": "768p竖",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 9,
+        "audio": 0,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 1,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_802": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "workflow_mode": {
+          "label": "生成模式",
+          "type": "string",
+          "choices": [
+            "高速模式",
+            "高质模式"
+          ],
+          "default": "高质模式",
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p竖(480*864)",
+            "768p竖(768*1376)",
+            "1088p竖(1088*1920)",
+            "1440p竖(1440*2560)",
+            "480p横(864*480)",
+            "768p横(1376*768)",
+            "1088p横(1920*1088)",
+            "1440p横(2560*1440)"
+          ],
+          "default": "768p竖(768*1376)",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 9,
+        "audio": 0,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 0,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_zm_u22": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p横",
+            "480p竖",
+            "768p横",
+            "768p竖"
+          ],
+          "default": "768p竖",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 9,
+        "audio": 3,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 1,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "wan2.2animate-v4-motion_retargeting": {
+      "kind": "video",
+      "fields": {
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "464*832px(竖版)",
+            "832*464px(横版)"
+          ],
+          "default": "464*832px(竖版)",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 1,
+        "audio": 0,
+        "video": 1
+      },
+      "reference_minimums": {
+        "image": 1,
+        "audio": 0,
+        "video": 1
+      },
+      "prompt_required": false
+    },
+    "minimax_h3_zm_u08": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p横",
+            "480p竖",
+            "768p横",
+            "768p竖",
+            "480p(1:1)",
+            "768p(1:1)"
+          ],
+          "default": "768p竖",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 9,
+        "audio": 3,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 1,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_801": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "workflow_mode": {
+          "label": "生成模式",
+          "type": "string",
+          "choices": [
+            "高速模式",
+            "高质模式"
+          ],
+          "default": "高质模式",
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p竖(480*864)",
+            "768p竖(768*1376)",
+            "1088p竖(1088*1920)",
+            "1440p竖(1440*2560)",
+            "480p横(864*480)",
+            "768p横(1376*768)",
+            "1088p横(1920*1088)",
+            "1440p横(2560*1440)"
+          ],
+          "default": "768p竖(768*1376)",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 9,
+        "audio": 0,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 1,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_zm_titi": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 5,
+          "maximum": 25,
+          "step": 1,
+          "default": 10,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "768p竖",
+            "768p横"
+          ],
+          "default": "768p竖",
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 1,
+        "audio": 0,
+        "video": 1
+      },
+      "reference_minimums": {
+        "image": 1,
+        "audio": 0,
+        "video": 1
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_z0901": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p竖(480*864)",
+            "480p横(864*480)",
+            "768p竖(768*1344)",
+            "768p横(1344*768)",
+            "1088p竖(1088*1920)",
+            "1088p横(1920*1088)",
+            "1440p竖(1440*2560)",
+            "1440p横(2560*1440)"
+          ],
+          "default": "768p竖(768*1344)",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 0,
+        "audio": 0,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 0,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_804": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p竖(480*864)",
+            "480p横(864*480)",
+            "768p竖(768*1376)",
+            "768p横(1376*768)",
+            "1088p竖(1088*1920)",
+            "1088p横(1920*1088)",
+            "1440p竖(1440*2560)",
+            "1440p横(2560*1440)"
+          ],
+          "default": "768p竖(768*1376)",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100000000000000000,
+          "step": 1,
+          "required": false
+        },
+        "style_preset": {
+          "label": "风格",
+          "type": "string",
+          "choices": [
+            "文戏模式-真人-文戏",
+            "文戏模式-真人-文戏+真实质感",
+            "武打模式-真人-武戏",
+            "武打模式-真人-武戏+真实质感",
+            "漫剧模式-漫剧-文戏",
+            "漫剧模式-漫剧-武戏"
+          ],
+          "default": "武打模式-真人-武戏+真实质感",
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 9,
+        "audio": 0,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 0,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_image_audio_to_video": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p竖",
+            "768p竖",
+            "1080p竖",
+            "480p横",
+            "768p横",
+            "1080p横"
+          ],
+          "default": "768p竖",
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 1,
+        "audio": 1,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 1,
+        "audio": 1,
+        "video": 0
+      },
+      "prompt_required": false
+    },
+    "minimax_h3_805": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p竖(480*864)",
+            "480p横(864*480)",
+            "768p竖(768*1376)",
+            "768p横(1376*768)",
+            "1088p竖(1088*1920)",
+            "1088p横(1920*1088)",
+            "1440p竖(1440*2560)",
+            "1440p横(2560*1440)"
+          ],
+          "default": "768p竖(768*1376)",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        },
+        "style_preset": {
+          "label": "风格",
+          "type": "string",
+          "choices": [
+            "文戏模式-真人-文戏",
+            "文戏模式-真人-文戏+真实质感",
+            "武打模式-真人-武戏",
+            "武打模式-真人-武戏+真实质感",
+            "漫剧模式-漫剧-文戏",
+            "漫剧模式-漫剧-武戏"
+          ],
+          "default": "武打模式-真人-武戏+真实质感",
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 9,
+        "audio": 3,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 0,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_zm_titim": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 5,
+          "maximum": 25,
+          "step": 1,
+          "default": 10,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "768p竖",
+            "768p横"
+          ],
+          "default": "768p竖",
+          "required": false
+        },
+        "video_subject_to_replace": {
+          "label": "替换对象",
+          "type": "string",
+          "default": "person",
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 9,
+        "audio": 0,
+        "video": 1
+      },
+      "reference_minimums": {
+        "image": 1,
+        "audio": 0,
+        "video": 1
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_b99_002": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "736p竖",
+            "736p横",
+            "736p(1:1)"
+          ],
+          "default": "736p竖",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 2,
+        "audio": 0,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 2,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    },
+    "minimax_h3_z0902": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 15,
+          "step": 1,
+          "default": 5,
+          "required": false
+        },
+        "resolution": {
+          "label": "分辨率",
+          "type": "string",
+          "choices": [
+            "480p竖(480*864)",
+            "480p横(864*480)",
+            "768p竖(768*1376)",
+            "768p横(1376*768)",
+            "1088p竖(1088*1920)",
+            "1088p横(1920*1088)",
+            "1440p竖(1440*2560)",
+            "1440p横(2560*1440)"
+          ],
+          "default": "768p竖(768*1376)",
+          "required": false
+        },
+        "seed": {
+          "label": "种子（可选）",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 999999999999999,
+          "step": 1,
+          "required": false
+        }
+      },
+      "reference_limits": {
+        "image": 6,
+        "audio": 0,
+        "video": 0
+      },
+      "reference_minimums": {
+        "image": 1,
+        "audio": 0,
+        "video": 0
+      },
+      "prompt_required": true
+    }
+  }
+}
