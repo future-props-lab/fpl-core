@@ -254,24 +254,99 @@
 .standard-model-test .studio-model-picker {
   display: flex;
   align-items: center;
-  position: relative;
   min-width: 0;
-  max-width: 220px;
+  max-width: 250px;
 }
-.standard-model-test .studio-model-picker select {
+.standard-model-test .studio-model-picker .custom-select {
   width: 100%;
   min-width: 0;
-  padding: 7px 28px 7px 10px;
-  border-radius: 8px;
-  appearance: none;
-  font-size: 12px;
-  text-overflow: ellipsis;
 }
-.standard-model-test .studio-model-picker > svg {
-  position: absolute;
-  right: 9px;
-  pointer-events: none;
+.standard-model-test .studio-model-picker .custom-select-trigger {
+  min-height: 32px;
+  padding: 0 9px 0 12px;
+  gap: 10px;
+  border-color: var(--studio-line);
+  border-radius: 999px;
+  background: var(--studio-soft);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.standard-model-test .studio-model-picker .custom-select-trigger:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.standard-model-test .studio-model-picker .custom-select-trigger-content {
+  flex: 1;
+}
+.standard-model-test .studio-model-picker .custom-select-trigger-content > svg {
+  color: var(--accent);
+}
+.standard-model-test .studio-model-picker .select-chevron {
   color: var(--muted);
+}
+.standard-model-test .studio-model-picker .custom-select-menu {
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 18px 48px color-mix(in srgb, var(--text) 18%, transparent);
+}
+.standard-model-test .studio-model-picker .custom-select-menu button {
+  position: relative;
+  min-height: 46px;
+  padding: 7px 34px 7px 10px;
+  gap: 3px;
+  border-radius: 9px;
+}
+.standard-model-test .studio-model-picker .custom-select-menu button > span {
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.standard-model-test
+  .studio-model-picker
+  .custom-select-menu
+  button
+  > span
+  > svg {
+  width: 15px;
+  height: 15px;
+  margin-right: 7px;
+  flex: none;
+  color: var(--muted);
+}
+.standard-model-test
+  .studio-model-picker
+  .custom-select-menu
+  button[aria-selected="true"]
+  > span
+  > svg {
+  color: var(--accent);
+}
+.standard-model-test .studio-model-picker .custom-select-menu small {
+  max-width: none;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.standard-model-test .studio-model-picker .custom-select-menu button.selected {
+  color: var(--text);
+}
+.standard-model-test .studio-model-picker
+  .custom-select-menu
+  button[aria-selected="true"] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.standard-model-test .studio-model-picker
+  .custom-select-menu
+  button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 5px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-65%) rotate(45deg);
 }
 .standard-model-test .studio-input-scroll {
   flex: 1;
