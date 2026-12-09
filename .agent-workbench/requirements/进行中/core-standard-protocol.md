@@ -59,7 +59,7 @@
 
 ## 交付与后续
 
-已推送 Core 与六工坊、工作区组合；远程 main 与本地 HEAD 逐项一致。剪辑/演示/思绪为 Go 0.6.0-dev 且页面指纹与回执一致；Galgame/录音为显式 Python 兼容入口，页面已更新；视觉旧实例按未知远端结果与进行中任务显式保留，候选二进制与页面已构建。隔离组合按 workshops.lock.json 检出并构建通过。真实付费模型与公网部署未验证。
+已推送 Core 与六工坊、工作区组合；远程 main 与本地 HEAD 逐项一致。2026-12-09 13:10 视觉工坊完成切换：关闭 5 个无保存回执的旧窗口登记、终止旧后端后安装新二进制与页面（index 4e98fbed…），9361 与热开发页 19760 的模型工作台正常。剪辑/演示/思绪为 Go 0.6.0-dev 且页面指纹与回执一致；Galgame/录音为显式 Python 兼容入口。8 个 12 月 7 日已中断的 Zealman 视频任务作为历史记录保留，供应商已退役、结果不可再取。真实付费模型与公网部署未验证。
 
 <details>
 <summary>验收结构数据</summary>
@@ -132,7 +132,7 @@
     <reviewer>Claude（自审）</reviewer>
     <summary>核对标准模型/智能体/退役/调用方实现与测试；核对安装后入口指纹、明暗与宽窄屏截图、媒体预览、草稿保护与未知回执恢复；隔离组合检出并构建通过。未将真实付费模型、视觉后端切换或远程推送写作已验证。</summary>
   </review>
-  <delivery>已推送 Core 与六工坊、工作区组合；远程 main 与本地 HEAD 逐项一致。剪辑/演示/思绪为 Go 0.6.0-dev 且页面指纹与回执一致；Galgame/录音为显式 Python 兼容入口，页面已更新；视觉旧实例按未知远端结果与进行中任务显式保留，候选二进制与页面已构建。隔离组合按 workshops.lock.json 检出并构建通过。真实付费模型与公网部署未验证。</delivery>
+  <delivery>已推送 Core 与六工坊、工作区组合；远程 main 与本地 HEAD 逐项一致。2026-12-09 13:10 视觉工坊完成切换：关闭 5 个无保存回执的旧窗口登记、终止旧后端后安装新二进制与页面（index 4e98fbed…），9361 与热开发页 19760 的模型工作台正常。剪辑/演示/思绪为 Go 0.6.0-dev 且页面指纹与回执一致；Galgame/录音为显式 Python 兼容入口。8 个 12 月 7 日已中断的 Zealman 视频任务作为历史记录保留，供应商已退役、结果不可再取。真实付费模型与公网部署未验证。</delivery>
   <runs>
     <run>
       <id>core-standard-protocol-build-final</id>
@@ -1692,6 +1692,10 @@
     <operation>
       <id>close-core-standard-protocol-20261209</id>
       <digest>742573fcaf8649e31eaf9d3560bb7daab08448e2aa88921e24180cae1ed00c6e</digest>
+    </operation>
+    <operation>
+      <id>record-visual-switch-20261209</id>
+      <digest>5062edf94e78d3d6161789bb84333c026a80a138ca40eeacc24c016cc192c956</digest>
     </operation>
   </operations>
 </acceptance>
