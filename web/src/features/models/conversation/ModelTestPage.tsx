@@ -5,6 +5,7 @@ import { getCatalog, getModelTestConversation } from "@features/models/api";
 import { modelQueryKeys } from "@features/models/queryKeys";
 import { capabilityLabel } from "@features/models/metadata";
 import {
+  Bot,
   ChevronDown,
   ChevronsLeft,
   CircleAlert,
@@ -31,6 +32,7 @@ import {
 } from "./modelStudioComponents";
 import { useAccountId } from "@platform/auth/AccountAccess";
 import { CustomSelect } from "@shared/ui/CustomSelect";
+import { ProviderIcon } from "@shared/ui/ProviderIcon";
 import { coreProduct } from "@platform/embedded";
 import { useEditorSave } from "@shared/lifecycle";
 import {
@@ -613,16 +615,12 @@ export function ModelTestPage(props: Props) {
                   value: m.id,
                   label: m.label || m.slug,
                   description: m.provider.name,
-                  icon: (
-                    <CapabilityIcon
-                      capability={
-                        m.capabilities.find((c) => supported.has(c)) ??
-                        m.capabilities[0] ??
-                        "chat"
-                      }
-                      size={15}
-                    />
-                  ),
+                  icon:
+                    m.provider.kind === "a2a" ? (
+                      <Bot size={15} aria-hidden="true" />
+                    ) : (
+                      <ProviderIcon kind={m.provider.kind} size={15} />
+                    ),
                 }))}
                 onChange={setModelId}
                 disabled={busy || !models.length}

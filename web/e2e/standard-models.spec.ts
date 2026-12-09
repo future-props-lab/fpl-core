@@ -176,7 +176,7 @@ test("提交响应丢失后只查询回执，远程智能体续发复用自己�
   ).toBeVisible();
   await page.getByRole("button", { name: "核对提交回执" }).click();
   await expect(
-    page.getByRole("heading", { name: "等待补充输入" }),
+    page.getByText("智能体正在等待补充信息", { exact: true }),
   ).toBeVisible();
   expect(posts).toBe(1);
   await page.getByLabel("输入", { exact: true }).fill("追加内容");
