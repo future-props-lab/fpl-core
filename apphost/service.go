@@ -148,7 +148,10 @@ func (d Definition) initializeConfig(ctx context.Context, root string, identity 
 	return privatefile.PublishDirectory(stage, root)
 }
 
-type serviceOptions struct{ DesktopEntry bool }
+type serviceOptions struct {
+	DesktopEntry bool
+	Discard      bool
+}
 
 func (d Definition) serve(ctx context.Context, root, webRoot string, port int, options ...serviceOptions) (result error) {
 	ctx, cancel := context.WithCancel(ctx)
@@ -304,6 +307,11 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int, o
 			return fault.New(503, "editor_barrier_unavailable", "此应用尚未接入安全停止屏障")
 		}
 		return editors.PrepareStop(ctx, operation)
+	}, DiscardSaves: func(ctx context.Context, operation string) error {
+		if editors == nil {
+			return fault.New(503, "editor_barrier_unavailable", "此应用尚未接入安全停止屏障")
+		}
+		return editors.DiscardSaves(ctx, operation)
 	}, Resume: func(ctx context.Context) error {
 		if editors == nil {
 			return fault.New(503, "editor_barrier_unavailable", "此应用尚未接入保存屏障")
@@ -396,6 +404,7 @@ func Run(ctx context.Context, args []string, d Definition) error {
 	port := fs.Int("port", d.Port, "本机监听端口")
 	web := fs.String("web-root", "", "已构建页面目录")
 	desktop := fs.Bool("desktop-entry", false, "显式本机桌面入口，须有原账号绑定")
+	discard := fs.Bool("discard", false, "明确放弃未确认的编辑保存并停止，仅用于 stop")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -407,7 +416,7 @@ func Run(ctx context.Context, args []string, d Definition) error {
 		"migrate-embedded":     {"data-root": true, "source-core-root": true, "port": true},
 		"connect-core":         {"data-root": true, "authorization-file": true},
 		"enable-local-desktop": {"data-root": true, "authorization-file": true},
-		"init":                 {"data-root": true, "identity-file": true, "port": d.Embedded != nil}, "upgrade": {"data-root": true}, "status": {"data-root": true}, "stop": {"data-root": true}, "resume": {"data-root": true},
+		"init":                 {"data-root": true, "identity-file": true, "port": d.Embedded != nil}, "upgrade": {"data-root": true}, "status": {"data-root": true}, "stop": {"data-root": true, "discard": true}, "resume": {"data-root": true},
 		"start": {"data-root": true, "port": true, "web-root": true, "desktop-entry": true}, "serve": {"data-root": true, "port": true, "web-root": true, "desktop-entry": true},
 	}
 	var invalidFlag string
@@ -460,7 +469,7 @@ func Run(ctx context.Context, args []string, d Definition) error {
 		}
 		return d.upgrade(ctx, absolute)
 	case "start", "status", "stop", "resume":
-		return d.control(ctx, args[0], absolute, *web, *port, serviceOptions{DesktopEntry: *desktop})
+		return d.control(ctx, args[0], absolute, *web, *port, serviceOptions{DesktopEntry: *desktop, Discard: *discard})
 	default:
 		return fmt.Errorf("未知应用操作")
 	}

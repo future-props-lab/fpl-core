@@ -9,6 +9,7 @@ type GenerationOption struct {
 	ProviderID           string          `json:"provider_id"`
 	ProviderName         string          `json:"provider_name"`
 	ProviderKind         string          `json:"provider_kind"`
+	Icon                 string          `json:"icon"`
 	Kind                 string          `json:"kind"`
 	Slug                 string          `json:"slug"`
 	Label                string          `json:"label"`

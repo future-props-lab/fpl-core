@@ -127,3 +127,46 @@ func TestProviderURLPolicy(t *testing.T) {
 		}
 	}
 }
+func TestIconRoundTripAndLimit(t *testing.T) {
+	c := fixture(t)
+	ctx := context.Background()
+	raw := json.RawMessage(`{"providers":[{"id":"p-icon","name":"Icon","kind":"openai","base_url":"https://models.invalid/v1","enabled":true,"supplier_id":null,"models":[],"origin":"user","managed_fields":[],"template_key":null}],"suppliers":[],"default_model_ids":{}}`)
+	if _, err := c.Store.SaveConfig(ctx, "catalog", raw, 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Mutate(ctx, "provider", "update", "p-icon", "", Mutation{Expected: pointer[int64](1), Icon: pointer("worldline")}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Mutate(ctx, "model", "create", "", "p-icon", Mutation{Expected: pointer[int64](2), Slug: pointer("chat"), Label: pointer("Chat"), Capabilities: pointer([]string{"chat"}), Icon: pointer("openai")}); err != nil {
+		t.Fatal(err)
+	}
+	view, err := c.View(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	provider := view.Providers[0]
+	if provider.Icon != "worldline" {
+		t.Fatalf("provider icon = %q", provider.Icon)
+	}
+	if len(provider.Models) != 1 || provider.Models[0].Icon != "openai" {
+		t.Fatalf("model icon not saved: %+v", provider.Models)
+	}
+	modelID := provider.Models[0].ID
+	if _, err := c.Mutate(ctx, "model", "update", modelID, "", Mutation{Expected: pointer[int64](3), Slug: pointer("chat"), Capabilities: pointer([]string{"chat"}), Icon: pointer("anthropic")}); err != nil {
+		t.Fatal(err)
+	}
+	view, err = c.View(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if view.Providers[0].Models[0].Icon != "anthropic" {
+		t.Fatal("model icon update lost")
+	}
+	oversized := strings.Repeat("x", maxIconBytes+1)
+	if _, err := c.Mutate(ctx, "provider", "update", "p-icon", "", Mutation{Expected: pointer[int64](4), Icon: pointer(oversized)}); err == nil {
+		t.Fatal("oversized provider icon accepted")
+	}
+	if _, err := c.Mutate(ctx, "model", "update", modelID, "", Mutation{Expected: pointer[int64](4), Slug: pointer("chat"), Capabilities: pointer([]string{"chat"}), Icon: pointer(oversized)}); err == nil {
+		t.Fatal("oversized model icon accepted")
+	}
+}

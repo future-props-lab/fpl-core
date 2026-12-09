@@ -23,11 +23,17 @@ type editorLease struct {
 	Error string `json:"error"`
 }
 type editorState struct {
-	Schema    int                         `json:"schema_version"`
-	Phase     string                      `json:"phase"`
-	Operation string                      `json:"operation"`
-	Sessions  map[string]editorLease      `json:"sessions"`
-	Blocked   []protocol.LifecycleBlocker `json:"blockers"`
+	Schema      int                         `json:"schema_version"`
+	Phase       string                      `json:"phase"`
+	Operation   string                      `json:"operation"`
+	Sessions    map[string]editorLease      `json:"sessions"`
+	Blocked     []protocol.LifecycleBlocker `json:"blockers"`
+	LastDiscard *editorDiscard              `json:"last_discard,omitempty"`
+}
+type editorDiscard struct {
+	Operation string `json:"operation"`
+	At        string `json:"at"`
+	Sessions  int    `json:"sessions"`
 }
 type editorInput struct {
 	ID        string `json:"id"`
@@ -39,6 +45,7 @@ type editorInput struct {
 type EditorSummary struct {
 	Phase     string                      `json:"phase"`
 	Operation string                      `json:"operation"`
+	Sessions  int                         `json:"sessions"`
 	Blocked   []protocol.LifecycleBlocker `json:"blocked"`
 }
 
@@ -128,7 +135,7 @@ func (b *EditorBarrier) cleanupClosedEditor(ctx context.Context, id, canonical, 
 
 func (b *EditorBarrier) paused() bool { return b.state.Phase != "idle" && b.state.Phase != "failed" }
 func (b *EditorBarrier) summary() EditorSummary {
-	return EditorSummary{b.state.Phase, b.state.Operation, append([]protocol.LifecycleBlocker{}, b.state.Blocked...)}
+	return EditorSummary{b.state.Phase, b.state.Operation, len(b.state.Sessions), append([]protocol.LifecycleBlocker{}, b.state.Blocked...)}
 }
 func (b *EditorBarrier) persist(next editorState) error {
 	if err := privatefile.JSON(filepath.Join(b.root, "hub-lifecycle.json"), next); err != nil {
@@ -144,6 +151,10 @@ func (b *EditorBarrier) copy() editorState {
 		next.Sessions[id] = row
 	}
 	next.Blocked = append([]protocol.LifecycleBlocker{}, b.state.Blocked...)
+	if b.state.LastDiscard != nil {
+		last := *b.state.LastDiscard
+		next.LastDiscard = &last
+	}
 	return next
 }
 func (b *EditorBarrier) session(ctx context.Context, owner string, input editorInput) (EditorSummary, error) {

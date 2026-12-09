@@ -95,6 +95,21 @@ export function ModelServicePage({
       run((revision) => setProviderEnabled(id, enabled, revision)),
     createModel: (id, input) =>
       run((revision) => addModel(id, input, revision)),
+    createModels: async (id, inputs) => {
+      if (!canWrite || !catalog.data) throw new Error("当前没有修改配置的权限");
+      let revision = catalog.data.revision;
+      let added = 0;
+      try {
+        for (const input of inputs) {
+          const result = await addModel(id, input, revision);
+          revision = result.revision;
+          added += 1;
+        }
+      } finally {
+        await queryClient.invalidateQueries({ queryKey: modelQueryKeys.catalog });
+      }
+      return { added };
+    },
     updateModel: (id, input) =>
       run((revision) => updateModel(id, input, revision)),
     deleteModel: (id) => run((revision) => deleteModel(id, revision)),

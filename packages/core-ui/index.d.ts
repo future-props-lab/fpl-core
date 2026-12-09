@@ -42,3 +42,9 @@ export type WorkshopHomeFrameProps = {
 export function WorkshopHomeFrame(props: WorkshopHomeFrameProps): ReactElement;
 
 export {ApplicationUpdateNotice,withEditorRequest,addApplicationBuild,observeApplicationBuild} from "./lifecycle";
+
+export function ProviderIcon(props: {
+  kind: string;
+  icon?: string | null;
+  size?: number;
+}): ReactElement;

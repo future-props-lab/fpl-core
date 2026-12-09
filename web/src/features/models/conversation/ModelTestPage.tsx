@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, fetchApiBlob, fetchApiJson } from "@platform/api/client";
-import { getCatalog, getModelTestConversation } from "@features/models/api";
+import {
+  getCatalog,
+  getModelTestConversation,
+  type ModelEntry,
+} from "@features/models/api";
 import { modelQueryKeys } from "@features/models/queryKeys";
 import { capabilityLabel } from "@features/models/metadata";
 import {
@@ -101,7 +105,9 @@ export function ModelTestPage(props: Props) {
   const models = (catalog.data?.providers ?? [])
     .filter((p) => p.enabled && activeKinds.has(p.kind))
     .flatMap((p) =>
-      p.models.filter((m) => m.enabled).map((m) => ({ ...m, provider: p })),
+      p.models
+        .filter((m) => m.enabled)
+        .map((m) => ({ ...(m as ModelEntry), provider: p })),
     );
   const [modelId, setModelId] = useState(
     props.initialModelId ?? draft?.modelId ?? "",
@@ -619,7 +625,11 @@ export function ModelTestPage(props: Props) {
                     m.provider.kind === "a2a" ? (
                       <Bot size={15} aria-hidden="true" />
                     ) : (
-                      <ProviderIcon kind={m.provider.kind} size={15} />
+                      <ProviderIcon
+                        kind={m.provider.kind}
+                        icon={m.icon || m.provider.icon}
+                        size={15}
+                      />
                     ),
                 }))}
                 onChange={setModelId}

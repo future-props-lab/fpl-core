@@ -65,7 +65,11 @@ func (d Definition) control(ctx context.Context, action, root, web string, port 
 	case "status":
 		state, err = daemon.Status(ctx, root, id)
 	case "stop":
-		state, err = daemon.Stop(ctx, root, id)
+		option := daemon.StopOptions{}
+		if len(options) > 0 {
+			option.Discard = options[0].Discard
+		}
+		state, err = daemon.Stop(ctx, root, id, option)
 	case "resume":
 		state, err = daemon.Resume(ctx, root, id)
 	default:

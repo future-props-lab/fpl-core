@@ -4,18 +4,30 @@ import type { components } from "@generated/api";
 import { api, fetchApiBlob, fetchApiJson, unwrap } from "@platform/api/client";
 import { postSse } from "@platform/api/sse";
 
-export type Catalog = components["schemas"]["ModelCatalogOut"];
-export type Provider = components["schemas"]["ProviderOut"];
+export type Catalog = Omit<
+  components["schemas"]["ModelCatalogOut"],
+  "providers"
+> & {
+  providers: (components["schemas"]["ProviderOut"] & {
+    icon?: string;
+    models: (components["schemas"]["ModelEntryOut"] & { icon?: string })[];
+  })[];
+};
+export type Provider = components["schemas"]["ProviderOut"] & {
+  icon?: string;
+};
 export type ProviderInput = Omit<
   components["schemas"]["ProviderIn"],
   "expected_catalog_revision"
->;
-export type ModelEntry = components["schemas"]["ModelEntryOut"];
+> & { icon?: string };
+export type ModelEntry = components["schemas"]["ModelEntryOut"] & {
+  icon?: string;
+};
 export type ModelCategory = components["schemas"]["ModelCategoryOut"];
 export type ModelInput = Omit<
   components["schemas"]["ModelEntryIn"],
   "expected_catalog_revision"
->;
+> & { icon?: string };
 export type TestResult = components["schemas"]["TestModelOut"];
 export type CallLog = components["schemas"]["CallLogOut"];
 export type CallLogItem = components["schemas"]["CallLogListItem"];

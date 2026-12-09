@@ -22,6 +22,7 @@ import {
 import { providerMetadata } from "@features/models/metadata";
 import type { ModelInput } from "@features/models/api";
 import { CatalogDialog } from "./CatalogDialog";
+import { LogoPicker } from "./LogoPicker";
 import {
   canEditField,
   type CatalogModel,
@@ -70,6 +71,7 @@ export function ProviderForm({
     source?.kind ?? "openai",
   );
   const [baseUrl, setBaseUrl] = useState(source?.base_url ?? "");
+  const [icon, setIcon] = useState(source?.icon ?? "");
   const [apiKey, setApiKey] = useState("");
   const editable = (field: string) => canEditField(permissions, initial, field);
   const save = async () => {
@@ -77,6 +79,7 @@ export function ProviderForm({
       name: name.trim(),
       kind,
       base_url: baseUrl.trim(),
+      icon,
       api_key: apiKey,
       supplier_id: initial?.supplier_id ?? null,
       enabled: initial?.enabled ?? true,
@@ -109,6 +112,12 @@ export function ProviderForm({
           placeholder="例如：通用模型网关"
         />
       </label>
+      <LogoPicker
+        kind={kind}
+        value={icon}
+        onChange={setIcon}
+        disabled={unavailable || !editable("icon")}
+      />
       <label>
         <span>接入协议</span>
         <CustomSelect
@@ -234,6 +243,7 @@ export function ModelForm({
   const [slug, setSlug] = useState(source?.slug ?? "");
   const [label, setLabel] = useState(source?.label ?? "");
   const [description, setDescription] = useState(source?.description ?? "");
+  const [icon, setIcon] = useState(source?.icon ?? "");
   const selectedProvider = value.providers.find(
     (provider) => provider.id === connection,
   );
@@ -264,6 +274,7 @@ export function ModelForm({
       slug: slug.trim(),
       label: label.trim(),
       description: description.trim(),
+      icon,
       capabilities,
       categories,
       enabled,
@@ -460,6 +471,12 @@ export function ModelForm({
             onChange={(event) => setDescription(event.target.value)}
           />
         </label>
+        <LogoPicker
+          kind={selectedProvider?.kind ?? "openai"}
+          value={icon}
+          onChange={setIcon}
+          disabled={unavailable || !editable("icon")}
+        />
       </section>
       <fieldset className="mc-choices" disabled={!editable("capabilities")}>
         <legend>支持能力</legend>

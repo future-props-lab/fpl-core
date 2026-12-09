@@ -378,3 +378,88 @@ button[aria-pressed="true"] > .mc-choice-check {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.provider-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.mc-logo-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.mc-logo-preview {
+  width: 58px;
+  height: 58px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.mc-logo-picker {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.mc-logo-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mc-logo-choice {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mc-logo-choice:hover {
+  border-color: var(--border-strong);
+}
+
+.mc-logo-choice[aria-pressed="true"],
+.mc-logo-choice.is-current {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.mc-logo-choice:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.mc-logo-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mc-logo-actions small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.mc-logo-error {
+  color: var(--danger);
+}

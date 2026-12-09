@@ -153,6 +153,7 @@ func NormalizeURL(raw string) (string, error) {
 type connectionModel struct {
 	ID           string   `json:"id"`
 	Label        string   `json:"label"`
+	Icon         string   `json:"icon"`
 	Capabilities []string `json:"capabilities"`
 	Enabled      bool     `json:"enabled"`
 }
@@ -161,6 +162,7 @@ type Connection struct {
 	Name          string            `json:"name"`
 	Kind          string            `json:"kind"`
 	BaseURL       string            `json:"base_url"`
+	Icon          string            `json:"icon"`
 	CredentialRef string            `json:"credential_ref"`
 	Enabled       bool              `json:"enabled"`
 	Models        []connectionModel `json:"models"`
@@ -240,9 +242,9 @@ func (c Catalog) Save(ctx context.Context, d Document, expected int64, secretRef
 					return View{}, fault.New(422, "validation", "模型分类无效")
 				}
 			}
-			models = append(models, connectionModel{ID: m.Slug, Label: m.Label, Capabilities: m.Capabilities, Enabled: m.Enabled})
+			models = append(models, connectionModel{ID: m.Slug, Label: m.Label, Icon: m.Icon, Capabilities: m.Capabilities, Enabled: m.Enabled})
 		}
-		connections = append(connections, Connection{ID: p.ID, Name: p.Name, Kind: p.Kind, BaseURL: p.BaseURL, CredentialRef: ref, Enabled: p.Enabled, Models: models})
+		connections = append(connections, Connection{ID: p.ID, Name: p.Name, Kind: p.Kind, BaseURL: p.BaseURL, Icon: p.Icon, CredentialRef: ref, Enabled: p.Enabled, Models: models})
 	}
 	all := append([]Provider(nil), d.Providers...)
 	if c.Native != nil {

@@ -25,6 +25,7 @@ type command struct {
 	RootSHA256 string `json:"data_root_sha256"`
 	Service    string `json:"service"`
 	Instance   string `json:"instance"`
+	Discard    bool   `json:"discard,omitempty"`
 }
 
 func (c *Control) serveControl(w http.ResponseWriter, r *http.Request, hooks Hooks) {
@@ -79,8 +80,19 @@ func (c *Control) serveControl(w http.ResponseWriter, r *http.Request, hooks Hoo
 	c.commands.Lock()
 	defer c.commands.Unlock()
 	if !c.stopping.Load() {
+		operation := "go-stop-" + c.record.Boot
+		if body.Discard {
+			if hooks.DiscardSaves == nil {
+				fault.Write(w, fault.New(409, "discard_unavailable", "此服务不支持明确放弃未保存内容"))
+				return
+			}
+			if err := hooks.DiscardSaves(r.Context(), operation); err != nil {
+				fault.Write(w, err)
+				return
+			}
+		}
 		c.preparing.Store(true)
-		err := hooks.PrepareStop(r.Context(), "go-stop-"+c.record.Boot)
+		err := hooks.PrepareStop(r.Context(), operation)
 		c.preparing.Store(false)
 		if err != nil {
 			fault.Write(w, err)
@@ -91,12 +103,18 @@ func (c *Control) serveControl(w http.ResponseWriter, r *http.Request, hooks Hoo
 	jsonio.Write(w, 200, c.state(r.Context()))
 	hooks.Stop()
 }
-func call(ctx context.Context, r record, action string) (State, error) {
+type callOptions struct{ Discard bool }
+
+func call(ctx context.Context, r record, action string, options ...callOptions) (State, error) {
 	var out State
 	if !validOrigin(r.Origin) {
 		return out, fmt.Errorf("服务控制地址无效")
 	}
-	data, _ := json.Marshal(command{Action: action, Boot: r.Boot, RootSHA256: r.RootSHA256, Service: r.Service, Instance: r.Instance})
+	option := callOptions{}
+	if len(options) > 0 {
+		option = options[0]
+	}
+	data, _ := json.Marshal(command{Action: action, Boot: r.Boot, RootSHA256: r.RootSHA256, Service: r.Service, Instance: r.Instance, Discard: option.Discard})
 	req, err := http.NewRequestWithContext(ctx, "POST", r.Origin+controlPath, bytes.NewReader(data))
 	if err != nil {
 		return out, err
@@ -169,9 +187,17 @@ func Status(ctx context.Context, root string, id Identity) (State, error) {
 	return State{Schema: 1, Service: id.Service, Runtime: "go", Instance: id.Instance, RootSHA256: rootDigest(root)}, nil
 }
 
+// StopOptions selects an explicit recovery path. Discard is only set after the
+// user authorizes abandoning unconfirmed editor saves; the provider records it.
+type StopOptions struct{ Discard bool }
+
 // Stop requests the provider's own save/task barrier and waits for its lock
 // to be released. It never sends an OS signal, including on timeout.
-func Stop(ctx context.Context, root string, id Identity) (State, error) {
+func Stop(ctx context.Context, root string, id Identity, options ...StopOptions) (State, error) {
+	option := StopOptions{}
+	if len(options) > 0 {
+		option = options[0]
+	}
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 	root, err := privatefile.CheckRoot(root)
@@ -191,7 +217,7 @@ func Stop(ctx context.Context, root string, id Identity) (State, error) {
 	if err != nil {
 		return State{}, err
 	}
-	if _, err = call(ctx, r, "stop"); err != nil {
+	if _, err = call(ctx, r, "stop", callOptions{Discard: option.Discard}); err != nil {
 		return State{}, err
 	}
 	timer := time.NewTicker(50 * time.Millisecond)

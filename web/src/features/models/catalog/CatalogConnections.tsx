@@ -31,6 +31,7 @@ export function CatalogConnections({
   onToggleProvider,
   children,
   onAddModel,
+  onBulkImport,
 }: Pick<ModelCatalogEditorProps, "value" | "permissions" | "advancedInfo"> & {
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -41,6 +42,7 @@ export function CatalogConnections({
   onDeleteProvider: (provider: CatalogProvider) => void;
   onToggleProvider: (provider: CatalogProvider) => void;
   onAddModel: (providerId: string) => void;
+  onBulkImport: (provider: CatalogProvider) => void;
 }) {
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [detail, setDetail] = useState(false);
@@ -215,7 +217,11 @@ export function CatalogConnections({
           <>
             <div className="mc-detail-heading">
               <span className="mc-provider-icon">
-                <ProviderIcon kind={selected.kind} size={30} />
+                <ProviderIcon
+                  kind={selected.kind}
+                  icon={selected.icon}
+                  size={30}
+                />
               </span>
               <div>
                 <h2>{selected.name}</h2>
@@ -263,14 +269,23 @@ export function CatalogConnections({
                 ))}
               </div>
               {canAdd && tab === "models" && (
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => onAddModel(selected.id)}
-                >
-                  <Plus size={16} />
-                  添加模型
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => onAddModel(selected.id)}
+                  >
+                    <Plus size={16} />
+                    添加模型
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => onBulkImport(selected)}
+                  >
+                    批量导入
+                  </button>
+                </>
               )}
             </div>
             {tab === "models" ? (

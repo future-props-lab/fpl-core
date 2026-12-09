@@ -9,6 +9,7 @@ import {
 } from "./catalogOptions";
 import { CatalogModelTable } from "./CatalogModelTable";
 import { CatalogConnections } from "./CatalogConnections";
+import { BulkModelImport } from "./BulkModelImport";
 import { ModelForm, ProviderForm } from "./CatalogForms";
 import { CatalogDialog } from "./CatalogDialog";
 import { navigateCatalogTabs } from "./catalogKeyboard";
@@ -45,6 +46,7 @@ type Modal =
       id: string;
       name: string;
     }
+  | { kind: "bulk"; provider: CatalogProvider }
   | null;
 
 export function ModelCatalogEditor(props: ModelCatalogEditorProps) {
@@ -218,7 +220,11 @@ export function ModelCatalogEditor(props: ModelCatalogEditorProps) {
                 }}
               >
                 <span className="mc-provider-card-icon">
-                  <ProviderIcon kind={provider.kind} size={20} />
+                  <ProviderIcon
+                    kind={provider.kind}
+                    icon={provider.icon}
+                    size={20}
+                  />
                 </span>
                 <span className="mc-provider-card-copy">
                   <strong>{provider.name}</strong>
@@ -353,6 +359,7 @@ export function ModelCatalogEditor(props: ModelCatalogEditorProps) {
           onAddModel={(providerId) =>
             setModal({ kind: "model", initial: null, providerId })
           }
+          onBulkImport={(provider) => setModal({ kind: "bulk", provider })}
         >
           {table(
             rows.filter((row) => row.provider.id === selected?.id),
@@ -391,6 +398,13 @@ export function ModelCatalogEditor(props: ModelCatalogEditorProps) {
             !!modal.initial &&
             !rows.some((row) => row.model.id === modal.initial?.id)
           }
+        />
+      )}
+      {modal?.kind === "bulk" && (
+        <BulkModelImport
+          provider={modal.provider}
+          actions={actions}
+          onClose={() => setModal(null)}
         />
       )}
       {modal?.kind === "delete" && (

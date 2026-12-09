@@ -9,6 +9,7 @@ type Model struct {
 	Slug          string   `json:"slug"`
 	Label         string   `json:"label"`
 	Description   string   `json:"description"`
+	Icon          string   `json:"icon"`
 	Capabilities  []string `json:"capabilities"`
 	Categories    []string `json:"categories"`
 	Enabled       bool     `json:"enabled"`
@@ -23,6 +24,7 @@ type Provider struct {
 	Name          string   `json:"name"`
 	Kind          string   `json:"kind"`
 	BaseURL       string   `json:"base_url"`
+	Icon          string   `json:"icon"`
 	Enabled       bool     `json:"enabled"`
 	SupplierID    *string  `json:"supplier_id"`
 	Models        []Model  `json:"models"`
@@ -104,6 +106,7 @@ type ProviderView struct {
 	Name          string      `json:"name"`
 	Kind          string      `json:"kind"`
 	BaseURL       string      `json:"base_url"`
+	Icon          string      `json:"icon"`
 	Enabled       bool        `json:"enabled"`
 	SupplierID    *string     `json:"supplier_id"`
 	Models        []ModelView `json:"models"`
@@ -141,5 +144,5 @@ func publicProvider(p Provider, hasKey bool) ProviderView {
 	if p.ManagedFields == nil {
 		p.ManagedFields = []string{}
 	}
-	return ProviderView{ID: p.ID, Name: p.Name, Kind: p.Kind, BaseURL: p.BaseURL, Enabled: p.Enabled, SupplierID: p.SupplierID, Models: models, Origin: p.Origin, ManagedFields: p.ManagedFields, TemplateKey: p.TemplateKey, HasAPIKey: hasKey, APIKeyHint: hint}
+	return ProviderView{ID: p.ID, Name: p.Name, Kind: p.Kind, BaseURL: p.BaseURL, Icon: p.Icon, Enabled: p.Enabled, SupplierID: p.SupplierID, Models: models, Origin: p.Origin, ManagedFields: p.ManagedFields, TemplateKey: p.TemplateKey, HasAPIKey: hasKey, APIKeyHint: hint}
 }

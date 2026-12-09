@@ -55,8 +55,12 @@ type Control struct {
 }
 type Hooks struct {
 	PrepareStop func(context.Context, string) error
-	Resume      func(context.Context) error
-	Stop        func()
+	// DiscardSaves is an explicit operator-authorized stop path. It releases
+	// retained editor leases before PrepareStop runs; providers must record
+	// the decision. Without it, stop never claims an unconfirmed save.
+	DiscardSaves func(context.Context, string) error
+	Resume       func(context.Context) error
+	Stop         func()
 }
 
 func (c *Control) String() string { return c.record.String() }

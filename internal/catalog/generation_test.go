@@ -92,15 +92,15 @@ func TestGenerationPlanningMetadataIsScopedEnabledAndCredentialFree(t *testing.T
 func TestGenerationOptionsOnlyJoinEnabledOwnedSupportedModels(t *testing.T) {
 	c := fixture(t)
 	ctx := context.Background()
-	doc := Document{Providers: []Provider{{ID: "images", Name: "Image source", Kind: "openai", Enabled: true, Models: []Model{
-		{ID: "image", Slug: "doubao-seedream-4-5-251128", Enabled: true, Capabilities: []string{"image_generation"}},
+	doc := Document{Providers: []Provider{{ID: "images", Name: "Image source", Kind: "openai", Icon: "worldline", Enabled: true, Models: []Model{
+		{ID: "image", Slug: "doubao-seedream-4-5-251128", Icon: "autodl", Enabled: true, Capabilities: []string{"image_generation"}},
 		{ID: "unsupported", Slug: "unknown-image-model", Enabled: true, Capabilities: []string{"image_generation"}},
-	}}, {ID: "workflow", Name: "Workflow source", Kind: "openai", Enabled: true, Models: []Model{{ID: "video", Slug: "minimax_h3_zm_titim", Label: "Current workflow", Description: "Owned description", Enabled: true, Capabilities: []string{"video_generation"}}}}}}
+	}}, {ID: "workflow", Name: "Workflow source", Kind: "openai", Icon: "zealman", Enabled: true, Models: []Model{{ID: "video", Slug: "minimax_h3_zm_titim", Label: "Current workflow", Description: "Owned description", Enabled: true, Capabilities: []string{"video_generation"}}}}}}
 	if _, err := c.Save(ctx, doc, 0, "", nil); err != nil {
 		t.Fatal(err)
 	}
 	options, err := c.GenerationOptions(ctx)
-	if err != nil || len(options.Models) != 3 || options.Models[0].ID != "image" || len(options.Models[0].Sizes) != 0 || options.Models[2].Label != "Current workflow" || options.Models[2].Description != "Owned description" {
+	if err != nil || len(options.Models) != 3 || options.Models[0].ID != "image" || len(options.Models[0].Sizes) != 0 || options.Models[2].Label != "Current workflow" || options.Models[2].Description != "Owned description" || options.Models[0].Icon != "autodl" || options.Models[2].Icon != "zealman" {
 		t.Fatal(options, err)
 	}
 	if _, err = c.GenerationModel(ctx, protocol.GenerationModelRequest{ModelID: "unsupported", Kind: "image"}); err != nil {

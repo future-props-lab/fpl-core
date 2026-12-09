@@ -163,6 +163,47 @@ func TestMissingOrUnmanagedStateNeverCreatesOrStopsData(t *testing.T) {
 		t.Fatal("missing storage created")
 	}
 }
+func TestStopDiscardCallsExplicitHookBeforeBarrier(t *testing.T) {
+	root := rootFor(t)
+	ctx := context.Background()
+	id := Identity{"service", "instance"}
+	lock, err := lifecycle.Acquire(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Close()
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	c, err := Publish(root, "http://"+listener.Addr().String(), id, "test", func(context.Context) error { return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	discarded, prepared, stopped := false, false, false
+	server := http.Server{Handler: c.Handler(http.NotFoundHandler(), Hooks{
+		DiscardSaves: func(context.Context, string) error { discarded = true; return nil },
+		PrepareStop: func(context.Context, string) error {
+			if !discarded {
+				return fault.New(409, "editor_not_saved", "仍有编辑窗口未保存")
+			}
+			prepared = true
+			return nil
+		},
+		Stop: func() { stopped = true },
+	})}
+	go server.Serve(listener)
+	defer server.Close()
+	if _, err := call(ctx, c.record, "stop", callOptions{Discard: true}); err != nil {
+		t.Fatal(err)
+	}
+	if !discarded || !prepared || !stopped {
+		t.Fatal("discard stop bypassed the explicit hook sequence", discarded, prepared, stopped)
+	}
+}
+
 func TestStopBarrierFailureRetainsProcessAndSecretRejectsBrowser(t *testing.T) {
 	root := rootFor(t)
 	ctx := context.Background()

@@ -83,7 +83,11 @@ export function CatalogModelTable({
                 <td data-label="模型">
                   <div className="mc-model-name">
                     <span className="mc-provider-icon">
-                      <ProviderIcon kind={provider.kind} size={23} />
+                      <ProviderIcon
+                        kind={provider.kind}
+                        icon={model.icon || provider.icon}
+                        size={23}
+                      />
                     </span>
                     <div>
                       <strong>{name}</strong>

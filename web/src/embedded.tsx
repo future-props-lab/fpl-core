@@ -103,3 +103,4 @@ export type { WorkshopHomeFrameProps } from "./features/home/WorkshopHomeFrame";
 
 // Embedding hosts can share lifecycle adapters without a second runtime entry.
 export {ApplicationUpdateNotice,withEditorRequest,addApplicationBuild,observeApplicationBuild} from "./shared/lifecycle";
+export { ProviderIcon } from "./shared/ui/ProviderIcon";

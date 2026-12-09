@@ -21,9 +21,14 @@ type Mutation struct {
 	Slug         *string         `json:"slug,omitempty"`
 	Label        *string         `json:"label,omitempty"`
 	Description  *string         `json:"description,omitempty"`
+	Icon         *string         `json:"icon,omitempty"`
 	Capabilities *[]string       `json:"capabilities,omitempty"`
 	Categories   *[]string       `json:"categories,omitempty"`
 }
+
+const maxIconBytes = 128 << 10
+
+func validIcon(icon string) bool { return len(icon) <= maxIconBytes }
 
 func (c Catalog) conflict(ctx context.Context) error {
 	v, err := c.View(ctx)
@@ -118,12 +123,19 @@ func (c Catalog) Mutate(ctx context.Context, entity, action, id, parent string, 
 			m := Model{ID: resultID, ProviderID: p.ID, Slug: strings.TrimSpace(*body.Slug), Enabled: true, Capabilities: []string{"chat"}, Categories: []string{}, Origin: "user", Availability: "ready", ManagedFields: []string{}}
 			if modelIndex >= 0 {
 				m.extra = p.Models[modelIndex].extra
+				m.Icon = p.Models[modelIndex].Icon
 			}
 			if body.Label != nil {
 				m.Label = *body.Label
 			}
 			if body.Description != nil {
 				m.Description = *body.Description
+			}
+			if body.Icon != nil {
+				if !validIcon(*body.Icon) {
+					return nil, fault.New(422, "validation", "模型图标超过大小限制")
+				}
+				m.Icon = *body.Icon
 			}
 			if utf8.RuneCountInString(m.Label) > 160 || utf8.RuneCountInString(m.Description) > 255 {
 				return nil, fault.New(422, "validation", "模型说明超过长度限制")
@@ -169,6 +181,12 @@ func (c Catalog) Mutate(ctx context.Context, entity, action, id, parent string, 
 			}
 			if body.BaseURL != nil {
 				p.BaseURL = *body.BaseURL
+			}
+			if body.Icon != nil {
+				if !validIcon(*body.Icon) {
+					return nil, fault.New(422, "validation", "连接图标超过大小限制")
+				}
+				p.Icon = *body.Icon
 			}
 			if body.Enabled != nil {
 				p.Enabled = *body.Enabled

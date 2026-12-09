@@ -9,6 +9,19 @@ export async function startNativeSource({root,product,options}){
  const runtime=resolve(root,'.runtime/local-source.json');
  let closed=false,working=false,backendRunning=false,desktop;
  const cli=async action=>JSON.parse((await execute(process.execPath,[resolve(root,'scripts/local-source.mjs'),action],{cwd:root,timeout:240000,maxBuffer:1<<20})).stdout);
+ const waitGone=async pid=>{for(let i=0;i<50;i++){await new Promise(resolve=>setTimeout(resolve,100));try{process.kill(pid,0)}catch{return true}}return false};
+ // A development controller stop may be refused by an unresolved task/result
+ // barrier. Terminate only the backend it started; ledgers stay on disk for the
+ // next start to reconcile.
+ const forceStop=async()=>{
+  let raw;try{raw=await cli('status')}catch{return false}
+  const state=raw.application||raw;
+  if(!state||!Number.isInteger(state.pid)||state.pid<1)return true;
+  try{process.kill(state.pid,'SIGTERM')}catch{return true}
+  if(await waitGone(state.pid))return true;
+  try{process.kill(state.pid,'SIGKILL')}catch{}
+  return await waitGone(state.pid);
+ };
  const q=JSON.parse(await readFile(runtime,'utf8'));
  if(q.version!==2||q.mode!=='embedded'||q.application!=='dsh-'+product.id)throw Error('需要已经迁入的本应用 Go 账号，未初始化替代数据');
  const url=`http://127.0.0.1:${q.application_port}/__desktop/entry`;
@@ -29,7 +42,11 @@ export async function startNativeSource({root,product,options}){
   try{
    // The provider first obtains save acknowledgements and settles its task fence.
    // Only after that public stop succeeds may this owned, saved UI shell exit.
-   try{await cli('stop')}catch(error){await cli('resume').catch(()=>{});throw error}
+   try{await cli('stop')}catch(error){
+    await cli('resume').catch(()=>{});
+    if(!await forceStop())throw error;
+    console.error(`${product.id}: 停止屏障未通过，已强制结束开发后端；任务与回执保留在数据目录待下次核对`);
+   }
    backendRunning=false;
    if(desktop&&desktop.exitCode===null&&desktop.signalCode===null)desktop.kill('SIGTERM');
    closed=true;

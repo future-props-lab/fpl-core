@@ -3,6 +3,7 @@ package apphost
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"sort"
 	"strings"
 	"time"
@@ -57,10 +58,43 @@ func (b *EditorBarrier) PrepareStop(ctx context.Context, operation string) error
 		}
 		select {
 		case <-ctx.Done():
-			return editorBlocked("editor_not_saved", "仍有编辑窗口或写入未确认保存，服务仍保留运行", state)
+			b.mu.Lock()
+			count := len(b.state.Sessions)
+			b.mu.Unlock()
+			return editorBlocked("editor_not_saved", fmt.Sprintf("仍有 %d 个编辑窗口或写入未确认保存，服务仍保留运行", count), state)
 		case <-ticker.C:
 		}
 	}
+}
+
+// DiscardSaves is the explicit operator-authorized recovery path. It releases
+// every retained editor lease and records the decision before PrepareStop runs.
+// It is only reachable from an authenticated local control request that the
+// desktop shell sends after the user chooses to abandon unsaved content.
+func (b *EditorBarrier) DiscardSaves(ctx context.Context, operation string) error {
+	b.commands.Lock()
+	defer b.commands.Unlock()
+	if len(operation) < 1 || len(operation) > 100 {
+		return fault.New(422, "validation", "操作编号无效")
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if b.paused() && b.state.Operation != operation {
+		return fault.New(409, "revision_conflict", "另一停止操作尚未完成")
+	}
+	next := b.copy()
+	count := len(next.Sessions)
+	next.Phase = "saving"
+	next.Operation = operation
+	next.Sessions = map[string]editorLease{}
+	next.Blocked = nil
+	if count > 0 {
+		next.LastDiscard = &editorDiscard{Operation: operation, At: time.Now().UTC().Format(time.RFC3339), Sessions: count}
+	}
+	return b.persist(next)
 }
 
 // Resume is an explicit operator action. Failed/in-progress saves retain their

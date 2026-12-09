@@ -67,6 +67,39 @@ func TestControlledStopWaitsForSaveAndResumesOnlyCompletedLeases(t *testing.T) {
 	}
 }
 
+func TestExplicitDiscardReleasesRetainedEditorLeases(t *testing.T) {
+	b, root := editorFixture(t)
+	ctx := context.Background()
+	window := "isolated-discarded-editor"
+	if _, err := b.session(ctx, "owner", editorInput{ID: window}); err != nil {
+		t.Fatal(err)
+	}
+	short, cancel := context.WithTimeout(ctx, 20*time.Millisecond)
+	defer cancel()
+	if err := b.PrepareStop(short, "discard-stop"); err == nil {
+		t.Fatal("unsaved editor was stopped without an explicit discard")
+	}
+	if err := b.DiscardSaves(ctx, "discard-stop"); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.PrepareStop(ctx, "discard-stop"); err != nil {
+		t.Fatal(err)
+	}
+	if b.state.Phase != "ready" || len(b.state.Sessions) != 0 {
+		t.Fatalf("discard did not release the retained editor lease: phase=%s sessions=%v", b.state.Phase, b.state.Sessions)
+	}
+	if b.state.LastDiscard == nil || b.state.LastDiscard.Operation != "discard-stop" || b.state.LastDiscard.Sessions != 1 {
+		t.Fatal("discard decision was not recorded", b.state.LastDiscard)
+	}
+	reopened, err := openEditors(root, b.coordinate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reopened.state.LastDiscard == nil || reopened.state.LastDiscard.Sessions != 1 {
+		t.Fatal("discard record did not survive reopening")
+	}
+}
+
 func TestStopReportsActualSaveFailureWithoutDiscardingLease(t *testing.T) {
 	b, _ := editorFixture(t)
 	ctx := context.Background()

@@ -87,17 +87,33 @@ async function runDesktopImpl(config) {
     checkingQuit = true;
     void (async () => {
       try {
-        if (window && !window.isDestroyed()) {
-          const dirty = await window.webContents.executeJavaScript(`(() => {
+        const dirty = () => window && !window.isDestroyed() ? window.webContents.executeJavaScript(`(() => {
             const event = new Event('beforeunload', {cancelable: true});
             window.dispatchEvent(event); return event.defaultPrevented;
-          })()`);
-          if (dirty) {
-            const choice = await dialog.showMessageBox(window, {
-              type: 'question', message: '当前页面有未保存的更改',
+          })()`) : Promise.resolve(false);
+        const waitClean = async (timeout = 10000) => {
+          const deadline = Date.now() + timeout;
+          while (Date.now() < deadline) {
+            if (!await dirty()) return true;
+            await new Promise(resolve => setTimeout(resolve, 200));
+          }
+          return !await dirty();
+        };
+        if (await dirty()) {
+          const choice = await dialog.showMessageBox(window, {
+            type: 'question', message: '当前页面有未保存的更改',
+            detail: '可以先等待自动保存完成再退出；放弃会丢失本次未保存的修改。',
+            buttons: ['保存并退出', '继续编辑', '放弃更改并退出'], defaultId: 0, cancelId: 1,
+          });
+          if (choice.response === 1) return;
+          if (choice.response === 2) allowDiscard = true;
+          if (choice.response === 0 && !await waitClean()) {
+            const retry = await dialog.showMessageBox(window, {
+              type: 'warning', message: '仍有未保存的更改',
+              detail: '自动保存没有在等待时间内完成。可以返回继续处理，或明确放弃这些更改。',
               buttons: ['继续编辑', '放弃更改并退出'], defaultId: 0, cancelId: 0,
             });
-            if (choice.response === 0) return;
+            if (retry.response === 0) return;
             allowDiscard = true;
           }
         }
@@ -110,7 +126,7 @@ async function runDesktopImpl(config) {
             detail: '退出会停止本机执行。未确认的外部调用会保留回执，重新打开后需要核对结果。',
             buttons: ['继续运行', '退出应用'], defaultId: 0, cancelId: 0,
           });
-          if (choice.response === 0) return;
+          if (choice.response === 0) { allowDiscard = false; return; }
         }
         quitting = true;
         await stopBackend(backend);

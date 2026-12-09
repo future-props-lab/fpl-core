@@ -66,6 +66,7 @@ class Catalog:
             "slug": str(body.get("slug", "")).strip(),
             "label": str(body.get("label", ""))[:160],
             "description": str(body.get("description", ""))[:255],
+            "icon": str(body.get("icon", ""))[:131072],
             "capabilities": body.get("capabilities", ["chat"]),
             "categories": body.get("categories", []),
             "enabled": bool(body.get("enabled", True)),
@@ -257,7 +258,7 @@ class Catalog:
                 **(item or {"id": result_id, "models": [], "origin": "user", "managed_fields": []}),
                 **{
                     k: body[k]
-                    for k in ("name", "kind", "base_url", "enabled", "supplier_id")
+                    for k in ("name", "kind", "base_url", "enabled", "supplier_id", "icon")
                     if k in body
                 },
             }

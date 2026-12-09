@@ -53,6 +53,10 @@ func (c Catalog) GenerationOptions(ctx context.Context) (protocol.GenerationOpti
 				row.ProviderID = provider.ID
 				row.ProviderName = provider.Name
 				row.ProviderKind = provider.Kind
+				row.Icon = model.Icon
+				if row.Icon == "" {
+					row.Icon = provider.Icon
+				}
 				row.Slug = model.Slug
 				row.Label = model.Label
 				row.Description = model.Description

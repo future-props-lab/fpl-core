@@ -47,6 +47,10 @@ export type ModelCatalogActions = {
   deleteProvider: (id: string) => Result;
   setProviderEnabled: (id: string, enabled: boolean) => Result;
   createModel: (providerId: string, input: ModelInput) => Result;
+  createModels: (
+    providerId: string,
+    inputs: ModelInput[],
+  ) => Promise<{ added: number }>;
   updateModel: (id: string, input: ModelInput) => Result;
   deleteModel: (id: string) => Result;
   setModelEnabled: (id: string, enabled: boolean) => Result;
