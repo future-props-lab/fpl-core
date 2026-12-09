@@ -79,9 +79,11 @@ test("通用调用保留多模态素材和扩展参数，明暗及窄屏可用",
     return route.fulfill({ json: { items: submitted ? [task()] : [] } });
   });
   await page.goto(fixture.url);
-  await expect(
-    page.getByLabel("模型", { exact: true }).locator("option"),
-  ).toHaveCount(2);
+  const modelPicker = page.getByRole("combobox", { name: "模型", exact: true });
+  await modelPicker.click();
+  await expect(page.getByRole("option")).toHaveCount(2);
+  await page.getByRole("option", { name: /gateway/ }).click();
+  await expect(modelPicker).toContainText("Latest");
   await page.getByLabel("输入", { exact: true }).fill("请解释图片");
   await page.getByLabel("输入素材").setInputFiles({
     name: "reference.png",
