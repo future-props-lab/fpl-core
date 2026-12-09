@@ -146,3 +146,13 @@ test('signout cannot hide an unconfirmed idle close',async()=>{
   f.setFailClose(false);await f.controller.close();assert(f.calls.at(-1).input.close);
  }finally{f.controller.dispose();}
 });
+
+test('native close flushes save callbacks while editor writes can still register',async()=>{
+ const f=fixture({releaseIdleLeases:true,saveTimeoutMs:200});let saved=false;
+ f.registry.register(async()=>{const release=await f.controller.beginRequest();saved=true;release();});
+ try{await f.controller.tick();await f.controller.close();assert(saved);assert(f.calls.at(-1).input.close);await assert.rejects(f.controller.beginRequest(),/已关闭/);}finally{f.controller.dispose();}
+});
+test('a clean dormant page closes without contacting a stopped backend',async()=>{
+ const f=fixture({releaseIdleLeases:true});
+ try{await f.controller.tick();await f.controller.tick();const count=f.calls.length;f.port.poll=async()=>{throw Error('Failed to fetch')};await f.controller.close();assert.equal(f.calls.length,count);}finally{f.controller.dispose();}
+});

@@ -255,9 +255,11 @@ export class EditorSessionController {
   async close(): Promise<EditorSessionResume> {
     await this.flight;
     this.abort.signal.throwIfAborted();
-    this.closed = true;
     try {
+      // Save callbacks perform ordinary editor writes. Keep request registration
+      // available until persistence completes, then seal the lease.
       await this.save("signout");
+      this.closed = true;
       if (this.pendingClose) {
         await this.options.port.poll(
           { id: this.pendingClose, close: true },

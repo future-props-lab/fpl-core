@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "exports": {
+    "./model-input": "./model-input.ts",
     ".": {
       "types": "./index.d.ts",
       "import": "./dist/index.js"
@@ -40,6 +41,7 @@
     }
   },
   "files": [
+    "model-input.ts",
     "dist",
     "index.d.ts",
     "files.d.ts",
@@ -56,5 +58,8 @@
     "react": "^19",
     "react-dom": "^19",
     "@tanstack/react-query": "^5"
+  },
+  "dependencies": {
+    "@fpl/http-errors": "file:../js/sdk/http-errors"
   }
 }
