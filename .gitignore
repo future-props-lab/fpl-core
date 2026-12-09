@@ -28,3 +28,9 @@ web/public/voice-vad/
 /packages/core-ui/types/
 /packages/core-ui/styles/
 /packages/core-ui/shell.css
+
+# Local editor display configuration
+.vscode/
+
+# Workbench skill link resolves to a checkout outside this repository
+.agent-workbench/skills/
