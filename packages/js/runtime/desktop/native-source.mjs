@@ -3,6 +3,7 @@ import {readFile,mkdir,open} from 'node:fs/promises';
 import {execFile,spawn} from 'node:child_process';
 import {promisify} from 'node:util';
 import {resolve} from 'node:path';
+import {stopService} from './close-window.mjs';
 import {developmentDesktopExecutable} from './development-app.mjs';
 const execute=promisify(execFile);
 /** Never remove the backend while the window is saving through it. */
@@ -10,7 +11,7 @@ export async function closeNativeSource({closeDesktop,stopBackend,resumeBackend}
  await closeDesktop();
  try{await stopBackend()}catch(error){await resumeBackend().catch(()=>{});throw error}
 }
-export async function requestDesktopClose(desktop,timeout=300000){
+export async function requestDesktopClose(desktop,timeout=300000,{discard=false}={}){
  if(!desktop||desktop.exitCode!==null||desktop.signalCode!==null)return;
  await new Promise((resolve,reject)=>{
   const cleanup=()=>{clearTimeout(timer);desktop.off('exit',done);desktop.off('error',failed);desktop.off('message',message)};
@@ -19,7 +20,7 @@ export async function requestDesktopClose(desktop,timeout=300000){
   const failed=error=>{cleanup();reject(error)};
   const timer=setTimeout(()=>{cleanup();reject(Error('桌面窗口尚未确认保存关闭，开发服务继续保留'))},timeout);
   desktop.once('exit',done);desktop.once('error',failed);desktop.on('message',message);
-  try{desktop.send({type:'fpl:close'},error=>{if(error)failed(error)})}catch(error){failed(error)}
+  try{desktop.send({type:'fpl:close',discard},error=>{if(error)failed(error)})}catch(error){failed(error)}
  });
 }
 export async function startNativeSource({root,product,options}){
@@ -41,14 +42,13 @@ export async function startNativeSource({root,product,options}){
    if(next.browser)spawn('open',[url],{stdio:'ignore'}).on('error',()=>{});
   }finally{working=false;}
  }
- async function close(){
+ async function close({discard=false}={}){
   if(closed)return;working=true;
   try{
    await closeNativeSource({
-    closeDesktop:()=>requestDesktopClose(desktop),
+    closeDesktop:()=>requestDesktopClose(desktop,300000,{discard}),
     stopBackend:async()=>{
-     try{const result=await cli('stop');const state=result.application||result;if(state.running!==false)throw Error('后端停止尚未确认')}
-     catch(error){throw error}
+     await stopService(async(action,...extra)=>JSON.parse((await execute(q.application_binary,[action,'--data-root',q.application_root,...extra],{env:{...process.env,...q.environment},timeout:240000,maxBuffer:1<<20})).stdout),discard);
      backendRunning=false;
     },
     resumeBackend:()=>cli('resume'),
