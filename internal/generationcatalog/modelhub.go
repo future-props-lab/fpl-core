@@ -21,6 +21,7 @@ func modelHubTemplate(slug string) (protocol.GenerationOption, bool, error) {
 			Minimums       map[string]int      `json:"reference_minimums"`
 			Modes          []string            `json:"supported_modes"`
 			Formats        map[string][]string `json:"reference_mime_types"`
+			MaxBytes       int64               `json:"max_reference_bytes"`
 			PromptRequired bool                `json:"prompt_required"`
 		}
 	}
@@ -33,7 +34,11 @@ func modelHubTemplate(slug string) (protocol.GenerationOption, bool, error) {
 	}
 	// Native/legacy controls receive the confirmed media rules; richer controls
 	// use parameter_fields, including enums and optional workflow-only switches.
-	caps, _ := json.Marshal(map[string]any{"reference_limits": spec.Limits, "reference_minimums": spec.Minimums, "supported_modes": spec.Modes, "reference_mime_types": spec.Formats, "resolutions": []string{}, "ratios": []string{}, "supports_duration": false, "supports_ratio": false, "supports_watermark": false, "supports_generate_audio": false, "supports_prompt": spec.PromptRequired, "prompt_required": spec.PromptRequired, "max_prompt_length": 20000, "reference_video_upload_configured": true})
+	capabilities := map[string]any{"reference_limits": spec.Limits, "reference_minimums": spec.Minimums, "supported_modes": spec.Modes, "reference_mime_types": spec.Formats, "resolutions": []string{}, "ratios": []string{}, "supports_duration": false, "supports_ratio": false, "supports_watermark": false, "supports_generate_audio": false, "supports_prompt": spec.PromptRequired, "prompt_required": spec.PromptRequired, "max_prompt_length": 20000, "reference_video_upload_configured": true}
+	if spec.MaxBytes > 0 {
+		capabilities["max_reference_bytes"] = spec.MaxBytes
+	}
+	caps, _ := json.Marshal(capabilities)
 	return protocol.GenerationOption{Kind: "video", Sizes: []string{}, MaxReferenceImages: spec.Limits["image"], ParameterFields: spec.Fields, VideoCapabilities: caps}, true, nil
 }
 

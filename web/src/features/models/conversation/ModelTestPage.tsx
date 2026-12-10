@@ -1,4 +1,4 @@
-import { generationFields, protocolFields, parameterDefaults, parameterError, referencePolicy, modelParameterKey, type Declaration } from "../../../../../packages/js/core-ui/model-input";
+import { numericParameterValue, generationFields, protocolFields, parameterDefaults, parameterError, referencePolicy, modelParameterKey, type Declaration } from "../../../../../packages/js/core-ui/model-input";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, fetchApiBlob, fetchApiJson } from "@platform/api/client";
@@ -773,7 +773,7 @@ export function ModelTestPage(props: Props) {
                   {!spec.required && <option value="">由服务决定</option>}
                   {spec.choices.map(v => <option key={v} value={v}>{v}</option>)}
                 </select> : spec.type === "boolean" ? <input type="checkbox" aria-label={spec.label} checked={parsedParameters[key] === true} onChange={e => patchParameters({ [key]: e.target.checked })} /> :
-                <input type={spec.type === "number" ? "number" : "text"} aria-label={spec.label} min={spec.minimum} max={spec.maximum} step={spec.step ?? "any"} value={String(parsedParameters[key] ?? "")} onChange={e => patchParameters({ [key]: e.target.value === "" ? "" : spec.type === "number" ? Number(e.target.value) : e.target.value })} />}
+                <input type={spec.type === "number" ? "number" : "text"} aria-label={spec.label} min={spec.minimum} max={spec.maximum} step={spec.step ?? "any"} value={String(parsedParameters[key] ?? "")} onChange={e => patchParameters({ [key]: e.target.value === "" ? "" : spec.type === "number" ? numericParameterValue(spec, e.target.value) : e.target.value })} />}
               </label>)}
             </div>
             {participation.error && error !== participation.error && <p role="alert">{participation.error}</p>}

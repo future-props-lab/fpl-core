@@ -53,17 +53,20 @@ func TestModelHubOptionalParametersAreOmittedAndSuppliedWorkflowValuesValidated(
 	for _, tc := range []struct {
 		model, key string
 		value      any
+		valid      bool
 	}{
-		{"U06-9图3音频-V5", "width", 1030},
-		{"U06-9图3音频-V5", "height", 128},
-		{"U06-9图3音频-V5", "seed", 1.5},
-		{"U17-9图1视频3音频V1-api", "megapixels", 1.05},
-		{"U17-9图1视频3音频V1-api", "upscale_factor", 3},
+		{"U06-9图3音频-V5", "width", 1030, true},
+		{"U06-9图3音频-V5", "height", 128, true},
+		{"U06-9图3音频-V5", "seed", 1.5, false},
+		{"U17-9图1视频3音频V1-api", "megapixels", 1.05, true},
+		{"U17-9图1视频3音频V1-api", "upscale_factor", 3, true},
+		{"U17-9图1视频3音频V1-api", "width", 1344, false},
+		{"U06-9图3音频-V5", "megapixels", 0.9, false},
 	} {
 		input.Model = tc.model
 		input.Parameters["workflow_parameters"] = map[string]any{tc.key: tc.value}
-		if _, _, err := standardVideoInput(input); err == nil {
-			t.Fatal("invalid supplied parameter accepted", tc)
+		if _, _, err := standardVideoInput(input); (err == nil) != tc.valid {
+			t.Fatal("parameter validation differs from gateway", tc, err)
 		}
 	}
 	input.Model = "U17-9图1视频3音频V1-api"
@@ -118,6 +121,20 @@ func TestWorldLineRequiredInputsAndExactSeed(t *testing.T) {
 		body, _, err := standardVideoInput(input)
 		if err != nil || body["duration"] != 6 || body["seconds"] != nil {
 			t.Fatal(slug, body, err)
+		}
+	}
+}
+
+func TestModelHubWireSeedDoesNotRoundToMaximum(t *testing.T) {
+	r := protocol.Execution{Model: "minimax_h3_804"}
+	for _, test := range []struct {
+		seed  string
+		valid bool
+	}{{"9007199254740993", true}, {"100000000000000000", true}, {"100000000000000001", false}} {
+		r.Parameters = map[string]any{"model_parameters": map[string]any{"seed": test.seed}}
+		body, _, err := standardVideoInput(r)
+		if (err == nil) != test.valid || test.valid && body["seed"] != json.Number(test.seed) {
+			t.Fatal(test, body, err)
 		}
 	}
 }

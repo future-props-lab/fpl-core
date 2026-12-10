@@ -22,8 +22,8 @@ func TestStandardVideoModelParametersDoNotDependOnRetiredProvider(t *testing.T) 
 		var caps struct {
 			Limits map[string]int `json:"reference_limits"`
 		}
-		if json.Unmarshal(row.WorkflowCapabilities, &caps) != nil || caps.Limits["image"] != 9 || caps.Limits["audio"] != 3 || caps.Limits["video"] != want || row.ProviderKind != "openai" || row.MaxReferenceImages != 9 {
-			t.Fatal(row, string(row.WorkflowCapabilities))
+		if len(row.ParameterFields) == 0 || json.Unmarshal(row.VideoCapabilities, &caps) != nil || caps.Limits["image"] != 9 || caps.Limits["audio"] != 3 || caps.Limits["video"] != want || row.ProviderKind != "openai" || row.MaxReferenceImages != 9 {
+			t.Fatal(row, string(row.VideoCapabilities))
 		}
 	}
 	if len(opts.Models[2].WorkflowCapabilities) > 0 {

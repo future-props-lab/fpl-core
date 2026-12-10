@@ -47,11 +47,25 @@ export function parameterDefaults(fields: Record<string, Field>) {
 export function projectParameters(fields: Record<string, Field>, values: Record<string, unknown>) {
   return { ...parameterDefaults(fields), ...Object.fromEntries(Object.entries(values).filter(([key]) => Object.hasOwn(fields, key))) };
 }
+/** Keep large integral multipart fields in decimal form through draft JSON. */
+export function numericParameterValue(field: Field, text: string): number | string {
+  if (!text) return "";
+  const value = Number(text);
+  if (field.step === 1 && !Number.isSafeInteger(value) && /^-?\d+$/.test(text)) return text;
+  return value;
+}
 export function parameterError(fields: Record<string, Field>, values: Record<string, unknown>) {
   for (const key of Object.keys(values)) if (!Object.hasOwn(fields, key)) return `接口未确认参数 ${key}，请移除此项或补齐接口声明。`;
   for (const [key, f] of Object.entries(fields)) {
     const v = values[key];
     if (v == null || v === "") { if (f.required && f.default == null) return `请填写${f.label}（${key}）。`; continue; }
+    if (f.type === "number" && f.step === 1 && typeof v === "string" && /^-?\d+$/.test(v)) {
+      const exact = BigInt(v);
+      if ((f.minimum != null && exact < BigInt(Math.ceil(f.minimum))) ||
+          (f.maximum != null && exact > BigInt(Math.floor(f.maximum))))
+        return `${f.label}（${key}）超出允许范围。`;
+      continue;
+    }
     if (typeof v !== f.type) return `${f.label}（${key}）必须是${f.type === "number" ? "数字" : f.type === "boolean" ? "开关值" : "文本"}。`;
     if (typeof v === "number" && f.step === 1 && !Number.isSafeInteger(v)) return `${f.label}（${key}）必须是可精确表示的整数。`;
     if (typeof v === "number" && (!Number.isFinite(v) || (f.minimum != null && v < f.minimum) || (f.maximum != null && v > f.maximum))) return `${f.label}（${key}）超出允许范围 ${f.minimum ?? "不限"}–${f.maximum ?? "不限"}。`;

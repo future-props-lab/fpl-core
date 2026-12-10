@@ -50,6 +50,9 @@ func TestStandardImageEditSendsUniqueFieldsAndOrderedResourceFiles(t *testing.T)
 			}
 			part.Close()
 		}
+		if len(fields) != 5 {
+			t.Errorf("unexpected multipart fields %v", fields)
+		}
 		for name, values := range fields {
 			if len(values) != 1 {
 				t.Errorf("multipart field %s appeared %d times: %v", name, len(values), values)
@@ -76,6 +79,8 @@ func TestStandardImageEditSendsUniqueFieldsAndOrderedResourceFiles(t *testing.T)
 		request.ResourceIDs = append(request.ResourceIDs, resource.ID)
 	}
 	request.Parameters = map[string]any{"n": json.Number("1"), "size": "256x256", "seed": json.Number("9007199254740993")}
+	request.Parameters["reference_asset_ids"] = append([]string(nil), request.ResourceIDs...)
+	request.ResourceIDs[0], request.ResourceIDs[1] = request.ResourceIDs[1], request.ResourceIDs[0]
 	task, err := b.Submit(context.Background(), request)
 	if err != nil {
 		t.Fatal(err)

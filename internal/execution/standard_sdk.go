@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -19,8 +20,8 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/internal/videoprovider"
 	"github.com/future-props-lab/fpl-core/internal/videoresult"
-	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	openai "github.com/openai/openai-go/v4"
 	"github.com/openai/openai-go/v4/option"
 	"github.com/openai/openai-go/v4/packages/param"
@@ -491,13 +492,55 @@ func (d *HTTPDriver) sdkSpeech(ctx context.Context, r protocol.Execution, client
 	}
 	return json.Marshal(map[string]any{"resources": []protocol.Resource{resource}})
 }
+
+// Workshop resource IDs are local routing metadata. Only the ordered files
+// belong on the provider's image edit endpoint.
+func imageInputOrder(r protocol.Execution) ([]string, error) {
+	list, hasList := r.Parameters["reference_asset_ids"]
+	single, hasSingle := r.Parameters["reference_asset_id"]
+	if !hasList && !hasSingle {
+		return r.ResourceIDs, nil
+	}
+	var ids []string
+	if list != nil {
+		raw, err := json.Marshal(list)
+		if err != nil || json.Unmarshal(raw, &ids) != nil {
+			return nil, standardError("invalid_reference_layout", false)
+		}
+	}
+	if single != nil {
+		id, ok := single.(string)
+		if !ok {
+			return nil, standardError("invalid_reference_layout", false)
+		}
+		if id != "" && !slices.Contains(ids, id) {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) != len(r.ResourceIDs) {
+		return nil, standardError("invalid_reference_layout", false)
+	}
+	seen := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		if seen[id] || !slices.Contains(r.ResourceIDs, id) {
+			return nil, standardError("invalid_reference_layout", false)
+		}
+		seen[id] = true
+	}
+	return ids, nil
+}
+
 func (d *HTTPDriver) sdkImages(ctx context.Context, r protocol.Execution, client openai.Client, observe func(taskstore.ModelObservation) error) (json.RawMessage, error) {
 	if _, ok := CurrentModelAuthority(ctx); !ok || d.Results == nil || observe == nil {
 		return nil, standardError("model_observer_required", false)
 	}
+	ids, err := imageInputOrder(r)
+	if err != nil {
+		return nil, err
+	}
 	body := map[string]any{"model": r.Model, "prompt": r.Prompt}
 	for k, v := range r.Parameters {
-		if k == "operation" {
+		if k == "operation" || k == "reference_asset_id" || k == "reference_asset_ids" || v == nil {
 			continue
 		}
 		if k == "model" || k == "prompt" || k == "image" || k == "mask" {
@@ -507,9 +550,9 @@ func (d *HTTPDriver) sdkImages(ctx context.Context, r protocol.Execution, client
 	}
 	var result *openai.ImagesResponse
 	var e error
-	if len(r.ResourceIDs) > 0 {
+	if len(ids) > 0 {
 		files := []io.Reader{}
-		for _, id := range r.ResourceIDs {
+		for _, id := range ids {
 			f, info, err := d.inputResource(ctx, r.ApplicationID, id)
 			if err != nil {
 				return nil, standardError("invalid_input", false)

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"math/big"
 	"slices"
 	"strconv"
 	"strings"
@@ -198,8 +199,29 @@ func validateDeclaredVideoParameters(row protocol.GenerationOption, body map[str
 	}
 	fields := map[string]fieldSpec{}
 	if len(row.ParameterFields) > 0 {
+		var caps struct {
+			SupportsPrompt *bool `json:"supports_prompt"`
+		}
+		if err := json.Unmarshal(row.VideoCapabilities, &caps); err != nil {
+			return err
+		}
+		if caps.SupportsPrompt != nil && !*caps.SupportsPrompt {
+			delete(body, "prompt")
+		}
 		if err := json.Unmarshal(row.ParameterFields, &fields); err != nil {
 			return err
+		}
+		for key := range body {
+			if key == "model" || key == "prompt" {
+				continue
+			}
+			name := key
+			if key == "mode" {
+				name = "workflow_mode"
+			}
+			if _, ok := fields[name]; !ok && key != "duration" {
+				return fault.New(422, "unknown_model_parameter", fmt.Sprintf("接口未确认参数 %s", key))
+			}
 		}
 		if _, supportsDuration := fields["duration"]; !supportsDuration && body["duration"] != nil {
 			return fault.New(422, "unsupported_video_duration", "当前视频工作流没有时长参数")
@@ -244,7 +266,22 @@ func validateDeclaredVideoParameters(row protocol.GenerationOption, body map[str
 			if spec.Minimum != nil && n < *spec.Minimum || spec.Maximum != nil && n > *spec.Maximum {
 				invalid = true
 			}
-			if spec.Step != nil && *spec.Step > 0 {
+			if spec.Step != nil && *spec.Step == 1 {
+				exact, ok := new(big.Int).SetString(fmt.Sprint(value), 10)
+				if !ok {
+					invalid = true
+				} else {
+					n := new(big.Rat).SetInt(exact)
+					if spec.Minimum != nil && n.Cmp(new(big.Rat).SetFloat64(*spec.Minimum)) < 0 ||
+						spec.Maximum != nil && n.Cmp(new(big.Rat).SetFloat64(*spec.Maximum)) > 0 {
+						invalid = true
+					}
+					if _, textual := value.(string); textual {
+						body[field] = json.Number(exact.String())
+					}
+				}
+			}
+			if spec.Step != nil && *spec.Step > 0 && *spec.Step != 1 {
 				base := 0.0
 				if spec.Minimum != nil {
 					base = *spec.Minimum
@@ -312,9 +349,9 @@ func validateStandardVideoModel(r protocol.Execution, counts map[string]int, tot
 				return fault.New(422, "invalid_video_references", fmt.Sprintf("当前模型最多支持%d份参考%s；请调整素材或切换模型", caps.Limits[kind], label))
 			}
 		}
-		if caps.MaxBytes > 0 && total > caps.MaxBytes {
-			return fault.New(413, "input_too_large", "参考素材总大小超过当前模型上限")
-		}
+	}
+	if caps.MaxBytes > 0 && total > caps.MaxBytes {
+		return fault.New(413, "input_too_large", "参考素材总大小超过当前模型上限")
 	}
 	if caps.PromptRequired && strings.TrimSpace(r.Prompt) == "" {
 		return fault.New(422, "missing_model_prompt", "当前视频模型需要填写提示词")

@@ -2,11 +2,13 @@ package catalog
 
 import (
 	"context"
+	"encoding/json"
+	"github.com/future-props-lab/fpl-core/internal/generationcatalog"
 	"slices"
 	"unicode/utf8"
 
-	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
 // GenerationModel supplies only the current account's planning metadata. It
@@ -37,6 +39,23 @@ func (c Catalog) GenerationModel(ctx context.Context, q protocol.GenerationModel
 				return result, fault.New(410, "connection_retired", "请使用兼容生成协议服务")
 			}
 			result = protocol.GenerationModel{ModelID: m.ID, ProviderID: p.ID, ProviderKind: p.Kind, ProviderName: p.Name, ModelSlug: m.Slug, ReferenceRules: generationReferenceRules(p.Kind, m.Slug)}
+			if q.Kind == "video" {
+				row, _, err := generationcatalog.StandardVideoTemplate(m.Slug)
+				if err != nil {
+					return result, err
+				}
+				if len(row.ParameterFields) > 0 {
+					var caps struct {
+						Modes []string `json:"supported_modes"`
+					}
+					if err := json.Unmarshal(row.VideoCapabilities, &caps); err != nil {
+						return result, err
+					}
+					frames := slices.Contains(caps.Modes, "frames")
+					result.ReferenceRules.FrameConstraints = frames
+					result.ReferenceRules.FrameReferenceSlots = frames
+				}
+			}
 			found = true
 		}
 	}

@@ -1,6 +1,7 @@
 {
   "source": "model-hub/plugins/autodl-workflow/workflows.json",
   "sha256": "2f1d054e9005b7e2dbc422fb54b49bb851202a257d1805fdb008b11998e57aab",
+  "zealman_source": "model-hub/model_hub/parameters.py",
   "models": {
     "minimax_h3_adl_int8_1080p": {
       "supported_modes": [
@@ -1599,6 +1600,133 @@
         "audio": 0,
         "video": 0
       },
+      "prompt_required": true
+    },
+    "U06-9图3音频-V5": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长（秒）",
+          "type": "number",
+          "required": true,
+          "step": 1,
+          "minimum": 4,
+          "maximum": 15
+        },
+        "width": {
+          "label": "宽度（px）",
+          "type": "number",
+          "required": false,
+          "step": 1,
+          "default": 1344
+        },
+        "height": {
+          "label": "高度（px）",
+          "type": "number",
+          "required": false,
+          "step": 1,
+          "default": 768
+        },
+        "seed": {
+          "label": "随机种子",
+          "type": "number",
+          "required": false,
+          "step": 1
+        }
+      },
+      "supported_modes": [
+        "text",
+        "reference"
+      ],
+      "reference_limits": {
+        "image": 9,
+        "audio": 3,
+        "video": 0
+      },
+      "reference_mime_types": {
+        "image": [
+          "image/gif",
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "audio": [
+          "audio/mpeg",
+          "audio/wav",
+          "audio/x-wav"
+        ],
+        "video": [
+          "video/mp4",
+          "video/quicktime"
+        ]
+      },
+      "max_reference_bytes": 47185920,
+      "prompt_required": true
+    },
+    "U17-9图1视频3音频V1-api": {
+      "kind": "video",
+      "fields": {
+        "duration": {
+          "label": "时长（秒）",
+          "type": "number",
+          "required": true,
+          "step": 1,
+          "minimum": 4,
+          "maximum": 15
+        },
+        "ratio": {
+          "label": "画幅",
+          "type": "string",
+          "required": false,
+          "default": "16:9",
+          "choices": [
+            "16:9",
+            "9:16",
+            "4:3",
+            "3:4",
+            "1:1"
+          ]
+        },
+        "megapixels": {
+          "label": "像素量（MP）",
+          "type": "number",
+          "required": false,
+          "default": 0.9
+        },
+        "upscale_factor": {
+          "label": "放大倍率",
+          "type": "number",
+          "required": false,
+          "default": 1.5
+        }
+      },
+      "supported_modes": [
+        "text",
+        "reference"
+      ],
+      "reference_limits": {
+        "image": 9,
+        "audio": 3,
+        "video": 1
+      },
+      "reference_mime_types": {
+        "image": [
+          "image/gif",
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "audio": [
+          "audio/mpeg",
+          "audio/wav",
+          "audio/x-wav"
+        ],
+        "video": [
+          "video/mp4",
+          "video/quicktime"
+        ]
+      },
+      "max_reference_bytes": 47185920,
       "prompt_required": true
     }
   }

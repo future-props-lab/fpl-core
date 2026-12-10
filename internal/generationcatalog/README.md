@@ -11,14 +11,15 @@ public SDK returns parameter declarations only, with a fresh authorization check
 after reading. Unsupported native drivers are not advertised. A declaration is
 neither a prepared paid request nor permission to access reference files.
 
-`modelhub_parameters.json` pins 25 video workflows and the IndexTTS workflow's public parameter and
-reference definitions from World Line. It records the provider source hash;
+`modelhub_parameters.json` pins public declarations for 25 AutoDL video workflows, the two ZEALMAN video workflows
+and IndexTTS from World Line. ZEALMAN numeric inputs follow the provider's public
+`zealman_rules`. The AutoDL source is identified by its content hash;
 example seeds, default media URLs, local paths and channel settings are excluded.
 The provider remains responsible for routing and backend translation. Check a
 provider update with `python3 scripts/extract-modelhub-input-declarations.py
 <model-hub-checkout> --check`; regenerate only after reviewing the changed contract.
 `parameter_fields` is the additive public declaration for enum/string/boolean
-and numeric controls. Existing U06/U17 maintained profiles remain available.
+and numeric controls. U06 and U17 use this declaration on standard connections.
 Absent declarations never imply generic resolution or reference limits.
 
 Speech-specific fields are returned in `parameter_models`, preserving the original

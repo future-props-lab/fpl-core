@@ -11,7 +11,7 @@ func TestPinnedModelHubParametersCoverVideoCatalogWithoutExampleMaterials(t *tes
 		SHA    string `json:"sha256"`
 		Models map[string]any
 	}
-	if json.Unmarshal(modelHubDeclarations, &document) != nil || len(document.Models) != 26 || len(document.SHA) != 64 {
+	if json.Unmarshal(modelHubDeclarations, &document) != nil || len(document.Models) != 28 || len(document.SHA) != 64 {
 		t.Fatal("incomplete provider declarations")
 	}
 	for slug := range document.Models {
