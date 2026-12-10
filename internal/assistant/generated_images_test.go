@@ -17,7 +17,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 type inspectorFunc func(context.Context, io.Reader, int64) (protocol.AssistantImageMetadata, error)

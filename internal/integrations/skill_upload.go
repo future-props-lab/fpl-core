@@ -6,7 +6,7 @@ import (
 	"io"
 
 	"github.com/future-props-lab/fpl-core/internal/integrations/skillarchive"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 type PreparedSkill interface {

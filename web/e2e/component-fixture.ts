@@ -52,7 +52,7 @@ export async function startComponentFixture(name: string, source: string) {
       .poll(
         async () => {
           try {
-            return (await fetch(origin)).ok;
+            return (await fetch(origin + "/" + relative(web, directory) + "/index.html")).ok;
           } catch {
             return false;
           }

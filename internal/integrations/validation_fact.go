@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/future-props-lab/fpl-core/internal/integrations/mcpclient"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 // ValidationFact is already-redacted, immutable observed evidence. CheckID is

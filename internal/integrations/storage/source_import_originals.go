@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/future-props-lab/fpl-core/apphost/sourcebusiness"
+	"github.com/future-props-lab/fpl-core/packages/go/apphost/sourcebusiness"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 )

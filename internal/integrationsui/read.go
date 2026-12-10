@@ -5,7 +5,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/contract"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"maps"

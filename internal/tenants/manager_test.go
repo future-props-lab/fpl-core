@@ -12,7 +12,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/identity"
 	"github.com/future-props-lab/fpl-core/internal/secrets"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 )
 

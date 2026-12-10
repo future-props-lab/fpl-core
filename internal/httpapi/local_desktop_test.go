@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/future-props-lab/fpl-core/client"
+	"github.com/future-props-lab/fpl-core/packages/go/core-client"
 	"github.com/future-props-lab/fpl-core/internal/identity"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 func TestLocalDesktopHTTPAndSDKPreserveOriginalScope(t *testing.T) {

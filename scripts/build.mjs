@@ -1,6 +1,9 @@
 import { build } from "esbuild";
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import {fileURLToPath} from "node:url";
+const root = fileURLToPath(new URL("../", import.meta.url));
+process.chdir(root);
 await rm("lib", { recursive: true, force: true });
 await mkdir("lib", { recursive: true });
 try {
@@ -14,6 +17,7 @@ execFileSync(process.execPath, ["node_modules/typescript/bin/tsc", "--emitDeclar
   stdio: "inherit",
 });
 await build({
+  absWorkingDir: root,
   entryPoints: [
     "src/index.ts",
     "src/lifecycle.ts",
@@ -34,10 +38,12 @@ await build({
   sourcemap: true,
 });
 await build({
-  entryPoints: {"dsh-runtime": "packages/dsh-runtime/index.mjs"},
+  absWorkingDir: root,
+  entryPoints: {"dsh-runtime": "packages/js/runtime/dsh/index.mjs"},
   outdir: "lib", bundle: true, format: "esm", platform: "node", target: "node22",
 });
 const client = await build({
+  absWorkingDir: root,
   entryPoints: ["src/client/index.tsx"],
   bundle: true,
   format: "cjs",

@@ -12,10 +12,10 @@ export async function existingDesktopState(applicationId, options) {
   const root = desktopStateRoot(applicationId, options);
   try {
     if (!(await stat(root)).isDirectory()) throw Error('not a directory');
-    const owner = JSON.parse(await readFile(join(root, 'owner.json'), 'utf8'));
+    const owner = JSON.parse(await readFile(join(root, 'go-owner.json'), 'utf8'));
     const identity = JSON.parse(await readFile(join(root, 'identity.json'), 'utf8'));
-    if (!owner || identity.mode !== 'embedded' || identity.id !== applicationId) throw Error('identity mismatch');
-    await stat(join(root, 'embedded-core/identity/identity.db'));
+    if (owner.schema_version !== 1 || owner.runtime !== 'go' || owner.embedded_core !== true || owner.application_id !== applicationId || identity.id !== applicationId) throw Error('identity mismatch');
+    await stat(join(root, 'core/identity/identity.db'));
     return await realpath(root);
   } catch (error) {
     throw Error(`正式数据不可用或身份不匹配：${root}；未创建空库。`, {cause:error});

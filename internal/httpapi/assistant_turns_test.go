@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/future-props-lab/fpl-core/client"
+	"github.com/future-props-lab/fpl-core/packages/go/core-client"
 	"github.com/future-props-lab/fpl-core/internal/assistant"
 	"github.com/future-props-lab/fpl-core/internal/assistantturn"
 	"github.com/future-props-lab/fpl-core/internal/codeagents"
 	"github.com/future-props-lab/fpl-core/internal/identity"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 type turnConnection struct {

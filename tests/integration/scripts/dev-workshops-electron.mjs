@@ -2,7 +2,7 @@
 import {createRequire} from 'node:module';
 import {existsSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {configureDesktopPermissions} from '../repos/fpl-core/packages/desktop-runtime/permissions.mjs';
+import {configureDesktopPermissions} from '../repos/fpl-core/packages/js/runtime/desktop/permissions.mjs';
 import {startDesktopInteractions} from './dev-workshops-interaction.mjs';
 import {installDesktopSession} from './dev-workshops-session.mjs';
 const require=createRequire(resolve(process.cwd(),'desktop/package.json'));

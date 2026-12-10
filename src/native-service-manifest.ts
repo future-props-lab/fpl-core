@@ -18,11 +18,12 @@ export const nativeServiceManifestSchema = z
     protocol: z.literal(2),
     runtime: z.literal("go"),
     id: z.enum([
-      "core",
       "dsh-visual-workshop",
       "dsh-video-editor",
       "dsh-presentation-workshop",
       "dsh-thought-workshop",
+      "dsh-galgame-workshop",
+      "dsh-audio-annotation",
     ]),
     name: z.string().min(1).max(120),
     port: z.number().int().min(1024).max(65535),
@@ -37,7 +38,7 @@ export const nativeServiceManifestSchema = z
       .array(
         z
           .object({
-            kind: z.enum(["video", "agent", "presentation", "media"]),
+            kind: z.enum(["video", "agent", "presentation", "media", "galgame"]),
             directory: relative,
             script: relative,
             export_script: z.literal("export_engine.py").optional(),
@@ -46,7 +47,7 @@ export const nativeServiceManifestSchema = z
           })
           .strict(),
       )
-      .max(2),
+      .max(4),
     media: z
       .object({
         directory: z.literal("media/bin"),
@@ -70,10 +71,9 @@ export const nativeServiceManifestSchema = z
   })
   .strict()
   .superRefine((value, ctx) => {
-    const repo = value.id === "core" ? "fpl-core" : value.id.slice(4);
+    const repo = value.id.slice(4);
     if (
       !value.source_revisions["fpl-core"] ||
-      !value.source_revisions["fpl-kit"] ||
       !value.source_revisions[repo] ||
       Object.keys(value.files).some((name) => !relative.safeParse(name).success)
     )
@@ -82,16 +82,17 @@ export const nativeServiceManifestSchema = z
         message: "Native source or file inventory is incomplete",
       });
     const command = {
-      core: "fpl-core",
       "dsh-visual-workshop": "fpl-visual",
       "dsh-video-editor": "fpl-video",
       "dsh-presentation-workshop": "fpl-presentation",
       "dsh-thought-workshop": "fpl-thought",
+      "dsh-galgame-workshop": "fpl-galgame",
+      "dsh-audio-annotation": "fpl-annotation",
     }[value.id];
     if (
       value.executable !== "bin/" + command ||
       value.package !==
-        "@dsh-plugin-fpl/" + (value.id === "core" ? "dsh-core" : value.id) ||
+        "@dsh-plugin-fpl/" + value.id ||
       !(value.executable in value.files) ||
       !(value.web_root + "/index.html" in value.files)
     )
@@ -109,8 +110,8 @@ export const nativeServiceManifestSchema = z
       });
     for (const engine of value.engines) {
       if (
+        (engine.kind === "galgame" && value.id !== "dsh-galgame-workshop") ||
         (engine.kind === "video" && value.id !== "dsh-video-editor") ||
-        (engine.kind === "agent" && value.id !== "core") ||
         (engine.kind === "presentation" &&
           (value.id !== "dsh-presentation-workshop" ||
             engine.script !== "engine.py")) ||
@@ -135,12 +136,9 @@ export const nativeServiceManifestSchema = z
       value.media &&
       (!value.engines.some(
         (engine) =>
-          (value.id === "core" && engine.kind === "agent") ||
+          engine.kind === "agent" ||
           (value.id === "dsh-video-editor" && engine.kind === "video") ||
-          (["dsh-presentation-workshop", "dsh-thought-workshop"].includes(
-            value.id,
-          ) &&
-            engine.kind === "media"),
+          (engine.kind === "media"),
       ) ||
         !("media/manifest.json" in value.files) ||
         value.media.tools.some(

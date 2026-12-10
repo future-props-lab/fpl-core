@@ -98,10 +98,10 @@ export function ApplicationUpdateNotice({
     >
       <span style={{ fontSize: 12, lineHeight: 1.7 }}>
         {version === "required"
-          ? "新版已就绪，请刷新后继续提交。当前草稿仍保留。"
+          ? "请先刷新页面，再提交这次修改。"
           : version
-            ? "新版已就绪，方便时刷新即可载入。"
-            : "其他窗口更新了数据，刷新可查看最新内容。"}
+            ? "有新版本了。"
+            : "另一个窗口有改动，刷新后就能看到。"}
       </span>
       <button type="button" className="btn small" onClick={refresh}>
         刷新页面

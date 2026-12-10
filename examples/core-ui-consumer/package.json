@@ -1,0 +1,10 @@
+{
+  "name": "@fpl/core-ui-consumer",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "react": "^19.1.0",
+    "@types/react": "^19.1.0",
+    "typescript": "^5.9.0"
+  }
+}

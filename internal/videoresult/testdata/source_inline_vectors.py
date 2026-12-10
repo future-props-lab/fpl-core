@@ -8,8 +8,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 root = Path(__file__).resolve().parents[3]
-models = root / "python/dsh_core_worker/models.py"
-resources = root / "python/dsh_core_worker/resources.py"
+models = root / "maintenance/reference-python/dsh_core_worker/models.py"
+resources = root / "maintenance/reference-python/dsh_core_worker/resources.py"
 tree = ast.parse(models.read_text())
 generate = next(node for node in ast.walk(tree) if isinstance(node, ast.AsyncFunctionDef) and node.name == "generate")
 branch = next(node for node in ast.walk(generate) if isinstance(node, ast.If) and ast.unparse(node.test) == "url.startswith('data:')")

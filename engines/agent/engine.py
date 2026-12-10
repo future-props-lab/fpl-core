@@ -44,16 +44,16 @@ async def catalog(body):
     value=CatalogInput.model_validate(body)
     if value.schema_version!=1 or value.operation!="catalog":raise ValueError("unsupported engine operation")
     root=validate_runtime(value.runtime_path)
-    allowed={"fpl_interview_codex_enabled","fpl_interview_codex_executable"}
-    defaults={"fpl_interview_codex_enabled":False,"fpl_interview_codex_executable":""}
+    allowed=set()
+    defaults={}
     for name in DEFINITIONS:
         prefix="claude" if name=="claude-code" else name
-        allowed.update({f"fpl_code_agents_{prefix}_enabled",f"fpl_code_agents_{prefix}_executable",f"fpl_acceptance_{prefix}_executable"})
-        defaults.update({f"fpl_code_agents_{prefix}_enabled":None,f"fpl_code_agents_{prefix}_executable":"",f"fpl_acceptance_{prefix}_executable":""})
-    if set(value.settings)-allowed:raise ValueError("unknown deployment setting")
+        allowed.update({f"fpl_code_agents_{prefix}_enabled",f"fpl_code_agents_{prefix}_executable"})
+        defaults.update({f"fpl_code_agents_{prefix}_enabled":False,f"fpl_code_agents_{prefix}_executable":""})
+    if set(value.settings)!=allowed:raise ValueError("deployment settings require explicit upgrade")
     for key,item in value.settings.items():
         if key.endswith("_enabled"):
-            if item is not None and not isinstance(item,bool):raise ValueError("invalid enable setting")
+            if not isinstance(item,bool):raise ValueError("invalid enable setting")
         elif not isinstance(item,str) or len(item)>4096:raise ValueError("invalid executable setting")
     settings=Settings(**{**defaults,**value.settings,"runtime_path":root})
     async with asyncio.timeout(24):

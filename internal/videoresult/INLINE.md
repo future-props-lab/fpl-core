@@ -6,11 +6,11 @@ observations and final outcomes. No task is replayed or automatically recovered.
 
 ## Pinned Source behavior
 
-`python/dsh_core_worker/extracted/apps/model_service/providers/autodl_video.py`
+`maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers/autodl_video.py`
 `get_task` accepts the first nonempty string URL with `type == "video"` after a
 completed status. `zealman_video.py` `result_status` similarly selects a video
 result and applies `urljoin`; an absolute `data:` URI survives that operation.
-`python/dsh_core_worker/models.py` `generate` then handles both protocol results
+`maintenance/reference-python/dsh_core_worker/models.py` `generate` then handles both protocol results
 through the same inline branch. This is not limited to immediate image results.
 
 That branch requires case-sensitive `data:`, the first comma, a header containing

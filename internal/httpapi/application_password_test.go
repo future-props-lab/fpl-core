@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/future-props-lab/fpl-core/client"
+	"github.com/future-props-lab/fpl-core/packages/go/core-client"
 	"github.com/future-props-lab/fpl-core/internal/identity"
 )
 

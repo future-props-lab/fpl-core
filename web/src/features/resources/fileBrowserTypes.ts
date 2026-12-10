@@ -26,11 +26,6 @@ export type FileBrowserItem = {
   canRename?: boolean;
   canMove?: boolean;
   canRemove?: boolean;
-  attachment?: {
-    projectId: string;
-    source: "core" | "application";
-    sourceId: string;
-  };
 };
 export type FileBrowserPage = {
   items: FileBrowserItem[];

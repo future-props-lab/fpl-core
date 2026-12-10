@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/future-props-lab/fpl-core/client"
+	"github.com/future-props-lab/fpl-core/packages/go/core-client"
 	"github.com/future-props-lab/fpl-core/internal/identity"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 const libraryImportHTTPID = "00112233-4455-4677-8899-aabbccddeeff"

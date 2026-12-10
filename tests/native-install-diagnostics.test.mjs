@@ -48,9 +48,9 @@ async function fixture(
   );
   await chmod(root, 0o700);
   t.after(() => rm(root, { recursive: true, force: true }));
-  const directory = join(root, "services/core", "a".repeat(64));
+  const directory = join(root, "services/dsh-thought-workshop", "a".repeat(64));
   const files = {
-    "bin/fpl-core": provider,
+    "bin/fpl-thought": provider,
     "web/index.html": "<main>Synthetic</main>",
     "engines/agent/engine.py": "# synthetic",
     "engines/agent/pyproject.toml": "[project]\nname='synthetic'\n",
@@ -61,21 +61,21 @@ async function fixture(
     const path = join(directory, name);
     await mkdir(dirname(path), { recursive: true, mode: 0o700 });
     await writeFile(path, body, {
-      mode: name === "bin/fpl-core" ? 0o700 : 0o600,
+      mode: name === "bin/fpl-thought" ? 0o700 : 0o600,
     });
   }
   const manifest = {
     protocol: 2,
     runtime: "go",
-    id: "core",
-    package: "@dsh-plugin-fpl/dsh-core",
+    id: "dsh-thought-workshop",
+    package: "@dsh-plugin-fpl/dsh-thought-workshop",
     name: "Synthetic",
     port: 19398,
     version: "fixture",
     platforms: ["darwin-arm64"],
-    executable: "bin/fpl-core",
+    executable: "bin/fpl-thought",
     web_root: "web",
-    source_revisions: { "fpl-core": "1".repeat(40), "fpl-kit": "2".repeat(40) },
+    source_revisions: { "fpl-core": "1".repeat(40), "thought-workshop": "2".repeat(40) },
     web_input_sha256: "3".repeat(64),
     engines: [
       {
@@ -93,7 +93,7 @@ async function fixture(
       Object.entries(files).map(([name, body]) => [name, sha(body)]),
     ),
   };
-  const log = join(root, "logs/core-native-install.log");
+  const log = join(root, "logs/dsh-thought-workshop-native-install.log");
   return {
     root,
     directory,

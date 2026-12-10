@@ -13,7 +13,7 @@ import (
 
 	"github.com/a2aproject/a2a-go/v2/a2a"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 func waitAgent(t *testing.T, b *Broker, id, status string) taskstore.Task {

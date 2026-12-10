@@ -213,17 +213,8 @@ export async function recordNativeInstallFailure(
             ? "native_install_failed"
             : "program_failed";
     let missing;
-    if (
-      phase === "engine-sync" &&
-      lock &&
-      lock.path ===
-        join(
-          program,
-          "engines",
-          manifest.id === "core" ? "agent" : "video",
-          "uv.lock",
-        )
-    ) {
+    if (phase === "engine-sync" && lock && manifest.engines.some(engine =>
+      lock.path === join(program, engine.directory, "uv.lock"))) {
       missing = await dependency(error, lock.path, lock.sha256).catch(
         () => undefined,
       );

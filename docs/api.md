@@ -8,7 +8,7 @@ Core 作为公开 Go/Python 库嵌入各工坊，账号、供应商配置、任�
 
 ## 看板页面协议
 
-迁入 FPL 页面使用 Core 拥有的目录、默认模型、智能体、本地模型、测试会话、生成、转录、语音、视频增强和日志接口。采用的页面协议定义保存在 `python/dsh_core_worker/fpl_page_contract.json`，新服务在此基础上发布自己的 OpenAPI；不依赖 FPL 网站、账号服务和私有存储。
+迁入 FPL 页面使用 Core 拥有的目录、默认模型、智能体、本地模型、测试会话、生成、转录、语音、视频增强和日志接口。采用的页面协议定义保存在 `maintenance/reference-python/dsh_core_worker/fpl_page_contract.json`，新服务在此基础上发布自己的 OpenAPI；不依赖 FPL 网站、账号服务和私有存储。
 
 目录统一使用 catalog revision CAS。冲突返回 409、`revision_conflict` 和当前目录，页面保留输入。密钥响应仅返回是否配置，不返回明文。会话保存消息、参数和附件，执行使用结构化历史，失败或取消的 assistant 消息不进入下一轮上下文。
 

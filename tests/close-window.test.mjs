@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {closeWindow, stopService} from '../packages/desktop-runtime/close-window.mjs';
+import {closeWindow, stopService} from '../packages/js/runtime/desktop/close-window.mjs';
 import {closeEditorSession, registerEditorSessionClose} from '../packages/js/design/editor-session/src/closeSession.ts';
 
 for (const stage of ['save', 'stop']) {

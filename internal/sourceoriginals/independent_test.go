@@ -12,7 +12,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/maintenance/originals"
 	"github.com/future-props-lab/fpl-core/maintenance/publication"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 type independentSourceFixture struct {

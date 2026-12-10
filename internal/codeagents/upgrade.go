@@ -15,12 +15,10 @@ import (
 func Upgrade(root, instance string, registered bool) error {
 	dir := filepath.Join(root, "agent-runtime")
 	if registered {
-		_, err := Open(root, instance, nil)
-		return err
+		return UpgradeConfiguration(root, instance)
 	}
 	if _, err := os.Lstat(filepath.Join(dir, "config.json")); err == nil {
-		_, err := Open(root, instance, nil)
-		return err
+		return UpgradeConfiguration(root, instance)
 	} else if !os.IsNotExist(err) {
 		return err
 	}

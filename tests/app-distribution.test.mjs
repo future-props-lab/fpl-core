@@ -15,7 +15,7 @@ test('downloads require HTTPS or explicitly permitted isolated loopback',()=>{
 test('publisher digest, payload digest, cancellation and cached replay',async t=>{
  const root=await mkdtemp(join(tmpdir(),'fpl-download-'));t.after(()=>rm(root,{recursive:true,force:true}));
  const payload=Buffer.from('test payload');
- const manifest={protocol:1,id:'dsh-thought-workshop',name:'思绪工坊',module:'fpl_thought',port:19363,version:'0.1',package:'@dsh-plugin-fpl/dsh-thought-workshop',platforms:['darwin-arm64'],python:'3.13.15',payload:'service.zip',sha256:sha(payload),byte_size:payload.length,expanded_size:1,files:{a:sha('a')}};
+ const manifest={protocol:2,runtime:'go',executable:'bin/fpl-thought',web_root:'web',web_input_sha256:'a'.repeat(64),source_revisions:{'fpl-core':'1'.repeat(40),'thought-workshop':'2'.repeat(40)},engines:[],id:'dsh-thought-workshop',name:'思绪工坊',port:19363,version:'0.1',package:'@dsh-plugin-fpl/dsh-thought-workshop',platforms:['darwin-arm64'],payload:'service.zip',sha256:sha(payload),byte_size:payload.length,expanded_size:1,files:{'bin/fpl-thought':sha('a'),'web/index.html':sha('b')}};
  const bytes=Buffer.from(JSON.stringify(manifest));let bad=false;
  const server=createServer((req,res)=>res.end(req.url.endsWith('.json')?bytes:bad?'changed':payload));
  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));

@@ -10,7 +10,7 @@ const config = ts.readConfigFile(
   ts.sys.readFile,
 );
 const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, web);
-const out = resolve(root, "packages/core-ui/types/assistant-ui");
+const out = resolve(root, "packages/js/core-ui/types/assistant-ui");
 const program = ts.createProgram(
   [resolve(web, "src/features/assistant/ui/index.ts")],
   {

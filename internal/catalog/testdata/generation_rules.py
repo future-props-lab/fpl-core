@@ -2,7 +2,7 @@
 import ast, hashlib, json
 from pathlib import Path
 root=Path(__file__).resolve().parents[3]
-source=root/'python/dsh_core_worker/extracted/apps/model_service/providers/visual_reference_rules.py'
+source=root/'maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers/visual_reference_rules.py'
 module=ast.parse(source.read_text())
 function=next(x for x in module.body if isinstance(x,ast.FunctionDef) and x.name=='visual_reference_rules')
 function.returns=None

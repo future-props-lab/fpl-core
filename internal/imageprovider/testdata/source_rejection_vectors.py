@@ -3,7 +3,7 @@ import ast,asyncio,hashlib,json
 from pathlib import Path
 from types import SimpleNamespace
 root=Path(__file__).resolve().parents[3]
-path=root/'python/dsh_core_worker/extracted/apps/model_service/providers/volcengine_image.py'
+path=root/'maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers/volcengine_image.py'
 raw=path.read_bytes();tree=ast.parse(raw);nodes=[n for n in tree.body if isinstance(n,(ast.Assign,ast.AsyncFunctionDef))]
 state={};calls=[]
 class Response:

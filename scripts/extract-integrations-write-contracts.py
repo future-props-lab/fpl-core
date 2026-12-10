@@ -63,7 +63,7 @@ def main():
     )
     # Extract the two declaration-only call models without importing the HTTP
     # router or maintaining a second list of coercion/default/extra rules.
-    call_source = ROOT / "python/dsh_core_worker/integrations/transport/calls_http.py"
+    call_source = ROOT / "maintenance/reference-python/dsh_core_worker/integrations/transport/calls_http.py"
     call_models = {
         "BaseModel": BaseModel,
         "ConfigDict": ConfigDict,

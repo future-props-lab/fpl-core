@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {configureDesktopPermissions} from '../packages/desktop-runtime/permissions.mjs';
+import {configureDesktopPermissions} from '../packages/js/runtime/desktop/permissions.mjs';
 
 const origin = 'http://127.0.0.1:19760';
 function setup() {

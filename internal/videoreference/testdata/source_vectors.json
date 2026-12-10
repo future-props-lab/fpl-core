@@ -1,7 +1,7 @@
 {
   "source_sha256": {
-    "python/dsh_core_worker/extracted/apps/model_service/providers/temporary_media.py": "5ab0fbd59a5dcd0c7e338e64e0b136c0c1508a23ae11bf27f36a4829d4c6af56",
-    "python/dsh_core_worker/extracted/runtime/http/outbound_urls.py": "21f6c436e4f3829dcbcbf14ca95f669d53ca8fd7d741f68bb9b28a488c9f2e05"
+    "maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers/temporary_media.py": "5ab0fbd59a5dcd0c7e338e64e0b136c0c1508a23ae11bf27f36a4829d4c6af56",
+    "maintenance/reference-python/dsh_core_worker/extracted/runtime/http/outbound_urls.py": "21f6c436e4f3829dcbcbf14ca95f669d53ca8fd7d741f68bb9b28a488c9f2e05"
   },
   "result_vectors": [
     {

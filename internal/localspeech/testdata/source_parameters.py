@@ -6,8 +6,8 @@ from pathlib import Path
 import pydantic
 assert pydantic.__version__ == "2.14.4"
 root = Path(__file__).resolve().parents[3]
-schema = root / "python/dsh_core_worker/extracted/contracts/model_service/schemas/local_models.py"
-config = root / "python/dsh_core_worker/extracted/config/local_models.py"
+schema = root / "maintenance/reference-python/dsh_core_worker/extracted/contracts/model_service/schemas/local_models.py"
+config = root / "maintenance/reference-python/dsh_core_worker/extracted/config/local_models.py"
 languages = next(ast.literal_eval(n.value) for n in ast.parse(config.read_text()).body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "LANGUAGES" for t in n.targets))
 tree = ast.parse(schema.read_text())
 tree.body = [n for n in tree.body if not isinstance(n, ast.ImportFrom) or not (n.module or "").startswith("dsh_core_worker")]

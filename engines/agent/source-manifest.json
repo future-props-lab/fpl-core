@@ -13,7 +13,7 @@
       "source": "host/agent_execution/cli/catalog.py",
       "source_sha256": "8541fcb87e9614d3915ccb7d49491e7f59e2391a0119ccec68d4a0e24e140ac8",
       "output": "fpl_agent_engine/host/agent_execution/cli/catalog.py",
-      "output_sha256": "326ff4b65eb13efa35fb280c742393fb7af51c9420ec86a95f71357f23c679ab"
+      "output_sha256": "24faeca6ef095d912ece502b453122f923baee2d822e14fbef0311518d179ac3"
     },
     {
       "authority": "core",
@@ -69,7 +69,7 @@
       "source": "host/agent_execution/cli/live_acp.py",
       "source_sha256": "fe0b104daf2574a07c1f99d8615e4cb51024dec071cc260138c6a4332abdbe75",
       "output": "fpl_agent_engine/host/agent_execution/cli/live_acp.py",
-      "output_sha256": "fe0b104daf2574a07c1f99d8615e4cb51024dec071cc260138c6a4332abdbe75"
+      "output_sha256": "234a10f1fb6c19d2766712e707ddc9ab53457d62225c92e84b87e5094e315c73"
     },
     {
       "authority": "core",
@@ -97,7 +97,7 @@
       "source": "host/agent_execution/cli/native.py",
       "source_sha256": "058ba25e97b50e317c459d60562b399120e7ddf93ed03fc13d62fced3d68b61f",
       "output": "fpl_agent_engine/host/agent_execution/cli/native.py",
-      "output_sha256": "4bfba118e338eef0b1aee2a380e1447db560df48e48d67aa459b37350364b334"
+      "output_sha256": "131e805aa4b845731e3c8afe52ac3d43b23fbfb166b83a940ebbd9d07549fbb0"
     },
     {
       "authority": "core",
@@ -132,7 +132,7 @@
       "source": "host/agent_execution/cli/tool_relay.py",
       "source_sha256": "8d3ff2155b80450de1ee8db38e7a7c47f4df48c9997a738c297169130171f9a5",
       "output": "fpl_agent_engine/host/agent_execution/cli/tool_relay.py",
-      "output_sha256": "8d3ff2155b80450de1ee8db38e7a7c47f4df48c9997a738c297169130171f9a5"
+      "output_sha256": "1c67337aaf6c49de0e614a6cc073b32c780ef53cda8c27c2f9f72088d6f08937"
     },
     {
       "authority": "core",
@@ -195,7 +195,7 @@
       "source": "contracts/agent_runtime/definitions.py",
       "source_sha256": "95ed9bc3d802145ca43df0b7cdcca8e1f9de446aebd58280478039a640d00c90",
       "output": "fpl_agent_engine/contracts/agent_runtime/definitions.py",
-      "output_sha256": "d621b3fb3895475735003483c5efd955587ed744dd5360c9fac4a3069211926a"
+      "output_sha256": "ab30bce23927914ab4bfb16aa88602ee125650d9bcfa05429bb993b149874152"
     },
     {
       "authority": "core",
@@ -209,7 +209,7 @@
       "source": "contracts/agent_runtime/identifiers.py",
       "source_sha256": "575db9ec440739bfab0c780bc88c3da8b16e2159b4b32e0c20680349224368b0",
       "output": "fpl_agent_engine/contracts/agent_runtime/identifiers.py",
-      "output_sha256": "575db9ec440739bfab0c780bc88c3da8b16e2159b4b32e0c20680349224368b0"
+      "output_sha256": "b05395e15e3696f65ccc993170c33a3b49d4b57815ad6c33ac4a7508305e6a81"
     },
     {
       "authority": "frozen",
@@ -251,7 +251,7 @@
       "source": "host/agent_execution/cli/dialogue.py",
       "source_sha256": "1851fe9690cebe96e4d04103eed839fd951e21ef4c88a15d89d8604d12aee501",
       "output": "fpl_agent_engine/host/agent_execution/cli/dialogue.py",
-      "output_sha256": "d03be3fcc7c99d96757732c3e1855813f8a6fb5393e857dc42e5049d3edac378"
+      "output_sha256": "40d2c51cffbab3e0a34fee9a91c7b82f5c85c9dbe6618c4da1aac0c9213309e9"
     },
     {
       "authority": "frozen-sdk",
@@ -286,7 +286,7 @@
       "source": "sdk/python/src/future_props_lab/client.py",
       "source_sha256": "3a0b4a4666efa208cb66c6f08a6d883cf8023560f284ca4d8301d3c513d2c381",
       "output": "sdk/src/future_props_lab/client.py",
-      "output_sha256": "3a0b4a4666efa208cb66c6f08a6d883cf8023560f284ca4d8301d3c513d2c381"
+      "output_sha256": "77ca1b0bbfe92aac6bf6471e51bdefe8c76817df20c3f8ad60b99bb893bbeb8f"
     },
     {
       "authority": "frozen-sdk",
@@ -321,7 +321,7 @@
       "source": "sdk/python/src/future_props_lab/generated/models.py",
       "source_sha256": "d04d6f9a9eea9752ef99180768aa93d3b7a2e8f0ac25239bc7314f437c7d9f99",
       "output": "sdk/src/future_props_lab/generated/models.py",
-      "output_sha256": "d04d6f9a9eea9752ef99180768aa93d3b7a2e8f0ac25239bc7314f437c7d9f99"
+      "output_sha256": "57160300d7f98b0ee1ec2a52227481a5f9a51b7730dddb7a097cdfd2cfcffa99"
     },
     {
       "authority": "frozen-sdk",
@@ -454,7 +454,7 @@
       "source": "sdk/python/src/future_props_lab/generated/resources/models.py",
       "source_sha256": "f642c15b21091a4208fe40b461156151c5dfbf401c853c7e0edb46dbcf87a6c2",
       "output": "sdk/src/future_props_lab/generated/resources/models.py",
-      "output_sha256": "f642c15b21091a4208fe40b461156151c5dfbf401c853c7e0edb46dbcf87a6c2"
+      "output_sha256": "d5aae0d115d52415bc22e596c1cddf85ed1cd19e48cdb2e6187e2d277055f892"
     },
     {
       "authority": "frozen-sdk",
@@ -489,7 +489,7 @@
       "source": "sdk/python/src/future_props_lab/generated/resources/testing.py",
       "source_sha256": "3edafbf92904ad5a026e114ddcb4d04883d1e0e35ac151b971ff3518982f7627",
       "output": "sdk/src/future_props_lab/generated/resources/testing.py",
-      "output_sha256": "3edafbf92904ad5a026e114ddcb4d04883d1e0e35ac151b971ff3518982f7627"
+      "output_sha256": "cc5e38add50c63485e1fdcc7b9f6a04db7a26c4c261392343ea3587498c2a8f1"
     },
     {
       "authority": "frozen-sdk",
@@ -549,13 +549,6 @@
     },
     {
       "authority": "frozen-sdk",
-      "source": "sdk/python/src/future_props_lab/realtime.py",
-      "source_sha256": "e857f2d33a8901aff550ef433c567ab4a5e6880340ce3dac7c052ffcc317179c",
-      "output": "sdk/src/future_props_lab/realtime.py",
-      "output_sha256": "e857f2d33a8901aff550ef433c567ab4a5e6880340ce3dac7c052ffcc317179c"
-    },
-    {
-      "authority": "frozen-sdk",
       "source": "sdk/python/src/future_props_lab/streams.py",
       "source_sha256": "dbbacd309de5f02796c045dd55e0648ce0e51e83d7090f18dda668638e2633f6",
       "output": "sdk/src/future_props_lab/streams.py",
@@ -595,7 +588,24 @@
       "source_sha256": "c6c9f6f92cc64185ac3acdd5a4357bf7aab85775b3a17bd2a8d5d43c272a8e1a",
       "output": "sdk/README.md",
       "output_sha256": "c6c9f6f92cc64185ac3acdd5a4357bf7aab85775b3a17bd2a8d5d43c272a8e1a"
+    },
+    {
+      "authority": "core-maintained",
+      "source": "isolated MCP stdio relay",
+      "output": "relay.py",
+      "source_sha256": "8a7928d56c89e18e2ac94fda3826c33b7661439ae786ba93a304c29d1557e24a",
+      "output_sha256": "8a7928d56c89e18e2ac94fda3826c33b7661439ae786ba93a304c29d1557e24a"
     }
   ],
-  "databases_opened": 0
+  "databases_opened": 0,
+  "retired_outputs": [
+    {
+      "authority": "frozen-sdk",
+      "source": "sdk/python/src/future_props_lab/realtime.py",
+      "source_sha256": "e857f2d33a8901aff550ef433c567ab4a5e6880340ce3dac7c052ffcc317179c",
+      "output": "sdk/src/future_props_lab/realtime.py",
+      "output_sha256": "e857f2d33a8901aff550ef433c567ab4a5e6880340ce3dac7c052ffcc317179c",
+      "reason": "Removed standalone realtime transport; not part of the maintained embedded task SDK"
+    }
+  ]
 }

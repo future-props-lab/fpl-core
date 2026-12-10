@@ -215,41 +215,13 @@ export function createFileBrowserAdapter(options: {
       breadcrumbs,
     };
   }
-  async function attachments(
-    projectId: string,
-    signal?: AbortSignal,
-  ): Promise<FileBrowserItem[]> {
-    const result = await json<{ items: Row[] }>(
-      "/v1/app/project-files?" + new URLSearchParams({ project_id: projectId }),
-      { signal },
-    );
-    return result.items.map((row) => ({
-      ...browserFile(
-        { ...row, id: row.resource_id || row.source_id },
-        "core",
-        projectId,
-      ),
-      canRename: false,
-      canMove: false,
-      canRemove: true,
-      attachment: {
-        projectId,
-        source: row.source === "application" ? "application" : "core",
-        sourceId: String(row.source_id),
-      },
-    }));
-  }
   async function browse(
     location: FileBrowserLocation,
     signal?: AbortSignal,
   ): Promise<FileBrowserPage> {
     if (location.projectId) {
       const native = await projectFiles.browse(location.projectId, signal);
-      const extra = await attachments(location.projectId, signal);
-      const unique = new Map(
-        [...native.items, ...extra].map((item) => [item.key, item]),
-      );
-      const items = [...unique.values()];
+      const items = native.items;
       if (location.folderId) {
         const breadcrumbs: FileBrowserItem[] = [],
           seen = new Set<string>();
@@ -307,8 +279,10 @@ export function createFileBrowserAdapter(options: {
       const file = files[i];
       progress(`正在上传 ${i + 1}/${files.length}：${file.name}`);
       try {
-        if (location.projectId && projectFiles.upload)
+        if (location.projectId) {
+          if (!projectFiles.upload) throw Error("请通过本项目的素材入口添加文件。");
           await projectFiles.upload(location.projectId, file, signal);
+        }
         else if (location.source === "core") {
           const begin = (await write(
             "/v1/core/rpc",
@@ -383,17 +357,7 @@ export function createFileBrowserAdapter(options: {
             body,
             signal,
           });
-          if (location.projectId)
-            await write(
-              "/v1/app/project-files",
-              "POST",
-              {
-                project_id: location.projectId,
-                source: "application",
-                source_id: result.id,
-              },
-              signal,
-            );
+
         }
       } catch (error) {
         signal.throwIfAborted();
@@ -493,14 +457,6 @@ export function createFileBrowserAdapter(options: {
       });
     },
     async remove(item) {
-      if (item.attachment) {
-        await write("/v1/app/project-files", "DELETE", {
-          project_id: item.attachment.projectId,
-          source: item.attachment.source,
-          source_id: item.attachment.sourceId,
-        });
-        return;
-      }
       if (item.source === "project") {
         if (!projectFiles.remove) throw Error("请在项目内解除素材引用。");
         await projectFiles.remove(item);

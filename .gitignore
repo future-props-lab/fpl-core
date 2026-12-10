@@ -25,9 +25,9 @@ web/public/brand/
 web/public/voice-vad/
 
 # Generated public UI declarations and copied styles; implementations live in web/src.
-/packages/core-ui/types/
-/packages/core-ui/styles/
-/packages/core-ui/shell.css
+/packages/js/core-ui/types/
+/packages/js/core-ui/styles/
+/packages/js/core-ui/shell.css
 
 # Local editor display configuration
 .vscode/

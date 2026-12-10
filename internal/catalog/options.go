@@ -4,7 +4,7 @@ import (
 	"context"
 	"slices"
 
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 func TranscriptionCapabilities() protocol.TranscriptionParameterCapabilities {

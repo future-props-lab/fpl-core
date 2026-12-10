@@ -9,7 +9,7 @@ import {RuntimeManager} from '../lib/runtime-manager.js';
 async function fixture(t, environmentKeys = []) {
  const root=await realpath(await mkdtemp(join(tmpdir(),'fpl-native-cli-'))),data=join(root,'data'),binary=join(root,'provider');await mkdir(data);
  t.after(()=>rm(root,{recursive:true,force:true}));
- const options={id:'dsh-fixture',endpoint:'http://127.0.0.1:19398',nativeGo:{executable:binary,dataRoot:data},installation:pathToFileURL(join(root,'unused.json')),keepRunningOnDispose:true};
+ const options={id:'dsh-fixture',endpoint:'http://127.0.0.1:19398',nativeGo:{executable:binary,dataRoot:data},keepRunningOnDispose:true};
  await writeFile(binary,`#!${process.execPath}
 import {readFileSync,writeFileSync,appendFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -61,7 +61,7 @@ test('manager registers lazily, disable detaches, explicit stop after re-registr
  const f=await fixture(t),manager=new RuntimeManager(join(f.root,'.runtime'));const handle=manager.register(f.options);
  assert.deepEqual(await f.trace(),[]);assert.equal((await manager.configuration(f.options.id)).credentialFile,join(f.data,'plugin.json'));await handle.start();await handle.dispose();assert.deepEqual((await f.trace()).map(c=>c.action),['start']);
  const replacement=manager.register(f.options);await replacement.stop();assert.equal((await replacement.nativeStatus()).running,false);
- await assert.rejects(manager.providerCommand(f.options.id,['connect-core']),e=>e.code==='native_contract_unavailable');
+ assert.equal('providerCommand' in manager,false);
  await replacement.dispose();await manager.dispose();
 });
 test('a never-started provider may report an empty stopped version, but running versions remain required',async t=>{

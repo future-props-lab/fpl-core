@@ -61,7 +61,7 @@ func TestCompleteHTTPRejectionsAreKnownForAllJSONRoots(t *testing.T) {
 	if json.Unmarshal(raw, &fixture) != nil || len(fixture.Cases) != 35 {
 		t.Fatal("source rejection fixture")
 	}
-	source, e := os.ReadFile("../../python/dsh_core_worker/extracted/apps/model_service/providers/volcengine_image.py")
+	source, e := os.ReadFile("../../maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers/volcengine_image.py")
 	if e != nil {
 		t.Fatal(e)
 	}

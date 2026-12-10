@@ -15,7 +15,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/resources"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"github.com/google/uuid"
 )
 
@@ -23,7 +23,7 @@ func TestLocalSourceWorkerDeclaredWAVContract(t *testing.T) {
 	// Execute the real standalone Source worker with synthetic MLX/numpy and a
 	// wave-backed soundfile boundary. This proves its requested format/subtype and
 	// line result, not libsndfile, weights, actual MLX, inference or memory capacity.
-	source, e := filepath.Abs("../../python/dsh_core_worker/extracted/host/local_models/worker.py")
+	source, e := filepath.Abs("../../maintenance/reference-python/dsh_core_worker/extracted/host/local_models/worker.py")
 	if e != nil {
 		t.Fatal(e)
 	}

@@ -18,7 +18,7 @@ def port():
 def main():
     # Do not silently install a tarball built before an installer fix made in
     # another active turn. Candidate builds are deliberate immutable snapshots.
-    for name in ["src/runtime-manager.ts", "src/runtime-bootstrap.ts", "src/lifecycle.ts", "python/dsh_core_worker/cli.py"]:
+    for name in ["src/runtime-manager.ts", "src/runtime-bootstrap.ts", "src/lifecycle.ts", "maintenance/reference-python/dsh_core_worker/cli.py"]:
         source = ROOT / "repos/fpl-core" / name
         candidate = ROOT / ".runtime/plugin-managed-setup/candidates/fpl-core" / name
         if source.read_bytes() != candidate.read_bytes():

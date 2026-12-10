@@ -38,12 +38,11 @@ def prepare(target, providers):
                 source = f"https://github.com/future-props-lab/{remote}.git"
             checkout(source, revision, root / "repos" / name)
         modules = ["repos/" + name for name in pins if (root / "repos" / name / "go.mod").exists()]
-        modules.extend(("repos/fpl-core/packages/go/toolkit", "repos/fpl-core/compat/go/fpl-kit"))
+        modules.extend(("repos/fpl-core/packages/go/toolkit",))
         core_mod = (root / "repos/fpl-core/go.mod").read_text().splitlines()
         go = next(line for line in core_mod if line.startswith("go "))
         toolkit = next(line.strip() for line in core_mod if line.strip().startswith("github.com/future-props-lab/fpl-core/packages/go/toolkit "))
         work = go + "\n\nuse (\n" + "".join("\t./" + path + "\n" for path in modules) + ")\n\n"
-        work += "replace github.com/future-props-lab/fpl-kit v0.1.0 => ./repos/fpl-core/compat/go/fpl-kit\n"
         work += "replace github.com/future-props-lab/fpl-core v0.6.0 => ./repos/fpl-core\n"
         work += f"replace {toolkit} => ./repos/fpl-core/packages/go/toolkit\n"
         (root / "go.work").write_text(work)

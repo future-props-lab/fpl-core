@@ -5,8 +5,8 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/catalog"
 	"github.com/future-props-lab/fpl-core/internal/tenants"
-	"github.com/future-props-lab/fpl-core/modelconfig"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/modelconfig"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 func catalogRPC(ctx context.Context, t *tenants.Tenant, r rpcRequest) (any, error) {

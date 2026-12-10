@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 func workspaceFixture(t *testing.T) (*WorkspaceSnapshot, *Store, Task) {

@@ -3,24 +3,10 @@ import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { unzipSync } from "fflate";
-import { z } from "zod";
-import {nativeServiceManifestSchema} from "./native-service-manifest.js";
+import {nativeServiceManifestSchema, type NativeServiceManifest} from "./native-service-manifest.js";
 
-export const legacyServiceManifestSchema = z.object({
-  protocol: z.literal(1), id: z.string().regex(/^(core|dsh-[a-z0-9-]+)$/),
-  name: z.string().min(1).max(120), module: z.string().regex(/^[a-z][a-z0-9_]+$/),
-  port: z.number().int().min(1024).max(65535), version: z.string().min(1),
-  package: z.string().regex(/^@dsh-plugin-fpl\/dsh-[a-z0-9-]+$/),
-  platforms: z.array(z.enum(["darwin-arm64", "darwin-x64"])),
-  python: z.literal("3.13.15"), payload: z.literal("service.zip"),
-  sha256: z.string().regex(/^[a-f0-9]{64}$/),
-  byte_size: z.number().int().positive().max(128 * 1024 * 1024),
-  expanded_size: z.number().int().positive().max(512 * 1024 * 1024),
-  files: z.record(z.string(), z.string().regex(/^[a-f0-9]{64}$/)),
-}).strict();
-export type LegacyServiceManifest = z.infer<typeof legacyServiceManifestSchema>;
-export const serviceManifestSchema = z.union([legacyServiceManifestSchema,nativeServiceManifestSchema]);
-export type ServiceManifest = z.infer<typeof serviceManifestSchema>;
+export const serviceManifestSchema = nativeServiceManifestSchema;
+export type ServiceManifest = NativeServiceManifest;
 export const sha256 = (bytes: Uint8Array | string) => createHash("sha256").update(bytes).digest("hex");
 export class SetupError extends Error {
   constructor(public code: string, message: string) { super(message); }

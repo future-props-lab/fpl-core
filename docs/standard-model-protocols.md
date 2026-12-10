@@ -18,7 +18,7 @@ Core 使用工坊自己的账号、授权、任务和资源存储。配置服务
 
 视频提交统一使用 multipart/form-data（没有参考图时也一样）。视频使用 OpenAI SDK 的公开 `Post/Get/WithRequestBody` 扩展，未依赖已从 SDK v4 移除的 VideosService。接入地址必须包含服务自己的 API 根路径，例如 `http://localhost:4000/v1`；不会按厂商品牌偷偷切换协议。
 
-协议兼容并不代表每个模型都支持表内全部能力。管理员应按部署实际能力声明模型用途。视频输入使用 LiteLLM 的 Chat `video_url` 扩展，Responses 音频输入不自动转换；不受支持的布局明确报错。生成/转写使用 `prompt`、`resource_ids`，会话使用 `messages.parts`。图片编辑目前接受多图 `image[]`，视频目前接受一个 `input_reference`。参数扩展放入 `parameters`，不能覆盖凭据、目标地址、模型和受控输入。
+协议兼容并不代表每个模型都支持表内全部能力。管理员应按部署实际能力声明模型用途。视频输入使用 LiteLLM 的 Chat `video_url` 扩展，Responses 音频输入不自动转换；不受支持的布局明确报错。生成/转写使用 `prompt`、`resource_ids`，会话使用 `messages.parts`。图片编辑接受有序的多图 `image[]`。Core 对已收录的 World Line 视频工作流使用 `duration` 传递时长，首尾帧作为同一组 `image[]` 文件依次发送。U06 和 U17 要求明确填写 4–15 的整数秒数。通用 LiteLLM 视频模型沿用 `seconds` 和首帧 `input_reference`。参数扩展放入 `parameters`，不能覆盖凭据、目标地址、模型和受控输入。
 
 目前限制：会话素材总计 20 MiB；视频参考图单个受总输入限制；图片/音视频返回体最多 128 MiB。原始 PCM 使用 `audio/pcm`；其他常用媒体会核对声明类型和文件头。资源还会经过现有长度、SHA-256、账号及应用归属校验。上游文件 URL 使用现有公共下载策略，不转发模型凭据；需要认证或只能从私网读取的 A2A 文件应返回内联文件。
 

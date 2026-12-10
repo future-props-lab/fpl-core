@@ -42,7 +42,7 @@ Missing configured engines/dependencies return 503, and a requested thumbnail is
 never answered with a disguised original or placeholder.
 
 The sanitized machine-readable record is
-[http-evidence.json](../apphost/mediarender/testdata/http-evidence.json). It contains
+[http-evidence.json](../packages/go/apphost/mediarender/testdata/http-evidence.json). It contains
 only synthetic case names, hashes, pixel measurements, committed revisions and
 cleanup outcomes. No account token, cookie, private configuration, source path or
 personal resource is included. The original ignored local run identifiers are
@@ -97,7 +97,7 @@ Payload SHA256:
 | Thought | `8a31c5ba31d3601a77a400b089c19c373e5faca67112044bece91def4780399e` |
 
 The sanitized full API record is
-[native-payload-http.json](../apphost/mediarender/testdata/native-payload-http.json).
+[native-payload-http.json](../packages/go/apphost/mediarender/testdata/native-payload-http.json).
 TestWithProof run `2026-12-05T13-15-39-593Z-0d739336` passed with selected API
 criterion evidence complete and current. Its parent
 `2026-12-05T13-14-49-383Z-070868b5` records the fixture's initial `.local` data

@@ -2,7 +2,7 @@ package taskstore
 
 import (
 	"context"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"slices"
 )
 

@@ -14,9 +14,9 @@ referenceURL, err := uploader.Upload(ctx, slot, bytes, mime, authorize, observe)
 
 Source 原合同来自：
 
-- `python/dsh_core_worker/extracted/apps/model_service/generation/provider_tasks.py::upload_temporary_reference`。
-- `python/dsh_core_worker/extracted/apps/model_service/providers/temporary_media.py::upload_temporary_media`、`_validated_result_url`、`_tempfile_download_url`。
-- `python/dsh_core_worker/runtime.py` 的 settings 校验与 `extracted/runtime/http/outbound_urls.py::normalize_provider_base_url`。
+- `maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/generation/provider_tasks.py::upload_temporary_reference`。
+- `maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers/temporary_media.py::upload_temporary_media`、`_validated_result_url`、`_tempfile_download_url`。
+- `maintenance/reference-python/dsh_core_worker/runtime.py` 的 settings 校验与 `extracted/runtime/http/outbound_urls.py::normalize_provider_base_url`。
 
 端点遵循配置供应商的原政策：HTTPS 可以指向明确配置的内网服务；HTTP 仅允许 localhost／回环 IP，不借用生成结果下载的公网 DNS/IP 限制。`NewTransport` 不读取环境代理；连接和 TLS 超时 15 秒，单次读写／响应头 300 秒，整体取消由调用方 context 控制，不把大文件的总上传时间错误地限制为 300 秒。也可传入提供方控制的 RoundTripper，但须保持其授权、TLS、超时和无隐式凭据约束。结果下载的 sealed transport 没有因此放宽。
 

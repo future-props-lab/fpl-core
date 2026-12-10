@@ -2,7 +2,7 @@
 package filebrowserhttp
 
 import (
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"mime"
 	"net/http"
 	"strings"

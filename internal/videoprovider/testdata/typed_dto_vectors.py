@@ -11,8 +11,8 @@ from pathlib import Path
 import pydantic
 
 ROOT = Path(__file__).resolve().parents[3]
-SCHEMA = ROOT / 'python/dsh_core_worker/extracted/contracts/model_service'
-PROVIDERS = ROOT / 'python/dsh_core_worker/extracted/apps/model_service/providers'
+SCHEMA = ROOT / 'maintenance/reference-python/dsh_core_worker/extracted/contracts/model_service'
+PROVIDERS = ROOT / 'maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers'
 evidence = {}
 def load(name, path, extra=None):
     raw = path.read_bytes()

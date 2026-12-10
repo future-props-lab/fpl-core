@@ -43,6 +43,11 @@ class NativeBuildInputsTest(unittest.TestCase):
                 self.git(repo, "init", "-q")
                 (repo / "source.go").write_text("package source // original A\n")
                 if name == "fpl-core":
+                    (repo / "go.mod").write_text("module github.com/future-props-lab/fpl-core\n\ngo 1.27.4\nrequire (\n github.com/future-props-lab/fpl-core/packages/go/toolkit v0.0.0-20261205172218-891e4f3d371d\n)\n")
+                    (repo / "packages/go/toolkit").mkdir(parents=True)
+                    (repo / "packages/go/toolkit/go.mod").write_text("module github.com/future-props-lab/fpl-core/packages/go/toolkit\ngo 1.27.4\n")
+                    (repo / "contracts").mkdir()
+                    (repo / "contracts/README.md").write_text("# Public contracts\n")
                     speech = repo / "engines/local-speech/qwen"
                     speech.mkdir(parents=True)
                     (speech / "worker.py").write_text("# pinned speech worker A\n")
@@ -72,37 +77,6 @@ class NativeBuildInputsTest(unittest.TestCase):
                 json.loads((full / "fpl-core.lock.json").read_text())["revision"],
                 "original-ui-A",
             )
-
-    def test_integrated_toolkit_uses_core_revision_without_legacy_checkout(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            for name in PROVIDERS:
-                if name == "fpl-kit":
-                    continue
-                repo = root / "repos" / name
-                repo.mkdir(parents=True)
-                self.git(repo, "init", "-q")
-                (repo / "source.go").write_text("package example\n")
-                if name == "fpl-core":
-                    for module in ("packages/go/toolkit", "compat/go/fpl-kit"):
-                        (repo / module).mkdir(parents=True)
-                        (repo / module / "go.mod").write_text("module example.test/toolkit\n")
-                    (repo / "contracts").mkdir()
-                    (repo / "contracts/http.json").write_text("{}")
-                    (repo / "go.mod").write_text(
-                        "module github.com/future-props-lab/fpl-core\nrequire (\n"
-                        " github.com/future-props-lab/fpl-core/packages/go/toolkit v0.1.0\n)\n"
-                    )
-                self.git(repo, "add", ".")
-                self.git(repo, "commit", "-qm", "fixture")
-            checkout = root / "snapshot"
-            revisions = snapshot_go_sources(root, checkout)
-            self.assertEqual(revisions["fpl-core"], revisions["fpl-kit"])
-            self.assertTrue((checkout / "fpl-core/compat/go/fpl-kit/go.mod").is_file())
-            self.assertIn("./fpl-core/packages/go/toolkit", (checkout / "go.work").read_text())
-            bad = {**revisions, "fpl-kit": "0" * 40}
-            with self.assertRaisesRegex(ValueError, "same snapshot"):
-                snapshot_go_sources(root, root / "bad-snapshot", bad)
 
     def test_explicit_node_input_records_versions_and_refuses_missing_dependency(self):
         with tempfile.TemporaryDirectory() as directory:

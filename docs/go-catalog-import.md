@@ -35,7 +35,7 @@
 
 ## 退役历史与活跃配置隔离
 
-当前 pre-Go Core 的 `python/dsh_core_worker/retired_providers.py:RETIRED_PROVIDER_KINDS/retire_providers`、`storage_model_import.py:import_catalog` 与 `docs/decisions.md`（2026-11-24）明确退役 `senseaudio_image/video/asr/asr_pro/realtime/music/sfx` 七种协议。旧公开 ProviderKind 不再接受它们，正常启动先移出运行目录；普通更新/删除因记录不存在返回 not_found，旧任务恢复被 `provider_removed` 拒绝。冻结 monolith 的原目录依旧含这些值，因此不能改源 schema/ledger，也不能把它们伪装成另一种可用协议。
+当前 pre-Go Core 的 `maintenance/reference-python/dsh_core_worker/retired_providers.py:RETIRED_PROVIDER_KINDS/retire_providers`、`storage_model_import.py:import_catalog` 与 `docs/decisions.md`（2026-11-24）明确退役 `senseaudio_image/video/asr/asr_pro/realtime/music/sfx` 七种协议。旧公开 ProviderKind 不再接受它们，正常启动先移出运行目录；普通更新/删除因记录不存在返回 not_found，旧任务恢复被 `provider_removed` 拒绝。冻结 monolith 的原目录依旧含这些值，因此不能改源 schema/ledger，也不能把它们伪装成另一种可用协议。
 
 本次完整保留要求通过不可变 `RetiredCatalogArchive` 满足，政策版本固定为 `core-senseaudio-retirement-2026-11-24-v1`。私有 `retired_catalog_archive` 与活跃 `configs` 同属一个有 SHA 绑定的 planned 工件。归档保留每个退役 provider/model 的原 ID、owner、kind、base_url、enabled/disabled、origin/template、sort_order、中文、时间、categories/capabilities 原顺序（包括空列表/历史值）、原供应商快照、目录状态与完整默认项行。唯一明确转换是凭据：记录原凭据是否存在，源解密后由目标账号 Fernet 重加密到归档专用 `account_credential` 字段；不保留源密文、不进入 `credential:*`、`connections` 或可执行默认配置。
 

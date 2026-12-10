@@ -37,7 +37,26 @@ for workflow in json.loads(raw)['workflows']:
         field['required'] = bool(spec.get('required'))
         fields[key] = field
     refs = workflow.get('references') or {}
+    media_rules = {}
+    if workflow['kind'] == 'video':
+        if refs.get('image') == ['first_frame', 'last_frame']:
+            modes = ['frames']
+        elif not any(refs.values()):
+            modes = ['text']
+        elif any(p.get('required') for p in workflow['parameters'] if p['type'] in ('image', 'audio', 'video')):
+            modes = ['reference']
+        else:
+            modes = ['reference', 'text']
+        formats = {}
+        for kind, slots in refs.items():
+            choices = {tuple(p.get('accept_types', [])) for p in workflow['parameters'] if p['key'] in slots}
+            if len(choices) > 1:
+                raise ValueError(f"{workflow['id']}: different MIME rules per {kind} slot")
+            if choices:
+                formats[kind] = list(choices.pop())
+        media_rules = {'supported_modes': modes, 'reference_mime_types': formats}
     models[workflow['id']] = {
+        **media_rules,
         'kind': 'speech_synthesis' if workflow['kind'] == 'speech' else 'video',
         'fields': fields, 'reference_limits': {kind: len(keys) for kind, keys in refs.items()},
         'reference_minimums': {kind: sum(bool(spec.get('required')) for spec in workflow['parameters'] if spec['key'] in keys) for kind, keys in refs.items()},

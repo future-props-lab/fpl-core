@@ -9,15 +9,6 @@ import type {
   FileBrowserLocation,
 } from "../../src/features/resources/fileBrowserTypes";
 import theme from "../../src/shared/ui/theme.css?inline";
-import { SpeechSynthesisResult } from "../../src/features/models/generation/SpeechSynthesisResult";
-import { VideoEnhancementPanel } from "../../src/features/models/video-enhancement/VideoEnhancementPanel";
-import { configureCorePlatform } from "../../src/platform/embedded";
-import { CoreOwnerAccess } from "../../src/platform/auth/AccountAccess";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import speechStyles from "../../src/features/models/generation/speech-synthesis.css?inline";
-import videoStyles from "../../src/features/models/video-enhancement/video-enhancement.css?inline";
-import headerStyles from "../../src/features/models/workspace/model-test-header.css?inline";
-import buttonStyles from "../../src/app/styles-foundation.css?inline";
 
 const host = document.createElement("div");
 document.body.append(host);
@@ -89,65 +80,6 @@ const adapter: FileBrowserAdapter = {
   },
 };
 Object.assign(window, {
-  mountModelSelector(mode: "speech" | "speech-readonly" | "enhancement") {
-    configureCorePlatform({
-      apiPrefix: "/v1/core",
-      routePrefix: "/core",
-      csrfCookie: "fixture",
-      product: { name: "测试工坊", projectsUrl: "/projects" },
-    });
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    root.render(
-      <QueryClientProvider client={client}>
-        <CoreOwnerAccess
-          profile={{
-            id: "fixture",
-            username: "fixture",
-            display_name: "测试",
-            role: "user",
-            revision: 1,
-            active: true,
-            legacy: false,
-          }}
-          permissions={mode === "speech-readonly" ? [] : ["content.write"]}
-        >
-          <style>
-            {theme + buttonStyles + speechStyles + videoStyles + headerStyles}
-          </style>
-          {mode === "enhancement" ? (
-            <VideoEnhancementPanel
-              models={[
-                {
-                  value: "fixture",
-                  label: "测试增强模型",
-                  providerKind: "local_ffmpeg",
-                  capabilities: ["video_enhancement"],
-                },
-              ]}
-              modelId="fixture"
-              onSelectModel={() => {}}
-              onSelectMode={() => {}}
-            />
-          ) : (
-            <div className="model-speech-test">
-              <SpeechSynthesisResult
-                task={
-                  {
-                    id: "speech-fixture",
-                    status: "completed",
-                    result_available: true,
-                    request_payload: { text: "用于界面验证的虚构语音结果" },
-                  } as any
-                }
-              />
-            </div>
-          )}
-        </CoreOwnerAccess>
-      </QueryClientProvider>,
-    );
-  },
   mountFileBrowser(mode = "manager") {
     requests = [];
     changes = [];

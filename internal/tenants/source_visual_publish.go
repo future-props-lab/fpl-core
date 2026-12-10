@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/future-props-lab/fpl-core/apphost/sourcebusiness"
+	"github.com/future-props-lab/fpl-core/packages/go/apphost/sourcebusiness"
 	"github.com/future-props-lab/fpl-core/internal/catalog"
 	"github.com/future-props-lab/fpl-core/internal/identity"
 	integrationstorage "github.com/future-props-lab/fpl-core/internal/integrations/storage"
@@ -20,7 +20,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/maintenance/publication"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 type SourceVisualPublishRequest struct {

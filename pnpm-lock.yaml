@@ -73,6 +73,18 @@ importers:
         specifier: ^5.9.0
         version: 5.9.3
 
+  examples/core-ui-consumer:
+    devDependencies:
+      '@types/react':
+        specifier: ^19.1.0
+        version: 19.3.0
+      react:
+        specifier: ^19.1.0
+        version: 19.3.1
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+
   examples/design-preview:
     dependencies:
       '@fpl/editor-session':
@@ -103,6 +115,28 @@ importers:
       vite:
         specifier: ^7.0.0
         version: 7.3.8(@types/node@24.19.2)
+
+  packages/js/core-ui:
+    dependencies:
+      '@fpl/http-errors':
+        specifier: file:../sdk/http-errors
+        version: link:../sdk/http-errors
+    devDependencies:
+      '@types/react':
+        specifier: ^19.1.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.1.0
+        version: 19.3.0(@types/react@19.3.0)
+      react:
+        specifier: ^19.1.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.1.0
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
 
   packages/js/design/editor-session:
     devDependencies:
@@ -154,6 +188,10 @@ importers:
         version: 5.9.3
 
   packages/js/design/theme: {}
+
+  packages/js/runtime/desktop: {}
+
+  packages/js/runtime/dsh: {}
 
   packages/js/sdk/core-client:
     dependencies:

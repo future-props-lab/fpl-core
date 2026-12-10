@@ -104,7 +104,7 @@ class ToolRelay:
         )
         os.chmod(socket_path, 0o600)
         command = sys.executable
-        args = ["-m", "dsh_core_worker.relay"]
+        args = ["-I", str(Path(__file__).resolve().parents[4] / "relay.py")]
         return {
             "mcpServers": {
                 "fpl": {

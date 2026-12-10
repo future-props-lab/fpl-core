@@ -7,7 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 root = Path(__file__).resolve().parents[3]
-source = root / "python/dsh_core_worker/extracted/apps/model_service/providers/volcengine_image.py"
+source = root / "maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers/volcengine_image.py"
 tree = ast.parse(source.read_text())
 nodes = [node for node in tree.body if isinstance(node, (ast.Assign, ast.AsyncFunctionDef))]
 captured = []

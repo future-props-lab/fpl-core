@@ -9,7 +9,8 @@
     "./permissions": "./permissions.mjs",
     "./development-app": "./development-app.mjs",
     "./native-source": "./native-source.mjs",
-    "./close-window": "./close-window.mjs"
+    "./close-window": "./close-window.mjs",
+    "./local-source": "./local-source.mjs"
   },
   "files": [
     "index.mjs",
@@ -19,7 +20,8 @@
     "development-app.mjs",
     "prepare-development-app.py",
     "native-source.mjs",
-    "close-window.mjs"
+    "close-window.mjs",
+    "local-source.mjs"
   ],
   "peerDependencies": {
     "electron": ">=35"

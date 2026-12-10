@@ -98,19 +98,3 @@ export async function claimDesktopState(root, {mode, onSwitch, onWait = () => {}
     },
   };
 }
-
-export async function backendIdle(origin, secret) {
-  const response = await fetch(origin + '/__desktop/status', {headers:{'x-fpl-control':secret}, signal:AbortSignal.timeout(3000)});
-  if (!response.ok) throw Error('后端状态检查失败，未停止实例');
-  return (await response.json()).active_tasks === 0;
-}
-
-export async function stopBackend(child) {
-  if (!child || child.exitCode !== null || child.signalCode !== null) return;
-  child.kill('SIGTERM');
-  for (let i = 0; i < 1800; i++) {
-    if (child.exitCode !== null || child.signalCode !== null) return;
-    await delay(100);
-  }
-  throw Error('后端未正常退出；未强制结束，也未释放数据目录。');
-}

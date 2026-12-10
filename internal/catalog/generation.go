@@ -6,7 +6,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 // GenerationModel supplies only the current account's planning metadata. It

@@ -14,7 +14,7 @@ import {
 import { useAccountId } from "@platform/auth/AccountAccess";
 import { fetchApiBlob } from "@platform/api/client";
 
-export type StudioMedia = { id: string; name: string; mime_type: string };
+export type StudioMedia = { id: string; name: string; mime_type: string; byte_size?: number };
 export type StudioTask = {
   id: string;
   status: string;

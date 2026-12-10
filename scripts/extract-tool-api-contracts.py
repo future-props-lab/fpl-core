@@ -12,7 +12,7 @@ import httpx
 from dsh_core_worker.integrations.network import require_safe_integration_http_url
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "python/dsh_core_worker/integrations/tool_apis/catalog.py"
+SOURCE = ROOT / "maintenance/reference-python/dsh_core_worker/integrations/tool_apis/catalog.py"
 tree = ast.parse(SOURCE.read_text())
 nodes = [
     node

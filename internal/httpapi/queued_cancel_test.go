@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/future-props-lab/fpl-core/client"
+	"github.com/future-props-lab/fpl-core/packages/go/core-client"
 )
 
 func TestApplicationSDKQueueOnlyCancelPreservesIssuedImageRequest(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
@@ -65,14 +65,14 @@ func TestCatalogPreservesConfigurationAndRedactsPaths(t *testing.T) {
 	var detected bool
 	r, _ := runtimeFixture(t, probeFunc(func(_ context.Context, s map[string]json.RawMessage, _, _ string, d, m bool) (protocol.CodeAgentCatalog, error) {
 		detected = d
-		if string(s["fpl_code_agents_codex_enabled"]) != "null" {
-			t.Fatal("lost legacy null")
+		if string(s["fpl_code_agents_codex_enabled"]) != "true" {
+			t.Fatal("lost configured enable value")
 		}
 		return readyCatalog(), nil
 	}))
 	c, _ := r.Snapshot()
-	c.Settings["fpl_code_agents_codex_enabled"] = json.RawMessage("null")
-	c.Settings["fpl_acceptance_codex_executable"] = json.RawMessage(`"/private/legacy-codex"`)
+	c.Settings["fpl_code_agents_codex_enabled"] = json.RawMessage("true")
+	c.Settings["fpl_code_agents_codex_executable"] = json.RawMessage(`"/private/configured-codex"`)
 	if err := r.save(c); err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestCatalogPreservesConfigurationAndRedactsPaths(t *testing.T) {
 		t.Fatal(out, err)
 	}
 	after, _ := r.Snapshot()
-	if after.Revision != 1 || string(after.Settings["fpl_acceptance_codex_executable"]) != `"/private/legacy-codex"` {
+	if after.Revision != 1 || string(after.Settings["fpl_code_agents_codex_executable"]) != `"/private/configured-codex"` {
 		t.Fatal("probe rewrote settings")
 	}
 	if _, err = r.Catalog(context.Background(), "bad model\n", true, true); err == nil {

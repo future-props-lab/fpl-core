@@ -22,7 +22,7 @@ def main():
         right=[v+randomizer.uniform(-2,2) for v in left]
         if i%2:right=right[:-randomizer.randrange(1,5)]
         add('noise-'+str(i),left,right)
-    root=Path(__file__).resolve().parents[1];target=root/'apphost/mediatools/testdata/python-audio-correlation.json';target.parent.mkdir(parents=True,exist_ok=True)
+    root=Path(__file__).resolve().parents[1];target=root/'packages/go/apphost/mediatools/testdata/python-audio-correlation.json';target.parent.mkdir(parents=True,exist_ok=True)
     target.write_text(json.dumps({'source_sha256':hashlib.sha256(args.source.read_bytes()).hexdigest(),'function':'_envelope_correlation','cases':cases},indent=2)+'\n')
     print(json.dumps({'cases':len(cases),'backend_imports':0,'business_rows':0}))
 

@@ -7,13 +7,13 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/future-props-lab/fpl-core/apphost/sourcebusiness"
+	"github.com/future-props-lab/fpl-core/packages/go/apphost/sourcebusiness"
 	"github.com/future-props-lab/fpl-core/internal/identity"
 	"github.com/future-props-lab/fpl-core/internal/sourceoriginals"
 	"github.com/future-props-lab/fpl-core/maintenance/publication"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/lifecycle"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 var sourceApplicationScopes = map[string]string{"dsh-video-editor": "video", "dsh-presentation-workshop": "presentation", "dsh-thought-workshop": "thought"}

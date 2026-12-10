@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestLegacyAgentSettingsProjectDisabledACPWithoutRewriting(t *testing.T) {
+func TestPriorAgentSettingsRequireExplicitUpgradeBeforeOpening(t *testing.T) {
 	r, root := runtimeFixture(t, nil)
 	c, err := r.Snapshot()
 	if err != nil {
@@ -23,20 +23,28 @@ func TestLegacyAgentSettingsProjectDisabledACPWithoutRewriting(t *testing.T) {
 	if err = os.WriteFile(path, raw, 0600); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := Open(root, r.instance, nil); err == nil {
+		t.Fatal("old settings accepted without upgrade")
+	}
+	if after, _ := os.ReadFile(path); !bytes.Equal(raw, after) {
+		t.Fatal("ordinary read rewrote config")
+	}
+	if err := UpgradeConfiguration(root, r.instance); err != nil {
+		t.Fatal(err)
+	}
 	opened, err := Open(root, r.instance, nil)
 	if err != nil {
-		t.Fatal("legacy original account could not open", err)
+		t.Fatal(err)
 	}
 	current, err := opened.Snapshot()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if current.Revision != c.Revision || string(current.Settings["fpl_code_agents_acp_enabled"]) != "false" || string(current.Settings["fpl_code_agents_acp_executable"]) != `""` || string(current.Settings["fpl_code_agents_codex_enabled"]) != "null" || string(current.Settings["fpl_code_agents_codex_executable"]) != `"/private/original-cli"` {
-		t.Fatal("legacy settings changed")
+	if current.Revision != c.Revision+1 || string(current.Settings["fpl_code_agents_acp_enabled"]) != "false" || string(current.Settings["fpl_code_agents_codex_enabled"]) != "false" || string(current.Settings["fpl_code_agents_codex_executable"]) != `"/private/original-cli"` {
+		t.Fatal("explicit conversion lost configured path", current)
 	}
-	after, _ := os.ReadFile(path)
-	if !bytes.Equal(raw, after) {
-		t.Fatal("opening rewrote source config")
+	if err := UpgradeConfiguration(root, r.instance); err != nil {
+		t.Fatal(err)
 	}
 	c.Settings["fpl_code_agents_acp_enabled"] = json.RawMessage("true")
 	partial, _ := json.Marshal(c)

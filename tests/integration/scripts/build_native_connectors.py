@@ -86,7 +86,7 @@ def web_dependencies(target, source, core_ui=None):
             (scope / item.name).symlink_to(
                 item.resolve(), target_is_directory=item.is_dir()
             )
-    shutil.copytree(core_ui / "packages/core-ui", scope / "core-ui")
+    shutil.copytree(core_ui / "packages/js/core-ui", scope / "core-ui")
 
 
 def node_dependencies(target, source):
@@ -133,25 +133,23 @@ def main():
     build.mkdir(parents=True)
     sources = build / "sources"
     log = build / "build.log"
-    revisions, _ = provider_revisions(ROOT, fixed)
+    revisions = provider_revisions(ROOT, fixed)
     version_file = build / "source-revisions.json"
     version_file.write_text(json.dumps(revisions, indent=2) + "\n")
-    for app in COMMANDS:
+    for app in ["fpl-core", *COMMANDS]:
         archive(ROOT / "repos" / app, revisions[app], sources / app)
         node_dependencies(sources / app, ROOT / "repos" / app)
     core = sources / "fpl-core"
     web_dependencies(core, ROOT / "repos/fpl-core")
     command(["node", "scripts/prepare-assets.mjs"], core, log)
     command(["node", "node_modules/typescript/bin/tsc", "--noEmit"], core / "web", log)
-    command(["node", "node_modules/vite/bin/vite.js", "build"], core / "web", log)
+    command(["node", "node_modules/vite/bin/vite.js", "build", "--config", "vite.library.config.ts"], core / "web", log)
     command(["node", "scripts/build.mjs"], core, log)
     libraries = {}
     for app in COMMANDS:
         if app == "fpl-core":
             continue
-        revision = json.loads((sources / app / "fpl-core.lock.json").read_text())[
-            "revision"
-        ]
+        revision = revisions["fpl-core"]
         if revision not in libraries:
             ui = build / ("core-ui-" + revision)
             archive(ROOT / "repos/fpl-core", revision, ui)
@@ -196,12 +194,12 @@ def main():
         (ROOT / ".runtime/plugin-builds/native-services.json").read_text()
     )
     receipts = []
-    for row in payloads:
+    for row in [{"application":"fpl-core", "source_revisions":revisions, "web_input_sha256":None}, *payloads]:
         app = row["application"]
         target = sources / app
         destination = target / ("lib/runtime" if app == "fpl-core" else "src/runtime")
         destination.mkdir(parents=True, exist_ok=True)
-        for name in ["service.json", "service.zip"]:
+        for name in (["service.json", "service.zip"] if app != "fpl-core" else []):
             shutil.copy2(Path(row["manifest"]).parent / name, destination / name)
         metadata = json.loads((target / "package.json").read_text())
         if app != "fpl-core" and metadata.get("scripts", {}).get("build:connector"):
@@ -230,8 +228,6 @@ def main():
             {
                 "package.json",
                 "lib/index.js",
-                "lib/runtime/service.json",
-                "lib/runtime/service.zip",
             }
             if app == "fpl-core"
             else {
@@ -281,8 +277,8 @@ def main():
                 "version": result["version"],
                 "artifact": str(artifact),
                 "integrity": actual,
-                "mode": "native-payload",
-                "servicePayload": True,
+                "mode": "library" if app == "fpl-core" else "native-payload",
+                "servicePayload": app != "fpl-core",
                 "connector_revision": revisions[app],
                 "go_revisions": row["source_revisions"],
                 "web_input_sha256": row["web_input_sha256"],
@@ -290,7 +286,7 @@ def main():
         )
     output = ROOT / ".runtime/plugin-builds/native-connectors.json"
     output.write_text(json.dumps(receipts, indent=2) + "\n")
-    (output.parent / "native-four-apps.json").write_text(
+    (output.parent / "native-six-apps.json").write_text(
         json.dumps(
             [row for row in receipts if row["application"] != "fpl-core"], indent=2
         )

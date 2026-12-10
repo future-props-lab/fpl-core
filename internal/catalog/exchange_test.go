@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/future-props-lab/fpl-core/modelconfig"
+	"github.com/future-props-lab/fpl-core/packages/go/modelconfig"
 )
 
 func TestModelConfigExchangeOmitsKeysAndRemapsWithoutInheritingTargetSecret(t *testing.T) {

@@ -13,7 +13,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--check", action="store_true")
 args = parser.parse_args()
 repo = Path(__file__).resolve().parents[1]
-source = repo / "python/dsh_core_worker/extracted"
+source = repo / "maintenance/reference-python/dsh_core_worker/extracted"
 engine = repo / "engines/local-speech"
 items = {
     "qwen/worker.py": "host/local_models/worker.py",

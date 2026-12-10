@@ -9,9 +9,9 @@ import {watch} from 'node:fs';
 import {resolve, dirname} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createServer as httpServer} from 'node:http';
-import {existingDesktopState} from '../repos/fpl-core/packages/desktop-runtime/state.mjs';
-import {developmentDesktopExecutable} from '../../../packages/desktop-runtime/development-app.mjs';
-import {claimDesktopState, backendIdle} from '../repos/fpl-core/packages/desktop-runtime/lifecycle.mjs';
+import {existingDesktopState} from '../repos/fpl-core/packages/js/runtime/desktop/state.mjs';
+import {developmentDesktopExecutable} from '../../../packages/js/runtime/desktop/development-app.mjs';
+import {claimDesktopState} from '../repos/fpl-core/packages/js/runtime/desktop/lifecycle.mjs';
 
 export const workspace = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const products = [
@@ -89,140 +89,19 @@ async function ready(origin, child, expected) {
   throw Error('后端启动超时');
 }
 async function startProduct(product, options) {
-  const root=resolve(workspace,"repos", product.id), core=resolve(workspace,'repos/fpl-core');
-  if(['video-editor','presentation-workshop','thought-workshop'].includes(product.id)&&!options.legacyPython){
-    const {startNativeSource}=await import(pathToFileURL(resolve(core,'tests/integration/scripts/native-source.mjs')).href);
-    return startNativeSource({root,product,options});
+  const root=resolve(workspace,'repos',product.id),core=resolve(workspace,'repos/fpl-core');
+  if(product.id==='visual-workshop'){
+    const {startSourceDevelopment}=await import(pathToFileURL(resolve(root,'scripts/source-development.mjs')).href);
+    const bundledGo=resolve(workspace,'.runtime/toolchains/go1.27.4/go/bin/go');
+    const go=process.env.FPL_GO_BINARY||await access(bundledGo).then(()=>bundledGo,()=> 'go');
+    const dev=await startSourceDevelopment({coreRoot:core,port:product.webPort,desktop:options.desktop,go,goEnv:{GOPROXY:'off',GOTOOLCHAIN:'local',GOMODCACHE:resolve(workspace,'.runtime/go-mod-cache'),GOCACHE:resolve(workspace,'.runtime/go-build-cache')}});
+    if(options.browser)spawn('open',[dev.url],{stdio:'ignore'}).on('error',()=>{});
+    return {id:product.id,url:dev.url,state:'original Go application root',close:options=>dev.close({stopBackend:true,...options}),canClose:dev.canClose,ensureStarted:dev.ensureStarted,get closed(){return dev.closed},get backendRunning(){return dev.backendRunning},get desktopRunning(){return dev.desktopRunning}};
   }
-  const runtime=resolve(root,'.runtime/hot-dev'), state=await existingDesktopState('dsh-'+product.id);
-  const origin=`http://127.0.0.1:${product.webPort}`, backendOrigin=`http://127.0.0.1:${product.backendPort}`;
-  const require=createRequire(resolve(root,'web/package.json'));
-  await access(resolve(root,'.runtime/venv/bin/python'));
-  await mkdir(runtime,{recursive:true,mode:0o700});
-  const vite=await import(pathToFileURL(require.resolve('vite')).href);
-  let backend, desktop, server, lease, closePromise, cookies=[], closing=false, restarting=false, queued=false, timer;
-  const watchers=[];
-  const log=await open(resolve(runtime,'backend.log'),'a',0o600);
-  const secret=randomBytes(32).toString('hex');
-  async function launchBackend() {
-    backend=spawn(resolve(root,'.runtime/venv/bin/python'),['-m',product.module+'.cli','desktop','--state-root',state,'--port',String(product.backendPort)],{
-      cwd:root,env:{...process.env,PYTHONPATH:[resolve(root,'python'),resolve(core,'python')].join(':'),FPL_DESKTOP_LAUNCH_SECRET:secret},stdio:['ignore',log.fd,log.fd],
-    });
-    backend.on('error',error=>console.error(`${product.id}: ${error.message}`));
-    await ready(backendOrigin,backend,'dsh-'+product.id);
-    const response=await fetch(backendOrigin+'/__desktop/session',{method:'POST',headers:{Origin:backendOrigin,'x-fpl-launch':secret}});
-    if(!response.ok) throw Error('开发会话建立失败');
-    cookies=response.headers.getSetCookie();
-  }
-  async function restartBackend() {
-    if(closing) return;
-    if(restarting) {queued=true;return;}
-    restarting=true;
-    try {
-      // Keep long-running tasks intact; retry once idle instead of interrupting them.
-      const restarted=await restartDevelopmentBackend({backend,
-        idle:()=>backendIdle(backendOrigin,secret), stop:stopChild,
-        launch:async()=>{if(!closing)await launchBackend();},
-      });
-      if(!restarted) {
-        console.log(`${product.id}: 有活动任务，后端重载等待任务结束。`);
-        timer=setTimeout(restartBackend,3000);return;
-      }
-      if(closing)return;
-      console.log(`${product.id}: Python 已重载（页面与登录状态保留）。`);
-      // Do not reload the page: preserve unsaved editor state and in-flight UI.
-    } catch(error) {console.error(`${product.id}: 重载失败：${error.message}；稍后自动重试。`);if(!closing)timer=setTimeout(restartBackend,3000);}
-    finally {restarting=false;if(queued){queued=false;timer=setTimeout(restartBackend,200);}}
-  }
-  async function shellClean() {
-    if(!desktop || desktop.exitCode!==null || desktop.signalCode!==null)return true;
-    return await new Promise((ok,fail)=>{
-      const timer=setTimeout(()=>{desktop.off('message',receive);fail(Error('开发窗口状态检查超时'));},3000);
-      function receive(message){if(message?.type==='switch-status'){clearTimeout(timer);desktop.off('message',receive);ok(!message.dirty);}}
-      desktop.on('message',receive);desktop.send({type:'prepare-switch'});
-    });
-  }
-  const close=()=>closePromise ||= (async()=>{
-    closing=true;clearTimeout(timer);watchers.forEach(w=>w.close());
-    await stopChild(desktop);await server?.close();await stopChild(backend);await log.close();await lease?.release();
-  })();
-  const canClose=async()=>{
-    if(closing)return 'stopping';
-    if(restarting || (childRunning(backend) && !await backendIdle(backendOrigin,secret)))return 'busy';
-    if(!await shellClean())return 'dirty';
-    return 'idle';
-  };
-  async function launchDesktop() {
-    const desktopEnv={...process.env,FPL_HOT_DEV_URL:origin+'/core/',FPL_HOT_DEV_ID:product.id,FPL_HOT_DEV_TITLE:product.title,FPL_HOT_DEV_STATE:resolve(runtime,'electron'),FPL_HOT_DEV_BACKEND:backendOrigin,FPL_HOT_DEV_CONTROL:secret};
-    delete desktopEnv.ELECTRON_RUN_AS_NODE;
-    desktop=spawn(await desktopExecutable(product),[resolve(workspace,'scripts/dev-workshops-electron.mjs')],{
-      cwd:root,env:desktopEnv,stdio:['ignore','inherit','inherit','ipc'],
-    });
-    desktop.on('error',error=>console.error(`${product.id}: 桌面启动失败：${error.message}`));
-    desktop.send({type:'initial-session',cookies});
-  }
-  try {
-    lease=await claimDesktopState(state,{mode:'hot-dev',onWait:status=>console.log(`${product.id}: 等待原实例（${status}）`),onSwitch:async()=>{
-      const status=await canClose();
-      if(status!=='idle')return {state:status};
-      setTimeout(()=>void close().catch(error=>console.error(error.message)),50);
-      return {state:'stopping'};
-    }});
-    // Reserve the backend port before starting; never reuse an existing application.
-    const probe=httpServer();await new Promise((ok,fail)=>{probe.once('error',fail);probe.listen(product.backendPort,'127.0.0.1',ok);});await new Promise(r=>probe.close(r));
-    await launchBackend();
-    const proxy=developmentProxy(backendOrigin,origin);
-    server=await vite.createServer({root:resolve(root,'web'),configFile:resolve(root,'web/vite.config.ts'),
-      optimizeDeps:{esbuildOptions:{plugins:[{name:'core-source-imports',setup(build){
-        build.onLoad({filter:/\.[cm]?[jt]sx?$/},async({path})=>{
-          if(!path.startsWith(core+'/web/src/'))return;
-          return {contents:sourceImports(await readFile(path,'utf8'),core),loader:path.endsWith('tsx')?'tsx':path.endsWith('ts')?'ts':'jsx'};
-        });
-      }}]}},
-      define:{'import.meta.env.VITE_FPL_LOCAL_BRAND':JSON.stringify('1')},
-      resolve:{alias:[
-        {find:'@fpl/core-ui/assistant-ui',replacement:resolve(core,'web/src/features/assistant/ui/index.ts')},
-        {find:/^@fpl\/core-ui\/assistant-styles\/(.*)$/,replacement:resolve(core,'web/src/features/assistant/ui')+'/$1'},
-        {find:'@fpl/core-ui/assistant-model',replacement:resolve(core,'web/src/features/assistant/model/index.ts')},
-        {find:'@fpl/core-ui/shell.css',replacement:resolve(core,'web/src/shared/shell/style.css')},
-        {find:'@fpl/core-ui/shell',replacement:resolve(core,'web/src/shared/shell/index.ts')},
-        {find:'@fpl/core-ui/files',replacement:resolve(core,'web/src/features/resources/ProductFilePicker.tsx')},
-        {find:'@fpl/core-ui/style.css',replacement:resolve(core,'web/src/app/styles.css')},
-        {find:'@fpl/core-ui',replacement:resolve(core,'web/src/embedded.tsx')},
-      ],dedupe:['react','react-dom','@tanstack/react-query']},
-      plugins:[{name:'workspace-core-source',enforce:'pre',transform(code,id){if(id.startsWith(core+'/web/src/'))return sourceImports(code,core);}},
-        {name:'isolated-development-session',configureServer(viteServer){viteServer.middlewares.use((req,res,next)=>{
-          if(!trustedRequest(req,origin)){res.statusCode=403;res.end('Development origin rejected');return;}
-          // Document navigation receives only this isolated product's local session.
-          const initialCookies=developmentSessionCookies(req,cookies);
-          if(initialCookies.length)res.setHeader('Set-Cookie',initialCookies);
-          next();
-        });}}],
-      server:{host:'127.0.0.1',port:product.webPort,strictPort:true,fs:{allow:[workspace]},
-        proxy:Object.fromEntries(['/v1','/__desktop','/ready','/app-icon.svg','/core-assets','/brand','/providers'].map(path=>[path,proxy]))},
-    });
-    await server.listen();
-    server.watcher.add(resolve(core,'web/src'));
-    for(const directory of [resolve(root,'python'),resolve(core,'python')]) watchers.push(watch(directory,{recursive:true},(_event,name)=>{
-      if(name && /\.py$/.test(String(name)) && !String(name).includes('__pycache__')){clearTimeout(timer);timer=setTimeout(restartBackend,400);}
-    }));
-    if(options.desktop) {
-      await launchDesktop();
-    }
-    if(options.browser) spawn('open',[origin+'/core/'],{stdio:'ignore'}).on('error',()=>{});
-    console.log(`${product.title}: ${origin}/core/  | 数据 ${state}`);
-    lease.ready();
-    return {id:product.id,url:origin+'/core/',state,close,canClose,
-      async ensureStarted(next) {
-        if(!childRunning(backend))await restartBackend();
-        if(!childRunning(backend))throw Error(`${product.id}: 后端尚未恢复，请查看 backend.log`);
-        if(next.desktop && !childRunning(desktop))await launchDesktop();
-      },
-      get backendRunning(){return childRunning(backend);},
-      get desktopRunning(){return childRunning(desktop);},
-      get closed(){return closing;}};
-  } catch(error){await close();throw error;}
+  const {startNativeSource}=await import(pathToFileURL(resolve(core,'packages/js/runtime/desktop/native-source.mjs')).href);
+  return startNativeSource({root,product,options});
 }
+
 async function existingController() {
   let raw,info;
   try {info=await lstat(record);raw=await readFile(record,'utf8');} catch(error){if(error.code==='ENOENT')return null;throw error;}

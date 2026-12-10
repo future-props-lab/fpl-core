@@ -11,7 +11,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/peer"
 	"github.com/future-props-lab/fpl-core/internal/tenants"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 func assistantTurnMethod(method string) bool {

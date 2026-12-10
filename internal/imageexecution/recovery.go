@@ -8,7 +8,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/execution"
 	"github.com/future-props-lab/fpl-core/internal/imageprovider"
 	"github.com/future-props-lab/fpl-core/internal/modeldelivery"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 // RecoverObserved only delivers original local bytes or a saved immediate URL.

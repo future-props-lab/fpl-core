@@ -19,8 +19,8 @@ SOURCE = (
     ROOT.parent
     / "presentation-workshop/python/fpl_presentation/rendering/local/file_previews.py"
 )
-SOURCES = ROOT / "apphost/mediarender/testdata/video-sources.json"
-OUTPUT = ROOT / "apphost/mediarender/testdata/video.json"
+SOURCES = ROOT / "packages/go/apphost/mediarender/testdata/video-sources.json"
+OUTPUT = ROOT / "packages/go/apphost/mediarender/testdata/video.json"
 
 
 def source_functions(ffmpeg):

@@ -3,7 +3,7 @@ package assistant
 import (
 	"context"
 
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 // ServiceBlockers reads active leases without changing them. Unknown outcomes

@@ -1,4 +1,4 @@
-/** Real Core plus all four packed plugins; no injected Core service or model calls. */
+/** Real Core plus all six packed plugins; no injected Core service or model calls. */
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -15,6 +15,7 @@ const nativeConfig = (f) =>
         goExecutable: f.control.binary,
         goDataRoot: f.control.dataRoot,
         goWebRoot: f.control.webRoot,
+        goEnvironment: f.control.environment,
       }
     : { manageService: false };
 async function control(app, action = "status") {
@@ -28,7 +29,7 @@ async function control(app, action = "status") {
 }
 async function cleanup() {
   if (!onDemand) return;
-  for (const app of [...applications].reverse().concat("_core"))
+  for (const app of [...applications].reverse())
     await control(app, "stop");
 }
 import * as corePlugin from "@dsh-plugin-fpl/dsh-core";
@@ -37,70 +38,21 @@ const applications = [
   "video-editor",
   "presentation-workshop",
   "thought-workshop",
+  "galgame-workshop",
+  "audio-annotation",
 ];
 export function apply(ctx) {
   const milestones = [];
   ctx.inject(["credentials", "typert"], (scope) => {
     const core = scope.plugin(corePlugin, {
-      endpoint: process.env.FPL_NATIVE_CORE_ORIGIN,
-      ...nativeConfig(fixtures._core),
       runtimeRoot: join(process.env.FPL_HARNESS_PROFILE, "core-runtime"),
     });
     scope.inject(
       ["tools", "agents", "dshCore", "sessions", "attachments"],
       (ready) => {
         void (async () => {
-          const fixture = fixtures._core;
-          if (onDemand)
-            for (const app of ["_core", ...applications])
-              assert.equal(
-                (await control(app)).running,
-                false,
-                "activation started " + app,
-              );
-          const cookie = Object.entries(fixture.cookies)
-              .map(([k, v]) => k + "=" + v)
-              .join("; "),
-            csrf = fixture.cookies.core_csrf;
-          async function coreHTTP(path, method = "GET", body) {
-            const response = await fetch(fixture.origin + path, {
-              method,
-              headers: {
-                "Content-Type": "application/json",
-                Origin: fixture.origin,
-                Cookie: cookie,
-                "X-Core-CSRF": csrf,
-              },
-              ...(body ? { body: JSON.stringify(body) } : {}),
-            });
-            assert.equal(
-              response.status,
-              200,
-              method + " " + path + ": " + response.status,
-            );
-            return response.json();
-          }
-          const paired = onDemand
-            ? { token: fixture.bridgeToken }
-            : await coreHTTP("/v1/bridges", "POST", {
-                name: "Assembled four-app Harness",
-              });
-          assert(
-            (
-              await ready.dshCore.invoke({
-                method: "credential.set",
-                params: { value: paired.token },
-              })
-            ).ok,
-          );
-          await ready.dshCore.capabilities();
-          milestones.push("actual Core paired via native WebSocket");
-          if (onDemand) {
-            assert((await control("_core")).running);
-            milestones.push(
-              "first Core request starts only Core through provider CLI",
-            );
-          }
+          if (onDemand) for (const app of applications)
+            assert.equal((await control(app)).running,false,"activation started "+app);
           const fibers = [],
             specs = [];
           for (const app of applications) {
@@ -205,12 +157,13 @@ export function apply(ctx) {
             handle.agent.session.append("step/end", { turn: 1, step });
           }
           milestones.push(
-            "four independent native read tools in same actual host",
+            "six independent native read tools in same actual host",
           );
           async function catalogMatches(expected) {
             for (let attempt = 0; ; attempt++) {
-              const catalog = await coreHTTP("/v1/applications"),
-                rows = Array.isArray(catalog) ? catalog : catalog.items;
+              const state = await ready.dshCore.invoke({method:"state",params:{}});
+              assert(state.ok);
+              const rows = state.value.applications;
               const registered = applications.filter((app) =>
                 rows.some((row) => row.id.endsWith("-" + app)),
               );
@@ -224,7 +177,7 @@ export function apply(ctx) {
             }
           }
           await catalogMatches(applications);
-          milestones.push("Core registered all four independent applications");
+          milestones.push("Core registered all six independent applications");
           await fibers[0].dispose();
           await catalogMatches(applications.slice(1));
           assert.equal(
@@ -242,14 +195,14 @@ export function apply(ctx) {
           });
           await ready.sessions.flush(handle.agent.session);
           await core.dispose();
-          for (const app of ["_core", ...applications])
+          for (const app of applications)
             assert.equal(
               (await fetch(fixtures[app].origin + "/ready")).status,
               200,
               app + " stopped on detach",
             );
           milestones.push(
-            "detaching all plugins keeps all five native services ready",
+            "detaching all plugins keeps all six native applications ready",
           );
           await writeFile(
             process.env.FPL_HARNESS_REPORT,
@@ -259,7 +212,7 @@ export function apply(ctx) {
                 host:
                   "real DSH " +
                   (process.env.FPL_HARNESS_VERSION || "0.2.2-rc.5"),
-                provider: "native Go Core and four apps",
+                provider: "six independent embedded Go apps",
                 lifecycle: onDemand
                   ? "actual Core manager and provider-owned native CLI on demand"
                   : "actual Core manager in external-process mode",

@@ -11,7 +11,7 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/future-props-lab/fpl-core/internal/identity"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 func bridgePair(t *testing.T, b Business, handler http.Handler, owner identity.Credentials) identity.BridgePair {

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, writeFile, readFile, rm, stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {desktopStateRoot, existingDesktopState} from '../repos/fpl-core/packages/desktop-runtime/state.mjs';
-import {claimDesktopState} from '../repos/fpl-core/packages/desktop-runtime/lifecycle.mjs';
+import {desktopStateRoot, existingDesktopState} from '../repos/fpl-core/packages/js/runtime/desktop/state.mjs';
+import {claimDesktopState} from '../repos/fpl-core/packages/js/runtime/desktop/lifecycle.mjs';
 
 test('both launchers resolve the existing embedded product and never create a missing store',async()=>{
  const base=await mkdtemp(join(tmpdir(),'fpl-state-'));
@@ -14,9 +14,9 @@ test('both launchers resolve the existing embedded product and never create a mi
   assert.equal(root,join(base,'FPL',id));
   await assert.rejects(existingDesktopState(id,options),/未创建空库/);
   await assert.rejects(stat(root),{code:'ENOENT'});
-  await mkdir(join(root,'embedded-core/identity'),{recursive:true});
-  await writeFile(join(root,'owner.json'),'{}');
-  await writeFile(join(root,'embedded-core/identity/identity.db'),'fixture');
+  await mkdir(join(root,'core/identity'),{recursive:true});
+  await writeFile(join(root,'go-owner.json'),JSON.stringify({schema_version:1,runtime:'go',embedded_core:true,application_id:id}));
+  await writeFile(join(root,'core/identity/identity.db'),'fixture');
   await writeFile(join(root,'identity.json'),JSON.stringify({mode:'embedded',id}));
   assert.equal(await existingDesktopState(id,options),await import('node:fs/promises').then(fs=>fs.realpath(root)));
   await writeFile(join(root,'identity.json'),JSON.stringify({mode:'embedded',id:'dsh-other'}));

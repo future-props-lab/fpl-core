@@ -6,7 +6,7 @@ store, public endpoint, retry policy or final outcome. SenseAudio remains retire
 
 Pinned Source evidence:
 
-- `python/dsh_core_worker/models.py`: `prepare`, `generate`, scoped reference
+- `maintenance/reference-python/dsh_core_worker/models.py`: `prepare`, `generate`, scoped reference
   access, per-reference 45 MiB inline limit, immediate results and final generic
   HTTPS/data-URI materialization.
 - `extracted/contracts/model_service/generation_tasks.py`:

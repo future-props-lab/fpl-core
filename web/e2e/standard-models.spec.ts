@@ -31,7 +31,7 @@ const provider = (kind: string, id: string, enabled = true) => ({
       slug: "latest-custom-model",
       label: "Latest",
       enabled,
-      capabilities: ["chat", "image_generation", "speech_recognition"],
+      capabilities: ["chat", "vision", "image_generation", "speech_recognition"],
       categories: [],
       description: "",
       availability: enabled ? "ready" : "retired",
@@ -96,11 +96,15 @@ test("通用调用保留多模态素材和扩展参数，明暗及窄屏可用",
     .getByLabel("模型参数 JSON")
     .fill('{"temperature":0.3,"custom_extension":{"quality":"high"}}');
   await page.getByRole("button", { name: "提交任务", exact: true }).click();
+  await expect(page.getByText(/接口未确认参数 custom_extension/)).toBeVisible();
+  expect(submitted).toBeUndefined();
+  await page.getByLabel("模型参数 JSON").fill('{"temperature":0.3}');
+  await page.getByRole("button", { name: "提交任务", exact: true }).click();
   await expect(page.getByText("标准接口返回的文本")).toBeVisible();
   expect(submitted.messages[0].parts).toEqual([
     { type: "image", resource_id: "input-once" },
   ]);
-  expect(submitted.parameters.custom_extension.quality).toBe("high");
+  expect(submitted.parameters).toEqual({temperature:0.3});
   for (const width of [1440, 390])
     for (const theme of ["light", "dark"]) {
       await page.setViewportSize({ width, height: 900 });

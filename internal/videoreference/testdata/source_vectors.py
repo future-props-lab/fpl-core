@@ -9,8 +9,8 @@ from urllib.parse import urlsplit
 from uuid import UUID
 
 root=Path(__file__).resolve().parents[3]
-provider=root/"python/dsh_core_worker/extracted/apps/model_service/providers/temporary_media.py"
-outbound=root/"python/dsh_core_worker/extracted/runtime/http/outbound_urls.py"
+provider=root/"maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers/temporary_media.py"
+outbound=root/"maintenance/reference-python/dsh_core_worker/extracted/runtime/http/outbound_urls.py"
 scope={"Path":Path,"urlsplit":urlsplit,"json":json,"re":re,"ipaddress":ipaddress,"uuid4":lambda:UUID("12345678-1234-4234-9234-123456789abc")}
 functions={"_temporary_filename","_validated_result_url","_tempfile_download_url","_is_loopback","_normalize_provider_url","normalize_provider_base_url"}
 constants={"MAX_RESPONSE_BYTES","TEMPFILE_UPLOAD_URL","LOOPBACK_HOSTS"}

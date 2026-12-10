@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 func scriptPlan(t *testing.T, source string) protocol.AssistantScriptPlan {

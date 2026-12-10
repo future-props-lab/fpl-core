@@ -16,12 +16,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/future-props-lab/fpl-core/client"
 	"github.com/future-props-lab/fpl-core/internal/catalog"
 	"github.com/future-props-lab/fpl-core/internal/identity"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/internal/tenants"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/core-client"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 type nativeImageFixture struct {
@@ -208,7 +208,7 @@ func TestStandardImageRejectionAndUnknownResultNeverRetry(t *testing.T) {
 		t.Run(fmt.Sprint(status), func(t *testing.T) {
 			f := newNativeImageFixture(t, func(w http.ResponseWriter, r *http.Request, f *nativeImageFixture) {
 				w.WriteHeader(status)
-				fmt.Fprint(w, `{"error":{"message":"private-provider-detail"}}`)
+				fmt.Fprint(w, `{"error":{"message":"seconds must be 4 to 15; api_key=sk-PRIVATE-PROVIDER"}}`)
 			})
 			task, e := f.sdk.Submit(context.Background(), f.session.Token, f.input)
 			if e != nil {
@@ -226,7 +226,7 @@ func TestStandardImageRejectionAndUnknownResultNeverRetry(t *testing.T) {
 				t.Fatal("unknown request replayed", e)
 			}
 			raw, _ := json.Marshal(out.Public())
-			if bytes.Contains(raw, []byte("private-provider-detail")) {
+			if bytes.Contains(raw, []byte("PRIVATE-PROVIDER")) || !bytes.Contains(raw, []byte("4 to 15")) {
 				t.Fatal("private error leaked")
 			}
 		})

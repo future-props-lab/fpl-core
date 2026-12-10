@@ -3,6 +3,21 @@
   "sha256": "2f1d054e9005b7e2dbc422fb54b49bb851202a257d1805fdb008b11998e57aab",
   "models": {
     "minimax_h3_adl_int8_1080p": {
+      "supported_modes": [
+        "reference"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "audio": [
+          "audio/mpeg",
+          "audio/wav",
+          "audio/flac"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -46,6 +61,21 @@
       "prompt_required": true
     },
     "minimax_h3_adl_int8": {
+      "supported_modes": [
+        "reference"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "audio": [
+          "audio/mpeg",
+          "audio/wav",
+          "audio/flac"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -89,6 +119,21 @@
       "prompt_required": true
     },
     "minimax_h3_zm_u24": {
+      "supported_modes": [
+        "reference"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "audio": [
+          "audio/mpeg",
+          "audio/wav",
+          "audio/flac"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -136,6 +181,22 @@
       "prompt_required": true
     },
     "minimax_h3_image_audio_to_video_v2_15s": {
+      "supported_modes": [
+        "reference",
+        "text"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "audio": [
+          "audio/mpeg",
+          "audio/wav",
+          "audio/flac"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -181,6 +242,21 @@
       "prompt_required": true
     },
     "minimax_h3_zm_u30": {
+      "supported_modes": [
+        "reference"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "audio": [
+          "audio/mpeg",
+          "audio/wav",
+          "audio/flac"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -228,6 +304,20 @@
       "prompt_required": true
     },
     "minimax_h3_zm_nono": {
+      "supported_modes": [
+        "reference"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "audio": [
+          "audio/mpeg",
+          "audio/wav"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -364,6 +454,16 @@
       "prompt_required": false
     },
     "minimax_h3_lightx2v_v5_15s": {
+      "supported_modes": [
+        "reference"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -411,6 +511,10 @@
       "prompt_required": true
     },
     "minimax_h3_lightx2v_no_pic": {
+      "supported_modes": [
+        "text"
+      ],
+      "reference_mime_types": {},
       "kind": "video",
       "fields": {
         "duration": {
@@ -458,6 +562,16 @@
       "prompt_required": true
     },
     "minimax_h3_lightx2v": {
+      "supported_modes": [
+        "frames"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -505,6 +619,22 @@
       "prompt_required": true
     },
     "minimax_h3_803": {
+      "supported_modes": [
+        "reference",
+        "text"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "audio": [
+          "audio/mpeg",
+          "audio/wav",
+          "audio/flac"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -564,6 +694,22 @@
       "prompt_required": true
     },
     "minimax_h3_image_audio_to_video_v2": {
+      "supported_modes": [
+        "reference",
+        "text"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "audio": [
+          "audio/mpeg",
+          "audio/wav",
+          "audio/flac"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -611,6 +757,16 @@
       "prompt_required": true
     },
     "minimax_h3_lightx2v_v5": {
+      "supported_modes": [
+        "reference"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -661,6 +817,17 @@
       "prompt_required": true
     },
     "minimax_h3_802": {
+      "supported_modes": [
+        "reference",
+        "text"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -720,6 +887,20 @@
       "prompt_required": true
     },
     "minimax_h3_zm_u22": {
+      "supported_modes": [
+        "reference"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "audio": [
+          "audio/mpeg",
+          "audio/wav"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -765,6 +946,20 @@
       "prompt_required": true
     },
     "wan2.2animate-v4-motion_retargeting": {
+      "supported_modes": [
+        "reference"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "video": [
+          "video/mp4",
+          "video/webm"
+        ]
+      },
       "kind": "video",
       "fields": {
         "resolution": {
@@ -799,6 +994,21 @@
       "prompt_required": false
     },
     "minimax_h3_zm_u08": {
+      "supported_modes": [
+        "reference"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "audio": [
+          "audio/mpeg",
+          "audio/wav",
+          "audio/flac"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -846,6 +1056,16 @@
       "prompt_required": true
     },
     "minimax_h3_801": {
+      "supported_modes": [
+        "reference"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -905,6 +1125,20 @@
       "prompt_required": true
     },
     "minimax_h3_zm_titi": {
+      "supported_modes": [
+        "reference"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "video": [
+          "video/mp4",
+          "video/webm"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -940,6 +1174,10 @@
       "prompt_required": true
     },
     "minimax_h3_z0901": {
+      "supported_modes": [
+        "text"
+      ],
+      "reference_mime_types": {},
       "kind": "video",
       "fields": {
         "duration": {
@@ -989,6 +1227,17 @@
       "prompt_required": true
     },
     "minimax_h3_804": {
+      "supported_modes": [
+        "reference",
+        "text"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -1052,6 +1301,21 @@
       "prompt_required": true
     },
     "minimax_h3_image_audio_to_video": {
+      "supported_modes": [
+        "reference"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "audio": [
+          "audio/mpeg",
+          "audio/wav",
+          "audio/flac"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -1091,6 +1355,22 @@
       "prompt_required": false
     },
     "minimax_h3_805": {
+      "supported_modes": [
+        "reference",
+        "text"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "audio": [
+          "audio/mpeg",
+          "audio/wav",
+          "audio/flac"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -1154,6 +1434,20 @@
       "prompt_required": true
     },
     "minimax_h3_zm_titim": {
+      "supported_modes": [
+        "reference"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "video": [
+          "video/mp4",
+          "video/webm"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -1195,6 +1489,16 @@
       "prompt_required": true
     },
     "minimax_h3_b99_002": {
+      "supported_modes": [
+        "frames"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {
@@ -1239,6 +1543,16 @@
       "prompt_required": true
     },
     "minimax_h3_z0902": {
+      "supported_modes": [
+        "reference"
+      ],
+      "reference_mime_types": {
+        "image": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ]
+      },
       "kind": "video",
       "fields": {
         "duration": {

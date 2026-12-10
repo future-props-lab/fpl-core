@@ -14,7 +14,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/execution"
 	"github.com/future-props-lab/fpl-core/internal/identity"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 type authorityProbeDriver struct {

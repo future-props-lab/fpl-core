@@ -7,6 +7,8 @@ import { isAbsolute, sep, dirname } from "node:path";
 import { promisify } from "node:util";
 const execute = promisify(execFile);
 const engineEnvironmentKeys = [
+  "FPL_GALGAME_ENGINE_PYTHON",
+  "FPL_GALGAME_ENGINE_SCRIPT",
   "FPL_VIDEO_ENGINE_PYTHON",
   "FPL_VIDEO_ENGINE_SCRIPT",
   "FPL_VIDEO_ENGINE_TOOL_DIRECTORY",
@@ -120,7 +122,7 @@ export class NativeGoService {
       !state ||
       state.schema_version !== 1 ||
       state.runtime !== "go" ||
-      state.service !== (this.id === "core" ? "fpl-core" : this.id) ||
+      state.service !== this.id ||
       state.data_root_sha256 !==
         createHash("sha256").update(root).digest("hex") ||
       typeof state.instance !== "string" ||

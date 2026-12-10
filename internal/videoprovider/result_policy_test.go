@@ -41,7 +41,7 @@ func TestResultOriginalMediaAndPublicIPVectors(t *testing.T) {
 		t.Fatal("missing source policy vectors")
 	}
 	for name, want := range fixture.Source {
-		raw, e := os.ReadFile(filepath.Join("../../python/dsh_core_worker/extracted/apps/model_service/generation", name))
+		raw, e := os.ReadFile(filepath.Join("../../maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/generation", name))
 		if e != nil {
 			t.Fatal(e)
 		}

@@ -29,7 +29,6 @@ function fixture() {
       executable: "bin/fpl-presentation",
       web_root: "web",
       source_revisions: {
-        "fpl-kit": "1".repeat(40),
         "fpl-core": "2".repeat(40),
         "presentation-workshop": "3".repeat(40),
       },
@@ -188,7 +187,7 @@ test("media unpack publishes only the declared provider and tools as executable,
   const { manifest: base } = fixture();
   const files = Object.fromEntries(
     [
-      "bin/fpl-core",
+      "bin/fpl-presentation",
       "web/index.html",
       "engines/agent/engine.py",
       "engines/agent/pyproject.toml",
@@ -202,9 +201,9 @@ test("media unpack publishes only the declared provider and tools as executable,
   const bytes = zipSync(files);
   const manifest = nativeServiceManifestSchema.parse({
     ...base,
-    id: "core",
-    package: "@dsh-plugin-fpl/dsh-core",
-    executable: "bin/fpl-core",
+    id: "dsh-presentation-workshop",
+    package: "@dsh-plugin-fpl/dsh-presentation-workshop",
+    executable: "bin/fpl-presentation",
     engines: [
       {
         kind: "agent",

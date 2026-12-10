@@ -107,7 +107,9 @@ try {
     };
     for await (const dispose of plugin.apply(ctx, {
       endpoint: "http://127.0.0.1:9",
-      serviceDirectory: temporary,
+      goExecutable: join(temporary,"application"),
+      goDataRoot: join(temporary,"data"),
+      manageService: true,
     }))
       cleanup.push(dispose);
     for (const dispose of cleanup.reverse()) await dispose();

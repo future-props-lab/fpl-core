@@ -8,7 +8,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/execution"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/internal/videoprovider"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 // RecoverObserved has no path to Prepare(new defaults), Upload or Submit. It

@@ -11,7 +11,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/future-props-lab/fpl-core/embedded"
+	"github.com/future-props-lab/fpl-core/packages/go/embedded"
 )
 
 func run(ctx context.Context, args []string) error {

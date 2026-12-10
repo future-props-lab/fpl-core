@@ -9,9 +9,9 @@ import (
 	"reflect"
 	"sort"
 
-	"github.com/future-props-lab/fpl-core/apphost"
-	"github.com/future-props-lab/fpl-core/apphost/assets"
-	"github.com/future-props-lab/fpl-core/apphost/sourceassets"
+	"github.com/future-props-lab/fpl-core/packages/go/apphost"
+	"github.com/future-props-lab/fpl-core/packages/go/apphost/assets"
+	"github.com/future-props-lab/fpl-core/packages/go/apphost/sourceassets"
 	"github.com/future-props-lab/fpl-core/maintenance/originals"
 	"github.com/future-props-lab/fpl-core/maintenance/publication"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"

@@ -3,7 +3,7 @@ package catalog
 import (
 	"context"
 
-	"github.com/future-props-lab/fpl-core/modelconfig"
+	"github.com/future-props-lab/fpl-core/packages/go/modelconfig"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/google/uuid"
 )

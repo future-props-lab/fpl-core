@@ -1,6 +1,6 @@
 package taskstore
 
-import "github.com/future-props-lab/fpl-core/protocol"
+import "github.com/future-props-lab/fpl-core/packages/go/protocol"
 
 func (t Task) Public() protocol.Task {
 	var problem *protocol.TaskError

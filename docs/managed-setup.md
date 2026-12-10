@@ -1,21 +1,11 @@
-# DSH 工坊连接与显式运行控制
+# DSH 原生工坊接入
 
-Core DSH 包提供进程内应用登记、工具与文件传输，不携带或启动独立 Core 服务。六个工坊各自连接自己的应用；普通账号、模型、任务和素材操作归应用公开接口。
+`@dsh-plugin-fpl/dsh-core` 提供 `ctx.dshCore`，本身不运行独立 Core 服务。六工坊各自拥有进程内 Core、账号、数据和端口。
 
-## 默认连接
+应用通过 `registerApplication`、`registerNativeTools` 注册能力，通过公共 DSH 传输交接文件；业务操作仍由工坊的公开接口鉴权和执行。连接模式需要本机应用 endpoint 与该应用明确签发的 plugin.json，凭据不进入页面或工具输出。
 
-`manageService` 默认为 false。默认凭据为 `~/Library/Application Support/FPL/dsh-<应用名>/plugin.json`；显式 credentialFile 优先，保持私有文件权限及 endpoint/token 验证。没有凭据时提示完成对应应用授权，不创建空账号，也不从旧共享服务回退。
+明确托管时使用 `manageService: true`，通过 `nativeGo` 指定 Go executable、既有 dataRoot 和 webRoot，或选择已安装且登记完整的原生 payload。旧 `serviceDirectory`、`installation`、`stateRoot`、`lockPython` 配置会明确报错。
 
-应用默认端口为视觉9361、剪辑9362、思绪9363、演示9364、Galgame9365、录音9366。明确指定 endpoint 仍须为受控本机地址。视觉 connectionFile 仅在调用方显式指定时读取，旧全局连接文件不参与默认选择。
+启用只登记应用与探测就绪状态；业务请求前才按需启动。停用和解除注册只解绑，不停止应用。显式停止经工坊保存屏障，遇到未保存编辑或未知任务须处理后再执行。安装只准备程序和引擎，初始化必须显式选择；修复不创建替代账号，不覆盖既有数据。
 
-## 显式启停
-
-需要管理时明确选择应用程序及其已初始化的数据根。提供方公开 CLI 验证实例、保存与任务状态；未知启动结果继续查询原尝试，不并发启动另一份。停止失败保留现有程序及数据，不能强杀或伪造保存确认。
-
-插件停用和卸载只注销能力，不停止应用、不取消任务。旧 Core endpoint、全局配对、setup.install 和 Host 全局安装授权入口均不属于当前连接合同。历史实例只作为离线恢复材料。
-
-## 验收与分发
-
-Core 与六工坊实际 tarball 在隔离真实 DSH profile 验证；HTTP 业务提供方使用明确标注的测试夹具。当前测试入口为 `pnpm test:harness`，需先生成并登记本次实际包；结果不能替代真实账号的源码/App 数据验收。
-
-提交、发布、正式安装及用户 profile 修改按当次授权执行。参考[API](api.md)、[存储](storage.md)和各工坊提供方文档。
+公共调用示例见 `examples/consumer.ts`，实际六工坊接入见各自 `src/index.mjs`。验证范围见 [全面迁移验证](../.agent-workbench/verification/core-forward-20261210.md)。

@@ -70,7 +70,7 @@ FPL Core 提供公共模型、智能体、任务与资源能力，本地模型�
 
 按对应工坊的 README 启动应用。源码和 App 使用该工坊的同一份 Library 数据，Core 能力随应用进程运行。
 
-本仓库的 `pnpm start` 不再启动独立 Core。维护连接层可运行 `pnpm build:connector`、`pnpm typecheck`、`pnpm test:connector`；独立模型与任务操作请在目标工坊中完成。
+本仓库只发布公共库与连接器，不提供独立 Core 启动命令。维护连接层可运行 `pnpm build:connector`、`pnpm typecheck`、`pnpm test:connector`；独立模型与任务操作请在目标工坊中完成。
 
 DSH 包仍使用 `@dsh-plugin-fpl/dsh-core` 名称，供现有工坊注入 `ctx.dshCore`；它提供应用注册、原生工具、各工坊生命周期和 DSH 文件传输。旧 Core endpoint、配对凭据及统一账号服务配置已退役，不能作为正常运行入口。迁移保全的旧实例数据保持离线，不能当作新账号初始化来源。
 
@@ -78,8 +78,9 @@ DSH 包仍使用 `@dsh-plugin-fpl/dsh-core` 名称，供现有工坊注入 `ctx.
 
 | 入口 | 内容 |
 | --- | --- |
-| [使用、运行与维护](docs/usage-and-maintenance.md) | 独立服务、看板、账号、存储与 DSH 接入 |
-| [产品内嵌 Core](docs/embedded.md) | 工坊中的公共 Python 包与 UI |
+| [使用、运行与维护](docs/usage-and-maintenance.md) | 工坊内运行、账号、存储与 DSH 接入 |
+| [产品内嵌 Core](docs/embedded.md) | 工坊中的公共 Go 库与 UI |
+| [当前架构与目录](docs/current-architecture.md) | 公共包真实位置、职责与启动边界 |
 | [能力盘点](docs/scope.md) | 支持协议、本地模型与运行条件 |
 | [API 契约](docs/api.md) | 公共 HTTP、任务与资源接口 |
 | [集成中心](docs/integrations.md) | 工具 API、MCP、Skill 和外部连接 |

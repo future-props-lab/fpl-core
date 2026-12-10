@@ -1,7 +1,3 @@
-"""Compatibility entry for the expanded public-protocol workshop acceptance."""
-
-from verify_workshops_accounts import main
-import asyncio
-
-if __name__ == "__main__":
-    asyncio.run(main())
+"""Verify current independent embedded Go workshops."""
+from verify_embedded_workshops import main
+if __name__=='__main__':main()

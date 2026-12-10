@@ -14,3 +14,9 @@ test('invalid drafts remain intact for review; unavailable storage propagates in
  assert.throws(()=>readStudioDraft({getItem:()=>raw},'draft'),/原记录已保留/);
  assert.throws(()=>writeStudioDraft({setItem(){throw Error('quota');}},'draft',draft()),/quota/);
 });
+test('per-model parameter history and manual material choices survive reload without changing pending requests',()=>{
+ const values=new Map();const storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
+ const value={...draft(),parameterMemory:{'["p","a","video"]':'{"duration":6}','["p","b","video"]':'{"duration":12}'},omittedMedia:['reference']};
+ writeStudioDraft(storage,'draft',value);assert.deepEqual(readStudioDraft(storage,'draft'),value);
+ assert.throws(()=>readStudioDraft({getItem:()=>JSON.stringify({...value,parameterMemory:{a:42}})},'draft'),/原记录已保留/);
+});

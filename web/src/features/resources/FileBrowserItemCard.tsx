@@ -158,9 +158,7 @@ export function FileBrowserItemCard({
                 onClick={() => startEdit("remove", item)}
               >
                 <Trash2 size={15} />
-                {item.attachment
-                  ? "从项目移除"
-                  : item.type === "folder"
+                {item.type === "folder"
                     ? "删除空文件夹"
                     : item.source === "core"
                       ? "从文件管理移除"

@@ -2,15 +2,15 @@
   "python": "3.13.15",
   "pydantic": "2.14.4",
   "source_sha256": {
-    "python/dsh_core_worker/generation_catalog.py": "7a777c40253113b2c7932852d9e30f71db2a531c7bd128649b4d74d1205bbe89",
-    "python/dsh_core_worker/extracted/apps/model_service/providers/autodl_workflows.py": "1a47526648442eeef342dfad37b6cb3c49d195c0984b8e9e43e9b1431656a16a",
-    "python/dsh_core_worker/extracted/apps/model_service/providers/seedance_parameters.py": "c7d547f9032b1346b91c895d86f992b3fd0b53d35b7c80290af751db1973bcc6",
-    "python/dsh_core_worker/extracted/apps/model_service/providers/volcengine_image.py": "217f4a0ae52200afe83f6d23471abd89c96dc81b472cdb4b585f67c05c2b503c",
-    "python/dsh_core_worker/extracted/apps/model_service/providers/zealman_workflows.py": "c30836cb401e2b1fad906ae4abfc553a0f2babe796a32e921e08b08b3c2cf8b3",
-    "python/dsh_core_worker/extracted/contracts/model_service/schemas/video_capabilities.py": "1cacc53522497c8d3a8b8651ba2d56092eb86155f87d46b553dcf956d52f478a",
-    "python/dsh_core_worker/extracted/contracts/model_service/workflow_video.py": "a0120da5b9adeecf956dfc0df22a86d73f9dfbf058c91037f9b0ab2658d650ab"
+    "maintenance/reference-python/dsh_core_worker/generation_catalog.py": "7a777c40253113b2c7932852d9e30f71db2a531c7bd128649b4d74d1205bbe89",
+    "maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers/autodl_workflows.py": "1a47526648442eeef342dfad37b6cb3c49d195c0984b8e9e43e9b1431656a16a",
+    "maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers/seedance_parameters.py": "c7d547f9032b1346b91c895d86f992b3fd0b53d35b7c80290af751db1973bcc6",
+    "maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers/volcengine_image.py": "217f4a0ae52200afe83f6d23471abd89c96dc81b472cdb4b585f67c05c2b503c",
+    "maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers/zealman_workflows.py": "c30836cb401e2b1fad906ae4abfc553a0f2babe796a32e921e08b08b3c2cf8b3",
+    "maintenance/reference-python/dsh_core_worker/extracted/contracts/model_service/schemas/video_capabilities.py": "1cacc53522497c8d3a8b8651ba2d56092eb86155f87d46b553dcf956d52f478a",
+    "maintenance/reference-python/dsh_core_worker/extracted/contracts/model_service/workflow_video.py": "a0120da5b9adeecf956dfc0df22a86d73f9dfbf058c91037f9b0ab2658d650ab"
   },
-  "generator_sha256": "96bd03f2b06c7d4d0bda0559aa6803bf86eeb4fe1566753a7cd222ded5b1988c",
+  "generator_sha256": "cd46d45d55baff383a43cf073f67dd5e4c7527cb55ea07fe595f7e4f871af57a",
   "templates": {
     "volcengine_image": {
       "doubao-seedream-4-5-251128": [

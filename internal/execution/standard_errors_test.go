@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	openai "github.com/openai/openai-go/v4"
 	"strings"
 	"testing"

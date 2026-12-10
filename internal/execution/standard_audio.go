@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	openai "github.com/openai/openai-go/v4"
 	"github.com/openai/openai-go/v4/packages/param"
 )

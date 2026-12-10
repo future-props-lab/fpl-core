@@ -10,6 +10,8 @@ export type StudioDraft = {
   version: 1;
   prompt: string;
   parameters: string;
+  parameterMemory?: Record<string, string>;
+  omittedMedia?: string[];
   modelId: string;
   capability: string;
   media: StudioMedia[];
@@ -37,6 +39,8 @@ export function readStudioDraft(
       value.capability,
       value.taskId,
     ].some((x) => typeof x !== "string") ||
+    (value.parameterMemory != null && (typeof value.parameterMemory !== "object" || Array.isArray(value.parameterMemory) || Object.values(value.parameterMemory).some(v => typeof v !== "string"))) ||
+    (value.omittedMedia != null && (!Array.isArray(value.omittedMedia) || value.omittedMedia.some(v => typeof v !== "string"))) ||
     !Array.isArray(value.media) ||
     value.media.some(
       (x) =>

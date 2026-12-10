@@ -8,7 +8,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 func TestGenerationReferenceRulesMatchOwnedSourceFunction(t *testing.T) {
@@ -26,7 +26,7 @@ func TestGenerationReferenceRulesMatchOwnedSourceFunction(t *testing.T) {
 	if json.Unmarshal(raw, &fixture) != nil || len(fixture.Cases) != 20 {
 		t.Fatal("rule fixture")
 	}
-	source, err := os.ReadFile("../../python/dsh_core_worker/extracted/apps/model_service/providers/visual_reference_rules.py")
+	source, err := os.ReadFile("../../maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers/visual_reference_rules.py")
 	if err != nil {
 		t.Fatal(err)
 	}

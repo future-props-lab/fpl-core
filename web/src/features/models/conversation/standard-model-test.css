@@ -466,6 +466,30 @@
   width: 70px;
   position: relative;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.standard-model-test .studio-reference-participation {
+  order: 2;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 5px;
+  font-size: 10px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.standard-model-test .studio-reference-participation input { margin: 0; accent-color: var(--accent); }
+.standard-model-test .studio-image-controls input:not([type="checkbox"]) {
+  width: min(160px, 50%);
+  min-width: 0;
+  height: 32px;
+  padding: 5px 8px;
+  border: 1px solid var(--studio-line);
+  border-radius: 7px;
+  background: var(--studio-soft);
+  color: var(--text);
+  font: inherit;
 }
 .standard-model-test .studio-reference > img,
 .standard-model-test .studio-reference > .studio-file-icon {

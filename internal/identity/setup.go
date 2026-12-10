@@ -13,7 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/future-props-lab/fpl-core/internal/secrets"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
@@ -28,10 +28,10 @@ type Setup struct {
 
 var setupID = regexp.MustCompile(`^[a-f0-9]{32}$`)
 var setupChallenge = regexp.MustCompile(`^[a-f0-9]{64}$`)
-var setupApplications = map[string]bool{"dsh-visual-workshop": true, "dsh-video-editor": true, "dsh-presentation-workshop": true, "dsh-thought-workshop": true}
+var setupApplications = map[string]bool{"dsh-visual-workshop": true, "dsh-video-editor": true, "dsh-presentation-workshop": true, "dsh-thought-workshop": true, "dsh-galgame-workshop": true, "dsh-audio-annotation": true}
 
 func validateSetupRequest(q protocol.SetupRequest) error {
-	if strings.TrimSpace(q.Profile) == "" || utf8.RuneCountInString(q.Profile) > 120 || !setupChallenge.MatchString(q.Challenge) || len(q.Applications) > 4 {
+	if strings.TrimSpace(q.Profile) == "" || utf8.RuneCountInString(q.Profile) > 120 || !setupChallenge.MatchString(q.Challenge) || len(q.Applications) > 6 {
 		return fault.New(422, "validation", "安装授权请求无效")
 	}
 	if q.ExpectedAccount != nil && (*q.ExpectedAccount == "" || len(*q.ExpectedAccount) > 100) {

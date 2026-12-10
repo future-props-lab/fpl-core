@@ -12,7 +12,7 @@ import sys
 if sys.version_info[:2] != (3, 13):
     raise SystemExit("Use the source Python 3.13 runtime for public-address semantics")
 root = Path(__file__).resolve().parents[3]
-source = root / "python/dsh_core_worker/extracted/apps/model_service/generation"
+source = root / "maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/generation"
 scope = {"ipaddress": ipaddress}
 for name, functions in (("media.py", {"generated_type"}), ("result_urls.py", {"_is_public", "_is_synthetic"})):
     tree = ast.parse((source/name).read_text())

@@ -20,7 +20,7 @@ def test_provider_regressions(twp_evidence):
         for kind, command in zip(["python", "node"], commands):
             log = OUT / (repo.name + "-" + kind + ".log")
             with log.open("w") as stream:
-                result = subprocess.run(command, cwd=repo, env={**os.environ, "PYTHONPATH": str(repo / "python")},
+                result = subprocess.run(command, cwd=repo, env={**os.environ, "PYTHONPATH": str(repo / "maintenance/reference-python")},
                     stdout=stream, stderr=subprocess.STDOUT, timeout=300)
             codes.append(result.returncode)
         return {"plugin": repo.name, "python": codes[0], "node": codes[1]}

@@ -1,26 +1,13 @@
 # 目录导航
 
-| 目录 | 用途 |
-| --- | --- |
-| `apphost/` | 应用宿主公共能力 |
-| `client/` | 公开 Go 客户端 |
-| `cmd/` | Go 命令入口 |
-| `internal/` | Go 内部实现与测试 |
-| `protocol/` | 公开协议类型 |
-| `python/` | 公共 Python 包及其测试 |
-| `packages/` | 公共 UI、桌面运行库等版本化包 |
-| `web/` | Core 看板 |
-| `desktop/` | Core 桌面入口 |
-| `src/` | DSH 连接层 |
-| `locale/` | 本地化文案 |
-| `scripts/` | 构建、打包与验证脚本 |
-| `tests/` | 连接层及集成测试 |
-| `examples/` | 公开调用示例 |
-| `.agent-workbench/maintenance/extraction/` | 历史来源和提取清单 |
-| `lib/` | 已有的连接层构建输出 |
+当前源码布局、职责与依赖方向见 [模块与构建入口](system/component-layout.md)。
 
-根目录保留工具配置、锁文件、README 与 AGENTS；协作规则按本仓库 AGENTS 指定的入口读取。依赖、运行环境及可再生成缓存在编辑器中默认隐藏，不改变实际存储位置。
+- `packages/go/`：真实公共 Go 库；`internal/`：提供方内部实现。
+- `packages/js/`：公共 UI、设计组件、SDK 与宿主运行库；`web/`：公共 UI 的源码与库构建配置。
+- `src/`：DSH 连接器；`engines/`：隔离执行引擎。
+- `cmd/fpl-core-maintenance/`、`maintenance/`：显式维护与冻结来源事实。
+- `contracts/`：维护中的 HTTP 契约；`scripts/`、`tests/`：构建与验收。
+- `examples/`：公共接口消费示例与设计预览；`lib/`：可再生成连接器输出。
+- `.agent-workbench/`：规则、实现说明、维护事实和验证证据。
 
-Go 身份事实与显式迁入说明见 [docs/go-identity.md](../docs/go-identity.md)，验证见 [verification/go-identity.md](verification/go-identity.md)。
-
-任务回执与分块校验见 [docs/go-task-recovery.md](../docs/go-task-recovery.md)，验证见 [verification/go-task-recovery.md](verification/go-task-recovery.md)。
+身份与显式迁入见 [Go 身份](../docs/go-identity.md)，任务恢复见 [任务回执](../docs/go-task-recovery.md)。目录迁移验收见 [全面迁移验证](verification/core-forward-20261210.md)。

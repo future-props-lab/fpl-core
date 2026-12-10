@@ -13,7 +13,7 @@ test('application artifacts stream and survive adapter recreation; tampering and
 
 test('unmanaged app reads canonical Library credentials and never resumes stale managed records',async t=>{
  const {service,root}=await fixture(t);const records=join(root,'records');await mkdir(records,{recursive:true});await writeFile(join(records,'dsh-video-editor.json'),'corrupt obsolete record');
- service.manageLocalService({id:'dsh-video-editor',endpoint:'http://127.0.0.1:9362',installation:new URL('file:///not-selected.json')});
+ service.manageLocalService({id:'dsh-video-editor',endpoint:'http://127.0.0.1:9362'});
  assert.equal((await service.localServiceConfiguration('dsh-video-editor')).credentialFile,join(homedir(),'Library/Application Support/FPL/dsh-video-editor/plugin.json'));
  assert.equal((await service.invoke({method:'setup.resume',params:{id:'dsh-video-editor'}})).error.code,'application_control_external');
  assert.equal((await service.invoke({method:'setup.status',params:{}})).value[0].mode,'external');

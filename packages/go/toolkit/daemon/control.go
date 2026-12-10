@@ -103,6 +103,7 @@ func (c *Control) serveControl(w http.ResponseWriter, r *http.Request, hooks Hoo
 	jsonio.Write(w, 200, c.state(r.Context()))
 	hooks.Stop()
 }
+
 type callOptions struct{ Discard bool }
 
 func call(ctx context.Context, r record, action string, options ...callOptions) (State, error) {

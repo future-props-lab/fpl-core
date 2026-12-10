@@ -3,7 +3,7 @@ package generationcatalog
 import (
 	_ "embed"
 	"encoding/json"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 // Public, pinned adapter declarations only. Never read a gateway database or
@@ -15,11 +15,13 @@ var modelHubDeclarations []byte
 func modelHubTemplate(slug string) (protocol.GenerationOption, bool, error) {
 	var document struct {
 		Models map[string]struct {
-			Kind           string          `json:"kind"`
-			Fields         json.RawMessage `json:"fields"`
-			Limits         map[string]int  `json:"reference_limits"`
-			Minimums       map[string]int  `json:"reference_minimums"`
-			PromptRequired bool            `json:"prompt_required"`
+			Kind           string              `json:"kind"`
+			Fields         json.RawMessage     `json:"fields"`
+			Limits         map[string]int      `json:"reference_limits"`
+			Minimums       map[string]int      `json:"reference_minimums"`
+			Modes          []string            `json:"supported_modes"`
+			Formats        map[string][]string `json:"reference_mime_types"`
+			PromptRequired bool                `json:"prompt_required"`
 		}
 	}
 	if err := json.Unmarshal(modelHubDeclarations, &document); err != nil {
@@ -31,7 +33,7 @@ func modelHubTemplate(slug string) (protocol.GenerationOption, bool, error) {
 	}
 	// Native/legacy controls receive the confirmed media rules; richer controls
 	// use parameter_fields, including enums and optional workflow-only switches.
-	caps, _ := json.Marshal(map[string]any{"reference_limits": spec.Limits, "reference_minimums": spec.Minimums, "supported_modes": []string{"reference", "text"}, "resolutions": []string{}, "ratios": []string{}, "supports_duration": false, "supports_ratio": false, "supports_watermark": false, "supports_generate_audio": false, "supports_prompt": true, "prompt_required": spec.PromptRequired, "max_prompt_length": 20000, "reference_video_upload_configured": true})
+	caps, _ := json.Marshal(map[string]any{"reference_limits": spec.Limits, "reference_minimums": spec.Minimums, "supported_modes": spec.Modes, "reference_mime_types": spec.Formats, "resolutions": []string{}, "ratios": []string{}, "supports_duration": false, "supports_ratio": false, "supports_watermark": false, "supports_generate_audio": false, "supports_prompt": spec.PromptRequired, "prompt_required": spec.PromptRequired, "max_prompt_length": 20000, "reference_video_upload_configured": true})
 	return protocol.GenerationOption{Kind: "video", Sizes: []string{}, MaxReferenceImages: spec.Limits["image"], ParameterFields: spec.Fields, VideoCapabilities: caps}, true, nil
 }
 

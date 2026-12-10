@@ -62,7 +62,7 @@ func TestStatusDisplayMatchesActualSourceLocalRows(t *testing.T) {
 	// Run only the extracted async projection body with in-memory runtime/task
 	// facts. No old service import, database, local directory or inference occurs.
 	script := `import ast,asyncio,json,types
-tree=ast.parse(open('../../python/dsh_core_worker/web_routes.py').read())
+tree=ast.parse(open('../../maintenance/reference-python/dsh_core_worker/web_routes.py').read())
 node=next(n for n in ast.walk(tree) if isinstance(n,ast.AsyncFunctionDef) and n.name=='local_rows')
 result=[]
 for installed in [False,True]:

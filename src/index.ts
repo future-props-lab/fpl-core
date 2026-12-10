@@ -34,13 +34,13 @@ export class DshCore extends TypertRemoteService {
  manageLocalService(options:ManagedServiceOptions){
   if(options.id==='core')throw new SetupError('retired_core_service','Core 仅作为工坊内嵌库运行');
   const selected={...options,manageService:options.manageService===true};
-  if(selected.manageService&&!selected.nativeGo&&!selected.serviceDirectory)throw new SetupError('explicit_application_required','启停须明确选择本工坊的运行程序和既有数据；请通过工坊公开入口完成安装');
+  if(selected.manageService&&!selected.nativeGo)throw new SetupError('explicit_application_required','启停须明确选择本工坊的运行程序和既有数据；请通过工坊公开入口完成安装');
   const handle=this.runtime.register(selected);this.localServices.set(options.id,selected);return handle;
  }
  async localServiceConfiguration(id:string){
   if(id==='core')throw new SetupError('retired_core_service','独立 Core 已停用');
   if(!/^dsh-[a-z][a-z0-9-]{0,79}$/.test(id))throw new SetupError('service_id','服务标识无效');
-  const options=this.localServices.get(id),stateRoot=options?.nativeGo?.dataRoot||options?.stateRoot||join(homedir(),'Library/Application Support/FPL',id);
+  const options=this.localServices.get(id),stateRoot=options?.nativeGo?.dataRoot||join(homedir(),'Library/Application Support/FPL',id);
   return {stateRoot,credentialFile:join(stateRoot,'plugin.json')};
  }
  registerNativeTools(ctx:Context,specs:readonly NativeToolSpec[],request:(operation:{method:string;path:string},args:any,execution:WorkshopExecutionContext)=>Promise<any>){return registerNativeTools(ctx,specs,request)}

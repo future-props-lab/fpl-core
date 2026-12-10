@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/future-props-lab/fpl-core/internal/filebrowser"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 

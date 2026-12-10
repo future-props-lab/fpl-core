@@ -15,9 +15,9 @@ import (
 	"sync"
 	"unicode/utf8"
 
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
-	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 type Definition struct{ ID, Name, Prefix string }
@@ -51,9 +51,9 @@ func defaultConfig(instance string) Config {
 	return c
 }
 func allowedSettings() map[string]bool {
-	out := map[string]bool{"fpl_interview_codex_enabled": true, "fpl_interview_codex_executable": true}
+	out := map[string]bool{}
 	for _, d := range Definitions() {
-		for _, key := range []string{"fpl_code_agents_" + d.Prefix + "_enabled", "fpl_code_agents_" + d.Prefix + "_executable", "fpl_acceptance_" + d.Prefix + "_executable"} {
+		for _, key := range []string{"fpl_code_agents_" + d.Prefix + "_enabled", "fpl_code_agents_" + d.Prefix + "_executable"} {
 			out[key] = true
 		}
 	}
@@ -76,9 +76,6 @@ func checkSettings(settings map[string]json.RawMessage) error {
 			return fmt.Errorf("CLI 部署设置字段不归此组件管理")
 		}
 		if strings.HasSuffix(key, "_enabled") {
-			if string(bytes.TrimSpace(raw)) == "null" {
-				continue
-			}
 			var value bool
 			if json.Unmarshal(raw, &value) != nil || string(bytes.TrimSpace(raw)) == "null" {
 				return fmt.Errorf("CLI 启用设置无效")
@@ -109,15 +106,6 @@ func readConfig(root, instance string) (Config, error) {
 	}
 	if out.Schema != 1 || out.Instance != instance || out.Revision < 0 {
 		return out, fmt.Errorf("CLI 设置归属或版本不匹配")
-	}
-	// The generic ACP connection was added after schema 1 shipped. Project
-	// its disabled defaults only when both new keys are absent; never repair
-	// missing legacy settings, partially written ACP settings, or the source file.
-	_, hasEnabled := out.Settings["fpl_code_agents_acp_enabled"]
-	_, hasExecutable := out.Settings["fpl_code_agents_acp_executable"]
-	if out.Settings != nil && !hasEnabled && !hasExecutable {
-		out.Settings["fpl_code_agents_acp_enabled"] = json.RawMessage("false")
-		out.Settings["fpl_code_agents_acp_executable"] = json.RawMessage(`""`)
 	}
 	return out, checkSettings(out.Settings)
 }
@@ -161,7 +149,7 @@ func (r *Runtime) Snapshot() (Config, error) {
 	return readConfig(r.root, r.instance)
 }
 
-// Save changes only this component's declared settings and preserves legacy
+// Save changes only this component's declared settings and preserves current
 // enable/null/path fields. A stale probe cannot overwrite a concurrent change.
 func (r *Runtime) save(c Config) error {
 	r.mu.Lock()

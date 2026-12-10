@@ -11,9 +11,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
-	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 // DialogueSelection is a user's model choice, never an executable or deployment
@@ -58,10 +58,7 @@ func selectedPolicy(settings map[string]json.RawMessage, agent string) (string, 
 	if agent == "claude-code" {
 		prefix = "claude"
 	}
-	keys := []string{"fpl_code_agents_" + prefix + "_enabled", "fpl_code_agents_" + prefix + "_executable", "fpl_acceptance_" + prefix + "_executable"}
-	if agent == "codex" {
-		keys = append(keys, "fpl_interview_codex_enabled", "fpl_interview_codex_executable")
-	}
+	keys := []string{"fpl_code_agents_" + prefix + "_enabled", "fpl_code_agents_" + prefix + "_executable"}
 	selected := map[string]json.RawMessage{}
 	for _, key := range keys {
 		if value, ok := settings[key]; ok {

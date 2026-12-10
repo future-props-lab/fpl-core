@@ -29,7 +29,7 @@ func TestPinnedSourceTypedPrimitiveVectors(t *testing.T) {
 	if json.Unmarshal(raw, &fixture) != nil || fixture.Python != "3.13.15" || fixture.Pydantic != "2.14.4" || len(fixture.Cases) != 278 {
 		t.Fatal("pinned primitive fixture")
 	}
-	lock, e := os.ReadFile("../../python/uv.lock")
+	lock, e := os.ReadFile("../../maintenance/reference-python/uv.lock")
 	if e != nil {
 		t.Fatal(e)
 	}

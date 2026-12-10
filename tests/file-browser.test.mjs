@@ -29,9 +29,9 @@ test('a source failure is reported while the other source stays usable',async()=
  const {adapter}=fixture({'/v1/core/file-library?limit=200':()=>new Response('offline',{status:503})});
  const page=await adapter.browse({});assert(page.items.some(item=>item.name==='App file'));assert.match(page.warnings.join(' '),/503/);
 });
-test('native project folders and archived attachments are both navigable',async()=>{
+test('native project folders are navigable without legacy attachment discovery',async()=>{
  const {adapter}=fixture();const root=await adapter.browse({projectId:'p'});
- assert(root.items.some(item=>item.id==='snapshot'));
+ assert.deepEqual(root.items.map(item=>item.id),['inside']);
  const nested=await adapter.browse({projectId:'p',folderId:'inside'});
  assert.equal(nested.items[0].id,'native');assert.equal(nested.breadcrumbs[0].name,'Inside');
 });
@@ -39,9 +39,9 @@ test('moving to root uses the native root flag and the actual revision',async()=
  const {adapter,calls}=fixture();await adapter.move(browserFile({id:'f',revision:29},'application'),null);
  const call=calls.at(-1);assert.equal(call.path,'/v1/files/f');assert.deepEqual(JSON.parse(call.body),{expected_revision:29,folder_id:null,move_to_root:true});
 });
-test('removing a project attachment only detaches its reference',async()=>{
- const {adapter,calls}=fixture();const page=await adapter.browse({projectId:'p'});const item=page.items.find(item=>item.attachment);
- await adapter.remove(item);const call=calls.at(-1);assert.equal(call.path,'/v1/app/project-files');assert.equal(call.method,'DELETE');assert.deepEqual(JSON.parse(call.body),{project_id:'p',source:'core',source_id:'original'});
+test('project removal delegates only to its provider and unsupported removal does not call a legacy endpoint',async()=>{
+ const {adapter,calls}=fixture();const nested=await adapter.browse({projectId:'p',folderId:'inside'});
+ await assert.rejects(adapter.remove(nested.items[0]),/项目内解除/);assert(!calls.some(call=>call.path.includes('/v1/app/project-files')));
 });
 test('cross-source moves are rejected before any request',async()=>{
  const {adapter,calls}=fixture();await assert.rejects(adapter.move(browserFile({id:'a',revision:2},'core'),{...browserFile({id:'b',revision:3},'application'),type:'folder'}),/同一来源/);assert.equal(calls.length,0);

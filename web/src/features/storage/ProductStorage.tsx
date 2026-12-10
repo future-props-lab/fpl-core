@@ -21,7 +21,7 @@ export function ProductStorage() {
     <section className="page">
       <h1>设置</h1>
       <p>
-        <a href={coreUrl("/legacy-files")}>旧文件整理</a>
+        <a href={coreUrl("/files")}>文件管理</a>
       </p>
       <p>
         项目、素材和公共设置由本工坊统一管理。迁移数据前请退出工坊，并保留备份。

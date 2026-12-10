@@ -46,3 +46,33 @@ func TestPinnedModelHubParametersCoverVideoCatalogWithoutExampleMaterials(t *tes
 		t.Fatal("workflow quality mode confused with workshop input layout")
 	}
 }
+
+func TestWorldLineVideoModesAndFormatsMatchDeclaredInputSlots(t *testing.T) {
+	for _, tc := range []struct {
+		model  string
+		modes  string
+		prompt bool
+	}{
+		{"minimax_h3_lightx2v", "frames", true},
+		{"minimax_h3_b99_002", "frames", true},
+		{"minimax_h3_z0901", "text", true},
+		{"minimax_h3_803", "reference,text", true},
+		{"minimax_h3_801", "reference", true},
+		{"wan2.2animate-v4-motion_retargeting", "reference", false},
+		{"minimax_h3_image_audio_to_video", "reference", false},
+	} {
+		row, ok, err := StandardVideoTemplate(tc.model)
+		var caps struct {
+			Modes   []string            `json:"supported_modes"`
+			Prompt  bool                `json:"supports_prompt"`
+			Formats map[string][]string `json:"reference_mime_types"`
+		}
+		if err != nil || !ok || json.Unmarshal(row.VideoCapabilities, &caps) != nil ||
+			strings.Join(caps.Modes, ",") != tc.modes || caps.Prompt != tc.prompt {
+			t.Fatal(tc.model, string(row.VideoCapabilities), err)
+		}
+		if row.MaxReferenceImages > 0 && len(caps.Formats["image"]) == 0 {
+			t.Fatalf("%s is missing reference image MIME types", tc.model)
+		}
+	}
+}

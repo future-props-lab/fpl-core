@@ -3,7 +3,7 @@ package taskstore
 import (
 	"context"
 	"fmt"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 // ResourceImports reads only the tenant's committed original install receipts.

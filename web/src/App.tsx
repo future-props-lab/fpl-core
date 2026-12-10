@@ -1,6 +1,5 @@
 import { corePath, coreUrl, coreProduct } from "@platform/embedded";
 import { ConnectedWorkshop } from "@features/creative-workshop/ConnectedWorkshop";
-import { StoragePage } from "@features/storage/StoragePage";
 import {ProductStorage} from '@features/storage/ProductStorage';
 import { AccountsPage } from "@features/accounts/AccountsPage";
 import { SetupAuthorizationPage } from "@features/accounts/SetupAuthorizationPage";
@@ -38,9 +37,7 @@ const CodeAgentsPage = lazy(() =>
 );
 import type { StudioPage } from "@app/routes";
 import { Home } from "@features/home/CoreHome";
-import { LegacyFileCleanup } from "@features/resources/LegacyFileCleanup";
 import { ProductLibrary } from "@features/resources/ProductLibrary";
-import { Files } from "@features/resources/ResourcesPage";
 import { ApplicationsPage } from "@features/applications/ApplicationsPage";
 import type { IntegrationKind } from "@features/integrations/IntegrationCenterPage";
 const IntegrationCenterPage = lazy(() =>
@@ -66,15 +63,7 @@ const paths: Record<StudioPage, string> = {
 };
 export function App() {
   const account = useCoreAccount();
-  const [path, setPath] = useState(() => {
-    const current = corePath();
-    if (coreProduct() && current.split("?")[0] === "/project-files") {
-      const target = "/files" + location.search;
-      history.replaceState(null, "", coreUrl(target));
-      return target;
-    }
-    return current;
-  });
+  const [path, setPath] = useState(corePath);
   useEffect(() => {
     const sync = () => setPath(corePath());
     window.addEventListener("popstate", sync);
@@ -127,12 +116,10 @@ export function App() {
       >
         {path.split("?")[0] === "/setup/authorize" ? (
           <SetupAuthorizationPage />
-        ) : coreProduct() && path.split("?")[0] === "/legacy-files" ? (
-          <LegacyFileCleanup />
-        ) : coreProduct() && path.split("?")[0] === "/files" ? (
+                ) : path.split("?")[0] === "/files" ? (
           <ProductLibrary key={path} />
         ) : path.split("?")[0] === "/storage" ? (
-          coreProduct() ? <ProductStorage /> : <StoragePage />
+          <ProductStorage />
         ) : path.split("?")[0] === "/account" ? (
           <AccountsPage />
         ) : ["/creative-workshop", "/fpl-account"].includes(
@@ -203,7 +190,7 @@ export function App() {
             registerNavigationGuard={registerIntegrationGuard}
           />
         ) : page === "files" ? (
-          <Files />
+          <ProductLibrary />
         ) : (
           <Home navigate={navigate} />
         )}

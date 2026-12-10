@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/future-props-lab/fpl-core/apphost/dispatch"
+	"github.com/future-props-lab/fpl-core/packages/go/apphost/dispatch"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 

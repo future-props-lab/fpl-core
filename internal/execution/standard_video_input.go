@@ -7,10 +7,11 @@ import (
 	"math"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/future-props-lab/fpl-core/internal/generationcatalog"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
-	"github.com/future-props-lab/fpl-core/protocol"
 )
 
 type videoInputFile struct{ ID, Field string }
@@ -18,6 +19,16 @@ type videoInputFile struct{ ID, Field string }
 // Translate workshop input names without transmitting local resource IDs.
 // The declared arrays carry ordering; ResourceIDs is only the authorization set.
 func standardVideoInput(r protocol.Execution) (map[string]any, []videoInputFile, error) {
+	row, declared, err := generationcatalog.StandardVideoTemplate(r.Model)
+	if err != nil {
+		return nil, nil, err
+	}
+	firstFrameField := "input_reference"
+	if declared {
+		// The gateway groups multipart files by field before assigning image
+		// slots. Keep both frames in one ordered group.
+		firstFrameField = "image[]"
+	}
 	body := map[string]any{"model": r.Model, "prompt": r.Prompt}
 	files := []videoInputFile{}
 	used := map[string]bool{}
@@ -33,7 +44,7 @@ func standardVideoInput(r protocol.Execution) (map[string]any, []videoInputFile,
 		key, field string
 		single     bool
 	}{
-		{"first_frame_asset_id", "input_reference", true}, {"last_frame_asset_id", "image[]", true},
+		{"first_frame_asset_id", firstFrameField, true}, {"last_frame_asset_id", "image[]", true},
 		{"reference_asset_ids", "image[]", false}, {"audio_asset_ids", "audio[]", false}, {"video_asset_ids", "video[]", false},
 	} {
 		v, exists := r.Parameters[entry.key]
@@ -98,8 +109,8 @@ func standardVideoInput(r protocol.Execution) (map[string]any, []videoInputFile,
 			continue
 		case "model", "prompt", "input_reference", "file", "base_url", "api_key", "headers", "url":
 			return nil, nil, standardError("reserved_parameter", false)
-		case "duration":
-			k = "seconds"
+		case "seconds":
+			k = "duration"
 		case "workflow_mode":
 			k = "mode"
 		case "model_parameters":
@@ -108,24 +119,20 @@ func standardVideoInput(r protocol.Execution) (map[string]any, []videoInputFile,
 				return nil, nil, err
 			}
 			var fields map[string]any
-			if json.Unmarshal(raw, &fields) != nil || fields == nil {
+			decoder := json.NewDecoder(bytes.NewReader(raw))
+			decoder.UseNumber()
+			if decoder.Decode(&fields) != nil || fields == nil {
 				return nil, nil, standardError("invalid_input", false)
 			}
-			row, ok, err := generationcatalog.StandardVideoTemplate(r.Model)
-			if err != nil {
-				return nil, nil, err
-			}
-			var declared map[string]json.RawMessage
-			if !ok || json.Unmarshal(row.ParameterFields, &declared) != nil {
+			var fieldsByName map[string]json.RawMessage
+			if !declared || json.Unmarshal(row.ParameterFields, &fieldsByName) != nil {
 				return nil, nil, fault.New(422, "missing_parameter_declaration", "当前模型缺少已确认的专用参数声明")
 			}
 			for key, value := range fields {
-				if _, ok := declared[key]; !ok {
+				if _, ok := fieldsByName[key]; !ok {
 					return nil, nil, fault.New(422, "unknown_model_parameter", fmt.Sprintf("接口未确认参数 %s", key))
 				}
-				if key == "duration" {
-					key = "seconds"
-				} else if key == "workflow_mode" {
+				if key == "workflow_mode" {
 					key = "mode"
 				}
 				if err := set(key, value); err != nil {
@@ -165,18 +172,21 @@ func standardVideoInput(r protocol.Execution) (map[string]any, []videoInputFile,
 	if len(files) > 64 {
 		return nil, nil, fmt.Errorf("too many video reference files")
 	}
-	if err := validateDeclaredVideoParameters(r.Model, body); err != nil {
-		return nil, nil, err
+	if declared {
+		if err := validateDeclaredVideoParameters(row, body); err != nil {
+			return nil, nil, err
+		}
+	} else if duration, ok := body["duration"]; ok {
+		// Generic LiteLLM video submissions use seconds. The declared World
+		// Line workflows require duration and reject seconds at the gateway.
+		body["seconds"] = duration
+		delete(body, "duration")
 	}
 	return body, files, nil
 }
 
-func validateDeclaredVideoParameters(model string, body map[string]any) error {
-	row, ok, err := generationcatalog.StandardVideoTemplate(model)
-	if err != nil || !ok || len(row.ParameterFields) == 0 {
-		return err
-	}
-	var fields map[string]struct {
+func validateDeclaredVideoParameters(row protocol.GenerationOption, body map[string]any) error {
+	type fieldSpec struct {
 		Type     string
 		Label    string
 		Minimum  *float64
@@ -186,14 +196,33 @@ func validateDeclaredVideoParameters(model string, body map[string]any) error {
 		Required bool
 		Default  any
 	}
-	if err := json.Unmarshal(row.ParameterFields, &fields); err != nil {
-		return err
+	fields := map[string]fieldSpec{}
+	if len(row.ParameterFields) > 0 {
+		if err := json.Unmarshal(row.ParameterFields, &fields); err != nil {
+			return err
+		}
+		if _, supportsDuration := fields["duration"]; !supportsDuration && body["duration"] != nil {
+			return fault.New(422, "unsupported_video_duration", "当前视频工作流没有时长参数")
+		}
+	} else if len(row.WorkflowCapabilities) > 0 && string(row.WorkflowCapabilities) != "null" {
+		var workflow struct {
+			Parameters    map[string]fieldSpec
+			SupportsRatio bool `json:"supports_ratio"`
+		}
+		if err := json.Unmarshal(row.WorkflowCapabilities, &workflow); err != nil {
+			return err
+		}
+		for key, spec := range workflow.Parameters {
+			spec.Type = "number"
+			fields[key] = spec
+		}
+		if workflow.SupportsRatio {
+			fields["ratio"] = fieldSpec{Type: "string", Choices: []string{"16:9", "9:16", "4:3", "3:4", "1:1"}}
+		}
 	}
 	for key, spec := range fields {
 		field := key
-		if key == "duration" {
-			field = "seconds"
-		} else if key == "workflow_mode" {
+		if key == "workflow_mode" {
 			field = "mode"
 		}
 		value, exists := body[field]
@@ -201,6 +230,7 @@ func validateDeclaredVideoParameters(model string, body map[string]any) error {
 			if spec.Required && spec.Default == nil {
 				return fault.New(422, "missing_model_parameter", fmt.Sprintf("缺少必填参数 %s", key))
 			}
+			delete(body, field)
 			continue
 		}
 		invalid := false
@@ -251,9 +281,10 @@ func validateStandardVideoModel(r protocol.Execution, counts map[string]int, tot
 		return err
 	}
 	var caps struct {
-		Limits   map[string]int `json:"reference_limits"`
-		Minimums map[string]int `json:"reference_minimums"`
-		MaxBytes int64          `json:"max_reference_bytes"`
+		Limits         map[string]int `json:"reference_limits"`
+		Minimums       map[string]int `json:"reference_minimums"`
+		MaxBytes       int64          `json:"max_reference_bytes"`
+		PromptRequired bool           `json:"prompt_required"`
 	}
 	if len(row.ParameterFields) > 0 {
 		if json.Unmarshal(row.VideoCapabilities, &caps) != nil {
@@ -270,9 +301,10 @@ func validateStandardVideoModel(r protocol.Execution, counts map[string]int, tot
 		if json.Unmarshal(row.WorkflowCapabilities, &caps) != nil {
 			return standardError("invalid_model_declaration", false)
 		}
-		seconds, err := strconv.ParseFloat(fmt.Sprint(body["seconds"]), 64)
-		if err != nil || math.IsNaN(seconds) || math.IsInf(seconds, 0) || seconds < 4 || seconds > 15 {
-			return fault.New(422, "invalid_video_duration", "当前视频模型时长必须为4至15秒，请调整后重新提交")
+		caps.PromptRequired = true
+		seconds, err := strconv.Atoi(fmt.Sprint(body["duration"]))
+		if err != nil || seconds < 4 || seconds > 15 {
+			return fault.New(422, "invalid_video_duration", "当前视频模型时长必须为4至15之间的整数秒，请调整后重新提交")
 		}
 		for kind, count := range counts {
 			if count > caps.Limits[kind] {
@@ -283,6 +315,9 @@ func validateStandardVideoModel(r protocol.Execution, counts map[string]int, tot
 		if caps.MaxBytes > 0 && total > caps.MaxBytes {
 			return fault.New(413, "input_too_large", "参考素材总大小超过当前模型上限")
 		}
+	}
+	if caps.PromptRequired && strings.TrimSpace(r.Prompt) == "" {
+		return fault.New(422, "missing_model_prompt", "当前视频模型需要填写提示词")
 	}
 	return nil
 }

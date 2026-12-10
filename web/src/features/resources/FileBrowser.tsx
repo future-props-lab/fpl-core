@@ -628,9 +628,7 @@ function FileBrowserSession({
               <>
                 <p>{editor.item?.name}</p>
                 <p>
-                  {editor.item?.attachment
-                    ? "只移除本项目中的引用，原始文件会保留。"
-                    : editor.item?.type === "folder"
+                  {editor.item?.type === "folder"
                       ? "只能删除空文件夹。"
                       : editor.item?.source === "core"
                         ? "从文件管理中移除，已被项目引用的原件会保留。"

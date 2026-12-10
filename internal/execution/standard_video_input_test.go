@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -114,7 +114,7 @@ func TestStandardVideoInputRejectsUnownedAmbiguousAndConflictingParameters(t *te
 	}
 }
 func TestDeclaredWorkflowConstraintsFailBeforePaidCall(t *testing.T) {
-	request := protocol.Execution{Model: "U06-9图3音频-V5", Parameters: map[string]any{"duration": 2}}
+	request := protocol.Execution{Model: "U06-9图3音频-V5", Prompt: "移动镜头", Parameters: map[string]any{"duration": 2}}
 	if err := validateStandardVideoModel(request, map[string]int{}, 0); err == nil {
 		t.Fatal("accepted 2 second workflow")
 	}

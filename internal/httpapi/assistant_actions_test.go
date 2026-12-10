@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/future-props-lab/fpl-core/client"
+	"github.com/future-props-lab/fpl-core/packages/go/core-client"
 	"github.com/future-props-lab/fpl-core/internal/assistantaction"
 	"github.com/future-props-lab/fpl-core/internal/identity"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 func TestApprovedFileExecutesThroughBrowserAndScopedSDKOnlyOnce(t *testing.T) {

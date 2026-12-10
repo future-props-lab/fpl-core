@@ -7,7 +7,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 // The resource library cannot commit its metadata until io.Copy sees EOF. Check

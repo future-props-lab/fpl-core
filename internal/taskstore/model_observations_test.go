@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 func issuedObservedModel(t *testing.T, s *Store, id string) Task {

@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/future-props-lab/fpl-core/internal/catalog"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 func TestHTTPDriverDoesNotFollowRedirectOrExposeUpstreamError(t *testing.T) {

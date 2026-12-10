@@ -20,7 +20,7 @@ def native_demand():
     finally:
         # Provider commands own any daemon created by the Harness. No PID probing.
         failures = []
-        for app in [*reversed(f.application_ids), "_core"]:
+        for app in list(reversed(f.application_ids)):
             control = f.apps.get(app, {}).get("control")
             if control:
                 result = subprocess.run(
@@ -59,7 +59,6 @@ def test_native_demand(native_demand, version, twp_evidence):
             "FPL_HARNESS_SCENARIO": "native-demand",
             "FPL_HARNESS_VERSION": version,
             "FPL_NATIVE_MANIFEST": str(manifest),
-            "FPL_NATIVE_CORE_ORIGIN": f.apps["_core"]["origin"],
         },
         capture_output=True,
         text=True,

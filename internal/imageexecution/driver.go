@@ -8,7 +8,7 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/execution"
 	"github.com/future-props-lab/fpl-core/internal/modeldelivery"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"net/http"
 )
 

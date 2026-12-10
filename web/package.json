@@ -1,10 +1,10 @@
 {
-  "name": "@dsh-plugin-fpl/core-dashboard",
+  "name": "@fpl/core-ui-source",
   "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node ../scripts/prepare-assets.mjs && tsc --noEmit && vite build",
+    "build": "node ../scripts/prepare-assets.mjs && tsc --noEmit && vite build --config vite.library.config.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 
-	"github.com/future-props-lab/fpl-core/apphost/assets"
+	"github.com/future-props-lab/fpl-core/packages/go/apphost/assets"
 	"github.com/future-props-lab/fpl-core/internal/custody"
 	"github.com/future-props-lab/fpl-core/internal/migrationassets"
 	"github.com/future-props-lab/fpl-core/maintenance/publication"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 // Runtime is assembled only after the owning coordinator has verified the

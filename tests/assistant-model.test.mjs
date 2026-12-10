@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {conversationUsage,conversationTimeline,buildAgentHistory} from '../packages/core-ui/dist/assistant-model.js';
+import {conversationUsage,conversationTimeline,buildAgentHistory} from '../packages/js/core-ui/dist/assistant-model.js';
 const run=(id,conversation='a',total=10)=>({id,conversation_id:conversation,model_id:'fixture',status:'completed',partial_text:'',usage:{total_tokens:total}});
 test('usage deduplicates recovered snapshots and excludes another conversation',()=>{
  const older={run:run('one','a',10),events:[{sequence:1}]};

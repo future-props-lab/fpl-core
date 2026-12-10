@@ -27,11 +27,6 @@ export type FileBrowserItem = {
   canRename?: boolean;
   canMove?: boolean;
   canRemove?: boolean;
-  attachment?: {
-    projectId: string;
-    source: "core" | "application";
-    sourceId: string;
-  };
 };
 export type FileBrowserPage = {
   items: FileBrowserItem[];
@@ -123,8 +118,7 @@ export function referencedBrowserFiles(
   signal?: AbortSignal,
 ): Promise<FileBrowserItem[]>;
 export type ProductFilePickerProps = {
-  request?: FileRequest;
-  adapter?: FileBrowserAdapter;
+  adapter: FileBrowserAdapter;
   projectId?: string;
   accept?: string;
   disabled?: boolean;

@@ -1,0 +1,72 @@
+{
+  "name": "@fpl/core-ui",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    "./model-input": "./model-input.ts",
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./style.css": "./dist/index.css",
+    "./files": {
+      "types": "./files.d.ts",
+      "import": "./dist/files.js"
+    },
+    "./shell": {
+      "types": "./shell.d.ts",
+      "import": "./dist/shell.js"
+    },
+    "./assistant-model": {
+      "types": "./types/assistant/index.d.ts",
+      "import": "./dist/assistant-model.js"
+    },
+    "./shell.css": "./shell.css",
+    "./assistant-ui": {
+      "types": "./assistant-ui.d.ts",
+      "import": "./dist/assistant-ui.js"
+    },
+    "./assistant-styles/*": "./styles/assistant/*",
+    "./lifecycle": {
+      "types": "./lifecycle.d.ts",
+      "import": "./dist/lifecycle.js"
+    },
+    "./auth": {
+      "types": "./auth.d.ts",
+      "import": "./dist/auth.js"
+    },
+    "./build": {
+      "types": "./application-build.d.ts",
+      "import": "./dist/application-build.mjs"
+    }
+  },
+  "files": [
+    "model-input.ts",
+    "dist",
+    "index.d.ts",
+    "files.d.ts",
+    "shell.d.ts",
+    "types",
+    "shell.css",
+    "assistant-ui.d.ts",
+    "styles",
+    "lifecycle.d.ts",
+    "auth.d.ts",
+    "application-build.d.ts"
+  ],
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "@tanstack/react-query": "^5"
+  },
+  "dependencies": {
+    "@fpl/http-errors": "file:../sdk/http-errors"
+  },
+  "devDependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "typescript": "^5.9.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0"
+  }
+}

@@ -7,7 +7,7 @@ import (
 	"slices"
 
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 func (c Catalog) generationUploadConfigured(ctx context.Context) (bool, error) {

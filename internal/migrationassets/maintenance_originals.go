@@ -12,9 +12,9 @@ import (
 	"slices"
 	"sync/atomic"
 
-	"github.com/future-props-lab/fpl-core/apphost/assets"
+	"github.com/future-props-lab/fpl-core/packages/go/apphost/assets"
 	"github.com/future-props-lab/fpl-core/internal/custody"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 var ErrUnverified = errors.New("保全原件维护绑定未确认")

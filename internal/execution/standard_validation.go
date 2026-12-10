@@ -3,7 +3,7 @@ package execution
 import (
 	"errors"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 // This runs before dispatch. A changed model declaration or resource must not

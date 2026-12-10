@@ -12,7 +12,7 @@ import sys
 import types
 
 ROOT = Path(__file__).resolve().parents[3]
-SOURCE = ROOT / "python/dsh_core_worker/extracted/apps/model_service/providers"
+SOURCE = ROOT / "maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers"
 
 class Caps:
     seed_maximum = 999999999999999

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 func TestTranscriptionLanguageAliasesAndUnsupportedTranslation(t *testing.T) {

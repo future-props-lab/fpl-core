@@ -2,7 +2,7 @@ package catalog
 
 import (
 	"context"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 func (c Catalog) ModelReference(ctx context.Context, id string) (*protocol.ModelReference, error) {

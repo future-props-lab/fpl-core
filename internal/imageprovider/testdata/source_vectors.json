@@ -1,5 +1,5 @@
 {
-  "source": "python/dsh_core_worker/extracted/apps/model_service/providers/volcengine_image.py",
+  "source": "maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers/volcengine_image.py",
   "sha256": "217f4a0ae52200afe83f6d23471abd89c96dc81b472cdb4b585f67c05c2b503c",
   "vectors": [
     {

@@ -98,7 +98,6 @@ async function fixture(t, withMedia = false, withTools = false) {
       web_root: "web",
       source_revisions: {
         "fpl-core": "a".repeat(40),
-        "fpl-kit": "b".repeat(40),
         "presentation-workshop": "c".repeat(40),
       },
       web_input_sha256: "d".repeat(64),

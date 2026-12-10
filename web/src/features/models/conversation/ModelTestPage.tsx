@@ -1,3 +1,4 @@
+import { generationFields, protocolFields, parameterDefaults, parameterError, referencePolicy, modelParameterKey, type Declaration } from "../../../../../packages/js/core-ui/model-input";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, fetchApiBlob, fetchApiJson } from "@platform/api/client";
@@ -10,6 +11,7 @@ import { modelQueryKeys } from "@features/models/queryKeys";
 import { capabilityLabel } from "@features/models/metadata";
 import {
   Bot,
+  Ban,
   ChevronDown,
   ChevronsLeft,
   CircleAlert,
@@ -114,7 +116,8 @@ export function ModelTestPage(props: Props) {
   );
   const [capability, setCapability] = useState(draft?.capability ?? "chat");
   const [prompt, setPrompt] = useState(draft?.prompt ?? "");
-  const [parameters, setParameters] = useState(draft?.parameters ?? "{}");
+  const [parameterMemory, setParameterMemory] = useState<Record<string, string>>(draft?.parameterMemory ?? {});
+  const [omittedMedia, setOmittedMedia] = useState<string[]>(draft?.omittedMedia ?? []);
   const [media, setMedia] = useState<Media[]>(draft?.media ?? []);
   const [task, setTask] = useState<Task | null>(null);
   const [history, setHistory] = useState<Task[]>([]);
@@ -129,6 +132,34 @@ export function ModelTestPage(props: Props) {
   const [legacy, setLegacy] = useState<Awaited<
     ReturnType<typeof getModelTestConversation>
   > | null>(null);
+  const selected = models.find((m) => m.id === modelId) ?? models[0];
+  const capabilities = (selected?.capabilities ?? []).filter((c) =>
+    supported.has(c),
+  );
+  const actualCapability = capabilities.includes(capability as never)
+    ? capability
+    : (capabilities[0] ?? "chat");
+  const declarations = useQuery({
+    queryKey: ["models", "input-declarations"],
+    queryFn: () => fetchApiJson<{ models: Declaration[]; parameter_models?: Declaration[] }>("/v1/rpc", json({ method: "model.generation-options", params: {} })),
+  });
+  const declaration = declarations.data?.models?.find(m => m.id === selected?.id && m.kind + "_generation" === actualCapability) ?? declarations.data?.parameter_models?.find(m => m.id === selected?.id && m.kind === actualCapability);
+  const fields = declaration ? generationFields(declaration) : protocolFields(actualCapability, selected?.slug);
+  const parameterKey = modelParameterKey(selected?.provider.id ?? "", selected?.id ?? "", actualCapability);
+  const parameters = parameterMemory[parameterKey] ??
+    (draft && selected && draft.modelId === selected.id && draft.capability === actualCapability ? draft.parameters : JSON.stringify(parameterDefaults(fields), null, 2));
+  const setParameters = (value: string) => setParameterMemory(old => ({ ...old, [parameterKey]: value }));
+  const inputCaps = declaration?.workflow_capabilities ?? declaration?.video_capabilities;
+  const inputLimits = inputCaps?.reference_limits ?? (declaration?.kind === "image" ? { image: declaration.max_reference_images ?? 0 } :
+    ["chat", "vision", "tools"].includes(actualCapability) && selected?.capabilities.includes("vision") ? { image: Number.MAX_SAFE_INTEGER } :
+    actualCapability === "speech_recognition" ? { audio: 1 } : {});
+  const participation = referencePolicy(media, inputLimits, omittedMedia, inputCaps?.reference_mime_types ??
+    (declaration?.kind === "image" ? { image: declaration.reference_mime_types ?? [] } : undefined),
+    declaration?.workflow_capabilities?.max_reference_bytes ?? (actualCapability === "video_generation" ? 128 : actualCapability === "speech_recognition" ? 10 : 20) * 1024 * 1024,
+    actualCapability === "video_generation" ? 32 * 1024 * 1024 : undefined);
+  useEffect(() => {
+    if (!restored.error) setError("");
+  }, [parameterKey, omittedMedia]);
   const pendingInput = useRef<StudioPendingInput | null>(
     draft?.pendingInput ?? null,
   );
@@ -139,6 +170,8 @@ export function ModelTestPage(props: Props) {
     capability,
     prompt,
     parameters,
+    parameterMemory: { ...parameterMemory, [parameterKey]: parameters },
+    omittedMedia,
     media,
     pending: pending.current,
     pendingInput: pendingInput.current,
@@ -166,6 +199,8 @@ export function ModelTestPage(props: Props) {
     capability,
     prompt,
     parameters,
+    parameterMemory,
+    omittedMedia,
     media,
     busy,
     task?.id,
@@ -199,13 +234,6 @@ export function ModelTestPage(props: Props) {
       disposed = true;
     };
   }, []);
-  const selected = models.find((m) => m.id === modelId) ?? models[0];
-  const capabilities = (selected?.capabilities ?? []).filter((c) =>
-    supported.has(c),
-  );
-  const actualCapability = capabilities.includes(capability as never)
-    ? capability
-    : (capabilities[0] ?? "chat");
   useEffect(() => {
     if (props.initialModelId) {
       setModelId(props.initialModelId);
@@ -292,6 +320,14 @@ export function ModelTestPage(props: Props) {
       const extra: unknown = JSON.parse(parameters);
       if (!extra || typeof extra !== "object" || Array.isArray(extra))
         throw new Error("参数须为 JSON 对象");
+      if (["image_generation", "video_generation"].includes(actualCapability) && !declaration)
+        throw new Error(declarations.isError ? "接口参数声明读取失败，请重试；输入已保留。" : "当前接口缺少已确认的参数声明，请补齐后再生成。");
+      if (actualCapability === "video_generation" && !declaration?.video_capabilities && !declaration?.workflow_capabilities && !declaration?.parameter_fields)
+        throw new Error("当前视频模型尚未提供已确认的参数定义，请补齐接口声明。");
+      const values = { ...parameterDefaults(fields), ...extra as Record<string, unknown> };
+      const invalid = parameterError(fields, values) || participation.error;
+      if (invalid) throw new Error(invalid);
+      if (actualCapability === "speech_recognition" && !participation.active.length) throw new Error("请选择本次参与转录的音频。");
       const request_id = crypto.randomUUID();
       const chat = ["chat", "vision", "tools"].includes(actualCapability);
       const body = {
@@ -302,14 +338,14 @@ export function ModelTestPage(props: Props) {
         connection_id: selected.provider.id,
         model: selected.slug,
         prompt,
-        parameters: extra,
-        resource_ids: chat ? [] : media.map((v) => v.id),
+        parameters: Object.fromEntries(Object.entries(values).filter(([, value]) => value != null && value !== "")),
+        resource_ids: chat ? [] : participation.active.map((v) => v.id),
         messages: chat
           ? [
               {
                 role: "user",
                 content: prompt,
-                parts: media.map((v) => ({
+                parts: participation.active.map((v) => ({
                   type: v.mime_type.startsWith("image/")
                     ? "image"
                     : v.mime_type.startsWith("audio/")
@@ -424,11 +460,11 @@ export function ModelTestPage(props: Props) {
       .toLocaleLowerCase()
       .includes(search.toLocaleLowerCase()),
   );
-  let parsedParameters: Record<string, unknown> = {};
+  let parsedParameters: Record<string, unknown> = parameterDefaults(fields);
   try {
     const value = JSON.parse(parameters);
     if (value && typeof value === "object" && !Array.isArray(value))
-      parsedParameters = value;
+      parsedParameters = { ...parameterDefaults(fields), ...value };
   } catch {
     /* Keep invalid input visible for correction. */
   }
@@ -456,7 +492,7 @@ export function ModelTestPage(props: Props) {
           method: "POST",
           body: form,
         });
-        setMedia((old) => [...old, uploaded]);
+        setMedia((old) => [...old, { ...uploaded, byte_size: file.size }]);
       }
     });
   const download = (v: Media) =>
@@ -689,14 +725,17 @@ export function ModelTestPage(props: Props) {
                   输入素材 <small>（可选）</small>
                 </span>
                 <small>
-                  {media.length
-                    ? `共 ${media.length} 个`
-                    : "图像、音频、视频或文件"}
+                  {Object.entries(inputLimits).filter(([, max]) => max > 0).map(([kind, max]) =>
+                    `${({image:"图",audio:"音频",video:"视频"} as Record<string,string>)[kind] ?? kind} ${participation.counts[kind] ?? 0}${max === Number.MAX_SAFE_INTEGER ? "" : `/${max}`}`).join(" · ") || `保留 ${media.length} 个素材`}
                 </small>
               </div>
               <div className="studio-reference-list">
                 {media.map((v) => (
                   <div className="studio-reference" key={v.id}>
+                    <label className="studio-reference-participation" title={participation.reasons[v.id] ?? "本次参与"}>
+                      <input type="checkbox" aria-label={`本次使用 ${v.name}`} checked={!participation.reasons[v.id]} disabled={(inputLimits as Record<string, number>)[v.mime_type.split("/")[0]] == null || (inputLimits as Record<string, number>)[v.mime_type.split("/")[0]] === 0} onChange={e => setOmittedMedia(old => e.target.checked ? old.filter(id => id !== v.id) : [...old, v.id])} />
+                      {participation.reasons[v.id] ? <><Ban size={11} aria-hidden />不使用</> : "本次参与"}
+                    </label>
                     <StudioResource media={v} thumbnail />
                     <span title={v.name}>{v.name}</span>
                     <button
@@ -727,45 +766,18 @@ export function ModelTestPage(props: Props) {
                 </label>
               </div>
             </div>
-            {imageMode && (
-              <div className="studio-image-controls">
-                <label>
-                  <span>图像尺寸</span>
-                  <select
-                    aria-label="图像尺寸"
-                    value={String(parsedParameters.size ?? "")}
-                    onChange={(e) => patchParameters({ size: e.target.value })}
-                  >
-                    <option value="">由服务决定</option>
-                    <option value="1024x1024">1:1 · 1024 × 1024</option>
-                    <option value="1536x1024">3:2 · 1536 × 1024</option>
-                    <option value="1024x1536">2:3 · 1024 × 1536</option>
-                    {!!parsedParameters.size &&
-                      !["1024x1024", "1536x1024", "1024x1536"].includes(
-                        String(parsedParameters.size),
-                      ) && (
-                        <option value={String(parsedParameters.size)}>
-                          {String(parsedParameters.size)}
-                        </option>
-                      )}
-                  </select>
-                </label>
-                <label className="studio-count-control">
-                  <span>生成数量</span>
-                  <input
-                    type="number"
-                    aria-label="生成数量"
-                    min={1}
-                    max={10}
-                    value={Number(parsedParameters.n ?? 1)}
-                    onChange={(e) => {
-                      const n = Number(e.target.value);
-                      if (n >= 1 && n <= 10) patchParameters({ n });
-                    }}
-                  />
-                </label>
-              </div>
-            )}
+            <div className="studio-image-controls">
+              {Object.entries(fields).map(([key, spec]) => <label key={key}>
+                <span>{spec.label}</span>
+                {spec.choices ? <select aria-label={spec.label} value={String(parsedParameters[key] ?? "")} onChange={e => patchParameters({ [key]: e.target.value })}>
+                  {!spec.required && <option value="">由服务决定</option>}
+                  {spec.choices.map(v => <option key={v} value={v}>{v}</option>)}
+                </select> : spec.type === "boolean" ? <input type="checkbox" aria-label={spec.label} checked={parsedParameters[key] === true} onChange={e => patchParameters({ [key]: e.target.checked })} /> :
+                <input type={spec.type === "number" ? "number" : "text"} aria-label={spec.label} min={spec.minimum} max={spec.maximum} step={spec.step ?? "any"} value={String(parsedParameters[key] ?? "")} onChange={e => patchParameters({ [key]: e.target.value === "" ? "" : spec.type === "number" ? Number(e.target.value) : e.target.value })} />}
+              </label>)}
+            </div>
+            {participation.error && error !== participation.error && <p role="alert">{participation.error}</p>}
+            {["image_generation", "video_generation"].includes(actualCapability) && !declaration && <p role="status">{declarations.isLoading ? "正在读取接口参数…" : "当前模型参数信息不完整，请补齐接口声明后生成。"}</p>}
             <details className="studio-parameters">
               <summary>
                 高级设置

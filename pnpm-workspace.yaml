@@ -1,6 +1,9 @@
 packages:
   - web
+  - packages/js/core-ui
+  - packages/js/runtime/*
   - examples/design-preview
+  - examples/core-ui-consumer
   - packages/js/sdk/*
   - packages/js/design/*
 allowBuilds:

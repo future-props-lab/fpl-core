@@ -28,14 +28,12 @@ export type NativeInstallation = {
   dataRoot: string;
   manifest: NativeServiceManifest;
   instance?: string;
-  /** Legacy persisted field; new launches use only manifest-declared payload tools. */
-  toolDirectory?: string;
 };
 export function nativeStateRoot(base: string, id: string) {
   return join(
     formalDirectory(base),
     "native-go",
-    id === "core" ? "core" : join("workshops", id),
+    join("workshops", id),
   );
 }
 export function nativeLaunch(
@@ -46,7 +44,9 @@ export function nativeLaunch(
   const environment: NonNullable<NativeGoOptions["environment"]> = {};
   for (const engine of manifest.engines) {
     const prefix =
-      engine.kind === "video"
+      engine.kind === "galgame"
+        ? "FPL_GALGAME_ENGINE"
+        : engine.kind === "video"
         ? "FPL_VIDEO_ENGINE"
         : engine.kind === "presentation"
           ? "FPL_PRESENTATION_ENGINE"
@@ -78,12 +78,13 @@ export function nativeLaunch(
   }
   if (manifest.media) {
     const key =
-      manifest.id === "core"
-        ? "FPL_AGENT_ENGINE_TOOL_DIRECTORY"
-        : manifest.id === "dsh-video-editor"
+      manifest.id === "dsh-video-editor"
           ? "FPL_VIDEO_ENGINE_TOOL_DIRECTORY"
           : "FPL_MEDIA_ENGINE_TOOL_DIRECTORY";
     environment[key] = join(directory, manifest.media.directory);
+    environment.FPL_MEDIA_ENGINE_TOOL_DIRECTORY = join(directory, manifest.media.directory);
+    if (manifest.engines.some(engine => engine.kind === "agent"))
+      environment.FPL_AGENT_ENGINE_TOOL_DIRECTORY = join(directory, manifest.media.directory);
   }
   return {
     executable: join(directory, manifest.executable),
@@ -96,7 +97,7 @@ export function nativeLaunch(
 export async function nativeSetup(
   directory: string,
   native: NativeInstallation,
-  action: "init" | "connect-core" | "bootstrap-link",
+  action: "init",
   extra: string[] = [],
   signal?: AbortSignal,
 ) {
@@ -119,7 +120,7 @@ export async function nativeSetup(
     options = nativeLaunch(directory, native);
     // Provider initialization publishes the root atomically; the Host prepares
     // only its parent, leaving the business root absent until provider approval.
-    if (action === "init" || action === "connect-core")
+    if (action === "init")
       await mkdir(dirname(options.dataRoot), { recursive: true, mode: 0o700 });
   } catch (error) {
     await recordNativeInstallFailure(
@@ -156,15 +157,15 @@ export async function nativeSetup(
     );
   }
 }
-/** Only an explicit install can initialize Core. An interrupted init is inspected, never replayed. */
-export async function initializeNativeCore(
+/** Only explicit application initialization creates a new account store. An interrupted init is inspected, never replayed. */
+export async function initializeNativeApplication(
   root: string,
   directory: string,
   native: NativeInstallation,
   endpoint: string,
   signal: AbortSignal,
 ) {
-  const journal = join(root, "operations", "native-core-init.json");
+  const journal = join(root, "operations", native.manifest.id + "-init.json");
   let existing = false;
   try {
     await lstat(native.dataRoot);
@@ -174,21 +175,23 @@ export async function initializeNativeCore(
   }
   if (existing) {
     const intent = await readPrivateJson(journal).catch(() => null);
-    if (!intent || intent.dataRoot !== native.dataRoot)
+    if (!native.instance && (!intent || intent.dataRoot !== native.dataRoot || intent.application !== native.manifest.id))
       throw new SetupError(
         "native_existing_root",
         "已有 Go 数据根未由本安装登记；请通过提供方显式迁移或恢复。",
       );
   } else {
+    if (native.instance) throw new SetupError("native_existing_root", "已登记账号数据缺失；不会重新初始化替代账号。");
     await privateJson(journal, {
+      application: native.manifest.id,
       version: 1,
       dataRoot: native.dataRoot,
       phase: "initializing",
     });
-    await nativeSetup(directory, native, "init", [], signal);
+    await nativeSetup(directory, native, "init", ["--port", new URL(endpoint).port], signal);
   }
   const state = await new NativeGoService(
-    "core",
+    native.manifest.id,
     endpoint,
     nativeLaunch(directory, native),
   ).command("status");
@@ -199,7 +202,6 @@ export type NativeProgramRecord = {
   directory: string;
   sha256: string;
   version: string;
-  account?: string;
   native?: NativeInstallation;
 };
 type InstallHost = {
@@ -215,7 +217,7 @@ type InstallHost = {
   start(): Promise<void>;
   save(record: NativeProgramRecord): Promise<void>;
 };
-/** New applications remain program-only until their own provider verifies a browser grant. */
+/** Program installation and explicit application account initialization are independent. */
 export async function installNativeManaged(host: InstallHost) {
   const { root, manifest, previous, signal } = host;
   if (previous && !previous.native)
@@ -234,7 +236,7 @@ export async function installNativeManaged(host: InstallHost) {
     instance: previous?.native?.instance,
   };
   try {
-    if (previous?.native && (manifest.id === "core" || previous.account)) {
+    if (previous?.native && previous.native.instance) {
       const prior = await new NativeGoService(
         manifest.id,
         host.endpoint,
@@ -256,42 +258,21 @@ export async function installNativeManaged(host: InstallHost) {
       host.step,
     );
     signal.throwIfAborted();
-    if (manifest.id === "core") {
-      if (previous?.native) {
-        const state = await new NativeGoService(
-          "core",
-          host.endpoint,
-          nativeLaunch(directory, native),
-        ).command("status");
-        native.instance = state.instance;
-      } else
-        Object.assign(
-          native,
-          await initializeNativeCore(
-            root,
-            directory,
-            native,
-            host.endpoint,
-            signal,
-          ),
-        );
-    }
     await host.save({
       directory,
       sha256: manifest.sha256,
       version: manifest.version,
-      account: previous?.account,
       native,
     });
     published = true;
-    if (manifest.id === "core" || wasRunning) {
+    if (wasRunning) {
       await host.start();
       host.step("服务已准备；请在浏览器确认账号与授权");
     } else
       host.step(
-        previous?.account
+        previous?.native?.instance
           ? "程序已准备，首次业务请求按需启动"
-          : "程序已准备，请在 Core 批准服务连接；DSH随后单独授权",
+          : "程序已准备，请在工坊显式初始化或迁入账号；DSH在工坊内单独授权",
       );
   } catch (error) {
     if (previous && published) await host.save(previous);

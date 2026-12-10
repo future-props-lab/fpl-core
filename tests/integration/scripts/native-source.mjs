@@ -1,1 +1,1 @@
-export * from '../../../packages/desktop-runtime/native-source.mjs';
+export * from '../../../packages/js/runtime/desktop/native-source.mjs';

@@ -35,7 +35,7 @@ func TestOriginalPureWorkflowVectors(t *testing.T) {
 		t.Fatal(e)
 	}
 	for name, want := range fixture.Source {
-		raw, e := os.ReadFile(filepath.Join("../../python/dsh_core_worker/extracted/apps/model_service/providers", name))
+		raw, e := os.ReadFile(filepath.Join("../../maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers", name))
 		if e != nil {
 			t.Fatal(e)
 		}

@@ -1,7 +1,7 @@
 {
   "layer": "real Source Pydantic local speech parameter DTO, not all Execution/reference/runtime fields",
   "pydantic": "2.14.4",
-  "source": "python/dsh_core_worker/extracted/contracts/model_service/schemas/local_models.py",
+  "source": "maintenance/reference-python/dsh_core_worker/extracted/contracts/model_service/schemas/local_models.py",
   "source_sha256": "311152a182e36aa432e99a5f83b750506d151515d5f657d5f24d3ea04ffa9762",
   "vectors": [
     {

@@ -1,6 +1,6 @@
 # Go DSH 配对验证
 
-公共实现与授权步骤见 [插件配对](../../apphost/PLUGIN.md)。本批不改 JS 插件源码或移除浏览器 CSRF。
+公共实现与授权步骤见 [插件配对](../../packages/go/apphost/PLUGIN.md)。本批不改 JS 插件源码或移除浏览器 CSRF。
 
 Go race 测试覆盖应用会话 delegation 的 audience、浏览器来源拒绝、原会话撤销、独立会话不随浏览器退出、应用撤销；应用边界覆盖显式 CSRF、固定账号、只读写入拒绝、其他应用/Core 管理路径拒绝、浏览器误用 Bearer、轮换、文件权限与进行中写入的撤销复核。原身份、HTTP、客户端测试同时通过。
 

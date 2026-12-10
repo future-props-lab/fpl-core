@@ -1,14 +1,14 @@
 # Go 工坊嵌入式 Core
 
-新工坊工作空间的默认方向是一个业务后端。公共实现位于
-`github.com/future-props-lab/fpl-core/embedded`，接入宿主为公开 `apphost`。
+六工坊统一使用一个业务后端。公共实现位于
+`github.com/future-props-lab/fpl-core/packages/go/embedded`，接入宿主为公开 `apphost`。
 库在工坊进程内打开自己的账号、模型、资源与任务记录；不会启动 Core 子进程或监听
 Core 端口。SDK 使用进程内传输复用提供方的鉴权和数据契约，供应商适配保持同一实现。
 
 ```go
 import (
-    "github.com/future-props-lab/fpl-core/apphost"
-    "github.com/future-props-lab/fpl-core/embedded"
+    "github.com/future-props-lab/fpl-core/packages/go/apphost"
+    "github.com/future-props-lab/fpl-core/packages/go/embedded"
 )
 
 definition := apphost.Definition{
@@ -26,15 +26,12 @@ definition := apphost.Definition{
 
 `init --data-root <新目录> [--port <应用端口>]` 在应用根的 `core/` 明确初始化本机工作空间，不需要配对文件。
 `serve/start` 根据该根的 `embedded_core` 归属记录装配；`Runtime.Core` 仍是公开 SDK，
-业务仓库无需导入提供方私有实现。嵌入模式默认装配“本地进入”。`DisplayName/HomePath`
-也用于历史兼容模式，成功进入后直接到本应用首页，不固定跳到 `/`。
+业务仓库无需导入提供方私有实现。嵌入模式默认装配“本地进入”。`DisplayName/HomePath` 用于应用本地进入，成功后直接到本应用首页。
 
-普通 `Open` 不创建缺失库、不升级、不收养来源身份或恢复付费提交。已有外部 Core 根
-暂按原归属记录运行；切换原工作空间必须经过显式保全与迁入，不能调用 `init` 覆盖。
-共享 Core 仍是历史兼容入口，不应由新工坊的普通启动器拉起。
+普通 `Open` 不创建缺失库、不升级、不收养来源身份或恢复付费提交。已有外部 Core 根拒绝普通启动；必须经过显式停止、保全与迁入，不能调用 `init` 覆盖。独立 Core 常规服务入口已移除。
 
 `client.NewInProcess` 使用流式管道和回压，不创建回环连接；响应关闭会取消该次请求。
-错误和断连不自动重试。每个工坊关闭自己的库，不停止其他工坊或共享兼容实例。
+错误和断连不自动重试。每个工坊关闭自己的库，不停止其他工坊。
 
 公共包与 apphost 已编译；独立库的本地进入、会话归属、配置隔离、重启保持和一个退出
 不影响另一个的定向竞态通过。正常应用启动入口、页面及真实来源迁入验收另行补记。
@@ -70,7 +67,7 @@ fpl-thought migrate-embedded --data-root /absolute/application --source-core-roo
 fpl-thought start --data-root /absolute/application --port 9363 --web-root /absolute/web --desktop-entry
 ```
 
-三个工坊使用各自的二进制和端口。`migrate-embedded` 需要原应用正常停止、保存屏障完成：`ready`、有效停止操作、无阻塞，所有保留会话均已对同一操作确认保存且无错误；完整停止快照随交接记录保留，未知、失联、错误操作或保存错误均拒绝迁入；不停止共享 Core。库入口为 `Provider.ImportPublished` / `VerifyPublished` 与 `Definition.MigrateEmbedded`，原来源必须已通过 `CapturePublishedSource` 的原安装、本机账号、冻结发布证明及全部组件核对。现有业务库、当前新内容、应用会话密钥和历史暂存文件保留在原目录；只在其 `core/` 新建独立能力组件。
+六个工坊使用各自的二进制和端口。`migrate-embedded` 需要原应用正常停止、保存屏障完成：`ready`、有效停止操作、无阻塞，所有保留会话均已对同一操作确认保存且无错误；完整停止快照随交接记录保留，未知、失联、错误操作或保存错误均拒绝迁入；不停止共享 Core。库入口为 `Provider.ImportPublished` / `VerifyPublished` 与 `Definition.MigrateEmbedded`，原来源必须已通过 `CapturePublishedSource` 的原安装、本机账号、冻结发布证明及全部组件核对。现有业务库、当前新内容、应用会话密钥和历史暂存文件保留在原目录；只在其 `core/` 新建独立能力组件。
 
 原账号保留 ID、密码摘要、资料与角色，建立独立的本机安装绑定。模型与集成凭据换入本应用密钥域；旧密钥只在私有审计胶囊中由新密钥封存，普通模型配置导出仍不含凭据。原公共任务保留编号、状态、事件与私有原始计划，仅作 observation，不进入外部调用恢复队列。Skills 当前记录、版本文件、私有凭据和原迁入证据一并保全；当前配置与初始证据分开，启用后可以独立编辑。
 

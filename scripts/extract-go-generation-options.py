@@ -9,7 +9,7 @@ import pydantic
 ROOT = Path(__file__).resolve().parents[1]
 if sys.version_info[:3] != (3, 13, 15) or pydantic.__version__ != "2.14.4":
     raise SystemExit("Use pinned Python 3.13.15 / Pydantic 2.14.4")
-sys.path.insert(0, str(ROOT / "python"))
+sys.path.insert(0, str(ROOT / "maintenance/reference-python"))
 from dsh_core_worker.generation_catalog import generation_options
 from dsh_core_worker.extracted.apps.model_service.providers import (
     autodl_workflows, zealman_workflows, volcengine_image,
@@ -44,7 +44,7 @@ sources = ["generation_catalog.py", "extracted/apps/model_service/providers/auto
            "extracted/apps/model_service/providers/zealman_workflows.py",
            "extracted/contracts/model_service/schemas/video_capabilities.py",
            "extracted/contracts/model_service/workflow_video.py"]
-provenance = {"python/dsh_core_worker/" + p: hashlib.sha256((ROOT / "python/dsh_core_worker" / p).read_bytes()).hexdigest() for p in sources}
+provenance = {"maintenance/reference-python/dsh_core_worker/" + p: hashlib.sha256((ROOT / "maintenance/reference-python/dsh_core_worker" / p).read_bytes()).hexdigest() for p in sources}
 value = {"python": "3.13.15", "pydantic": "2.14.4", "source_sha256": provenance,
          "generator_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), "templates": rows}
 data = json.dumps(value, ensure_ascii=False, indent=2) + "\n"

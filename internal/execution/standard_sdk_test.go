@@ -16,7 +16,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/internal/resources"
 	"github.com/future-props-lab/fpl-core/internal/videoresult"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 func standardFixture(t *testing.T, endpoint, kind, capability string) (*Broker, protocol.Execution, *HTTPDriver) {

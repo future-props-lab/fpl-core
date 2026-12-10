@@ -1,7 +1,7 @@
 {
   "name": "@dsh-plugin-fpl/dsh-core",
   "version": "0.5.0",
-  "description": "Independent FPL Core service, dashboard and optional DeepSeek Harness connection",
+  "description": "Embedded Core libraries, shared UI and native workshop integration",
   "type": "module",
   "exports": {
     ".": {
@@ -58,23 +58,19 @@
     "dsh": "0.2.2-rc.1 || 0.2.2-rc.5"
   },
   "scripts": {
-    "build": "pnpm build:connector && pnpm build:dashboard",
+    "build": "pnpm build:connector && pnpm build:ui",
     "typecheck": "tsc --noEmit",
-    "test": "pnpm test:connector && pnpm test:python",
+    "test": "pnpm test:connector && pnpm test:go",
     "pack:plugin": "node scripts/pack-plugin.mjs",
-    "test:consumer": "tsc --noEmit --strict --skipLibCheck --target es2023 --module nodenext --moduleResolution nodenext examples/consumer.ts examples/home-consumer.ts",
+    "test:consumer": "tsc --noEmit --strict --skipLibCheck --target es2023 --module nodenext --moduleResolution nodenext examples/consumer.ts && tsc --noEmit --strict --skipLibCheck --target es2023 --module nodenext --moduleResolution nodenext examples/core-ui-consumer/index.ts",
     "build:connector": "node scripts/build.mjs",
-    "build:dashboard": "pnpm --dir web build",
-    "start": "node scripts/core.mjs start",
-    "stop": "node scripts/core.mjs stop",
-    "status": "node scripts/core.mjs status",
-    "test:python": "node scripts/core.mjs test",
-    "contracts:generate": "node scripts/core.mjs contracts",
+    "contracts:generate": "python3 scripts/export_contracts.py",
     "test:connector": "node --test tests/*.test.mjs",
-    "release:service": "pnpm build:dashboard && node scripts/release-service.mjs",
     "test:harness": "node tests/integration/scripts/verify-embedded-dsh.mjs",
     "prepack": "node scripts/prepack.mjs",
-    "build:local": "node scripts/build-local.mjs"
+    "build:local": "node scripts/build-local.mjs",
+    "test:go": "go test ./... && go test ./packages/go/toolkit/...",
+    "build:ui": "pnpm --dir web build"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.1.0",

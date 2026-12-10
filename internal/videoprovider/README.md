@@ -33,10 +33,10 @@
 
 原合同位于本仓库：
 
-- `python/dsh_core_worker/extracted/apps/model_service/providers/autodl_workflows.py`：15 个固定工作流，参数、数量、种子、角色、临时 URL、MIME 和大小。
+- `maintenance/reference-python/dsh_core_worker/extracted/apps/model_service/providers/autodl_workflows.py`：15 个固定工作流，参数、数量、种子、角色、临时 URL、MIME 和大小。
 - 同目录 `autodl_video.py`：原样 Authorization、提交/结果端点、任务号和状态。
 - 同目录 `zealman_workflows.py`、`zealman_video.py`、`zealman_progress.py`：两个工作流、Bearer、multipart 上传、有限查询恢复、队列与账本提示。
-- `python/dsh_core_worker/extracted/contracts/model_service/generation_tasks.py`、`workflow_video.py` 及 `providers/seedance_parameters.py`：公共请求形状、重复资源/模式、共享参数字段、ZEALMAN 6000 字提示词上限。
+- `maintenance/reference-python/dsh_core_worker/extracted/contracts/model_service/generation_tasks.py`、`workflow_video.py` 及 `providers/seedance_parameters.py`：公共请求形状、重复资源/模式、共享参数字段、ZEALMAN 6000 字提示词上限。
 
 `testdata/source_vectors.py` 是维护期标准库提取器：AST 去掉 FPL imports，只执行这两个纯 workflow 模块，注入最小能力 DTO；不导入旧 runtime、不读取配置或数据。固定种子、client ID 和合成引用生成 245 条原合同向量及源文件 SHA256；Go 测试逐条核对接受/拒绝和 wire。其他 Go 测试覆盖共享 schema、精确大整数、快照不可变恢复、MIME/临时 URL、两个认证头、上传大小变化、响应限额、禁止重定向、撤权、断流保留事实、每跳授权、有限 GET 恢复、未知不重发与 telemetry 不能结算。
 

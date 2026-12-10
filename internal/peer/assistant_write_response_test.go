@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/future-props-lab/fpl-core/apphost"
+	"github.com/future-props-lab/fpl-core/packages/go/apphost"
 	"github.com/future-props-lab/fpl-core/internal/assistant"
 	"github.com/future-props-lab/fpl-core/internal/assistantaction"
 	"github.com/future-props-lab/fpl-core/internal/identity"

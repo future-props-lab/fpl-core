@@ -2,7 +2,7 @@ package filebrowser
 
 import (
 	"context"
-	"github.com/future-props-lab/fpl-core/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 // WriteRepository applies one validated command with its revision checks inside
