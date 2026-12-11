@@ -767,14 +767,20 @@ export function ModelTestPage(props: Props) {
               </div>
             </div>
             <div className="studio-image-controls">
-              {Object.entries(fields).map(([key, spec]) => <label key={key}>
+              {Object.entries(fields).map(([key, spec]) => {
+                const value = parsedParameters[key];
+                const defaultChoice = spec.default != null && spec.choices?.includes(String(spec.default))
+                  ? String(spec.default) : "";
+                const selectedChoice = value == null || value === "" ? defaultChoice : String(value);
+                return <label key={key}>
                 <span>{spec.label}</span>
-                {spec.choices ? <select aria-label={spec.label} value={String(parsedParameters[key] ?? "")} onChange={e => patchParameters({ [key]: e.target.value })}>
-                  {!spec.required && <option value="">由服务决定</option>}
+                {spec.choices ? <select aria-label={spec.label} value={selectedChoice} onChange={e => patchParameters({ [key]: e.target.value })}>
+                  {!defaultChoice && <option value="" disabled>请选择{spec.label}</option>}
                   {spec.choices.map(v => <option key={v} value={v}>{v}</option>)}
                 </select> : spec.type === "boolean" ? <input type="checkbox" aria-label={spec.label} checked={parsedParameters[key] === true} onChange={e => patchParameters({ [key]: e.target.checked })} /> :
                 <input type={spec.type === "number" ? "number" : "text"} aria-label={spec.label} min={spec.minimum} max={spec.maximum} step={spec.step ?? "any"} value={String(parsedParameters[key] ?? "")} onChange={e => patchParameters({ [key]: e.target.value === "" ? "" : spec.type === "number" ? numericParameterValue(spec, e.target.value) : e.target.value })} />}
-              </label>)}
+              </label>;
+              })}
             </div>
             {participation.error && error !== participation.error && <p role="alert">{participation.error}</p>}
             {["image_generation", "video_generation"].includes(actualCapability) && !declaration && <p role="status">{declarations.isLoading ? "正在读取接口参数…" : "当前模型参数信息不完整，请补齐接口声明后生成。"}</p>}

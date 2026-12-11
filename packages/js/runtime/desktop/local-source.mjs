@@ -7,7 +7,9 @@ import {developmentDesktopExecutable} from './development-app.mjs';
 const execute=promisify(execFile);
 export async function runLocalSource(config,args=process.argv.slice(2)) {
  const action=args.shift()||'status';let manifest=resolve(config.root,'.runtime/local-source.json');
- if(args.length){if(args.length!==2||args[0]!=='--runtime')throw Error('用法: start|open|status|stop|resume --runtime <私有配置>');manifest=resolve(args[1]);}
+ const discard=args.includes('--discard');args=args.filter(arg=>arg!=='--discard');
+ if(discard&&action!=='stop')throw Error('--discard 只适用于 stop');
+ if(args.length){if(args.length!==2||args[0]!=='--runtime')throw Error('用法: start|open|status|stop|resume [--runtime <私有配置>] [--discard]');manifest=resolve(args[1]);}
  if(!['start','open','status','stop','resume'].includes(action))throw Error('不支持的本地源码操作');
  const info=await lstat(manifest);if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o077))throw Error('需要私有常规运行配置');
  const q=JSON.parse(await readFile(manifest,'utf8'));
@@ -20,7 +22,7 @@ export async function runLocalSource(config,args=process.argv.slice(2)) {
  const owner=JSON.parse(await readFile(resolve(q.application_root,'go-owner.json'),'utf8'));
  if(owner.application_id!==config.applicationId||owner.runtime!=='go'||owner.embedded_core!==true)throw Error('已有数据尚未显式迁入 Go 进程内模式；未创建替代账号');
  const env={...process.env,...q.environment};
- const cli=async operation=>{const args=[operation,'--data-root',q.application_root];if(operation==='start')args.push('--port',String(q.application_port),'--web-root',q.web_root);try{return JSON.parse((await execute(q.application_binary,args,{cwd:config.root,env,timeout:240000,maxBuffer:1<<20})).stdout);}catch(error){throw Error((error.stderr||error.message).trim());}};
+ const cli=async operation=>{const args=[operation,'--data-root',q.application_root];if(operation==='stop'&&discard)args.push('--discard');if(operation==='start')args.push('--port',String(q.application_port),'--web-root',q.web_root);try{return JSON.parse((await execute(q.application_binary,args,{cwd:config.root,env,timeout:240000,maxBuffer:1<<20})).stdout);}catch(error){throw Error((error.stderr||error.message).trim());}};
  if(action==='stop'||action==='resume')return console.log(JSON.stringify({application:await cli(action)}));
  if(action==='status')return console.log(JSON.stringify({mode:'embedded',application:await cli('status')}));
  const result=await cli('start');if(!result.ready)throw Error('本工坊尚未就绪');

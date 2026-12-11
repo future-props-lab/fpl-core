@@ -178,7 +178,7 @@ func TestEmbeddedSwitchRetainsActualCompletedEditorSaveReceipts(t *testing.T) {
 }
 
 func TestEmbeddedSwitchRefusesUnconfirmedOrConflictingEditorStopsBeforeImport(t *testing.T) {
-	for _, kind := range []string{"unknown", "foreign-operation", "save-error", "blocked", "saving", "no-operation", "no-schema", "nil-sessions"} {
+	for _, kind := range []string{"unknown", "foreign-operation", "save-error", "blocked", "saving", "local-stop", "no-operation", "no-schema", "nil-sessions"} {
 		t.Run(kind, func(t *testing.T) {
 			root, d, p := switchFixture(t)
 			owner, _ := d.owned(root)
@@ -195,6 +195,8 @@ func TestEmbeddedSwitchRefusesUnconfirmedOrConflictingEditorStopsBeforeImport(t 
 				row.Error = "save failed"
 			case "blocked":
 				s.Blocked = []protocol.LifecycleBlocker{{Kind: "unknown_outcome"}}
+			case "local-stop":
+				s.LocalStop = true
 			case "saving":
 				s.Phase = "saving"
 			case "no-operation":

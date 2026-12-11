@@ -4,16 +4,16 @@ import {closeWindow, stopService} from '../packages/js/runtime/desktop/close-win
 import {closeEditorSession, registerEditorSessionClose} from '../packages/js/design/editor-session/src/closeSession.ts';
 
 for (const stage of ['save', 'stop']) {
-  test(`${stage} failure asks once, explicit discard bypasses another save attempt`, async () => {
-    const calls=[];
+  test(`${stage} failure asks once and only an unsaved draft authorizes discard`, async () => {
+    const calls=[];let stops=0;
     await closeWindow({
       save: async()=>{calls.push('save');if(stage==='save')throw Error('draft A')},
-      stop: async discard=>{calls.push(discard?'discard':'stop');if(!discard)throw Error('draft B')},
+      stop: async discard=>{calls.push(discard?'discard':'stop');if(stage==='stop'&&++stops===1)throw Error('task barrier')},
       resume: async()=>assert.fail('unexpected resume'),
-      confirm: async()=>{calls.push('confirm');return true},
+      confirm: async(_error,context)=>{assert.equal(context.stage,stage);calls.push('confirm');return true},
       finish: ()=>calls.push('closed'),
     });
-    assert.deepEqual(calls,stage==='save'?['save','confirm','discard','closed']:['save','stop','confirm','discard','closed']);
+    assert.deepEqual(calls,stage==='save'?['save','confirm','discard','closed']:['save','stop','confirm','stop','closed']);
   });
 }
 test('return to editor preserves the service and resumes the session',async()=>{
@@ -21,12 +21,35 @@ test('return to editor preserves the service and resumes the session',async()=>{
   assert.equal(await closeWindow({save:async()=>{throw Error('draft')},stop:async()=>assert.fail('stopped'),resume:async()=>{resumed=true},confirm:async()=>false,finish:()=>{closed=true}}),false);
   assert.equal(resumed,true);assert.equal(closed,false);
 });
-test('shutdown barrier can terminate only after explicit discard',async()=>{
+test('discard only forwards editor consent and never overrides a provider task barrier',async()=>{
   const calls=[];
-  const service=async action=>{if(action==='stop')throw Error('editor_save_failed');return {running:true,pid:1234}};
-  await assert.rejects(stopService(service,false,{kill:()=>assert.fail('kill before discard')}),/editor_save_failed/);
-  await stopService(service,true,{kill:(_pid,signal)=>{calls.push(signal);if(signal===0)throw Object.assign(Error(),{code:'ESRCH'})}});
-  assert.deepEqual(calls,['SIGTERM',0]);
+  const service=async(...args)=>{calls.push(args);throw Error('application_stop_blocked')};
+  await assert.rejects(stopService(service,false),/application_stop_blocked/);
+  await assert.rejects(stopService(service,true),/application_stop_blocked/);
+  assert.deepEqual(calls,[['stop'],['stop','--discard']]);
+});
+test('unconfirmed or malformed stop results never count as stopped',async()=>{
+ for(const result of [undefined,{}, {running:true,pid:1234}, {running:0}])
+  await assert.rejects(stopService(async()=>result,false),/停止结果未确认/);
+ await stopService(async()=>({running:false}),false);
+});
+test('a failed confirmed retry restores the editor once and preserves the stop error',async()=>{
+ let restores=0;const args=[];
+ await assert.rejects(closeWindow({save:async()=>{},stop:async discard=>{args.push(discard);throw Error('task barrier')},
+  confirm:async()=>true,resume:async()=>{restores++;throw Error('resume failed')},finish:()=>assert.fail('closed despite task barrier')}),/task barrier/);
+ assert.equal(restores,1);assert.deepEqual(args,[false,false]);
+});
+test('a refused discard restores the saved participants and leaves the window open',async()=>{
+ let restored=false;
+ await assert.rejects(closeWindow({save:async()=>{throw Error('draft')},stop:async discard=>{assert(discard);throw Error('task barrier')},
+  confirm:async()=>true,resume:async()=>{restored=true},finish:()=>assert.fail('closed')}),/task barrier/);
+ assert(restored);
+});
+test('a failed return-to-editor recovery is attempted only once',async()=>{
+ let restores=0;
+ await assert.rejects(closeWindow({save:async()=>{throw Error('draft')},confirm:async()=>false,
+  resume:async()=>{restores++;throw Error('resume failed')},finish:()=>assert.fail('closed')}),/resume failed/);
+ assert.equal(restores,1);
 });
 test('a failed resume never prevents the remaining editors from recovering or masks the save error',async()=>{
   globalThis.window=new EventTarget();let resumed=false;
@@ -42,14 +65,27 @@ test('confirmed stop releases the target process and its listening port', async 
   t.after(()=>{if(child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL')});
   const [port]=await once(child,'message');
   const exited=once(child,'exit');
+  await assert.rejects(stopService(async()=>{throw Error('task barrier')},true),/task barrier/);
+  assert.equal(child.exitCode,null);assert.equal(child.signalCode,null);
+  await new Promise((resolve,reject)=>{const socket=connect(port,'127.0.0.1');socket.once('error',reject);socket.once('connect',()=>{socket.destroy();resolve()})});
   await stopService(async action=>{
-    if(action==='stop')throw Error('editor_save_failed');
-    return {running:true,pid:child.pid};
-  },true);
+    assert.equal(action,'stop');child.kill('SIGTERM');await exited;return {running:false};
+  },false);
   await exited;
   await new Promise((resolve,reject)=>{
     const socket=connect(port,'127.0.0.1');
     socket.once('error',error=>error.code==='ECONNREFUSED'?resolve():reject(error));
     socket.once('connect',()=>{socket.destroy();reject(Error('port remains open'))});
   });
+});
+test('managed window discard releases its own editor even when it does not own backend',async()=>{
+ const calls=[];
+ assert.equal(await closeWindow({
+  save:async()=>{throw Error('local unsaved');},
+  confirm:async()=>true,
+  discard:async()=>{calls.push('discard-this-window');},
+  resume:async()=>{calls.push('resume');},
+  finish:async()=>{calls.push('close');},
+ }),true);
+ assert.deepEqual(calls,['discard-this-window','close']);
 });

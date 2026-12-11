@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -79,29 +80,42 @@ func (c *Control) serveControl(w http.ResponseWriter, r *http.Request, hooks Hoo
 	}
 	c.commands.Lock()
 	defer c.commands.Unlock()
-	if !c.stopping.Load() {
-		operation := "go-stop-" + c.record.Boot
-		if body.Discard {
-			if hooks.DiscardSaves == nil {
-				fault.Write(w, fault.New(409, "discard_unavailable", "此服务不支持明确放弃未保存内容"))
-				return
-			}
-			if err := hooks.DiscardSaves(r.Context(), operation); err != nil {
-				fault.Write(w, err)
-				return
-			}
-		}
-		c.preparing.Store(true)
-		err := hooks.PrepareStop(r.Context(), operation)
-		c.preparing.Store(false)
-		if err != nil {
-			fault.Write(w, err)
-			return
-		}
-		c.stopping.Store(true)
+	if err := c.prepareStop(r.Context(), hooks, body.Discard); err != nil {
+		fault.Write(w, err)
+		return
 	}
 	jsonio.Write(w, 200, c.state(r.Context()))
 	hooks.Stop()
+}
+
+// Called with commands held by both public control and the optional owner watcher.
+func (c *Control) prepareStop(ctx context.Context, hooks Hooks, discard bool) error {
+	if !c.stopping.Load() {
+		operation := "go-stop-" + c.record.Boot
+		if discard {
+			if hooks.DiscardSaves == nil {
+				return fault.New(409, "discard_unavailable", "此服务不支持明确放弃未保存内容")
+			}
+			if err := hooks.DiscardSaves(ctx, operation); err != nil {
+				return err
+			}
+		}
+		c.preparing.Store(true)
+		err := hooks.PrepareStop(ctx, operation)
+		c.preparing.Store(false)
+		if err != nil {
+			if hooks.Resume != nil {
+				recoverCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+				defer cancel()
+				if resumeErr := hooks.Resume(recoverCtx); resumeErr != nil {
+					return errors.Join(err, resumeErr)
+				}
+			}
+			return err
+		}
+		c.stopping.Store(true)
+	}
+	return nil
 }
 
 type callOptions struct{ Discard bool }

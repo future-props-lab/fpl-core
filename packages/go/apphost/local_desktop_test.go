@@ -128,7 +128,7 @@ func TestDesktopPresentationReturnsApplicationHomeAndRejectsExternalTargets(t *t
 	if err := desktopPage.Execute(&page, map[string]string{"Title": "思绪工坊", "HomePath": "/apps/thought-workshop"}); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(page.String(), `home="/apps/thought-workshop"`) || !strings.Contains(page.String(), `location.replace(home)`) {
+	if !strings.Contains(page.String(), `home="/apps/thought-workshop"`) || !strings.Contains(page.String(), `navigate(home,true)`) {
 		t.Fatal("local login still goes to root")
 	}
 }
@@ -223,5 +223,52 @@ func TestDesktopChallengeRefreshIsSameOriginBoundAndIssuesNoSession(t *testing.T
 	handler.ServeHTTP(out, request)
 	if out.Code != 200 || issued != 1 {
 		t.Fatal("explicit local enter after expired page failed", out.Code)
+	}
+}
+
+func TestEmbeddedDesktopPasswordFormKeepsProxyOrigin(t *testing.T) {
+	for _, embedded := range []bool{true, false} {
+		origin := "http://127.0.0.1:9363"
+		coreOrigin := origin
+		if !embedded {
+			coreOrigin = "http://127.0.0.1:19310"
+		}
+		h, err := New(Config{Origin: origin, CoreOrigin: coreOrigin, Core: &testAuthority{}, SessionSecret: []byte(strings.Repeat("s", 43)), Desktop: &DesktopLogin{AccountID: "canonical-id", Title: "工坊", Issue: func(context.Context) (client.Credentials, error) { return client.Credentials{}, nil }}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		handler := h.Handler(http.NotFoundHandler())
+		loginRequest := httptest.NewRequest("POST", origin+"/v1/app/login", strings.NewReader("{}"))
+		loginRequest.Header.Set("Origin", origin)
+		login := httptest.NewRecorder()
+		handler.ServeHTTP(login, loginRequest)
+		var result struct {
+			URL string `json:"url"`
+		}
+		if err := json.Unmarshal(login.Body.Bytes(), &result); err != nil {
+			t.Fatal(err)
+		}
+		parsed, err := url.Parse(result.URL)
+		if err != nil || parsed.Path != "/__desktop/login" || (embedded && parsed.IsAbs()) || (!embedded && parsed.Host != "127.0.0.1:9363") {
+			t.Fatal("re-login escapes the application origin", result.URL)
+		}
+		entry := httptest.NewRecorder()
+		handler.ServeHTTP(entry, httptest.NewRequest("GET", origin+"/__desktop/entry", nil))
+		r := httptest.NewRequest("GET", origin+entry.Header().Get("Location"), nil)
+		for _, cookie := range entry.Result().Cookies() {
+			r.AddCookie(cookie)
+		}
+		page := httptest.NewRecorder()
+		handler.ServeHTTP(page, r)
+		if page.Code != 200 {
+			t.Fatal(page.Code, page.Body.String())
+		}
+		if embedded {
+			if !strings.Contains(page.Body.String(), `id="credentials" hidden`) || !strings.Contains(page.Body.String(), `id="password" href="/v1/identity/authorize?`) {
+				t.Fatal("embedded password entry escapes the browser origin or has no form")
+			}
+		} else if strings.Contains(page.Body.String(), `id="credentials" hidden`) || !strings.Contains(page.Body.String(), `id="password" href="http://127.0.0.1:19310/v1/identity/authorize?`) {
+			t.Fatal("separate authority was replaced by local credentials")
+		}
 	}
 }

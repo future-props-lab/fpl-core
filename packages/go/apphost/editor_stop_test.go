@@ -3,10 +3,12 @@ package apphost
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
@@ -121,5 +123,38 @@ func TestStopReportsActualSaveFailureWithoutDiscardingLease(t *testing.T) {
 	}
 	if b.Ready() || len(b.state.Sessions) != 1 || b.state.Sessions[window].Ack != "" {
 		t.Fatal("failure bypassed unsaved editor protection")
+	}
+}
+
+func TestLocalStopAndReopenDoNotConsultTaskLedgers(t *testing.T) {
+	b, root := editorFixture(t)
+	b.coordinate = func(context.Context, string, string) (protocol.LifecycleReceipt, error) {
+		t.Fatal("ordinary shutdown or restart touched Core task admission")
+		return protocol.LifecycleReceipt{}, nil
+	}
+	b.settle = func(context.Context) ([]protocol.LifecycleBlocker, error) {
+		t.Fatal("ordinary shutdown inspected workshop tasks")
+		return nil, nil
+	}
+	ctx := context.Background()
+	if err := b.PrepareStop(ctx, "ordinary-stop"); err != nil || b.state.Phase != "ready" {
+		t.Fatal(b.state.Phase, err)
+	}
+	reopened, err := openEditors(root, b.coordinate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := reopened.resumeCompleted(ctx); err != nil || !reopened.Ready() {
+		t.Fatal(err)
+	}
+}
+
+func TestClosedWindowHistoryDoesNotConsumeActiveWindowCapacity(t *testing.T) {
+	b, _ := editorFixture(t)
+	for i := 0; i < 10000; i++ {
+		b.closed[fmt.Sprintf("old-window-%d", i)] = "owner"
+	}
+	if _, err := b.session(context.Background(), "owner", editorInput{ID: "new-active-editor-window"}); err != nil {
+		t.Fatal(err)
 	}
 }

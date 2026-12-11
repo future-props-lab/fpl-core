@@ -26,16 +26,6 @@ export function browserEditorInteraction(): EditorInteraction {
   return {
     prepare(reason) {
       if (composing) throw new Error("输入法正在组合文字，请完成输入后重试。");
-      if (
-        reason === "stop" &&
-        [...document.querySelectorAll('[role="dialog"],dialog[open]')].some(
-          (element) =>
-            [...element.getClientRects()].some(
-              (rect) => rect.width > 0 && rect.height > 0,
-            ),
-        )
-      )
-        throw new Error("请先完成当前编辑弹窗，再停止应用。");
       if (document.activeElement instanceof HTMLElement)
         document.activeElement.blur();
       const root = document.getElementById("root") || document.body;

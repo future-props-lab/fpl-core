@@ -17,11 +17,11 @@ func editorBlocked(code, detail string, state EditorSummary) error {
 }
 func (b *EditorBarrier) Ready() bool { b.mu.Lock(); defer b.mu.Unlock(); return !b.paused() }
 func (b *EditorBarrier) PrepareStop(ctx context.Context, operation string) error {
-	state, err := b.command(ctx, "begin", operation)
+	state, err := b.runCommand(ctx, "begin", operation, true)
 	if err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	ticker := time.NewTicker(100 * time.Millisecond)
 	defer ticker.Stop()
@@ -54,14 +54,26 @@ func (b *EditorBarrier) PrepareStop(ctx context.Context, operation string) error
 			if state.Phase == "ready" {
 				return nil
 			}
-			return editorBlocked("application_stop_blocked", "任务或回执尚未核清，服务仍保留运行", state)
+			// A registered editor can start another save before finish acquires the lock.
+			if state.Phase == "blocked" {
+				return editorBlocked("application_stop_blocked", "停止操作尚未完成", state)
+			}
 		}
 		select {
 		case <-ctx.Done():
 			b.mu.Lock()
-			count := len(b.state.Sessions)
+			inflight := b.inflight
+			count := 0
+			for _, row := range b.state.Sessions {
+				if row.Ack != operation {
+					count++
+				}
+			}
 			b.mu.Unlock()
-			return editorBlocked("editor_not_saved", fmt.Sprintf("仍有 %d 个编辑窗口或写入未确认保存，服务仍保留运行", count), state)
+			if count == 0 && inflight > 0 {
+				return editorBlocked("writes_inflight", fmt.Sprintf("仍有 %d 个写入正在进行，请在保存完成后重试", inflight), state)
+			}
+			return editorBlocked("editor_not_saved", fmt.Sprintf("仍有 %d 个编辑会话未完成保存确认，请重新连接原窗口后重试；服务仍保留运行", count), state)
 		case <-ticker.C:
 		}
 	}
@@ -86,6 +98,9 @@ func (b *EditorBarrier) DiscardSaves(ctx context.Context, operation string) erro
 		return fault.New(409, "revision_conflict", "另一停止操作尚未完成")
 	}
 	next := b.copy()
+	if !b.paused() {
+		next.LocalStop = true
+	}
 	count := len(next.Sessions)
 	next.Phase = "saving"
 	next.Operation = operation

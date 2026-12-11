@@ -17,6 +17,8 @@ import { browserEditorInteraction } from "./browserInteraction";
 import {
   editorSessionIdentity,
   retireEditorSessionIdentity,
+  pendingEditorSessionCloses,
+  confirmEditorSessionClose,
 } from "./sessionIdentity";
 import { registerEditorSessionClose } from "./closeSession";
 import { registerEditorRequests } from "./editorRequest";
@@ -64,15 +66,19 @@ function ScopedEditorSession({
       retire: identity
         ? undefined
         : (service, id) => retireEditorSessionIdentity(scope, service, id),
+      pendingCloses: identity ? undefined
+        : (service) => pendingEditorSessionCloses(scope, service),
+      confirmClose: identity ? undefined
+        : (service, id) => confirmEditorSessionClose(scope, service, id),
       interaction: browserEditorInteraction(),
       changed: setState,
-      releaseIdleLeases: true,
+      releaseIdleLeases: false,
     });
     const unregisterRequests = registerEditorRequests(application, () =>
       controller.beginRequest(),
     );
-    const unregister = registerEditorSessionClose(scope, () =>
-      controller.close(),
+    const unregister = registerEditorSessionClose(scope, (discard) =>
+      controller.close(discard),
     );
     const hide = () => controller.pageHide();
     const show = () => {

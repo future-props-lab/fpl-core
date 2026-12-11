@@ -49,6 +49,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--ring);outline-offse
 .eyebrow{margin:0 0 14px;color:var(--accent);font-size:12px;font-weight:650;letter-spacing:.12em}
 .form-title{margin:0;font-size:27px;line-height:1.35;letter-spacing:-.025em;font-weight:650;text-wrap:balance}
 .intro{margin:16px 0 28px;color:var(--muted);font-size:14px;line-height:1.9}
+.credentials{display:grid;gap:16px;margin-bottom:18px}
+.credentials label{display:grid;gap:8px;font-size:12px;color:var(--muted)}
+.credentials input{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--soft);color:var(--ink);font:inherit;font-size:14px}
+.credentials input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .account-summary{padding:18px 0 21px;display:flex;align-items:center;gap:13px;border-top:1px solid var(--line)}
 .account-summary svg{flex:none;width:22px;height:22px;color:var(--muted)}
 .account-title{margin:0;font-size:13px;font-weight:550}
@@ -137,10 +141,17 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--ring);outline-offse
 <section class="form-panel">
 <div class="mobile-art" aria-hidden="true">{{if .IconURL}}<img class="workshop-icon" src="{{.IconURL}}" alt="" width="62" height="62">{{end}}<svg class="fallback" {{if .IconURL}}hidden{{end}} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z"/></svg></div>
 <p class="eyebrow">欢迎回来</p><h1 class="form-title" id="entry-title">{{.Title}}</h1><p class="intro">从上次停下的地方，<br>继续你的创作。</p>
+<div id="local-options">
 <div class="account-summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4M7 8h4m-4 4h8"/></svg><div><p class="account-title">使用本机账号</p><p class="account-description">继续已有项目与素材</p></div></div>
 <button class="primary" id="local" type="button"><span id="local-label">本地进入</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 10h13m-5-5 5 5-5 5"/></svg></button>
+</div>
+{{if .PasswordForm}}<form class="credentials" id="credentials" hidden>
+<label for="username">账号<input id="username" name="username" autocomplete="username" required maxlength="256"></label>
+<label for="credential-password">密码<input id="credential-password" name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+<button class="primary" id="sign-in" type="submit"><span id="sign-in-label">登录</span></button>
+</form>{{end}}
 <div class="problem" id="problem" role="alert" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M10 5.8v5m0 2v1"/></svg><span id="error"></span></div>
-<div class="alternative" aria-hidden="true">或</div>
+<div class="alternative" id="alternative" aria-hidden="true">或</div>
 <a class="password" id="password" href="{{.PasswordURL}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="10" cy="6.5" r="3"/><path d="M4 17v-1a6 6 0 0 1 12 0v1"/></svg>使用账号密码登录</a>
 <p class="entry-note">从上一次停下的地方，继续。</p>
 </section>
@@ -149,13 +160,18 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--ring);outline-offse
 <footer class="footer">留住灵感，也留住每一次创作。</footer>
 </div>
 <script nonce="{{.Nonce}}">
-let state={{.State}};const csrfCookie={{.CSRFCookie}},home={{.HomePath}},button=document.getElementById('local'),label=document.getElementById('local-label'),password=document.getElementById('password'),problem=document.getElementById('problem'),error=document.getElementById('error');let busy=false;
+let state={{.State}};const csrfCookie={{.CSRFCookie}},home={{.HomePath}},button=document.getElementById('local'),label=document.getElementById('local-label'),password=document.getElementById('password'),problem=document.getElementById('problem'),error=document.getElementById('error'),form=document.getElementById('credentials'),submit=document.getElementById('sign-in'),submitLabel=document.getElementById('sign-in-label');let busy=false,navigationTimer;
 document.querySelectorAll('.workshop-icon').forEach(img=>{const fallback=()=>{img.hidden=true;img.nextElementSibling.hidden=false};img.addEventListener('error',fallback);if(img.complete&&!img.naturalWidth)fallback()});
-function pending(value){busy=value;button.disabled=value;button.classList.toggle('is-busy',value);label.textContent=value?'正在进入…':'本地进入';password.setAttribute('aria-disabled',String(value));button.setAttribute('aria-busy',String(value))}
+function pending(value){busy=value;button.disabled=value;button.classList.toggle('is-busy',value);label.textContent=value?'正在进入…':'本地进入';password.setAttribute('aria-disabled',String(value));button.setAttribute('aria-busy',String(value));if(submit){submit.disabled=value;submit.classList.toggle('is-busy',value);submit.setAttribute('aria-busy',String(value));submitLabel.textContent=value?'正在登录…':'登录'}}
 function showError(message){error.textContent=message;problem.hidden=false}
-async function renew(){const response=await fetch('/__desktop/challenge',{headers:{'X-FPL-Desktop-Entry':'1'},cache:'no-store'});const result=await response.json();if(!response.ok||typeof result.state!=='string')throw Error(result.detail||'暂时无法进入，请稍后重试。');state=result.state}
-button.addEventListener('click',async()=>{if(busy)return;pending(true);problem.hidden=true;try{await renew();const response=await fetch('/v1/app/local-session',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent((document.cookie.split('; ').find(x=>x.startsWith(csrfCookie+'='))||'').slice(csrfCookie.length+1))},body:JSON.stringify({state})});const result=await response.json();if(!response.ok)throw Error(result.detail||'本地进入暂时不可用，请稍后重试。');location.replace(home)}catch(reason){showError(reason instanceof TypeError?'连接暂时中断，请稍后再试。':reason.message);pending(false)}});
-password.addEventListener('click',async event=>{event.preventDefault();if(busy)return;pending(true);problem.hidden=true;try{await renew();const target=new URL(password.href);target.searchParams.set('state',state);location.assign(target.href)}catch(reason){showError(reason instanceof TypeError?'连接暂时中断，请稍后再试。':reason.message);pending(false)}});
+function failed(reason){clearTimeout(navigationTimer);showError(reason.name==='TimeoutError'||reason.name==='AbortError'?'连接超时，请重试。':reason instanceof TypeError?'连接暂时中断，请稍后再试。':reason.message);pending(false)}
+async function request(path,init={}){const response=await fetch(path,{...init,signal:AbortSignal.timeout(12000)});const result=await response.json();if(!response.ok)throw Error(result.detail||'暂时无法进入，请稍后重试。');return result}
+async function renew(){const result=await request('/__desktop/challenge',{headers:{'X-FPL-Desktop-Entry':'1'},cache:'no-store'});if(typeof result.state!=='string')throw Error('登录状态无效，请重试。');state=result.state}
+function navigate(target,replace=false){navigationTimer=setTimeout(()=>{showError('页面未能打开，请重试。');pending(false)},12000);if(replace)location.replace(target);else location.assign(target)}
+addEventListener('pagehide',()=>clearTimeout(navigationTimer));addEventListener('pageshow',()=>{clearTimeout(navigationTimer);pending(false)});
+button.addEventListener('click',async()=>{if(busy)return;pending(true);problem.hidden=true;try{await renew();await request('/v1/app/local-session',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent((document.cookie.split('; ').find(x=>x.startsWith(csrfCookie+'='))||'').slice(csrfCookie.length+1))},body:JSON.stringify({state})});navigate(home,true)}catch(reason){failed(reason)}});
+password.addEventListener('click',async event=>{event.preventDefault();if(busy)return;problem.hidden=true;if(form){const opening=form.hidden;form.hidden=!opening;document.getElementById('local-options').hidden=opening;document.getElementById('alternative').hidden=opening;password.lastChild.textContent=opening?'返回本地进入':'使用账号密码登录';if(opening)document.getElementById('username').focus();return}pending(true);try{await renew();const target=new URL(password.href);target.searchParams.set('state',state);navigate(target.href)}catch(reason){failed(reason)}});
+if(form)form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const credentials=Object.fromEntries(new FormData(form));pending(true);problem.hidden=true;try{await renew();await request('/v1/identity/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(credentials)});document.getElementById('credential-password').value='';const target=new URL(password.href);target.searchParams.set('state',state);navigate(target.href)}catch(reason){failed(reason)}});
 </script>
 </body>
 </html>

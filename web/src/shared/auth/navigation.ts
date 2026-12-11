@@ -44,7 +44,9 @@ export function consumeApplicationReturn(
 }
 export function applicationLoginURL(value: unknown) {
   if (typeof value !== "string") throw new Error("Core 返回的登录地址无效。");
-  const url = new URL(value);
+  const url = value.startsWith("/") && !value.startsWith("//")
+    ? new URL(value, location.origin)
+    : new URL(value);
   if (
     !["http:", "https:"].includes(url.protocol) ||
     !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) ||

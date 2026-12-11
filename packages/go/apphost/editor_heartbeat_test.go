@@ -95,6 +95,32 @@ func TestClosingDuringSaveStillRequiresDurableAcknowledgement(t *testing.T) {
 	}
 }
 
+func TestSavedCloseDoesNotNeedToKnowTheRacingStopOperation(t *testing.T) {
+	b, _ := editorFixture(t)
+	ctx := context.Background()
+	id := "already-autosaved-window"
+	if _, err := b.session(ctx, "owner", editorInput{ID: id}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.command(ctx, "begin", "racing-stop"); err != nil {
+		t.Fatal(err)
+	}
+	saved := true
+	if _, err := b.session(ctx, "owner", editorInput{ID: id, Close: true, Saved: &saved}); err != nil {
+		t.Fatal(err)
+	}
+	if len(b.state.Sessions) != 0 || b.closed[id] != "owner" {
+		t.Fatal("saved window retained as an unsaved editor")
+	}
+	state, err := b.command(ctx, "finish", "racing-stop")
+	if err != nil || state.Phase != "ready" {
+		t.Fatal(state, err)
+	}
+	if _, err := b.session(ctx, "owner", editorInput{ID: id}); err == nil {
+		t.Fatal("late poll revived a saved close")
+	}
+}
+
 func TestLastConfirmedEditorCloseCleansOnlyItsMappedOwnerOutsideLock(t *testing.T) {
 	b, _ := editorFixture(t)
 	ctx := context.Background()
@@ -115,7 +141,7 @@ func TestLastConfirmedEditorCloseCleansOnlyItsMappedOwnerOutsideLock(t *testing.
 	b.session(ctx, "canonical-b", editorInput{ID: other})
 	first := "first-synthetic-window"
 	b.session(ctx, "canonical-a", editorInput{ID: first, Close: true})
-	if e := b.cleanupClosedEditor(ctx, first, "canonical-a", "legacy-owner-a"); e != nil {
+	if e := b.cleanupClosedEditor(ctx, first, "canonical-a", "legacy-owner-a", false); e != nil {
 		t.Fatal(e)
 	}
 	if len(calls) != 0 {
@@ -123,7 +149,13 @@ func TestLastConfirmedEditorCloseCleansOnlyItsMappedOwnerOutsideLock(t *testing.
 	}
 	last := "second-synthetic-window"
 	b.session(ctx, "canonical-a", editorInput{ID: last, Close: true})
-	if e := b.cleanupClosedEditor(ctx, last, "canonical-a", "legacy-owner-a"); e != nil {
+	if e := b.cleanupClosedEditor(ctx, last, "canonical-a", "legacy-owner-a", true); e != nil {
+		t.Fatal(e)
+	}
+	if len(calls) != 0 {
+		t.Fatal("idle lease release cleared window-owned transient results")
+	}
+	if e := b.cleanupClosedEditor(ctx, last, "canonical-a", "legacy-owner-a", false); e != nil {
 		t.Fatal(e)
 	}
 	if len(calls) != 1 || calls[0] != "legacy-owner-a" {
@@ -133,7 +165,7 @@ func TestLastConfirmedEditorCloseCleansOnlyItsMappedOwnerOutsideLock(t *testing.
 		t.Fatal(e)
 	}
 	b.session(ctx, "canonical-b", editorInput{ID: other, Close: true})
-	b.cleanupClosedEditor(ctx, other, "canonical-b", "legacy-owner-b")
+	b.cleanupClosedEditor(ctx, other, "canonical-b", "legacy-owner-b", false)
 	if len(calls) != 1 {
 		t.Fatal("unsaved close cleared temporary state")
 	}

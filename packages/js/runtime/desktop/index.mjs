@@ -42,9 +42,12 @@ else{
   });
   let stoppingService = false, discardRequested = false;
   process.on('message',message=>{if(message?.type==='fpl:close'){stoppingService = true;discardRequested = message.discard === true;window.close()}});
-  const saveEditors=()=>window.webContents.executeJavaScript(`(async()=>{
+  // The development controller can disappear with its terminal. IPC loss is
+  // an ordinary saved close, never permission to discard a draft.
+  process.on('disconnect',()=>{stoppingService = true;window.close()});
+  const saveEditors=(discard=false)=>window.webContents.executeJavaScript(`(async()=>{
     if(location.pathname.startsWith('/__desktop/'))return;
-    const request={application:${JSON.stringify(config.applicationId)},pending:[]};
+    const request={application:${JSON.stringify(config.applicationId)},pending:[],discard:${discard}};
     window.dispatchEvent(new CustomEvent('fpl:close-editor-session',{detail:request}));
     if(!request.pending.length)throw Error('页面保存入口尚未就绪');
     const results=await Promise.allSettled(request.pending);
@@ -68,9 +71,11 @@ else{
     closing = true;
     try {
       const stop = ownsBackend || stoppingService;
+      let saved = false;
       await closeWindow({
-        save: saveEditors,
-        stop: stop ? discard => stopService(service, discard) : undefined,
+        save: async () => { await saveEditors(); saved = true; },
+        discard: () => saveEditors(true),
+        stop: stop ? () => stopService(service, false) : undefined,
         resume: async () => {
           if (stop) await service('resume').catch(error => console.error(error.message));
           await window.webContents.executeJavaScript('window.__fplNativeResumeEditorSession?.()');
@@ -80,9 +85,9 @@ else{
         confirm: async error => {
           if (discardRequested) return true;
           const result = await dialog.showMessageBox(window, {
-            type: 'warning', message: stop ? '部分编辑尚未保存，仍然停止服务？' : '当前窗口尚未保存，仍然关闭？',
-            detail: String(error.message) + '\n继续会丢失尚未保存的编辑。',
-            buttons: ['返回编辑', stop ? '仍然停止' : '仍然关闭'], defaultId: 0, cancelId: 0, noLink: true,
+            type: 'warning', message: saved ? '当前窗口已保存，服务退出尚未完成。重试停止？' : stop ? '保存或关闭确认尚未完成，仍然停止服务？' : '保存或关闭确认尚未完成，仍然关闭？',
+            detail: saved ? String(error.message) : String(error.message) + '\n继续可能丢失尚未保存的编辑。',
+            buttons: [saved ? '返回应用' : '返回编辑', saved ? '重试停止' : stop ? '仍然停止' : '仍然关闭'], defaultId: 0, cancelId: 0, noLink: true,
           });
           return result.response === 1;
         },
@@ -91,7 +96,7 @@ else{
     } catch (error) {
       console.error(error.message);
       process.send?.({type:'fpl:close-cancelled',error:String(error.message)});
-    } finally { closing = false; }
+    } finally { closing = false; stoppingService = false; discardRequested = false; }
   };
   window.on('close',event=>{
    if(allowed)return;

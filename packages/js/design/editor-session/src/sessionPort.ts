@@ -7,6 +7,8 @@ export type EditorSessionInput = {
   saved?: boolean;
   error?: string;
   close?: boolean;
+  /** Release a clean lease while its window stays mounted. */
+  idle?: boolean;
 };
 export type EditorSessionPort = {
   inspect(

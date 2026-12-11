@@ -7,7 +7,9 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -51,8 +53,61 @@ func TestDaemonProcess(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer control.Close()
-	if err = lifecycle.Serve(ctx, listener, control.Handler(http.NotFoundHandler(), Hooks{PrepareStop: func(context.Context, string) error { return nil }, Stop: cancel})); err != nil {
+	hooks := Hooks{PrepareStop: func(context.Context, string) error { return nil }, Stop: cancel}
+	if raw := os.Getenv("FPL_TEST_DAEMON_OWNER"); raw != "" {
+		pid, err := strconv.Atoi(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		go control.WatchOwner(ctx, pid, hooks, func(err error) { t.Error(err) })
+	}
+	if err = lifecycle.Serve(ctx, listener, control.Handler(http.NotFoundHandler(), hooks)); err != nil {
 		t.Fatal(err)
+	}
+}
+func TestDaemonStopsAfterItsRealDevelopmentOwnerExits(t *testing.T) {
+	root := rootFor(t)
+	owner := exec.Command(os.Args[0], "-test.run=^TestOwnerProcess$")
+	owner.Env = append(os.Environ(), "FPL_TEST_OWNER_PROCESS=1")
+	input, err := owner.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := owner.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { input.Close(); owner.Wait() })
+	id := Identity{"synthetic-daemon", "instance"}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	state, err := Start(ctx, StartOptions{Root: root, Identity: id, Executable: os.Args[0], Args: []string{"-test.run=^TestDaemonProcess$"},
+		Env: append(os.Environ(), "FPL_TEST_DAEMON=1", "FPL_TEST_DAEMON_ROOT="+root, "FPL_TEST_DAEMON_OWNER="+strconv.Itoa(owner.Process.Pid))})
+	if err != nil || !state.Running {
+		t.Fatal(state, err)
+	}
+	t.Cleanup(func() { _, _ = Stop(context.Background(), root, id) })
+	input.Close()
+	if err := owner.Wait(); err != nil {
+		t.Fatal(err)
+	}
+	for {
+		state, err = Status(ctx, root, id)
+		if err == nil && !state.Running {
+			break
+		}
+		if ctx.Err() != nil {
+			t.Fatal("backend survived owner exit", state, err)
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+	if _, err := os.Stat(filepath.Join(root, recordName)); !os.IsNotExist(err) {
+		t.Fatal("dead service record retained", err)
+	}
+}
+func TestOwnerProcess(t *testing.T) {
+	if os.Getenv("FPL_TEST_OWNER_PROCESS") == "1" {
+		var buffer [1]byte
+		_, _ = os.Stdin.Read(buffer[:])
 	}
 }
 func TestConcurrentStartsReuseOwnedProcessAndStopWithoutPIDSignals(t *testing.T) {

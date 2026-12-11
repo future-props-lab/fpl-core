@@ -14,6 +14,8 @@ export type EditorSessionControllerOptions = {
   port: EditorSessionPort;
   identity(service: string, renew: boolean): string;
   retire?(service: string, id: string): void;
+  pendingCloses?(service: string): string[];
+  confirmClose?(service: string, id: string): void;
   registry: EditorSaveRegistry;
   interaction: EditorInteraction;
   changed(state: EditorConnectionState): void;
@@ -43,6 +45,7 @@ export class EditorSessionController {
   private dormant = false;
   private requests = 0;
   private pendingClose = "";
+  private verifiedRegistry = -1;
   private readonly options: EditorSessionControllerOptions;
   constructor(options: EditorSessionControllerOptions) {
     this.options = options;
@@ -84,7 +87,14 @@ export class EditorSessionController {
         (async () => {
           await this.options.interaction.settled();
           await this.options.registry.flush(signal);
-          await this.options.interaction.settled();
+          do {
+            while (this.requests) {
+              signal.throwIfAborted();
+              await new Promise((resolve) => setTimeout(resolve, 10));
+            }
+            await this.options.interaction.settled();
+            signal.throwIfAborted();
+          } while (this.requests);
           signal.throwIfAborted();
           this.options.interaction.verify();
         })(),
@@ -105,7 +115,7 @@ export class EditorSessionController {
     if (
       this.dormant &&
       !this.pendingClose &&
-      !this.options.registry.size &&
+      this.verifiedRegistry === this.options.registry.version &&
       !this.requests &&
       this.options.interaction.clean()
     )
@@ -124,14 +134,15 @@ export class EditorSessionController {
     const { port } = this.options;
     if (this.pendingClose) {
       await port.poll(
-        { id: this.pendingClose, close: true },
+        { id: this.pendingClose, close: true, saved: true, idle: true },
         { signal: this.abort.signal },
       );
+      this.options.confirmClose?.(this.service, this.pendingClose);
       this.pendingClose = "";
       this.publish();
       if (
         this.dormant &&
-        !this.options.registry.size &&
+        this.verifiedRegistry === this.options.registry.version &&
         !this.requests &&
         this.options.interaction.clean()
       )
@@ -150,6 +161,10 @@ export class EditorSessionController {
         this.connected = true;
         this.publish();
         return;
+      }
+      for (const id of this.options.pendingCloses?.(this.service) || []) {
+        await port.poll({ id, close: true, saved: true, idle: true }, { signal: this.abort.signal });
+        this.options.confirmClose?.(this.service, id);
       }
     }
     if (!this.supported) return;
@@ -172,19 +187,20 @@ export class EditorSessionController {
     if (
       alreadyConnected &&
       this.options.releaseIdleLeases &&
-      !this.options.registry.size &&
       !this.requests &&
       ["idle", "failed"].includes(state.phase) &&
-      this.options.interaction.clean()
+      this.options.interaction.clean() &&
+      await this.verifyIdle()
     ) {
       // Retire before I/O: a concurrent write must await this close, then acquire a fresh ID.
       this.dormant = true;
       this.pendingClose = this.id;
       this.retire();
       await port.poll(
-        { id: this.id, close: true },
+        { id: this.id, close: true, saved: true, idle: true },
         { signal: this.abort.signal },
       );
+      this.options.confirmClose?.(this.service, this.id);
       this.pendingClose = "";
       return;
     }
@@ -225,6 +241,38 @@ export class EditorSessionController {
       this.publish(message);
     }
   }
+  /** A mounted save callback is not itself an unsaved draft. Drain the actual
+   * queues before releasing an idle window, without blurring or locking it. */
+  private async verifyIdle() {
+    const verified = this.options.registry.version;
+    const timeout = new AbortController();
+    const signal = AbortSignal.any([this.abort.signal, timeout.signal]);
+    const timer = setTimeout(() => timeout.abort(), this.options.saveTimeoutMs ?? 12000);
+    let rejectAborted: (() => void) | undefined;
+    try {
+      await Promise.race([
+        this.options.registry.flush(signal),
+        new Promise<never>((_, reject) => {
+          rejectAborted = () => reject(signal.reason);
+          signal.addEventListener("abort", rejectAborted, { once: true });
+          if (signal.aborted) rejectAborted();
+        }),
+      ]);
+      await this.options.interaction.settled();
+      signal.throwIfAborted();
+      if (this.requests || verified !== this.options.registry.version ||
+        !this.options.interaction.clean()) return false;
+      this.verifiedRegistry = verified;
+      return true;
+    } catch {
+      // Loading, recovery and failed saves retain the lease. Only an explicit
+      // close/stop reports the error; background verification never discards it.
+      return false;
+    } finally {
+      clearTimeout(timer);
+      if (rejectAborted) signal.removeEventListener("abort", rejectAborted);
+    }
+  }
   private bind() {
     this.unbind ||= bindEditorSessionIdentity(
       this.options.application,
@@ -252,47 +300,50 @@ export class EditorSessionController {
     if (current.phase === "idle" || current.phase === "failed") this.unlock();
     this.publish();
   }
-  async close(): Promise<EditorSessionResume> {
+  async close(discard = false): Promise<EditorSessionResume> {
     await this.flight;
     this.abort.signal.throwIfAborted();
     try {
       // Save callbacks perform ordinary editor writes. Keep request registration
       // available until persistence completes, then seal the lease.
-      await this.save("signout");
+      if (!discard) await this.save("signout");
       this.closed = true;
       if (this.pendingClose) {
         await this.options.port.poll(
-          { id: this.pendingClose, close: true },
+          { id: this.pendingClose, close: true, saved: true, idle: true },
           { signal: this.abort.signal, keepalive: true },
         );
+        this.options.confirmClose?.(this.service, this.pendingClose);
         this.pendingClose = "";
       }
       if (this.supported && !this.dormant) {
-        const state = await this.options.port.poll(
+        await this.options.port.poll(
           { id: this.id },
           { signal: this.abort.signal },
         );
         this.abort.signal.throwIfAborted();
         // Even an unknown close result may have sealed the old ID server-side.
+        this.pendingClose = this.id;
         this.retire();
         await this.options.port.poll(
           {
             id: this.id,
             close: true,
-            ...(state.operation &&
-            state.phase !== "idle" &&
-            state.phase !== "failed"
-              ? { operation: state.operation, saved: true }
-              : {}),
+            saved: true,
           },
           { signal: this.abort.signal, keepalive: true },
         );
+        this.options.confirmClose?.(this.service, this.id);
+        this.pendingClose = "";
       }
     } catch (error) {
       if (!this.supported) {
         this.closed = false;
         this.unlock();
       } else {
+        // Registration can be refused while the service is paused. Keep the
+        // controller retryable so a later resume can reconnect and unlock it.
+        this.closed = false;
         try {
           if (this.renew) await this.reopen();
           else {
@@ -319,20 +370,29 @@ export class EditorSessionController {
     this.hidden = true;
     // Cancel before sending close: a queued heartbeat must not revive the lease.
     this.abort.abort();
-    if (this.pendingClose)
+    if (this.pendingClose) {
+      const pending = this.pendingClose, service = this.service;
       void this.options.port
-        .poll({ id: this.pendingClose, close: true }, { keepalive: true })
+        .poll({ id: pending, close: true, saved: true, idle: true }, { keepalive: true })
+        .then(() => this.options.confirmClose?.(service, pending))
         .catch(() => {});
+    }
     if (
       !this.supported ||
       this.dormant ||
       !this.id ||
+      this.requests ||
+      (this.state.phase === "saving" && this.acknowledged !== this.state.operation) ||
+      (this.options.releaseIdleLeases && this.options.registry.size > 0 &&
+        this.verifiedRegistry !== this.options.registry.version) ||
       !this.options.interaction.clean()
     )
       return;
     this.retire();
+    const id = this.id, service = this.service;
     void this.options.port
-      .poll({ id: this.id, close: true }, { keepalive: true })
+      .poll({ id, close: true, saved: true }, { keepalive: true })
+      .then(() => this.options.confirmClose?.(service, id))
       .catch(() => {});
   }
   async pageShow() {
@@ -351,6 +411,7 @@ export class EditorSessionController {
     if (!this.active || this.hidden || this.closed)
       throw new Error("编辑窗口已关闭，请重新连接。");
     this.requests++;
+    this.verifiedRegistry = -1;
     try {
       if (!this.connected || this.dormant) {
         await this.flight;

@@ -1,46 +1,41 @@
 /** Complete one close attempt with at most one discard decision. */
-export async function closeWindow({save, stop, resume, confirm, finish}) {
-  let failure;
-  try { await save(); } catch (error) { failure = error; }
-  if (!failure && stop) {
-    try { await stop(false); } catch (error) { failure = error; }
-  }
-  if (failure) {
-    if (!await confirm(failure)) {
-      await resume();
-      return false;
+export async function closeWindow({save, stop, resume, confirm, finish, discard}) {
+  let saved = false;
+  let recoveryAttempted = false;
+  const restore = async () => {
+    if (recoveryAttempted) return;
+    recoveryAttempted = true;
+    await resume();
+  };
+  try {
+    let failure;
+    try { await save(); saved = true; } catch (error) { failure = error; }
+    if (!failure && stop) {
+      try { await stop(false); } catch (error) { failure = error; }
     }
-    if (stop) await stop(true);
+    if (failure) {
+      if (!await confirm(failure, {stage:saved?'stop':'save'})) {
+        await restore();
+        return false;
+      }
+      // Retrying service shutdown after a successful save never authorizes
+      // discarding another window's edits or bypassing a task barrier.
+      if (!saved && discard) await discard();
+      if (stop) await stop(!saved);
+    }
+    await finish();
+    return true;
+  } catch (error) {
+    // A failed retry must restore the successful save participants as well.
+    // Recovery failure cannot replace the original actionable error.
+    try { await restore(); } catch {}
+    throw error;
   }
-  finish();
-  return true;
 }
 
-/** An explicit discard may bypass a shutdown barrier on this provider's PID. */
-export async function stopService(service, discard, {kill = process.kill.bind(process), sleep = ms => new Promise(resolve => setTimeout(resolve, ms))} = {}) {
-  let status;
-  try {
-    status = await service('stop', ...(discard ? ['--discard'] : []));
-    if (status?.running !== true) return;
-    throw Error('服务尚未停止');
-  } catch (error) {
-    if (!discard) throw error;
-    status = await service('status');
-    if (status?.running === false) return;
-    if (!Number.isInteger(status?.pid) || status.pid < 1) throw error;
-  }
-  const signal = value => {
-    try { kill(status.pid, value); return true; }
-    catch (error) { if (error.code === 'ESRCH') return false; throw error; }
-  };
-  const gone = async () => {
-    for (let attempt = 0; attempt < 50; attempt++) {
-      if (!signal(0)) return true;
-      await sleep(100);
-    }
-    return false;
-  };
-  if (!signal('SIGTERM') || await gone()) return;
-  signal('SIGKILL');
-  if (!await gone()) throw Error('服务进程仍在运行，请查看日志');
+/** The application CLI owns shutdown. Discard concerns editor saves only;
+ * task barriers and unknown control results never authorize OS signals. */
+export async function stopService(service, discard) {
+  const status = await service('stop', ...(discard ? ['--discard'] : []));
+  if (status?.running !== false) throw Error('服务停止结果未确认，请查询应用状态后重试。');
 }

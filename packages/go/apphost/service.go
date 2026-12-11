@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -251,6 +252,9 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int, o
 		return fmt.Errorf("应用业务入口不可用")
 	}
 	if editors != nil {
+		if err := editors.recoverForcedStop(ctx, root, daemon.Identity{Service: d.ApplicationID, Instance: owner.Instance}); err != nil {
+			return err
+		}
 		if err := editors.resumeCompleted(ctx); err != nil {
 			return err
 		}
@@ -311,6 +315,15 @@ func (d Definition) serve(ctx context.Context, root, webRoot string, port int, o
 	guarded, err := httpguard.Boundary(origin, control.Handler(applicationHandler, hooks))
 	if err != nil {
 		return err
+	}
+	// Source adapters opt into owner supervision; normal desktop and plugin
+	// runtimes retain their independent service lifetime.
+	if raw := os.Getenv("FPL_DEVELOPMENT_CONTROLLER_PID"); raw != "" {
+		pid, parseErr := strconv.Atoi(raw)
+		if parseErr != nil || pid <= 1 || pid == os.Getpid() {
+			return fmt.Errorf("开发控制器 PID 无效")
+		}
+		go control.WatchOwner(ctx, pid, hooks, func(err error) { fmt.Fprintln(os.Stderr, err) })
 	}
 	return lifecycle.Serve(ctx, listener, guarded)
 }

@@ -70,7 +70,7 @@ func readEmbeddedSwitch(root string) (*embeddedSwitch, error) {
 
 func completedEmbeddedSave(raw []byte) bool {
 	var state editorState
-	if json.Unmarshal(raw, &state) != nil || state.Schema != 1 || state.Sessions == nil || state.Phase != "ready" || state.Operation == "" || len(state.Blocked) != 0 {
+	if json.Unmarshal(raw, &state) != nil || state.Schema != 1 || state.LocalStop || state.Sessions == nil || state.Phase != "ready" || state.Operation == "" || len(state.Blocked) != 0 {
 		return false
 	}
 	for id, row := range state.Sessions {

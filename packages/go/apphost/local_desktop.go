@@ -135,8 +135,17 @@ func (h *Host) installDesktopLogin(mux *http.ServeMux) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self'; connect-src 'self'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+"'")
-		passwordURL := h.cfg.CoreOrigin + "/v1/identity/authorize?" + url.Values{"application_id": {h.cfg.Core.ApplicationID()}, "state": {state}}.Encode()
+		passwordOrigin := h.cfg.CoreOrigin
+		// Embedded identity stays on the browser's current origin, including
+		// the source-development proxy used by the desktop shell.
+		if h.cfg.CoreOrigin == h.cfg.Origin {
+			passwordOrigin = ""
+		}
+		passwordURL := passwordOrigin + "/v1/identity/authorize?" + url.Values{"application_id": {h.cfg.Core.ApplicationID()}, "state": {state}}.Encode()
 		view := desktopVisuals(h.cfg.Core.ApplicationID())
+		if h.cfg.CoreOrigin == h.cfg.Origin {
+			view["PasswordForm"] = "1"
+		}
 		for key, value := range map[string]string{"Title": h.cfg.Desktop.Title, "HomePath": h.cfg.Desktop.HomePath, "Nonce": nonce, "State": state, "PasswordURL": passwordURL, "CSRFCookie": h.prefix + "_csrf"} {
 			view[key] = value
 		}

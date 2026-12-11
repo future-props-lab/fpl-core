@@ -23,6 +23,8 @@ type editorLease struct {
 	Error string `json:"error"`
 }
 type editorState struct {
+	// LocalStop finishes after saving. Older and explicitly coordinated operations may have paused Core.
+	LocalStop   bool                        `json:"local_stop,omitempty"`
 	Schema      int                         `json:"schema_version"`
 	Phase       string                      `json:"phase"`
 	Operation   string                      `json:"operation"`
@@ -41,6 +43,7 @@ type editorInput struct {
 	Saved     *bool  `json:"saved"`
 	Error     string `json:"error"`
 	Close     bool   `json:"close"`
+	Idle      bool   `json:"idle,omitempty"`
 }
 type EditorSummary struct {
 	Phase     string                      `json:"phase"`
@@ -115,7 +118,12 @@ func (b *EditorBarrier) OnLastEditorClosed(cleanup func(context.Context, string)
 	defer b.mu.Unlock()
 	b.lastEditorClosed = cleanup
 }
-func (b *EditorBarrier) cleanupClosedEditor(ctx context.Context, id, canonical, owner string) error {
+func (b *EditorBarrier) cleanupClosedEditor(ctx context.Context, id, canonical, owner string, idle bool) error {
+	// Releasing a saved lease is not a window close. In particular it must not
+	// expire provider-owned idempotency results while the editor stays mounted.
+	if idle {
+		return nil
+	}
 	b.mu.Lock()
 	cleanup := b.lastEditorClosed
 	eligible := b.closed[id] == canonical && !b.paused()
@@ -178,7 +186,7 @@ func (b *EditorBarrier) session(ctx context.Context, owner string, input editorI
 	next := b.copy()
 	row, exists := next.Sessions[input.ID]
 	if !exists {
-		if len(next.Sessions)+len(b.closed) >= 10000 {
+		if len(next.Sessions) >= 10000 {
 			return EditorSummary{}, fault.New(409, "editor_sessions_full", "本次运行的编辑会话过多，请完成保存后正常重启")
 		}
 		// Close may arrive before its first in-flight registration. It must
@@ -204,7 +212,12 @@ func (b *EditorBarrier) session(ctx context.Context, owner string, input editorI
 		}
 	}
 	next.Sessions[input.ID] = row
-	if input.Close && !b.paused() {
+	// A clean close is independent of a stop operation: the stop may begin
+	// between the window's final save and its close request. A close without
+	// this explicit save receipt must still retain an unacknowledged lease.
+	confirmedClose := input.Close && input.Saved != nil && *input.Saved && input.Error == "" &&
+		(input.Operation == "" || input.Operation == next.Operation)
+	if input.Close && (!b.paused() || confirmedClose) {
 		delete(next.Sessions, input.ID)
 	}
 	// Unchanged polling performs no disk write; successful saves are durable.
@@ -217,7 +230,7 @@ func (b *EditorBarrier) session(ctx context.Context, owner string, input editorI
 	if err := b.persist(next); err != nil {
 		return EditorSummary{}, err
 	}
-	if input.Close && !b.paused() {
+	if input.Close && (!b.paused() || confirmedClose) {
 		b.closed[input.ID] = owner
 	}
 	return b.summary(), nil
@@ -238,6 +251,10 @@ func (b *EditorBarrier) admit(p Principal, r *http.Request) (func(), error) {
 	return func() { b.mu.Lock(); b.inflight--; b.mu.Unlock() }, nil
 }
 func (b *EditorBarrier) command(ctx context.Context, action, operation string) (EditorSummary, error) {
+	return b.runCommand(ctx, action, operation, false)
+}
+
+func (b *EditorBarrier) runCommand(ctx context.Context, action, operation string, localStop bool) (EditorSummary, error) {
 	b.commands.Lock()
 	defer b.commands.Unlock()
 	if len(operation) < 1 || len(operation) > 100 {
@@ -253,6 +270,7 @@ func (b *EditorBarrier) command(ctx context.Context, action, operation string) (
 	case "begin":
 		if !b.paused() {
 			next.Phase = "saving"
+			next.LocalStop = localStop
 			next.Operation = operation
 			next.Blocked = []protocol.LifecycleBlocker{}
 			for id, row := range next.Sessions {
@@ -269,20 +287,24 @@ func (b *EditorBarrier) command(ctx context.Context, action, operation string) (
 		b.mu.Unlock()
 		return out, nil
 	case "resume":
-		b.mu.Unlock()
-		if b.coordinate == nil {
-			return EditorSummary{}, fault.New(503, "lifecycle_unavailable", "Core 生命周期接口未连接")
+		if !next.LocalStop {
+			b.mu.Unlock()
+			if b.coordinate == nil {
+				return EditorSummary{}, fault.New(503, "lifecycle_unavailable", "Core 生命周期接口未连接")
+			}
+			if _, err := b.coordinate(ctx, "resume", operation); err != nil {
+				return EditorSummary{}, err
+			}
+			b.mu.Lock()
 		}
-		if _, err := b.coordinate(ctx, "resume", operation); err != nil {
-			return EditorSummary{}, err
-		}
-		b.mu.Lock()
 		defer b.mu.Unlock()
 		next = b.copy()
 		if next.Phase == "ready" {
 			next.Sessions = map[string]editorLease{}
 		}
 		next.Phase = "idle"
+		next.Operation = ""
+		next.LocalStop = false
 		next.Blocked = []protocol.LifecycleBlocker{}
 		if err := b.persist(next); err != nil {
 			return EditorSummary{}, err
@@ -313,6 +335,13 @@ func (b *EditorBarrier) command(ctx context.Context, action, operation string) (
 			out := b.summary()
 			b.mu.Unlock()
 			return out, err
+		}
+		if next.LocalStop {
+			defer b.mu.Unlock()
+			next.Phase = "ready"
+			next.Blocked = nil
+			err := b.persist(next)
+			return b.summary(), err
 		}
 		next.Phase = "stopping"
 		if err := b.persist(next); err != nil {
@@ -386,7 +415,7 @@ func (h *Host) installEditors(mux *http.ServeMux) {
 			return err
 		}
 		if input.Close {
-			if err := b.cleanupClosedEditor(r.Context(), input.ID, p.Account.ID, p.OwnerID); err != nil {
+			if err := b.cleanupClosedEditor(r.Context(), input.ID, p.Account.ID, p.OwnerID, input.Idle); err != nil {
 				return err
 			}
 		}

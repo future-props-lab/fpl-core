@@ -8,8 +8,10 @@
     "./lifecycle": "./lifecycle.mjs",
     "./permissions": "./permissions.mjs",
     "./development-app": "./development-app.mjs",
+    "./development-controller": "./development-controller.mjs",
     "./native-source": "./native-source.mjs",
     "./close-window": "./close-window.mjs",
+    "./forced-stop": "./forced-stop.mjs",
     "./local-source": "./local-source.mjs"
   },
   "files": [
@@ -18,9 +20,11 @@
     "lifecycle.mjs",
     "permissions.mjs",
     "development-app.mjs",
+    "development-controller.mjs",
     "prepare-development-app.py",
     "native-source.mjs",
     "close-window.mjs",
+    "forced-stop.mjs",
     "local-source.mjs"
   ],
   "peerDependencies": {

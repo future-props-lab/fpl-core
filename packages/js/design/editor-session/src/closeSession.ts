@@ -2,6 +2,7 @@ export type EditorSessionResume = () => Promise<void>;
 const eventName = "fpl:close-editor-session";
 type CloseRequest = {
   scope?: string;
+  discard?: boolean;
   application?: string;
   pending: Promise<EditorSessionResume>[];
 };
@@ -28,7 +29,7 @@ export async function closeEditorSession(
 }
 export function registerEditorSessionClose(
   scope: string,
-  close: () => Promise<EditorSessionResume>,
+  close: (discard?: boolean) => Promise<EditorSessionResume>,
 ) {
   let application: string | undefined;
   try {
@@ -43,7 +44,7 @@ export function registerEditorSessionClose(
     const matches = request.scope !== undefined
       ? request.scope === scope
       : request.application !== undefined && request.application === application;
-    if (matches) request.pending.push(close());
+    if (matches) request.pending.push(close(request.discard === true));
   };
   window.addEventListener(eventName, listener);
   return () => window.removeEventListener(eventName, listener);

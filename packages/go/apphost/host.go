@@ -245,11 +245,15 @@ func (h *Host) install(mux *http.ServeMux) {
 		}
 		http.SetCookie(w, &http.Cookie{Name: h.prefix + "_login_state", Value: state, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: 120})
 		query := url.Values{"application_id": {h.cfg.Core.ApplicationID()}, "state": {state}}
+		applicationOrigin, coreOrigin := h.cfg.Origin, h.cfg.CoreOrigin
+		if applicationOrigin == coreOrigin {
+			applicationOrigin, coreOrigin = "", ""
+		}
 		if h.cfg.Desktop != nil {
-			jsonio.Write(w, 200, map[string]string{"url": h.cfg.Origin + "/__desktop/login?state=" + url.QueryEscape(state)})
+			jsonio.Write(w, 200, map[string]string{"url": applicationOrigin + "/__desktop/login?state=" + url.QueryEscape(state)})
 			return nil
 		}
-		jsonio.Write(w, 200, map[string]string{"url": h.cfg.CoreOrigin + "/v1/identity/authorize?" + query.Encode()})
+		jsonio.Write(w, 200, map[string]string{"url": coreOrigin + "/v1/identity/authorize?" + query.Encode()})
 		return nil
 	}))
 	mux.HandleFunc("POST /v1/app/session", endpoint(func(w http.ResponseWriter, r *http.Request) error {

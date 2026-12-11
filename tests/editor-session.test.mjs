@@ -58,7 +58,40 @@ test('an unresponsive save times out, unlocks the editor, and never acknowledges
  } finally {saving.resolve();f.controller.dispose();}
 });
 test('unsupported service is not sent speculative session requests',async()=>{
- const f=fixture();f.setSupported(false);try{await f.controller.tick();await f.controller.tick();assert.equal(f.calls.length,0);assert(f.changes.at(-1).connected);}finally{f.controller.dispose();}
+ const f=fixture({pendingCloses:()=>['saved-old-window']});f.setSupported(false);try{await f.controller.tick();await f.controller.tick();assert.equal(f.calls.length,0);assert(f.changes.at(-1).connected);}finally{f.controller.dispose();}
+});
+test('native close waits for all application writes before publishing a saved close',async()=>{
+ const f=fixture();let release;
+ try{
+  await f.controller.tick();release=await f.controller.beginRequest();let closed=false;
+  const close=f.controller.close().then(()=>{closed=true});
+  await new Promise(resolve=>setTimeout(resolve,20));assert(!closed);assert(!f.calls.some(c=>c.input.close));
+  release();await close;assert(closed);assert.equal(f.calls.at(-1).input.saved,true);
+ }finally{release?.();f.controller.dispose()}
+});
+test('an outstanding write times out without claiming a saved close',async()=>{
+ const f=fixture({saveTimeoutMs:10});let release;
+ try{
+  await f.controller.tick();release=await f.controller.beginRequest();
+  await assert.rejects(f.controller.close(),/保存响应超时/);assert(!f.calls.some(c=>c.input.saved===true));assert(!f.locked());
+ }finally{release?.();f.controller.dispose()}
+});
+test('close also waits for a write started while the UI is settling',async()=>{
+ let f,release,settles=0;
+ const interaction={prepare:()=>()=>{},settled:async()=>{if(++settles===2)release=await f.controller.beginRequest()},verify(){},clean:()=>true,dispose(){}};
+ f=fixture({interaction});
+ try{
+  await f.controller.tick();let closed=false;const closing=f.controller.close().then(()=>{closed=true});
+  await new Promise(resolve=>setTimeout(resolve,20));assert(release);assert(!closed);
+  release();await closing;assert(closed);
+ }finally{release?.();f.controller.dispose()}
+});
+test('a new write invalidates the previous idle save proof before pagehide',async()=>{
+ const f=fixture({releaseIdleLeases:true});f.registry.register(async()=>{});let release;
+ try{
+  await f.controller.tick();await f.controller.tick();release=await f.controller.beginRequest();release();
+  const count=f.calls.length;f.controller.pageHide();assert(!f.calls.slice(count).some(c=>c.input.saved===true));
+ }finally{release?.();f.controller.dispose()}
 });
 test('close rollback uses a new lease and verifies registration before unlocking',async()=>{
  const f=fixture();try{await f.controller.tick();const old=f.calls[0].input.id;
@@ -70,6 +103,18 @@ test('unknown close acknowledgement cannot reuse a possibly sealed lease',async(
  const f=fixture();try{await f.controller.tick();const old=f.calls[0].input.id;f.setFailClose(true);
  await assert.rejects(f.controller.close(),/unknown close/);assert.notEqual(f.calls.at(-1).input.id,old);assert(!f.locked());
  }finally{f.controller.dispose();}
+});
+test('a close failure while paused can reconnect after the service resumes',async()=>{
+ const f=fixture();
+ try{
+  await f.controller.tick();const poll=f.port.poll;let paused=true;
+  f.port.poll=async(input,options)=>{
+   if(input.close||paused)throw Error('application paused');
+   return poll(input,options);
+  };
+  await assert.rejects(f.controller.close(),/application paused/);
+  paused=false;await f.controller.tick();assert.equal(f.changes.at(-1).error,'');assert(!f.locked());
+ }finally{f.controller.dispose()}
 });
 test('pagehide cancels pending heartbeat before keepalive close; BFCache returns with a new lease',async()=>{
  const f=fixture();try{await f.controller.tick();const old=f.calls[0].input.id;
@@ -129,12 +174,45 @@ test('uncertain idle close is retried without reusing its old lease for a write'
   release();
  }finally{f.controller.dispose();}
 });
-test('a dirty interaction and real save participants never retire as an empty page',async()=>{
+test('dirty interactions and failed persistence retain the lease; saved callbacks can retire',async()=>{
  const f=fixture({releaseIdleLeases:true});try{
   f.setClean(false);await f.controller.tick();await f.controller.tick();assert(!f.calls.some(c=>c.input.close));
-  f.setClean(true);const remove=f.registry.register(async()=>{});await f.controller.tick();assert(!f.calls.some(c=>c.input.close));
-  remove();await f.controller.tick();assert(f.calls.at(-1).input.close);
+  f.setClean(true);const remove=f.registry.register(async()=>{throw Error('recovery pending')});await f.controller.tick();assert(!f.calls.some(c=>c.input.close));
+  remove();let saves=0;f.registry.register(async()=>{saves++});
+  await f.controller.tick();assert(f.calls.at(-1).input.close);assert.equal(f.calls.at(-1).input.saved,true);
+  const count=f.calls.length;for(let i=0;i<20;i++)await f.controller.tick();assert.equal(f.calls.length,count);assert.equal(saves,1);
  }finally{f.controller.dispose();}
+});
+test('an idle verification waits for persistence and does not close across a concurrent write',async()=>{
+ const f=fixture({releaseIdleLeases:true}),pending=deferred();
+ f.registry.register(()=>pending.promise);
+ try{
+  await f.controller.tick();const flight=f.controller.tick();await Promise.resolve();
+  assert(!f.calls.some(c=>c.input.close));
+  const release=await f.controller.beginRequest();pending.resolve();await flight;
+  assert(!f.calls.some(c=>c.input.close));release();await f.controller.tick();assert(f.calls.at(-1).input.close);
+ }finally{pending.resolve();f.controller.dispose()}
+});
+test('registering loading or recovery UI wakes a dormant editor without claiming a save',async()=>{
+ const f=fixture({releaseIdleLeases:true});
+ try{
+  await f.controller.tick();await f.controller.tick();
+  f.registry.register(async()=>{throw Error('loading')});
+  await f.controller.tick();assert(!f.calls.at(-1).input.close);
+  await f.controller.tick();assert(!f.calls.at(-1).input.close);
+  await assert.rejects(f.controller.close(),/loading/);
+ }finally{f.controller.dispose()}
+});
+test('a verified clean close carries its receipt even if the stop begins after the last poll',async()=>{
+ const f=fixture();
+ try{await f.controller.tick();await f.controller.close();
+  assert.equal(f.calls.at(-1).input.close,true);assert.equal(f.calls.at(-1).input.saved,true);
+ }finally{f.controller.dispose()}
+});
+test('a new controller replays only saved retirement proofs before registering its own window',async()=>{
+ const confirmed=[],pending=['saved-old-window'];
+ const f=fixture({pendingCloses:()=>pending,confirmClose:(_service,id)=>{confirmed.push(id);pending.splice(pending.indexOf(id),1)}});
+ try{await f.controller.tick();assert.deepEqual(f.calls[0].input,{id:'saved-old-window',close:true,saved:true,idle:true});assert.deepEqual(confirmed,['saved-old-window']);assert(!f.calls[1].input.close)}finally{f.controller.dispose()}
 });
 test('BFCache return from an idle page re-registers once before becoming dormant again',async()=>{
  const f=fixture({releaseIdleLeases:true});try{await f.controller.tick();await f.controller.tick();const old=f.calls[0].input.id;f.controller.pageHide();await f.controller.pageShow();assert.notEqual(f.calls.at(-1).input.id,old);assert(!f.calls.at(-1).input.close);await f.controller.tick();assert(f.calls.at(-1).input.close);}finally{f.controller.dispose();}
@@ -155,4 +233,23 @@ test('native close flushes save callbacks while editor writes can still register
 test('a clean dormant page closes without contacting a stopped backend',async()=>{
  const f=fixture({releaseIdleLeases:true});
  try{await f.controller.tick();await f.controller.tick();const count=f.calls.length;f.port.poll=async()=>{throw Error('Failed to fetch')};await f.controller.close();assert.equal(f.calls.length,count);}finally{f.controller.dispose();}
+});
+test('a stable editing window remains registered between saves and uses one ID',async()=>{
+ const f=fixture();
+ try{
+  await f.controller.tick();const first=f.calls.at(-1).input.id;
+  for(let i=0;i<20;i++){const end=await f.controller.beginRequest();end();await f.controller.tick();}
+  assert(f.calls.every(c=>c.input.id===first));
+  assert(!f.calls.some(c=>c.input.close));
+ }finally{f.controller.dispose();}
+});
+test('explicit discard retires only its controller without running failed persistence',async()=>{
+ const first=fixture(),second=fixture();
+ first.registry.register(async()=>{throw Error('local conflict')});
+ try{
+  await first.controller.tick();await second.controller.tick();
+  await first.controller.close(true);
+  assert(first.calls.some(c=>c.input.close));
+  assert(!second.calls.some(c=>c.input.close));
+ }finally{first.controller.dispose();second.controller.dispose();}
 });
