@@ -15,6 +15,7 @@ import {
   type ReactNode,
 } from "react";
 import type { AmadeusPageBridge } from "./pageBridge";
+import { OPEN_ASSISTANT } from "./events";
 import { amadeusTabKey, readTabState, writeTabState } from "./tabState";
 
 const AssistantSplitMinimum = createContext<
@@ -129,8 +130,8 @@ function usePaneFocus<Source>(
       setOpen(true);
       pane.current?.focus();
     };
-    window.addEventListener("future-props:open-amadeus", show);
-    return () => window.removeEventListener("future-props:open-amadeus", show);
+    window.addEventListener(OPEN_ASSISTANT, show);
+    return () => window.removeEventListener(OPEN_ASSISTANT, show);
   }, [workspaceOnly, setOpen]);
   useEffect(() => {
     const pick = bridge.onAmadeusPickCommand(({ enabled }) =>

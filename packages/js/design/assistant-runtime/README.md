@@ -187,6 +187,24 @@ export const { AmadeusPageProvider, AmadeusWorkspace } =
 
 `AmadeusPageProvider` 接收 `session` 和页面子树。侧栏按账号和服务隔离，沿用 `amadeusTabKey(owner, "pane", service)` 的标签页偏好。账号变更会重新挂载页面桥接与偏好状态。视觉工坊在 `SourceHost` 插槽中额外挂载自己的 DSH 选取桥。页面如需更大的编辑区域，可调用同入口的 `useAssistantSplitMinimum(width)` 声明最小宽度，卸载后恢复默认的 600 像素。
 
-侧栏监听 `future-props:open-amadeus` 窗口事件。工坊自行决定工具栏按钮的目标。独立页面由宿主路由选择 `workspaceOnly` 并在子树中渲染 `<AmadeusWorkspace session={session} />`，此时不监听侧栏打开事件，保留原侧栏偏好。
+六个工坊使用 `@fpl/assistant-runtime/workshop-entry` 组装页面。这个入口依赖 `@fpl/navigation` 和 `lucide-react`。普通编辑页面保留子树与草稿，单独打开 `/amadeus` 或带会话参数的 `/amadeus/` 时只渲染独立会话，沿用账号、更新提示与离开保护。
+
+```tsx
+import { WorkshopAssistant, createAssistantButton } from "@fpl/assistant-runtime/workshop-entry";
+import * as layout from "@features/amadeus/PageProvider";
+
+export const AmadeusButton = createAssistantButton(useAccountPermission);
+
+function Application() {
+  const session = useStudioSession();
+  return (
+    <WorkshopAssistant session={session} layout={layout} update={<ApplicationUpdate />}>
+      <Editor />
+    </WorkshopAssistant>
+  );
+}
+```
+
+工具栏按钮按 `content.read` 显示，在当前窗口触发 `future-props:open-amadeus`。独立页面忽略该事件，原有侧栏偏好按账号和服务保留。宿主需要自定义路由时仍可直接使用 `AmadeusPageProvider` 和 `AmadeusWorkspace`。
 
 演示工坊的 `web/tests/assistant-page-layout.test.tsx` 验证装配和账号切换。在其 `web/` 目录运行 `node_modules/.bin/playwright test -c e2e/playwright.config.ts assistant-page-layout` 可用本机 Chrome 检查真实分屏手柄、拖动取消和窄屏选取后的焦点恢复。

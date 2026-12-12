@@ -6,6 +6,7 @@
     ".": "./index.ts",
     "./window": "./WorkshopWindow.tsx",
     "./workshop": "./workshop.ts",
+    "./workshop-entry": "./WorkshopEntry.tsx",
     "./elements": "./elements.ts",
     "./source-host": "./SourceHost.ts",
     "./project-picker": "./ProjectPicker.tsx",
