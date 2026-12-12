@@ -8,7 +8,8 @@
     "./project-picker": "./ProjectPicker.tsx",
     "./avatar": "./Avatar.tsx",
     "./page-bridge": "./pageBridge.ts",
-    "./page": "./page.ts"
+    "./page": "./page.ts",
+    "./page-layout": "./PageLayout.tsx"
   },
   "files": [
     "*.ts",

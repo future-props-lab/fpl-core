@@ -4,6 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
+    "./workshop-chrome": "./WorkshopAppChrome.tsx",
+    "./read-only": "./ReadOnlyPage.tsx",
     "./select": "./CustomSelect.tsx",
     "./custom-select.css": "./custom-select.css",
     "./viewport-bounds.css": "./viewport-bounds.css",
@@ -33,5 +35,16 @@
     "@types/react": "^19.1.0",
     "typescript": "^5.9.0",
     "@types/react-dom": "^19.1.0"
+  },
+  "peerDependenciesMeta": {
+    "react-dom": {
+      "optional": true
+    },
+    "@radix-ui/react-tooltip": {
+      "optional": true
+    },
+    "lucide-react": {
+      "optional": true
+    }
   }
 }

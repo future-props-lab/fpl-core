@@ -345,7 +345,17 @@ importers:
         specifier: ^5.9.0
         version: 5.9.3
 
-  packages/js/design/theme: {}
+  packages/js/design/theme:
+    devDependencies:
+      '@types/react':
+        specifier: ^19.1.0
+        version: 19.3.0
+      react:
+        specifier: ^19
+        version: 19.3.1
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
 
   packages/js/runtime/desktop: {}
 
@@ -397,6 +407,9 @@ importers:
       '@fpl/navigation':
         specifier: workspace:*
         version: link:../packages/js/design/navigation
+      '@fpl/theme':
+        specifier: workspace:*
+        version: link:../packages/js/design/theme
       '@fpl/transfer':
         specifier: workspace:*
         version: link:../packages/js/sdk/transfer

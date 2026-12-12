@@ -1,6 +1,6 @@
 import {coreUrl, coreProduct} from "@platform/embedded";
 import { useCoreAccount } from "@platform/auth/AccountAccess";
-import { ThemeToggle } from "@shared/ui/ThemeToggle";
+import { ThemeToggle } from "@fpl/theme/react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchBridges, isDshConnection } from "@features/connections/api";
 import { HardDrive, Network, UserRound } from "lucide-react";

@@ -1,0 +1,166 @@
+.workshop-app-chrome {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  margin: 0 calc(-1 * var(--page-gutter)) 8px;
+  padding: 6px var(--page-gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(
+    in srgb,
+    var(--workshop-chrome-bg, var(--bg)) 96%,
+    transparent
+  );
+  backdrop-filter: blur(10px);
+}
+
+.workshop-app-chrome__copy {
+  min-width: 0;
+}
+
+.workshop-app-chrome__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.workshop-app-chrome h1 {
+  margin: 0 0 2px;
+  color: var(--text-strong);
+  font-size: 18px;
+  letter-spacing: -0.04em;
+  line-height: 1.25;
+}
+
+.workshop-app-chrome p {
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.45;
+  opacity: 0.82;
+}
+
+.workshop-app-chrome__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.workshop-app-chrome__theme {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.workshop-app-chrome__theme > span {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.page .workshop-app-chrome {
+  margin-left: calc(-1 * var(--page-gutter));
+  margin-right: calc(-1 * var(--page-gutter));
+  padding-left: var(--page-gutter);
+  padding-right: var(--page-gutter);
+}
+
+.page:has(> .workshop-app-chrome) {
+  padding-top: 0;
+}
+
+@media (max-width: 900px) {
+  .workshop-app-chrome {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .workshop-app-chrome__actions {
+    justify-content: flex-start;
+  }
+}
+
+.workshop-app-chrome.workshop-app-chrome--compact {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+  padding-block: 6px;
+}
+
+.workshop-app-chrome--compact h1 {
+  margin: 0;
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.workshop-app-chrome--compact .workshop-app-chrome__actions {
+  justify-content: flex-start;
+  flex-shrink: 1;
+  min-width: 0;
+  gap: 6px;
+}
+
+.workshop-header-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: min(174px, 100%);
+  min-height: 32px;
+  padding-inline: 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.workshop-header-search:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.workshop-header-search svg {
+  flex: none;
+}
+
+.workshop-header-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+@media (max-width: 767px) {
+  .workshop-app-chrome.workshop-app-chrome--compact {
+    position: relative;
+  }
+
+  .workshop-app-chrome--compact .workshop-app-chrome__actions {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
+@media (pointer: coarse) {
+  .workshop-header-search,
+  .workshop-app-chrome--compact .workshop-app-chrome__actions button {
+    min-height: 44px;
+  }
+}

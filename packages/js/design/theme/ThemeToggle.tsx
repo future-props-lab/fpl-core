@@ -1,4 +1,6 @@
-import { useTheme } from "@shared/ui/theme";
+/** @jsxRuntime automatic */
+import { useTheme } from "./react";
+import "./toggle.css";
 
 function Sun() {
   return (

@@ -59,6 +59,28 @@ import "@fpl/controls/viewport-bounds.css";
 
 录音标注、Galgame 和视觉工坊的编辑器在原有样式加载位置显式引入 `@fpl/controls/forms.css`，为输入框、选择框、弹窗和按钮行设置基础样式。它包含面向整个文档的 `input` 与 `textarea` 规则，控件根入口不会自动加载。独立模型设置页由 Core 提供自己的样式。
 
+## 工坊工具栏和只读页
+
+两个子入口分别带入工具栏和只读页的 CSS。在模块顶层绑定一次宿主组件，避免重新创建组件导致搜索内容丢失。
+
+```tsx
+import { createWorkshopChrome } from "@fpl/controls/workshop-chrome";
+import { createReadOnlyPages } from "@fpl/controls/read-only";
+import { ThemeToggle } from "@fpl/theme/react";
+import { LoadingState } from "./LoadingState";
+
+const chrome = createWorkshopChrome(ThemeToggle);
+export const { WorkshopAppChrome, WorkshopSearch } = chrome;
+export const { ReadOnlyPage, ReadOnlyCollection, ReadOnlyWorkshopLibrary } =
+  createReadOnlyPages({ ...chrome, LoadingState });
+```
+
+只使用工具栏时可单独导入 `workshop-chrome`。传入 `utilities` 时显示紧凑工具栏，由宿主提供操作区。未提供工具区时默认显示注入的主题组件，可用 `showThemeToggle={false}` 隐藏。宿主提供主题变量和 `--page-gutter`。主题组件可自行实现。
+
+`ReadOnlyWorkshopLibrary` 组合工具栏搜索和列表，`ReadOnlyCollection` 默认提供内联搜索。加载时调用传入的 `LoadingState` 并指定 `variant="region"`。宿主负责权限判断、读取和下载媒体、打开项目和返回导航。只读组件本身不执行授权。视频工坊的时间线与预览尺寸规则由视频页面加载。
+
 ## 验证
 
-在 Core 仓库执行 `pnpm --filter @fpl/controls typecheck` 和 `pnpm --dir web exec playwright test controls.spec.ts`。使用本机 Chrome 时可设置 `CORE_TEST_BROWSER_CHANNEL=chrome`。
+在 Core 仓库执行 `pnpm --filter @fpl/controls typecheck` 和 `pnpm --dir web exec playwright test controls.spec.ts workshop-chrome.spec.ts`。使用本机 Chrome 时可设置 `CORE_TEST_BROWSER_CHANNEL=chrome`。
+
+子入口按实际依赖选择。`read-only` 只需要 React 和宿主组件；`workshop-chrome` 需要 React 与 Lucide。React DOM、Radix Tooltip 和 Lucide 标为可选 peer，以允许不使用相关控件的消费方省略安装。使用根入口及依赖这些库的控件仍须安装对应 peer，已安装版本仍按声明范围检查。

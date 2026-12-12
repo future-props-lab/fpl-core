@@ -115,3 +115,33 @@ export const {
 选择记录继续使用 `sessionStorage` 中的 `amadeus-projects:<owner>:<conversationId>`，新会话使用 `new`。手动选择优先，自动项目可单独排除，按资源与项目 ID 去重，最多保留 20 项。没有手动记录时，侧栏从上一轮上下文恢复显式选择的项目（`windowId === 0`），独立窗口还可恢复上一轮的页面项目。明确属于其他账号的上下文会被忽略。切换账号或会话以及卸载后，旧选择回调无法再写入。存储不可用时仍可在当前页面选择。
 
 演示工坊 `web/tests/assistant-page.test.tsx` 验证上述行为。`web/tests/shared-source-host.test.tsx` 覆盖导航、定位、编辑器刷新和私密输入过滤。
+
+## 助手侧栏与独立页面
+
+在工坊的 `PageProvider.tsx` 模块顶层调用一次 `@fpl/assistant-runtime/page-layout` 的 `createAssistantPageLayout`。组件使用 React 19，页面环境需提供 `ResizeObserver`。工坊绑定当前账号、服务、编辑器上下文、加载占位和延迟加载的窗口。样式与分屏手柄显式引入，纯桥接入口无需加载界面。
+
+```tsx
+import { lazy } from "react";
+import { createAssistantPageLayout } from "@fpl/assistant-runtime/page-layout";
+import { SplitResizeHandle } from "@fpl/core-ui/assistant-ui";
+import "@fpl/core-ui/assistant-styles/sidebar.css";
+
+export const { AmadeusPageProvider, AmadeusWorkspace } =
+  createAssistantPageLayout({
+    ownerOf: (session: AccountSessionContext) => session.me.user.id,
+    service: import.meta.env.VITE_FPL_SERVICE,
+    AmadeusPageContext,
+    createPageBridge,
+    AssistantElements,
+    SourceHost: AmadeusSourceHost,
+    Window: lazy(() => import("./Window").then(m => ({ default: m.AmadeusWindow }))),
+    loading: <LoadingState label="正在打开 Amadeus…" variant="page" />,
+    SplitResizeHandle,
+  });
+```
+
+`AmadeusPageProvider` 接收 `session` 和页面子树。侧栏按账号和服务隔离，沿用 `amadeusTabKey(owner, "pane", service)` 的标签页偏好。账号变更会重新挂载页面桥接与偏好状态。视觉工坊在 `SourceHost` 插槽中额外挂载自己的 DSH 选取桥。页面如需更大的编辑区域，可调用同入口的 `useAssistantSplitMinimum(width)` 声明最小宽度，卸载后恢复默认的 600 像素。
+
+侧栏监听 `future-props:open-amadeus` 窗口事件。工坊自行决定工具栏按钮的目标。独立页面由宿主路由选择 `workspaceOnly` 并在子树中渲染 `<AmadeusWorkspace session={session} />`，此时不监听侧栏打开事件，保留原侧栏偏好。
+
+演示工坊的 `web/tests/assistant-page-layout.test.tsx` 验证装配和账号切换。在其 `web/` 目录运行 `node_modules/.bin/playwright test -c e2e/playwright.config.ts assistant-page-layout` 可用本机 Chrome 检查真实分屏手柄、拖动取消和窄屏选取后的焦点恢复。
