@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {applicationRequest} from '../lib/dsh-runtime.js';
+import {applicationRequest} from '@dsh-plugin-fpl/dsh-core/dsh-runtime';
 test('transport uses injected capabilities and rejects cross-origin operations',async t=>{
  const dir=await mkdtemp(join(tmpdir(),'fpl-runtime-'));t.after(()=>rm(dir,{recursive:true,force:true}));
  const file=join(dir,'plugin.json'),endpoint=new URL('http://127.0.0.1:9999');

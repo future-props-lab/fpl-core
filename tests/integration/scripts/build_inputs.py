@@ -54,8 +54,29 @@ def external_dependencies(target, source, *, web):
     return dependencies
 
 
+def link_external_packages(dependencies, destination, excluded):
+    destination.mkdir()
+    for item in dependencies.iterdir():
+        if item.name not in excluded and (not item.name.startswith(".") or item.name == ".bin"):
+            (destination / item.name).symlink_to(item.resolve(), target_is_directory=item.is_dir())
+
+
 def node_dependencies(target, source):
-    (target / "node_modules").symlink_to(external_dependencies(target, source, web=False), target_is_directory=True)
+    dependencies = external_dependencies(target, source, web=False)
+    destination = target / "node_modules"
+    if source.name == "fpl-core":
+        destination.symlink_to(dependencies, target_is_directory=True)
+        return
+    # The developer checkout may point at a different Core. bind_workshop
+    # supplies the selected .runtime/core-source inside this archive.
+    if dependencies.is_dir():
+        link_external_packages(dependencies, destination, {"@dsh-plugin-fpl", "@fpl"})
+    else:
+        # A web-only build doesn't install the optional connector toolchain.
+        destination.mkdir()
+    scope = destination / "@dsh-plugin-fpl"
+    scope.mkdir()
+    (scope / "dsh-core").symlink_to("../../.runtime/core-source", target_is_directory=True)
 
 
 def core_packages(core, destination):
@@ -77,10 +98,7 @@ def core_packages(core, destination):
 def web_dependencies(target, source, core_ui=None):
     dependencies = external_dependencies(target, source, web=True)
     destination = target / "web/node_modules"
-    destination.mkdir()
-    for item in dependencies.iterdir():
-        if item.name != "@fpl" and (not item.name.startswith(".") or item.name == ".bin"):
-            (destination / item.name).symlink_to(item.resolve(), target_is_directory=item.is_dir())
+    link_external_packages(dependencies, destination, {"@fpl", "@dsh-plugin-fpl"})
     if core_ui is None:
         core_packages(target, destination)
         return

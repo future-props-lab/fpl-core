@@ -117,6 +117,8 @@ def main():
             {
                 "package.json",
                 "lib/index.js",
+                "packages/js/runtime/dsh/index.mjs",
+                "packages/js/runtime/dsh/transport.mjs",
             }
             if app == "fpl-core"
             else {

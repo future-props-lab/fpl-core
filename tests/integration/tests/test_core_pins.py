@@ -6,10 +6,38 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from check_core_pins import check
+from check_core_pins import CONNECTOR, check
 
 
 class CorePinsTest(unittest.TestCase):
+    def test_dsh_runtime_follows_the_selected_source_and_public_package(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory)
+            lock = {'revision': 'd' * 40, 'packages': {}, 'package_paths': {}}
+            (app / 'fpl-core.lock.json').write_text(json.dumps(lock))
+            consumer = {'peerDependencies': {CONNECTOR: '^0.5.0'}}
+            manifest = app / 'package.json'
+            manifest.write_text(json.dumps(consumer))
+            with self.assertRaisesRegex(ValueError, 'development peer'):
+                check(app, app)
+            consumer['devDependencies'] = {CONNECTOR: 'link:.runtime/core-source'}
+            manifest.write_text(json.dumps(consumer))
+            entry = 'packages/js/runtime/dsh/index.mjs'
+            provider = {'name': CONNECTOR, 'exports': {'./dsh-runtime': './' + entry}}
+            with patch('check_core_pins.subprocess.check_output', return_value=json.dumps(provider)):
+                with self.assertRaisesRegex(ValueError, 'missing exported'):
+                    check(app, app)
+            provider['files'] = [entry]
+            for source in ('', entry):
+                with patch('check_core_pins.subprocess.check_output',
+                           side_effect=[json.dumps(provider), source]) as read:
+                    if source:
+                        self.assertEqual(check(app, app), lock['revision'])
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'pinned source'):
+                            check(app, app)
+                    self.assertIn(lock['revision'], read.call_args.args[0])
+
     def test_build_tools_must_exist_at_the_pinned_revision(self):
         with tempfile.TemporaryDirectory() as directory:
             app = Path(directory)

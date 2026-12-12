@@ -16,6 +16,42 @@ from go_sources import PROVIDERS, snapshot_go_sources, validate_source_revisions
 
 
 class NativeBuildInputsTest(unittest.TestCase):
+    def test_web_only_archive_does_not_require_host_connector_modules(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / "workshop"
+            selected = target / ".runtime/core-source"
+            selected.mkdir(parents=True)
+            node_dependencies(target, root / "web-only")
+            self.assertEqual((target / "node_modules/@dsh-plugin-fpl/dsh-core").resolve(),
+                             selected.resolve())
+
+    def test_archived_connector_uses_the_selected_runtime_even_with_a_local_checkout(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            target, source = root / "source tree", root / "developer checkout"
+            target.mkdir()
+            (target / "package.json").write_text(json.dumps({
+                "devDependencies": {"@dsh-plugin-fpl/dsh-core": "link:.runtime/core-source"}
+            }))
+            installed = source / "node_modules"
+            local = installed / "@dsh-plugin-fpl/dsh-core"
+            local.mkdir(parents=True)
+            (local / "index.mjs").write_text("working tree")
+            (installed / "esbuild").mkdir()
+            (installed / "@deepseek-ai").mkdir()
+            selected = target / ".runtime/core-source"
+            selected.mkdir(parents=True)
+            (selected / "index.mjs").write_text("chosen commit")
+
+            node_dependencies(target, source)
+            modules = target / "node_modules"
+            self.assertEqual((modules / "@dsh-plugin-fpl/dsh-core").resolve(), selected)
+            self.assertEqual((modules / "@dsh-plugin-fpl/dsh-core/index.mjs").read_text(), "chosen commit")
+            for dependency in ("esbuild", "@deepseek-ai"):
+                self.assertEqual((modules / dependency).resolve(), installed / dependency)
+            self.assertEqual((local / "index.mjs").read_text(), "working tree")
+
     def test_design_packages_come_from_selected_core_not_installed_copy(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

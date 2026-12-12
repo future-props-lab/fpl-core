@@ -8,6 +8,7 @@ WORKSHOPS = ('audio-annotation', 'galgame-workshop', 'presentation-workshop',
              'thought-workshop', 'video-editor', 'visual-workshop')
 GENERATOR_SOURCE = 'packages/js/runtime/workshop-build/native_tools.py'
 GENERATOR_COPY = 'scripts/generate-native-tools.py'
+CONNECTOR = '@dsh-plugin-fpl/dsh-core'
 
 
 def read_lock(app):
@@ -23,9 +24,34 @@ def pinned_generator(core, revision):
         ['git', '-C', str(core), 'show', f'{revision}:{GENERATOR_SOURCE}'])
 
 
+def check_connector(app, core, revision):
+    manifest = app / 'package.json'
+    if not manifest.is_file():
+        return
+    consumer = json.loads(manifest.read_text())
+    if CONNECTOR not in consumer.get('peerDependencies', {}):
+        return
+    if consumer.get('devDependencies', {}).get(CONNECTOR) != 'link:.runtime/core-source':
+        raise ValueError(f'{app.name}: DSH development peer must follow the selected Core')
+    provider = json.loads(subprocess.check_output(
+        ['git', '-C', str(core), 'show', f'{revision}:package.json'], text=True))
+    entry = provider.get('exports', {}).get('./dsh-runtime')
+    if (provider.get('name') != CONNECTOR or not isinstance(entry, str)
+            or not entry.startswith('./') or '..' in PurePosixPath(entry).parts
+            or not any(PurePosixPath(entry).is_relative_to(path)
+                       for path in provider.get('files', []))):
+        raise ValueError(f'{app.name}: missing exported DSH runtime in pinned Core')
+    tracked = subprocess.check_output(
+        ['git', '-C', str(core), 'ls-tree', '-r', '--name-only', revision, '--', entry[2:]],
+        text=True).strip()
+    if tracked != entry[2:]:
+        raise ValueError(f'{app.name}: DSH runtime is not present in pinned source')
+
+
 def check(app, core):
     lock = read_lock(app)
     revision = lock['revision']
+    check_connector(app, core, revision)
     if set(lock['packages']) != set(lock['package_paths']):
         raise ValueError(f'{app.name}: package versions and paths differ')
     for name, path in lock['package_paths'].items():

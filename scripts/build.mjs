@@ -37,11 +37,6 @@ await build({
   packages: "external",
   sourcemap: true,
 });
-await build({
-  absWorkingDir: root,
-  entryPoints: {"dsh-runtime": "packages/js/runtime/dsh/index.mjs"},
-  outdir: "lib", bundle: true, format: "esm", platform: "node", target: "node22",
-});
 const client = await build({
   absWorkingDir: root,
   entryPoints: ["src/client/index.tsx"],
