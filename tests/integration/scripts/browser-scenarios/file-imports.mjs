@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { coreRequire } from "../browser-dependencies.mjs";
+import { fileInputs } from "../file-inputs.mjs";
 import { resolve } from "node:path";
 
 /** Actual browser imports through each app's authenticated SDK gateway; no substituted routes. */
@@ -11,13 +12,12 @@ export async function exerciseFileImports({
   output,
   fixture,
 }) {
-  const { zipSync } = createRequire(resolve("repos/fpl-core/package.json"))(
-    "fflate",
-  );
+  const { zipSync } = coreRequire("fflate");
   const text = "目录导入的真实文本。\n";
   const binary = Buffer.from("Native imported original bytes.\n".repeat(40000));
-  const sourceName = "目录导入-" + fixture.publicFileName.replace(/\.txt$/, ""),
-    source = resolve(output, sourceName);
+  const publicFolderName = await fileInputs(page.context(), fixture).createFolder();
+  const sourceName = "目录导入-原件";
+  const source = resolve(output, sourceName);
   await mkdir(resolve(source, "子目录"), { recursive: true });
   await writeFile(resolve(source, "说明.txt"), text);
   await writeFile(resolve(source, "子目录", "原件.bin"), binary);
@@ -33,7 +33,7 @@ export async function exerciseFileImports({
   });
   await page
     .getByRole("button", {
-      name: "打开文件夹 " + fixture.publicFolderName,
+      name: "打开文件夹 " + publicFolderName,
       exact: true,
     })
     .click();
@@ -107,7 +107,7 @@ export async function exerciseFileImports({
   await page.reload({ waitUntil: "domcontentloaded" });
   await page
     .getByRole("button", {
-      name: "打开文件夹 " + fixture.publicFolderName,
+      name: "打开文件夹 " + publicFolderName,
       exact: true,
     })
     .click();

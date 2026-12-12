@@ -1,18 +1,15 @@
 import asyncio
-import importlib.util
 import json
-from pathlib import Path
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
-module = importlib.util.spec_from_file_location("managed_acceptance", ROOT / "scripts/verify_managed_plugins.py")
-runner = importlib.util.module_from_spec(module)
-module.loader.exec_module(runner)
-
+from acceptance_paths import ROOT
 
 def exercise(version, twp_evidence):
+    # Only this historical scenario requires its optional HTTP client.
+    from verify_managed_plugins import Host
+
     matrix = json.loads((ROOT / ".local/plugin-managed-setup/harness-matrix.json").read_text())
-    host = runner.Host(next(row for row in matrix if row["version"] == version))
+    host = Host(next(row for row in matrix if row["version"] == version))
     try:
         asyncio.run(host.run())
     finally:

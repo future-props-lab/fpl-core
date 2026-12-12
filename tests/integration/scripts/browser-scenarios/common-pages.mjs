@@ -1,3 +1,4 @@
+import { seedCommonPages } from "./common-page-inputs.mjs";
 import { exerciseFileChanges } from "./file-changes.mjs";
 import { resolve } from "node:path";
 /** Exercise shared product pages through the provider's real public HTTP surface. */
@@ -8,44 +9,66 @@ export async function exerciseCommonPages({
   output,
   fixture,
 }) {
-  const fileName = fixture.publicFileName;
+  const {
+    publicFileName: fileName,
+    publicFolderName,
+    native,
+  } = await seedCommonPages(
+    page.context(),
+    fixture,
+    process.env.FPL_PAGE_APPLICATION,
+  );
+  const nativePreview = await page.request.get(
+    fixture.origin + "/v1/files/" + encodeURIComponent(native.id) + "/preview",
+  );
+  expect(nativePreview.status()).toBe(200);
+  expect(await nativePreview.json()).toMatchObject({
+    kind: "text",
+    truncated: false,
+    text: "Native Go public file proof.",
+  });
+  steps.push({
+    action: "verified-native-text-preview",
+    status: nativePreview.status(),
+  });
   for (const [path, selector, name] of [
     ["/core/files", ".file-browser", "files"],
     ["/core/model-service", ".model-service-page", "models"],
     ["/core/integrations", ".integrations-page", "integrations"],
   ]) {
-    await page.goto(fixture.origin + path, { waitUntil: "domcontentloaded" });
+    const response = await page.goto(fixture.origin + path, {
+      waitUntil: "domcontentloaded",
+    });
+    expect(response.status()).toBe(200);
+    await expect(page).toHaveURL(fixture.origin + path);
     await page.locator(selector).waitFor({ state: "visible", timeout: 20000 });
     if (name === "files") {
       await expect(
         page.getByRole("status", { name: "正在读取文件", exact: true }),
       ).toHaveCount(0, { timeout: 20000 });
-      await expect(
-        page.locator(".file-asset-item").filter({ hasText: fileName }),
-      ).toHaveCount(1);
-      await page
-        .getByRole("button", {
-          name: "预览 " + fileName,
+      for (const [filename, proof] of [
+        [native.display_name, "native-preview.png"],
+        [fileName, "file-preview.png"],
+      ]) {
+        await expect(
+          page.locator(".file-asset-item").filter({ hasText: filename }),
+        ).toHaveCount(1);
+        await page
+          .getByRole("button", { name: "预览 " + filename, exact: true })
+          .click();
+        const preview = page.getByRole("dialog", {
+          name: filename,
           exact: true,
-        })
-        .click();
-      const preview = page.getByRole("dialog", {
-        name: fileName,
-        exact: true,
-      });
-      await expect(preview.locator("pre")).toHaveText(
-        "Native Go public file proof.",
-      );
-      await page.screenshot({
-        path: resolve(output, "file-preview.png"),
-        fullPage: true,
-      });
-      await preview
-        .getByRole("button", {
-          name: "关闭" + fileName,
-          exact: true,
-        })
-        .click();
+        });
+        await expect(preview.locator("pre")).toHaveText(
+          "Native Go public file proof.",
+        );
+        await page.screenshot({ path: resolve(output, proof), fullPage: true });
+        await preview
+          .getByRole("button", { name: "关闭" + filename, exact: true })
+          .click();
+        await expect(preview).toBeHidden();
+      }
       await page.getByRole("button", { name: "项目范围" }).click();
       await expect(
         page.getByRole("radio", { name: "公共文件项目验收", exact: true }),
@@ -57,12 +80,14 @@ export async function exerciseCommonPages({
         steps,
         output,
         fileName,
-        baseFolderName: fixture.publicFolderName,
+        baseFolderName: publicFolderName,
       });
     } else if (name === "models") {
       await expect(
         page.getByText("正在加载模型目录…", { exact: true }),
       ).toHaveCount(0, { timeout: 20000 });
+      await expect(page.getByText("模型目录", { exact: true })).toBeVisible();
+      await expect(page.getByText("还没有模型", { exact: true })).toBeVisible();
     } else {
       await expect(
         page.getByRole("tabpanel").filter({ visible: true }),

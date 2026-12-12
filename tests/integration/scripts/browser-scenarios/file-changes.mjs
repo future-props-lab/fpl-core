@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { coreRequire } from "../browser-dependencies.mjs";
 import { resolve } from "node:path";
-/** The four providers consume the same file UI/SDK, through real Go requests. */
+/** The workshops consume the same file UI/SDK, through real Go requests. */
 export async function exerciseFileChanges({
   page,
   expect,
@@ -121,9 +121,7 @@ export async function exerciseFileChanges({
     commands.filter((c) => c.method === "resource.upload.append"),
   ).toHaveLength(2);
   steps.push({ uploadName, byteSize: uploadData.length, commands });
-  const { unzipSync } = createRequire(resolve("repos/fpl-core/package.json"))(
-    "fflate",
-  );
+  const { unzipSync } = coreRequire("fflate");
   const download = page.waitForEvent("download");
   await page.locator('summary[aria-label="更多操作"]').click();
   await page

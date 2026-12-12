@@ -2,7 +2,7 @@ from pathlib import Path
 import json, subprocess, os
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
+from acceptance_paths import ROOT
 
 
 @pytest.mark.parametrize(

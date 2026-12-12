@@ -1,83 +1,63 @@
+"""Synthetic native editor render and download with private fixture credentials."""
+
+import hashlib
 import json
-import os
-import subprocess
 from pathlib import Path
+import subprocess
+import sys
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
+from acceptance_paths import SUITE, ROOT
+from browser_evidence import attach_browser_file, check_browser_result
+from verify_native_video_export import APP, verify_browser, verify_media
 
 
 @pytest.mark.twp("native-video-export.page")
 def test_actual_video_export_page(twp_evidence):
     twp_evidence.step(
-        "Edit nonempty timeline in Chrome, explicitly preflight/export, then download actual MP4",
-        "Pinned UI with committed native Go and dedicated Video Python engine; no model or private DB read.",
+        "Edit a nonempty timeline, run preflight, export and download the MP4 in Chrome",
+        "Identified UI assets, committed native Go and an explicit Video engine. No model calls.",
     )
     result = subprocess.run(
-        [
-            str(ROOT / "repos/presentation-workshop/.runtime/venv/bin/python"),
-            str(ROOT / "scripts/verify_native_video_export.py"),
-        ],
-        cwd=ROOT,
-        check=False,
-        env=os.environ.copy(),
-        capture_output=True,
-        text=True,
-        timeout=870,
+        [sys.executable, "-B", SUITE / "scripts/verify_native_video_export.py"],
+        cwd=ROOT, capture_output=True, text=True, timeout=870,
     )
-    records = []
-    for line in result.stdout.splitlines():
-        try:
-            record = json.loads(line)
-        except ValueError:
-            continue
-        if "report" in record:
-            records.append(record)
-    assert records, result.stderr[-6000:]
-    report_path = Path(records[-1]["report"])
+    records = [json.loads(line) for line in result.stdout.splitlines() if line.startswith('{"report":')]
+    assert records, "No video export receipt"
+    report_path = Path(records[-1]["report"]).resolve()
     directory = report_path.parent
-    twp_evidence.attach(report_path, mime="application/json")
-    for name in ["go-versions.json", "web-versions.json"]:
-        path = directory / name
-        if path.is_file():
-            twp_evidence.attach(path, mime="application/json")
-    for browser in directory.glob("*-browser"):
-        for path in sorted(browser.iterdir()):
-            if path.suffix in [".png", ".json", ".zip", ".mp4"]:
-                twp_evidence.attach(
-                    path,
-                    mime={
-                        ".png": "image/png",
-                        ".json": "application/json",
-                        ".zip": "application/zip",
-                        ".mp4": "video/mp4",
-                    }[path.suffix],
-                )
+    assert directory.parent == (ROOT / ".local/native-video-export/profiles").resolve()
+    assert report_path.name == "video-export-report.json"
+    manifest = directory / "private-browser.json"
+    if not manifest.is_file():
+        pytest.fail("Editor fixture did not finish initialization", pytrace=False)
+    fixture = json.loads(manifest.read_text())[APP]
+    secrets = [s for s in fixture["cookies"].values() if len(s) >= 8]
+    output = directory / (APP + "-browser")
+    for path in [report_path, directory / "go-versions.json", directory / "web-versions.json",
+                 *sorted(output.glob("*"))]:
+        if path.is_file() and not path.is_symlink() and path.suffix in {".png", ".json", ".zip"}:
+            attach_browser_file(path, twp_evidence, secrets)
+    check_browser_result(result, secrets)
     report = json.loads(report_path.read_text())
+    assert report["models_called"] == 0 and set(report["browsers"]) == {APP}
+    assert report["cleanup"] == [{
+        "application": APP, "returncode": 0, "running": False, "ready": False, "pid": 0,
+    }]
+    browser = report["browsers"][APP]
+    assert browser["returncode"] == 0
+    download_hash = verify_browser(browser)
+    media = report["media"]
+    verify_media(media["probe"], media["center_pixel"])
+    video = output / "page-export.mp4"
+    assert not video.is_symlink()
+    assert hashlib.sha256(video.read_bytes()).hexdigest() == media["sha256"] == download_hash
+    for name in ["trace.zip", "saved-nonempty-timeline.png", "preflight-30frames.png",
+                 "completed-download.png", "browser.json", "media-verification.json"]:
+        assert (output / name).stat().st_size > 0
+    twp_evidence.attach(video, mime="video/mp4")
     twp_evidence.step(
-        "Verify UI completion/download, public original SHA, codec/frame count and center pixel; native stops",
-        json.dumps(
-            {
-                app: browser.get("checks", [])
-                for app, browser in report.get("browsers", {}).items()
-            },
-            ensure_ascii=False,
-        ),
+        "Verify public original SHA, H.264, frame count, center pixel and editor shutdown",
+        json.dumps(browser["checks"], ensure_ascii=False),
     )
-    assert result.returncode == 0, result.stderr[-6000:]
-    assert report["media"]["center_pixel"]
-    assert len(report["browsers"]) == 1
-    assert len(report["cleanup"]) == 2
-    assert all(
-        item.get("running") is False
-        and item.get("ready") is False
-        and item.get("pid") == 0
-        for item in report["cleanup"]
-    )
-    for browser in report["browsers"].values():
-        assert browser["returncode"] == 0
-        assert len(browser["checks"]) == 3
-        assert browser["modelsCalled"] == 0
-        assert not browser["errors"]
-        assert all(request["status"] < 400 for request in browser["requests"])

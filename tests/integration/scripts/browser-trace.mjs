@@ -1,9 +1,8 @@
+import { join } from "node:path";
 /** Strip browser credentials from a local Playwright trace before attaching evidence. */
-import { readFile, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
-const { unzipSync, zipSync } = createRequire(
-  new URL("../repos/fpl-core/package.json", import.meta.url),
-)("fflate");
+import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { coreRequire } from "./browser-dependencies.mjs";
+const { unzipSync, zipSync } = coreRequire("fflate");
 const sensitive =
   /^(?:password|confirmation|token|csrf|ticket|code|verifier|bootstrap_token|access_token|refresh_token|client_secret|api_key|secret_key|secret)$/i;
 export async function redactBrowserTrace(path, known = []) {
@@ -79,4 +78,20 @@ export async function redactBrowserTrace(path, known = []) {
     files[name] = new TextEncoder().encode(clean);
   }
   await writeFile(path, zipSync(files, { level: 6 }), { mode: 0o600 });
+}
+
+// Only publish the sanitized archive. Failed stops or malformed traces cannot
+// leave unredacted data (or evidence from a previous attempt) at trace.zip.
+export async function saveBrowserTrace(context, output, known) {
+  const target = join(output, "trace.zip");
+  await rm(target, { force: true });
+  const staging = await mkdtemp(join(output, ".private-trace-"));
+  const path = join(staging, "trace.zip");
+  try {
+    await context.tracing.stop({ path });
+    await redactBrowserTrace(path, known);
+    await rename(path, target);
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
 }

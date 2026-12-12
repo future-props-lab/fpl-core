@@ -29,7 +29,7 @@ export async function exerciseIntegrationConfiguration({
     return body;
   };
   await page.getByRole("tab", { name: "工具 API", exact: true }).click();
-  const toolName = "页面工具-" + fixture.publicFileName;
+  const toolName = "页面工具-" + randomUUID();
   await page.getByRole("button", { name: "新建工具 API", exact: true }).click();
   let dialog = page.getByRole("dialog", { name: "新建工具 API", exact: true });
   await dialog.getByLabel("名称", { exact: true }).fill(toolName);
@@ -107,7 +107,7 @@ export async function exerciseIntegrationConfiguration({
     fullPage: true,
   });
   await dialog.getByRole("button", { name: "关闭", exact: true }).click();
-  const mcpName = "页面MCP-" + fixture.publicFileName;
+  const mcpName = "页面MCP-" + randomUUID();
   await page.getByRole("button", { name: "添加 MCP", exact: true }).click();
   dialog = page.getByRole("dialog", { name: "添加 MCP", exact: true });
   await dialog.getByLabel("名称", { exact: true }).fill(mcpName);

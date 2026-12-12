@@ -1,4 +1,10 @@
-# 联动验收
+# 联动验收与历史记录
+
+当前六个工坊分别在 Go 进程内运行 Core。执行入口、媒体路径、隔离数据和 TestWithProof 范围见[联动验收说明](../../README.md#testwithproof)。pytest 入口通过 `acceptance_paths.py` 定位套件和组合，避免依赖工作区上级路径或已退役的 Python 服务环境。
+
+## 旧版组合
+
+下文记录当时的独立服务、原版本与历史证据。旧命令仅用于追溯，当前验证以本目录对应的 Go 用例和页面回执为准。
 
 当前基础能力验收由 [dsh-core 验证记录](../../repos/fpl-core/.agent-workbench/verification/README.md)维护，包含独立看板配置和任务、HTTP/WS 权限与恢复、DSH 连接层隔离安装、公开调用方示例与资源交接。
 

@@ -6,8 +6,9 @@ export async function exercisePresentation({
   steps,
   output,
   content = false,
+  prefix = "Go 页面验收",
 }) {
-  const title = "Go 页面验收文稿",
+  const title = prefix + "文稿",
     renamed = title + " · 已编辑",
     notes = "真实页面保存的讲解内容";
   await page.getByRole("button", { name: "新建演示文稿", exact: true }).click();

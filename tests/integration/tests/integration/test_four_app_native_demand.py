@@ -1,11 +1,10 @@
 """Real packed Core/four plugins in both actual DSH hosts, provider-owned Go CLI."""
 
 from pathlib import Path
-import json, os, subprocess, sys
+import json, os, subprocess
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
+from acceptance_paths import ROOT
 from go_page_fixture import Fixture
 
 
@@ -25,7 +24,7 @@ def native_demand():
             if control:
                 result = subprocess.run(
                     [control["binary"], "stop", "--data-root", control["dataRoot"]],
-                    env=f.env,
+                    env={**f.env, **control["environment"]},
                     capture_output=True,
                     timeout=45,
                 )

@@ -8,10 +8,27 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 
 from build_inputs import archive, bind_workshop, build_core_ui, command, node_dependencies, web_dependencies
-from go_environment import COMMANDS
+from go_environment import COMMANDS, acceptance_root
 
 
-def build_page_frontends(applications, *, root=Path(__file__).resolve().parents[1]):
+def web_files(directory: Path) -> dict[str, str]:
+    """Record the exact assets served, independently of any checkout revision."""
+    index = directory / "index.html"
+    if directory.is_symlink() or index.is_symlink():
+        raise ValueError(f"Unexpected link in workshop web build: {directory}")
+    if not index.is_file() or not index.stat().st_size:
+        raise ValueError(f"Missing workshop web build: {directory}")
+    result = {}
+    for path in sorted(directory.rglob("*")):
+        if path.is_symlink():
+            raise ValueError(f"Unexpected link in workshop web build: {path}")
+        if path.is_file():
+            result[path.relative_to(directory).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return result
+
+
+def build_page_frontends(applications, *, root=None):
+    root = root if root is not None else acceptance_root()
     if any(app not in COMMANDS or app == "fpl-core" for app in applications):
         raise ValueError("Unsupported page frontend provider")
     build = root / ".runtime/page-frontend-builds" / str(uuid.uuid4())
@@ -42,18 +59,7 @@ def build_page_frontends(applications, *, root=Path(__file__).resolve().parents[
     def build_one(app):
         target = sources / app
         command(["node", "scripts/build-web.mjs"], target, build / (app + ".log"))
-        output = target / ".runtime/web"
-        if not (output / "index.html").is_file():
-            raise RuntimeError("Provider page output missing: " + app)
-        # Keep exact generated input hashes independently from Go source versions.
-        files = {
-            path.relative_to(output).as_posix(): hashlib.sha256(
-                path.read_bytes()
-            ).hexdigest()
-            for path in sorted(output.rglob("*"))
-            if path.is_file()
-        }
-        revisions[app]["files"] = files
+        revisions[app]["files"] = web_files(target / ".runtime/web")
 
     with ThreadPoolExecutor(max_workers=4) as workers:
         list(workers.map(build_one, applications))

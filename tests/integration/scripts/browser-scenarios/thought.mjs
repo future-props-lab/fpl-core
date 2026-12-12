@@ -6,8 +6,9 @@ export async function exerciseThought({
   steps,
   output,
   content = false,
+  prefix = "Go 页面验收",
 }) {
-  const title = "Go 页面验收知识库";
+  const title = prefix + "知识库";
   await page.getByRole("button", { name: "创建知识库", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("名称或内容", { exact: true }).fill(title);

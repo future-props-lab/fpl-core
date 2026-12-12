@@ -1,22 +1,104 @@
-"""Preserve independent-workflows acceptance: per-app Core, exports, ASR and peer handoff."""
-import os,subprocess
-from pathlib import Path
-import pytest
-ROOT=Path(os.environ.get('FPL_WORKSPACE',Path(__file__).resolve().parents[2]))
-if not (ROOT/'repos/fpl-core').exists():ROOT=Path(__file__).resolve().parents[6]
+"""Independent embedded services, real local media and synthetic ASR recovery."""
 
-@pytest.mark.twp('independent-workflows.all')
+import os
+
+import pytest
+
+from acceptance_paths import ROOT
+from four_app_browser import BrowserCase, PROJECT_FILES
+from go_evidence import attach_go_receipt, run_go_checks
+from go_page_fixture import Fixture, browser_engines
+
+ORG = "github.com/future-props-lab/"
+VIDEO = ORG + "video-editor/internal/"
+AUDIO = ORG + "audio-annotation/internal/"
+GALGAME = ORG + "galgame-workshop/internal/"
+
+# These packages run in full, including future tests. Require explicit proofs of
+# isolation, unknown-task recovery, FFmpeg rendering and publication.
+FULL = {
+    ORG + "fpl-core/packages/go/embedded": [
+        "TestEmbeddedUnknownModelTaskSurvivesRestartWithoutResubmission",
+        "TestEmbeddedLocalIdentityAndIndependentStoresWithoutCoreListener",
+        "TestAllWorkshopIdentitiesUseTheirOwnEmbeddedCore",
+        "TestStudioHTTPUsesEmbeddedSDKForTasksAndChunkedMedia",
+        "TestActivatedPublicHistoryBoundaryRefusesChangedProofAndLeavesBusinessAccessible",
+        "TestPublicHistoryProofIsOptionalButMalformedProofNeverActivates",
+    ],
+    VIDEO + "exporting": [
+        "TestLocalExportProducesVerifiedH264AACAndRemovesStaging",
+        "TestLocalExportUsesOriginalAudioMixAndPreservesItsSource",
+        "TestExportCancellationReclaimsNativeSessionAndDoesNotPublishPartialMovie",
+        "TestExportRejectsChangedOrForeignOriginalBeforeNativeExecution",
+        "TestExportJournalRejectsIdentityChangesLinksAndUnknownCleanup",
+        "TestExportPreflightAndFrozenRequestMatchOriginalOwnerContract",
+        "TestExportPublicInputUsesOriginalDefaultsAndRequiredFields",
+        "TestVideoPublisherChecksBytesOnReplayAndPreservesOriginalReceiptLabel",
+        "TestVideoPublisherClassifiesKnownPreSQLRejectionWithoutHidingUnknownPrior",
+        "TestVideoPublisherKeepsUnknownButDiscardsOnlyProvenRollback",
+        "TestPartialTransferFailureRetainsOnlyObservedOriginal",
+        "TestCleanupUncertaintyTakesPrecedenceOverCancellation",
+        "TestInterruptedExportRetainsObservedPartialBytesBeforeStagingCleanup",
+    ],
+    VIDEO + "exporting/ledger": ["TestAttemptLedgerRequiresExplicitUpgradeAndKeepsOriginalPrefix"],
+    VIDEO + "segmenthandoff": [
+        "TestExplicitConnectionBindsOwnerOriginAndPreservesOriginalTransportWithoutRedirectOrRetry",
+    ],
+}
+
+SELECTED = {
+    ORG + "visual-workshop/internal/httpapi": [
+        "TestSegmentHTTPRequiresExplicitIndependentGrantAndStatusCannotReplayOrLeakAfterRevocation",
+    ],
+    AUDIO + "httpapi": [
+        "TestTranscriptionUploadReconcilesLostSubmitAfterRestart",
+        "TestTranscriptionMissingUploadReceiptDoesNotReplay",
+        "TestTranscriptionSavedRespectsRevisionAndRechecksAuthority",
+        "TestTranscriptionCancellationStopsOnlyWaiting",
+        "TestTranscriptionFailedTaskStaysBoundAcrossRestart",
+        "TestTranscriptionRevocationDuringDispatch",
+        "TestTranscriptionUploadRejectsUnauthorizedOrUnavailableModel",
+    ],
+    AUDIO + "storage": [
+        "TestConcurrentIdempotentEditingAndOwnerIsolation",
+        "TestProjectProjectionRenameAndOwnerFilter",
+        "TestCreateProjectConcurrentReplayAndOriginalPreservation",
+    ],
+    GALGAME + "storage": [
+        "TestSnapshotExportsOwnedOriginalAndTranscriptWithoutHistoryOrCredentials",
+        "TestSnapshotImportPublishesWholeCopyWithMetadataAndSafeModelWarning",
+        "TestSnapshotSourceProjectionFailureRecoversKnownPublicationWithoutInputs",
+        "TestSnapshotDecisionRejectsAlteredBindingsBeforeOriginalPublication",
+        "TestInterruptedSnapshotReservationAbortsOnlyUncommittedBatch",
+        "TestASRHistoryIsOwnerScopedAndBoundedWithoutRewritingLegacyRows",
+    ],
+    GALGAME + "transcription": [
+        "TestASRRunnerReconcilesUncertainSubmitWithoutRepeatingUploadOrModel",
+        "TestASRUnknownTaskIsOnlyQueriedAndLegacyAssertionsAreNeverExecuted",
+        "TestASRReceivedOutcomeSurvivesBusinessFailureAndLaterManualEditWins",
+        "TestExplicitASRReadmissionRefreshesSessionButNeverReissuesUnknownAttempt",
+        "TestLostASRUploadAfterWorkerReturnDoesNotRecreatePermission",
+    ],
+}
+
+EDITOR = BrowserCase(
+    "independent-workflows", "content", "在独立剪辑工坊保存并刷新",
+    "真实浏览器新建时间线、修改颜色，重载后校验精确停帧中心像素。", PROJECT_FILES,
+)
+
+
+@pytest.mark.twp("independent-workflows.all")
 def test_independent_workflows(twp_evidence):
- out=ROOT/'.local/library-relocation/workflow-regression';out.mkdir(parents=True,exist_ok=True)
- go=ROOT/'.runtime/toolchains/go1.27.4/go/bin/go';env={**os.environ,'GOPROXY':'off','GOTOOLCHAIN':'local','GOMODCACHE':str(ROOT/'.runtime/go-mod-cache'),'GOCACHE':str(ROOT/'.runtime/go-build-cache')}
- commands=[
-  ('account-isolation-and-unknown-model-task',ROOT/'repos/fpl-core',[str(go),'test','./embedded','-count=1']),
-  ('video-export-and-owned-result-publication',ROOT/'repos/video-editor',[str(go),'test','./internal/exporting','./internal/segmenthandoff','-count=1']),
-  ('signed-cross-workshop-handoff-no-status-replay',ROOT/'repos/visual-workshop',[str(go),'test','./internal/httpapi','-run','TestSegmentHTTP','-count=1']),
-  ('ASR-single-submit-and-unknown-result',ROOT/'repos/audio-annotation',[str(ROOT/'repos/audio-annotation/.runtime/venv/bin/python'),'-m','pytest','tests/upstream/test_annotation_transcribe_ports.py','tests/test_desktop_migration.py','-q']),
-  ('galgame-account-resource-roundtrip',ROOT/'repos/galgame-workshop',[str(ROOT/'repos/galgame-workshop/.runtime/venv/bin/python'),'-m','pytest','tests/test_desktop_migration.py','-q'])]
- for name,cwd,args in commands:
-  log=out/(name+'.log')
-  with log.open('w') as stream:r=subprocess.run(args,cwd=cwd,env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=600)
-  twp_evidence.step(name,'提供方公共接口与隔离数据；模型/ASR 提供方为可控测试夹具，不调用真实模型。');twp_evidence.attach(log,mime='text/plain')
-  assert r.returncode==0,log.read_text()[-5000:]
+    if not os.environ.get("FPL_TEST_VIDEO_ENGINE_PYTHON") or not os.environ.get("FPL_TEST_MEDIA_TOOL_DIRECTORY"):
+        pytest.fail("请显式提供剪辑和公共媒体测试引擎。", pytrace=False)
+    engines = browser_engines(ROOT, "video-editor", os.environ)
+    tests = run_go_checks(FULL, all_tests=True, engines=engines)
+    twp_evidence.step("验证独立身份、视频导出与交接", "使用真实本地 FFmpeg，核验音视频、原件、取消和发布。")
+    tests += run_go_checks(SELECTED, engines=engines)
+    twp_evidence.step("验证跨端授权、录音与 Galgame 恢复", "合成语音服务，核验回执丢失、重启防重发与原件快照。")
+    attach_go_receipt(twp_evidence, "independent-workflows", tests)
+    fixture = Fixture(applications=["video-editor"])
+    try:
+        EDITOR.run((fixture, fixture.prepare()), "video-editor", twp_evidence)
+    finally:
+        fixture.close()

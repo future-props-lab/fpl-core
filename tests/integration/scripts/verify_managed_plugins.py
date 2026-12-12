@@ -15,7 +15,9 @@ from uuid import uuid4
 
 import httpx
 
-ROOT = Path(__file__).resolve().parents[1]
+from go_environment import acceptance_root
+
+ROOT = acceptance_root()
 EVIDENCE = ROOT / ".local/plugin-managed-setup"
 
 

@@ -33,9 +33,34 @@ python3 scripts/verify_embedded_workshops.py --application thought-workshop
 
 每次在 `.local/embedded-workshops/<唯一标识>/` 构建各应用，使用隔离根与本地会话，检查项目文件入口与上传。重启前后均核对账号、完整原件及 `GET /v1/files/{id}/preview` 的 64 KiB UTF-8 截断边界，并确认无会话请求原件和预览都收到 HTTP 401。脚本会停止测试进程。所有选中应用通过后才写 `report.json`，其中不包含凭据、原件内容或账号资料。隔离目录中的数据与服务日志仅供本地排查。此检查不调用付费模型，也不证明图片和视频渲染正常。
 
-## 其他场景
+## TestWithProof
 
-执行实际联动场景时，从准备好的目录运行原有 TestWithProof 条目。全局 Core 配对和 Python 业务服务场景已退役。
+在包含 `go.work` 和 `repos/` 的组合根目录运行。工作区的配置导入这里的执行器，独立组合由 `prepare.py` 从固定提交复制同一份套件。pytest 使用单独的环境。已有可用环境时可把解释器的绝对路径放进 `FPL_TEST_PYTHON`。
+
+```sh
+uv venv --python 3.13 .runtime/acceptance
+uv pip install --python .runtime/acceptance/bin/python 'pytest==9.2.0'
+twp --project "$PWD" --json doctor
+twp --project "$PWD" --json run --feature current-go-boundaries
+```
+
+从输出取得运行编号后，分别执行 `twp --project "$PWD" --json verify "$run_id"` 和 `twp --project "$PWD" --json export "$run_id"`。浏览器截图、请求轨迹和导出文件按场景核对。执行成功、附件完整、版本仍匹配以及人工已审核是四个不同的状态。修改代码或重新固定版本后应对新组合复验。
+
+| 场景 | 运行输入与覆盖范围 |
+| --- | --- |
+| `current-go-boundaries`、`local-authorization` | 用本地测试身份核对事务、授权和各工坊独立会话。前者运行选定 Go 用例，后者还需工坊 Web 构建和媒体环境。 |
+| `protocol-regression` | 七个提供方的 Go 存储与 Node 插件测试、工坊本地 Git 选库、Core 公开消费示例的严格类型检查。先在 Core 和工坊安装冻结依赖，并在 Core 执行 `pnpm build:connector`。部分宿主和传输为合成输入。 |
+| `four-*` 中的页面与编辑器、`six-editor-shutdown` | 安装 Node、演示工坊 Web 内的 Playwright、Core 依赖及本机 Chrome。页面默认取当前组合已提交的 Go 源码，六端关停使用当前工作树。页面证据含所选源码及 Web 文件摘要。 |
+| `independent-workflows`、`native-video-export` | 提供实际的 FFmpeg、ffprobe、媒体和剪辑引擎。业务回归用可控的外部依赖。导出页用 Chrome 保存时间线并下载 MP4，核对原片摘要、编码、帧数和像素。 |
+| `distribution`、`unified-hub` | 先用选定提交构建七份原生连接器。默认回执在 `.runtime/plugin-builds/native-connectors.json`，可用 `FPL_DSH_RECEIPTS` 指向实际文件。分发校验读取同目录另外两份回执并比对当前提交。生命周期还需真实 DSH CLI，可指定 `FPL_DSH_BIN`。它使用回环合成 HTTP，截图为调用结果报告。 |
+
+浏览器验收可显式设置 `FPL_TEST_WEB_ROOT`，其下应有 `<工坊>/.runtime/web/index.html`。预构建页面复制到本次验收的私有目录，核对逐文件摘要后启动服务。工作树模式记录 Go 源码及内嵌目录的摘要，并对本次实际编译的程序单独计算 SHA-256。Skill 与剪辑导出在未指定页面根时从固定版本构建。显式使用测试输入后，浏览器夹具不会回读个人启动配置。按场景提供以下绝对路径，避免混用其他工坊的引擎。
+
+- 公共图片与视频封面使用上文的三项 `FPL_TEST_MEDIA_*` 设置。
+- 剪辑使用 `FPL_TEST_VIDEO_ENGINE_PYTHON`、`FPL_TEST_VIDEO_ENGINE_SCRIPT`、`FPL_TEST_VIDEO_ENGINE_TOOL_DIRECTORY`、`FPL_TEST_VIDEO_MEDIA_ENGINE_SCRIPT` 和 `FPL_TEST_VIDEO_EXPORT_ENGINE_SCRIPT`。
+- 演示使用 `FPL_TEST_PRESENTATION_ENGINE_PYTHON` 和 `FPL_TEST_PRESENTATION_ENGINE_SCRIPT`。Galgame 使用 `FPL_TEST_GALGAME_ENGINE_PYTHON` 和 `FPL_TEST_GALGAME_ENGINE_SCRIPT`。
+
+按需选择场景。独立 Core 的首次授权、旧账号交接、旧浏览器批准和真实迁入等六项只保留原验收标准与历史运行编号，等待人工复核。其脚本可从本仓库 `0eae154:tests/integration` 追溯。其余历史桌面、托管、迁移和真实目录专项仍需各自的输入与操作授权。当前 Go 的隔离验证不代表曾访问原账号、安装桌面包或迁入业务数据。
 
 ## 构建与验证范围
 

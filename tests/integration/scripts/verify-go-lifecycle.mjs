@@ -1,29 +1,23 @@
+import { reopenEditor } from "./browser-scenarios/editors.mjs";
+import { saveBrowserTrace } from "./browser-trace.mjs";
+import { assertEditorFixture, editorEnvironment } from "./editor-fixture.mjs";
 /** Actual native stop + browser flush. Only generated fixture binaries/data are accepted. */
 import { readFile, mkdir, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
-import { resolve, dirname } from "node:path";
+import { browserTools } from "./browser-dependencies.mjs";
+import { resolve } from "node:path";
 import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
-import { exercisePresentation } from "./browser-scenarios/presentation.mjs";
-import { exerciseThought } from "./browser-scenarios/thought.mjs";
-import { exerciseVisual } from "./browser-scenarios/visual.mjs";
-import { exerciseVideo } from "./browser-scenarios/video.mjs";
 const [manifest, application, output] = process.argv.slice(2);
-const fixture = JSON.parse(await readFile(manifest, "utf8"))[application],
-  control = fixture.control;
-if (
-  !control?.dataRoot.startsWith(dirname(manifest) + "/") ||
-  !control.binary.startsWith(dirname(manifest) + "/")
-)
-  throw Error("Requires owned synthetic fixture");
-const { chromium, expect } = createRequire(
-  resolve("repos/presentation-workshop/web/package.json"),
-)("@playwright/test");
+const fixture = JSON.parse(await readFile(manifest, "utf8"))[application];
+await assertEditorFixture(manifest, application, fixture);
+const control = fixture.control;
+const env = editorEnvironment(control);
+const { chromium, expect } = browserTools();
 const cli = async (action) => {
   const { stdout } = await promisify(execFile)(
     control.binary,
     [action, "--data-root", control.dataRoot],
-    { timeout: 45000, maxBuffer: 1024 * 1024 },
+    { env, timeout: 45000, maxBuffer: 1024 * 1024 },
   );
   const state = JSON.parse(stdout);
   expect(state.schema_version).toBe(1);
@@ -61,7 +55,7 @@ page.on("response", (r) => {
         .json()
         .then((state) =>
           sessions.push({
-            input: request.postDataJSON(),
+            input: { saved: request.postDataJSON().saved },
             status: r.status(),
             phase: state.phase,
           }),
@@ -83,18 +77,7 @@ try {
   await page.goto(fixture.origin + "/apps/" + application, {
     waitUntil: "domcontentloaded",
   });
-  await {
-    "presentation-workshop": exercisePresentation,
-    "thought-workshop": exerciseThought,
-    "visual-workshop": exerciseVisual,
-    "video-editor": exerciseVideo,
-  }[application]({ page, expect, steps, output, content: true });
-  const target = steps.find((step) => step.editorURL || step.projectURL);
-  if (application !== "thought-workshop")
-    await page.goto(target.editorURL || target.projectURL, {
-      waitUntil: "domcontentloaded",
-    });
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await reopenEditor(application, { page, expect, steps, output });
   const field =
     application === "presentation-workshop"
       ? page.getByRole("textbox", { name: "文稿名称", exact: true })
@@ -197,7 +180,7 @@ try {
     ],
     {
       stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env, ...control.environment },
+      env,
     },
   );
   let stderr = "";
@@ -271,20 +254,26 @@ try {
   );
   throw error;
 } finally {
-  await context.tracing.stop({ path: resolve(output, "trace.zip") });
-  await browser.close();
-  // This is the exact child handle created above, not a PID discovered from a runtime file.
-  if (restarted && restarted.exitCode === null) {
-    restarted.kill("SIGTERM");
-    await new Promise((resolve) => {
-      const timer = setTimeout(() => {
-        restarted.kill("SIGKILL");
-        resolve();
-      }, 5000);
-      restarted.once("exit", () => {
-        clearTimeout(timer);
-        resolve();
-      });
-    });
+  try {
+    await saveBrowserTrace(context, output, Object.values(fixture.cookies));
+  } finally {
+    try {
+      await browser.close();
+    } finally {
+      // This is the exact child handle created above, not a PID discovered from a runtime file.
+      if (restarted && restarted.exitCode === null) {
+        restarted.kill("SIGTERM");
+        await new Promise((resolve) => {
+          const timer = setTimeout(() => {
+            restarted.kill("SIGKILL");
+            resolve();
+          }, 5000);
+          restarted.once("exit", () => {
+            clearTimeout(timer);
+            resolve();
+          });
+        });
+      }
+    }
   }
 }

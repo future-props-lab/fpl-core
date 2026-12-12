@@ -8,32 +8,37 @@ import os
 from pathlib import Path
 import re
 import select
+import shutil
 import socket
 import subprocess
 import tempfile
 from urllib.parse import urlsplit, parse_qs
 
-from build_page_frontends import build_page_frontends
-from go_environment import COMMANDS as APPS, go_environment
+from build_page_frontends import build_page_frontends, web_files
+from go_environment import COMMANDS as APPS, acceptance_root, go_environment
 from go_sources import snapshot_go_sources
 from integration_fixtures import seed_integration_catalog
+from verify_embedded_workshops import visual_media
 
-ENGINE_PATH = re.compile(r"FPL_[A-Z_]+_ENGINE_(?:PYTHON|SCRIPT|TOOL_DIRECTORY)")
+ENGINE_PATH = re.compile(r"FPL_(?!TEST_)[A-Z_]+_ENGINE_(?:PYTHON|SCRIPT|TOOL_DIRECTORY)")
 
 
 def working_versions(sources):
+    """Include provider-owned embedded inputs, independently of the web build."""
     revisions = {}
     for name in ("fpl-core", *APPS):
         repo = sources / name
         tracked = subprocess.check_output(
-            ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"], cwd=repo,
+            ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z",
+             "--", "go.mod", "go.sum", "*.go", "cmd", "internal", "packages/go", "contracts"], cwd=repo,
         )
         digest = hashlib.sha256()
         for raw in sorted(filter(None, tracked.split(b"\0"))):
             path = repo / os.fsdecode(raw)
-            if path.suffix in (".go", ".mod", ".sum", ".ts", ".tsx", ".mjs") and path.is_file():
+            if path.is_file() and not path.is_symlink():
                 digest.update(raw)
-                digest.update(path.read_bytes())
+                digest.update(b"\0")
+                digest.update(hashlib.sha256(path.read_bytes()).digest())
         revisions[name] = {
             "head": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip(),
             "working_tree_sha256": digest.hexdigest(),
@@ -53,8 +58,53 @@ def engine_paths(configuration):
     return paths
 
 
+APP_ENGINES = {
+    "presentation-workshop": ("PRESENTATION_ENGINE_PYTHON", "PRESENTATION_ENGINE_SCRIPT"),
+    "galgame-workshop": ("GALGAME_ENGINE_PYTHON", "GALGAME_ENGINE_SCRIPT"),
+    "video-editor": (
+        "VIDEO_ENGINE_PYTHON", "VIDEO_ENGINE_SCRIPT", "VIDEO_ENGINE_TOOL_DIRECTORY",
+        "VIDEO_MEDIA_ENGINE_SCRIPT", "VIDEO_EXPORT_ENGINE_SCRIPT",
+    ),
+}
+
+
+def engine_path(key, value):
+    path = Path(value)
+    valid = path.is_absolute()
+    if key.endswith("_TOOL_DIRECTORY"):
+        valid = valid and all(
+            (path / name).is_file() and os.access(path / name, os.X_OK)
+            for name in ("ffmpeg", "ffprobe")
+        )
+    else:
+        valid = valid and path.is_file() and (not key.endswith("_PYTHON") or os.access(path, os.X_OK))
+    if not valid:
+        raise ValueError(f"Missing or invalid engine path: {key}")
+    # Keep the supplied virtualenv interpreter path even when it is a symlink.
+    return str(path)
+
+
+def browser_engines(workspace, app, env):
+    """An explicit test selection never consults private launchers or ambient engines."""
+    if app not in APPS:
+        raise ValueError("Unsupported embedded application")
+    inputs = {k: v for k, v in env.items() if k.startswith("FPL_TEST_")}
+    if not inputs:
+        return engine_paths(workspace / "repos" / app / ".runtime/local-source.json")
+
+    engines = {}
+    if any(key.startswith("FPL_TEST_MEDIA_") for key in inputs):
+        engines.update(visual_media(workspace, inputs))
+    names = APP_ENGINES.get(app, ())
+    if any("FPL_TEST_" + name in inputs for name in names):
+        for name in names:
+            key = "FPL_TEST_" + name
+            engines["FPL_" + name] = engine_path(key, inputs.get(key, ""))
+    return engines
+
+
 class Fixture:
-    workspace = Path(__file__).resolve().parents[1]
+    workspace = acceptance_root()
     on_demand = False
 
     def __init__(self, applications=None, seed_common=False, runtime_parent=None, committed_web=False, working_tree=False):
@@ -65,7 +115,12 @@ class Fixture:
         self.application_ids = list(APPS) if applications is None else list(dict.fromkeys(applications))
         if any(app not in APPS for app in self.application_ids):
             raise ValueError("Unsupported embedded application")
-        self.go, self.env = go_environment(self.workspace)
+        self.go, inherited = go_environment(self.workspace)
+        self.test_inputs = {k: v for k, v in inherited.items() if k.startswith("FPL_TEST_")}
+        self.env = {
+            k: v for k, v in inherited.items()
+            if k not in self.test_inputs and not (self.test_inputs and ENGINE_PATH.fullmatch(k))
+        }
         parent = Path(runtime_parent or self.workspace / ".local/embedded-apps")
         parent.mkdir(parents=True, exist_ok=True)
         self.directory = Path(tempfile.mkdtemp(prefix="go-pages-", dir=parent))
@@ -102,6 +157,11 @@ class Fixture:
             self.source = self.directory / "source"
             versions = snapshot_go_sources(self.workspace, self.source)
             self.env["GOWORK"] = str(self.source / "go.work")
+        if not self.working_tree:
+            self.record_versions(versions)
+        return versions
+
+    def record_versions(self, versions):
         (self.directory / "go-versions.json").write_text(json.dumps(versions, indent=2) + "\n")
 
     def build(self, repo, cmd):
@@ -132,12 +192,11 @@ class Fixture:
             listener.bind(("127.0.0.1", 0))
             port = listener.getsockname()[1]
         # This application's settings must not change later servers or Go builds.
-        configuration = self.workspace / "repos" / app / ".runtime/local-source.json"
-        env = {**self.env, **engine_paths(configuration)}
+        env = {**self.env, **browser_engines(self.workspace, app, self.test_inputs)}
         subprocess.run([str(binary), "init", "--data-root", str(data), "--port", str(port)],
                        check=True, capture_output=True, env=env, timeout=45)
         if self.seed_common:
-            seed_integration_catalog(data / "core", self.source / "fpl-core")
+            seed_integration_catalog(data / "core", self.source / "fpl-core", application=app)
         origin = self.start(binary, data, port, web, env=env)
         cookies = {}
         login, _ = self.request(origin, cookies, "POST", "/v1/app/login", {})
@@ -152,13 +211,43 @@ class Fixture:
             },
         }
 
-    def prepare(self):
+    def prepare_web(self):
         if self.committed_web:
             self.web_source, versions = build_page_frontends(self.application_ids, root=self.workspace)
             (self.directory / "web-versions.json").write_bytes(versions.read_bytes())
-        self.snapshot_sources()
+            return
+        if "FPL_TEST_WEB_ROOT" in self.test_inputs:
+            override = self.test_inputs["FPL_TEST_WEB_ROOT"]
+            if not Path(override).is_absolute():
+                raise ValueError("FPL_TEST_WEB_ROOT 必须为包含各工坊构建目录的绝对路径。")
+            self.web_source = Path(override).resolve(strict=True)
+        # A concurrent frontend rebuild must not replace files between hashing and serve/restart.
+        snapshot = self.directory / "web-input"
+        versions = {}
+        for app in self.application_ids:
+            source = self.web_source / app
+            if source.is_symlink() or (source / ".runtime").is_symlink():
+                raise ValueError(f"Unexpected link in workshop source: {source}")
+            web = source / ".runtime/web"
+            target = snapshot / app / ".runtime/web"
+            hashes = web_files(web)
+            shutil.copytree(web, target, symlinks=True)
+            if web_files(target) != hashes:
+                raise ValueError(f"Workshop web build changed during copy: {app}")
+            versions[app] = {"source": "prebuilt", "files": hashes}
+        self.web_source = snapshot
+        (self.directory / "web-versions.json").write_text(json.dumps(versions, indent=2) + "\n")
+
+    def prepare(self):
+        self.prepare_web()
+        versions = self.snapshot_sources()
         for app in self.application_ids:
             self.apps[app] = self.prepare_application(app)
+        if self.working_tree:
+            for app in self.application_ids:
+                with (self.directory / APPS[app]).open("rb") as binary:
+                    versions[app]["go_binary_sha256"] = hashlib.file_digest(binary, "sha256").hexdigest()
+            self.record_versions(versions)
         if self.on_demand:
             for app in reversed(self.application_ids):
                 control = self.apps[app]["control"]

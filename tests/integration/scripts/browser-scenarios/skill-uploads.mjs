@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { coreRequire } from "../browser-dependencies.mjs";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 
@@ -11,9 +11,7 @@ export async function exerciseSkillUploads({
   output,
   expectHTTPFailure,
 }) {
-  const { zipSync, unzipSync, strToU8 } = createRequire(
-    resolve("repos/fpl-core/package.json"),
-  )("fflate");
+  const { zipSync, unzipSync, strToU8 } = coreRequire("fflate");
   const name = "Skill上传验收-" + randomUUID().slice(0, 8);
   const first = "实际新建 Skill 第一版。";
   const second = "实际追加 Skill 第二版。";

@@ -1,27 +1,26 @@
+import { exerciseEditor } from "./browser-scenarios/editors.mjs";
 import { exerciseAssistantRecords } from "./browser-scenarios/assistant-records.mjs";
 import { exerciseFileImports } from "./browser-scenarios/file-imports.mjs";
 import { exerciseIntegrationConfiguration } from "./browser-scenarios/integration-configuration.mjs";
 import { exerciseConfigurationGuard } from "./browser-scenarios/configuration-guard.mjs";
 import { exerciseSkillReads } from "./browser-scenarios/skill-reads.mjs";
-import { redactBrowserTrace } from "./browser-trace.mjs";
+import { saveBrowserTrace } from "./browser-trace.mjs";
 import { exerciseAssistant } from "./browser-scenarios/assistant.mjs";
 /** Real browser + native Go only. Captures failed network contracts for provider fixes. */
-import { readFile, mkdir, writeFile, rm } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { browserTools } from "./browser-dependencies.mjs";
+import { assertEditorFixture } from "./editor-fixture.mjs";
 import { resolve } from "node:path";
-import { exercisePresentation } from "./browser-scenarios/presentation.mjs";
-import { exerciseThought } from "./browser-scenarios/thought.mjs";
 import { exercisePluginPairing } from "./browser-scenarios/plugin-pairing.mjs";
-import { exerciseVisual } from "./browser-scenarios/visual.mjs";
-import { exerciseVideo } from "./browser-scenarios/video.mjs";
 import { exerciseCommonPages } from "./browser-scenarios/common-pages.mjs";
 const [manifest, application, output] = process.argv.slice(2);
-const { chromium, expect } = createRequire(
-  resolve("repos/presentation-workshop/web/package.json"),
-)("@playwright/test");
+const { chromium, expect } = browserTools();
 const fixture = JSON.parse(await readFile(manifest, "utf8"))[application];
 if (!fixture?.origin)
   throw Error(fixture?.unavailable || "fixture unavailable");
+if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(fixture.origin)) throw Error("Requires local browser fixture");
+if (process.env.FPL_PAGE_SUITE === "configuration-guard")
+  await assertEditorFixture(manifest, application, fixture);
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true, channel: "chrome" });
 const context = await browser.newContext({
@@ -55,7 +54,6 @@ page.on("response", (r) => {
       status: r.status(),
       method: r.request().method(),
       path: new URL(r.url()).pathname,
-      query: new URL(r.url()).search,
     };
     failures.push(failure);
     httpFailures.set(r, failure);
@@ -88,7 +86,7 @@ try {
   else if (process.env.FPL_PAGE_SUITE === "assistant-records")
     await exerciseAssistantRecords({ page, expect, steps, output, fixture });
   else if (process.env.FPL_PAGE_SUITE === "assistant")
-    await exerciseAssistant({ page, expect, steps, output, fixture });
+    await exerciseAssistant({ page, expect, steps, output, fixture, application });
   else {
     for (const path of ["/core/home", "/apps/" + application]) {
       await page.goto(fixture.origin + path, { waitUntil: "domcontentloaded" });
@@ -166,11 +164,7 @@ try {
       output,
       content: process.env.FPL_PAGE_SUITE === "content",
     };
-    if (application === "presentation-workshop")
-      await exercisePresentation(scenario);
-    if (application === "thought-workshop") await exerciseThought(scenario);
-    if (application === "visual-workshop") await exerciseVisual(scenario);
-    if (application === "video-editor") await exerciseVideo(scenario);
+    await exerciseEditor(application, scenario);
     await page.setViewportSize({ width: 1440, height: 1000 });
     await exercisePluginPairing({
       page,
@@ -228,11 +222,7 @@ try {
   throw error;
 } finally {
   try {
-    await context.tracing.stop({ path: resolve(output, "trace.zip") });
-    await redactBrowserTrace(resolve(output, "trace.zip"));
-  } catch (error) {
-    await rm(resolve(output, "trace.zip"), { force: true });
-    throw error;
+    await saveBrowserTrace(context, output, Object.values(fixture.cookies));
   } finally {
     await browser.close();
   }

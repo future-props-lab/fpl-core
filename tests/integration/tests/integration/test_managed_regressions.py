@@ -1,45 +1,128 @@
-import concurrent.futures
+"""Seven current providers, isolated storage, loopback plugin transports and local Git."""
+
 import json
 import os
-import subprocess
 from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / ".local/plugin-managed-setup"
+from acceptance_paths import ROOT
+from go_evidence import run_go_checks
+from node_evidence import verified_tap
+
+CORE = "fpl-core"
+STORAGE = {
+    CORE: [
+        "TestConcurrentAdmissionIsIdempotent",
+        "TestIntegrationClaimAndEventsRollbackWhenTaskWriteIsIgnored",
+        "TestQueueOnlyCancellationRequiresSameTransactionNativeUnissuedProof",
+    ],
+    "visual-workshop": [
+        "TestTextCanvasWritePersistsCASOwnerAndReferenceOutcome",
+        "TestArchiveCardsAtomicCASOwnershipAndRetainedMedia",
+    ],
+    "video-editor": [
+        "TestTimelinePersistsOperationReceiptAndReplayReturnsCurrentSnapshot",
+        "TestTimelineRevocationAfterPreparationRollsBackRowsAndPins",
+    ],
+    "presentation-workshop": [
+        "TestBundlePublicationIsAtomicAndReplayRetainsBothSnapshots",
+        "TestRejectedSourceTransactionRollsBackBusinessAndDoesNotCommitReferences",
+    ],
+    "thought-workshop": [
+        "TestDuplicateRollbackRetryAndPerDocumentSourceGuard",
+        "TestTemplateCopyIsAtomicIndependentAndRetainsOriginals",
+    ],
+    "galgame-workshop": [
+        "TestStoryFormatBatchFailureRollsBackEveryDocumentAndPreparedPin",
+        "TestASRHistoryIsOwnerScopedAndBoundedWithoutRewritingLegacyRows",
+    ],
+    "audio-annotation": [
+        "TestConcurrentIdempotentEditingAndOwnerIsolation",
+        "TestReceiptFailureRollsBackDocument",
+    ],
+}
+CORE_SUITES = {
+    "tests/dsh-runtime.test.mjs": 1,
+    "tests/embedded-dsh-runtime.test.mjs": 4,
+    "tests/app-distribution.test.mjs": 2,
+}
+CONSUMER = "examples/consumer.ts"
+TSC = "node_modules/typescript/bin/tsc"
+DEPENDENCY = "tests/test_core_dependency.py"
+
+
+def package(provider):
+    store = "taskstore" if provider == CORE else "storage"
+    return f"github.com/future-props-lab/{provider}/internal/{store}"
+
+
+def check_inputs():
+    for provider in STORAGE:
+        files = [*CORE_SUITES, TSC, CONSUMER] if provider == CORE else ["tests/plugin.test.mjs", DEPENDENCY]
+        for name in files:
+            path = ROOT / "repos" / provider / name
+            if not path.is_file() or not path.stat().st_size:
+                pytest.fail(f"缺少验收输入 {provider}/{name}", pytrace=False)
+
+
+def execute(repo, args):
+    with tempfile.TemporaryDirectory(prefix="fpl-protocol-") as home:
+        env = dict(
+            PATH=os.environ["PATH"], HOME=home, TMPDIR=home, TMP=home, TEMP=home,
+            GIT_CONFIG_NOSYSTEM="1", GIT_TERMINAL_PROMPT="0", GIT_ALLOW_PROTOCOL="file",
+            LANG="en_US.UTF-8", DSH_HOME=str(Path(home) / "dsh"),
+        )
+        result = subprocess.run(args, cwd=repo, env=env, capture_output=True, timeout=180)
+    if result.returncode:
+        pytest.fail(f"{repo.name} 的 {args[-1]} 验收失败，退出码 {result.returncode}。", pytrace=False)
+    return result
+
+
+def check_provider(provider, go_tests):
+    repo = ROOT / "repos" / provider
+    suites = CORE_SUITES if provider == CORE else {"tests/plugin.test.mjs": 3}
+    counts = {}
+    for name, minimum in suites.items():
+        result = execute(repo, ["node", "--test", "--test-reporter=tap", name])
+        counts[name] = verified_tap(result, minimum)
+    row = {"plugin": provider, "go": [t for t in go_tests if t["package"] == package(provider)], "node": counts}
+    if provider == CORE:
+        execute(repo, ["node", TSC, "--noEmit", "--strict", "--target", "es2023",
+                       "--module", "nodenext", "--moduleResolution", "nodenext", CONSUMER])
+        row["strictTypes"] = CONSUMER
+    else:
+        result = execute(repo, [sys.executable, "-I", "-B", DEPENDENCY, "-q"])
+        # unittest returns zero even with no matching tests or skipped cases.
+        match = re.search(rb"^Ran (\d+) tests? in [^\n]+\s+OK\s*\Z", result.stderr, re.MULTILINE)
+        if not match or int(match[1]) < 8:
+            pytest.fail(f"{provider} 的本地 Git 依赖选择测试缺失或未全部通过。", pytrace=False)
+        row["coreDependency"] = int(match[1])
+    return row
 
 
 @pytest.mark.twp("protocol-regression.all")
-def test_provider_regressions(twp_evidence):
-    def check(repo):
-        core = repo.name == "fpl-core"
-        commands = [[str(repo / (".runtime/worker-venv/bin/python" if core else ".runtime/venv/bin/python")), "-m", "pytest",
-            *( ["-c", "python/pyproject.toml", "python/tests"] if core else ["tests"] ), "-q"],
-            ["node", "--test", *[str(p.relative_to(repo)) for p in (repo / "tests").glob("*.test.mjs")]]]
-        codes = []
-        for kind, command in zip(["python", "node"], commands):
-            log = OUT / (repo.name + "-" + kind + ".log")
-            with log.open("w") as stream:
-                result = subprocess.run(command, cwd=repo, env={**os.environ, "PYTHONPATH": str(repo / "maintenance/reference-python")},
-                    stdout=stream, stderr=subprocess.STDOUT, timeout=300)
-            codes.append(result.returncode)
-        return {"plugin": repo.name, "python": codes[0], "node": codes[1]}
-    workspace = subprocess.run(["python3", "-m", "unittest", "discover", "-s", "tests", "-p", "test_workspace.py", "-q"], cwd=ROOT, capture_output=True, text=True)
-    assert workspace.returncode == 0, workspace.stdout + workspace.stderr
-    twp_evidence.step("Workspace management: 12 isolated Git regression tests")
-    candidates = ROOT / ".runtime/plugin-managed-setup/candidates"
-    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-        rows = list(pool.map(check, sorted(candidates.glob("dsh-*"))))
-    output = OUT / "regression-summary.json"
-    output.write_text(json.dumps(rows, indent=2))
-    twp_evidence.attach(output, mime="application/json")
-    for log in sorted(OUT.glob("dsh-*-python.log")) + sorted(OUT.glob("dsh-*-node.log")):
-        twp_evidence.attach(log, mime="text/plain")
-    for row in rows:
-        twp_evidence.step(row["plugin"] + " Python and Node regressions", status="passed" if not row["python"] and not row["node"] else "failed")
-    assert all(row["python"] == row["node"] == 0 for row in rows), rows
-    core = candidates / "fpl-core"
-    result = subprocess.run(["node", "node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "es2023",
-        "--module", "nodenext", "--moduleResolution", "nodenext", "examples/consumer.ts"], cwd=core, capture_output=True, text=True)
-    assert result.returncode == 0, result.stdout + result.stderr
-    twp_evidence.step("Published Core API consumer compiles independently")
+def test_provider_regressions(request):
+    try:
+        evidence = request.getfixturevalue("twp_evidence")
+    except pytest.FixtureLookupError:
+        evidence = None
+    check_inputs()
+    go_tests = run_go_checks({package(provider): names for provider, names in STORAGE.items()})
+    rows = []
+    for provider in STORAGE:
+        row = check_provider(provider, go_tests)
+        rows.append(row)
+        if evidence:
+            proof = "公开 API 示例严格类型检查" if provider == CORE else "临时 Git 仓库的固定版本和本地切换"
+            evidence.step(f"{provider} 存储与协议回归", f"合成存储，隔离的本地插件测试，{proof}。")
+    parent = ROOT / ".local/plugin-managed-setup"
+    parent.mkdir(parents=True, exist_ok=True)
+    output = Path(tempfile.mkdtemp(prefix="protocol-", dir=parent)) / "regression-summary.json"
+    output.write_text(json.dumps(rows, indent=2) + "\n")
+    if evidence:
+        evidence.attach(output, mime="application/json")

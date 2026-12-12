@@ -5,9 +5,10 @@ export async function exerciseVisual({
   steps,
   output,
   content = false,
+  prefix = "Go 页面验收",
 }) {
   await page.getByRole("button", { name: "新建项目", exact: true }).click();
-  const title = "Go 页面验收画布";
+  const title = prefix + "画布";
   await page.locator(".project-header-title").click();
   const input = page.getByRole("textbox", { name: "项目名称", exact: true });
   await input.fill(title);
@@ -56,6 +57,9 @@ export async function exerciseVisual({
   const projectURL = page.url();
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator(".project-header-title")).toHaveText(title);
+  await expect.poll(() => page.locator(".project-header-brand").evaluate(
+    (image) => image.complete && image.naturalWidth > 0,
+  )).toBe(true);
   await page.screenshot({
     path: resolve(output, "saved-editor.png"),
     fullPage: true,
@@ -67,7 +71,9 @@ export async function exerciseVisual({
     persistence: "native Go",
   });
   await page.getByRole("button", { name: "返回项目列表", exact: true }).click();
-  await expect(page.getByText(title, { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: `打开 ${title}`, exact: true }),
+  ).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({
     path: resolve(output, "narrow-projects.png"),

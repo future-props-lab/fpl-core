@@ -1,7 +1,8 @@
+import { editorEnvironment } from "../editor-fixture.mjs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { randomUUID } from "node:crypto";
-import { dirname, resolve } from "node:path";
+import { resolve } from "node:path";
 
 /** A pending configuration draft must not be acknowledged as a saved window. */
 export async function exerciseConfigurationGuard({
@@ -13,14 +14,11 @@ export async function exerciseConfigurationGuard({
 }) {
   const draftName = "不能丢失的配置草稿-" + randomUUID();
   const { binary, dataRoot } = fixture.control;
-  const root = dirname(dataRoot);
-  if (!binary.startsWith(root + "/") || !root.includes("/go-pages-"))
-    throw Error("Requires owned native fixture");
   const cli = async (action) => {
     const { stdout } = await promisify(execFile)(
       binary,
       [action, "--data-root", dataRoot],
-      { timeout: 45000, maxBuffer: 1 << 20 },
+      { env: editorEnvironment(fixture.control), timeout: 45000, maxBuffer: 1 << 20 },
     );
     const state = JSON.parse(stdout);
     expect(state.runtime).toBe("go");

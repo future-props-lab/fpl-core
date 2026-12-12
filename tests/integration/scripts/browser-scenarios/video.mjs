@@ -5,12 +5,13 @@ export async function exerciseVideo({
   steps,
   output,
   content = false,
+  prefix = "Go 页面验收",
 }) {
   await page
     .getByRole("button", { name: "新建剪辑", exact: true })
     .first()
     .click();
-  const title = "Go 页面验收剪辑";
+  const title = prefix + "剪辑";
   const input = page.getByRole("textbox", { name: "项目名称", exact: true });
   await input.fill(title);
   const saved = page.waitForResponse(

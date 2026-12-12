@@ -1,32 +1,88 @@
 """Retained acceptance IDs, migrated from the retired Hub to application-owned Core."""
-import json,os,subprocess
+import json
+import os
 from pathlib import Path
-import pytest
-ROOT=Path(os.environ.get('FPL_WORKSPACE',Path(__file__).resolve().parents[2]))
-if not (ROOT/'repos/fpl-core').exists():
- ROOT=Path(__file__).resolve().parents[6]
-OUT=ROOT/'.local/library-relocation/retirement-regression'
+import subprocess
+import tempfile
 
-def invoke(name,cwd,args,evidence,env=None,timeout=300):
- OUT.mkdir(parents=True,exist_ok=True);log=OUT/(name+'.log')
- with log.open('w') as f:r=subprocess.run(args,cwd=cwd,env={**os.environ,**(env or {})},stdout=f,stderr=subprocess.STDOUT,timeout=timeout)
- if evidence:evidence.step(name,'隔离状态；无真实模型、用户数据或独立 Core 进程。');evidence.attach(log,mime='text/plain')
- assert r.returncode==0,log.read_text()[-5000:]
+import pytest
+
+from acceptance_paths import ROOT, SUITE
+from go_environment import isolated_go
+from go_evidence import verified_tests
+from node_evidence import verified_tap
+
+CORE = ROOT / "repos/fpl-core"
+APPS = {"visual-workshop", "video-editor", "presentation-workshop", "thought-workshop",
+        "galgame-workshop", "audio-annotation"}
+
 
 def evidence_for(request):
- try:return request.getfixturevalue('twp_evidence')
- except pytest.FixtureLookupError:return None
+    try:
+        return request.getfixturevalue("twp_evidence")
+    except pytest.FixtureLookupError:
+        return None
 
-@pytest.mark.twp('unified-hub.lifecycle')
-def test_core_hub_lifecycle(request):
- evidence=evidence_for(request)
- invoke('actual-packed-dsh-application-lifecycle',ROOT,['node','repos/fpl-core/tests/integration/scripts/verify-embedded-dsh.mjs'],evidence)
- report=json.loads((ROOT/'.local/library-relocation/embedded-harness/report.json').read_text());assert report['passed'] and report['standaloneCoreRegistered'] is False
- assert {c['app'] for c in report['calls']}=={'visual-workshop','video-editor','presentation-workshop','thought-workshop','galgame-workshop','audio-annotation'}
- if evidence:evidence.attach(ROOT/'.local/library-relocation/embedded-harness/report.json',mime='application/json')
 
-@pytest.mark.twp('unified-hub.safety')
+def invoke(args, env, cwd, name):
+    # Host and Go diagnostics may contain session material. Keep only safe results.
+    result = subprocess.run(args, env=env, cwd=cwd, capture_output=True, timeout=600)
+    if result.returncode:
+        pytest.fail(f"{name} 失败（退出码 {result.returncode}）。请单独复查该验收命令。")
+    return result
+
+
+def record(evidence, name, details):
+    if evidence:
+        parent = ROOT / ".local/embedded-dsh"
+        parent.mkdir(parents=True, exist_ok=True)
+        receipt = Path(tempfile.mkdtemp(dir=parent)) / (name + ".json")
+        receipt.write_text(json.dumps(details, indent=2))
+        evidence.step(name, "隔离状态，无真实模型、用户数据或独立 Core 进程。")
+        evidence.attach(receipt, mime="application/json")
+
+
+@pytest.mark.twp("unified-hub.lifecycle")
+def test_core_hub_lifecycle(request, tmp_path):
+    evidence = evidence_for(request)
+    env = {key: os.environ[key] for key in ("PATH", "FPL_DSH_BIN", "FPL_DSH_RECEIPTS") if key in os.environ}
+    env["FPL_ACCEPTANCE_ROOT"] = str(ROOT)
+    name = "actual-packed-dsh-application-lifecycle"
+    screenshot = tmp_path / "dsh-execution-report.png"
+    result = invoke(["node", str(SUITE / "scripts/verify-embedded-dsh.mjs"), str(screenshot)], env, ROOT, name)
+    report = json.loads(result.stdout)
+    if report["passed"] is not True or report["standaloneCoreRegistered"] is not False:
+        pytest.fail("DSH 内嵌工坊验证失败")
+    if {call["app"] for call in report["calls"]} != APPS:
+        pytest.fail("六工坊未全部完成工具调用")
+    record(evidence, name, report)
+    if evidence:
+        evidence.step("核对六个只读工具的返回结果", "截图为真实 DSH 调用的数据报告，数据由本机合成 HTTP 提供。")
+        evidence.attach(screenshot, mime="image/png")
+
+
+@pytest.mark.twp("unified-hub.safety")
 def test_core_hub_safety(request):
- evidence=evidence_for(request);go=ROOT/'.runtime/toolchains/go1.27.4/go/bin/go';env={'GOPROXY':'off','GOTOOLCHAIN':'local','GOMODCACHE':str(ROOT/'.runtime/go-mod-cache'),'GOCACHE':str(ROOT/'.runtime/go-build-cache')}
- invoke('provider-save-gates-and-unknown-task-restart',ROOT/'repos/fpl-core',[str(go),'test','./apphost','./embedded','-count=1'],evidence,env,600)
- invoke('local-artifacts-cancellation-tamper-and-download',ROOT/'repos/fpl-core',['node','--test','tests/embedded-dsh-runtime.test.mjs','tests/app-distribution.test.mjs'],evidence)
+    evidence = evidence_for(request)
+    with tempfile.TemporaryDirectory(prefix="fpl-safety-") as home:
+        go, env = isolated_go(ROOT, home)
+        env["DSH_HOME"] = str(Path(home) / "dsh")
+        name = "provider-save-gates-and-unknown-task-restart"
+        result = invoke([go, "test", "-json", "-count=1", "./packages/go/apphost", "./packages/go/embedded"],
+                        env, CORE, name)
+        checked = verified_tests(result, {
+            "github.com/future-props-lab/fpl-core/packages/go/apphost": [
+                "TestExplicitOwnerAliasesRejectAccountMergingAndChains",
+                "TestControlledStopWaitsForSaveAndResumesOnlyCompletedLeases",
+                "TestStopReportsActualSaveFailureWithoutDiscardingLease",
+                "TestEditorBarrierRequiresEveryDurableSaveAndKeepsDisconnectedWindows",
+            ],
+            "github.com/future-props-lab/fpl-core/packages/go/embedded": [
+                "TestEmbeddedUnknownModelTaskSurvivesRestartWithoutResubmission",
+            ],
+        })
+        record(evidence, name, {"requiredTests": checked})
+        name = "local-artifacts-cancellation-tamper-and-download"
+        suites = ["tests/embedded-dsh-runtime.test.mjs", "tests/app-distribution.test.mjs"]
+        result = invoke(["node", "--test", "--test-reporter=tap", *suites], env, CORE, name)
+        record(evidence, name, {"suites": suites, "passed": verified_tap(result, minimum=6)})

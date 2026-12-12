@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { coreRequire } from "../browser-dependencies.mjs";
 import { createHash } from "node:crypto";
 import { randomUUID } from "node:crypto";
 import { exerciseSkillUploads } from "./skill-uploads.mjs";
@@ -75,9 +75,7 @@ export async function exerciseSkillReads({
   expect(archive.suggestedFilename()).toBe("Synthetic skill-v1.zip");
   const archivePath = resolve(output, "skill-export.zip");
   await archive.saveAs(archivePath);
-  const { unzipSync } = createRequire(resolve("repos/fpl-core/package.json"))(
-    "fflate",
-  );
+  const { unzipSync } = coreRequire("fflate");
   const data = await readFile(archivePath);
   const members = unzipSync(data);
   expect(Object.keys(members).sort()).toEqual([
