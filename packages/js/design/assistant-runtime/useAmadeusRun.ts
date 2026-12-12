@@ -403,7 +403,9 @@ export function useAmadeusRun({ fetchApiJson, apiError }: Pick<AssistantTranspor
         updateDetail(isSubmittingToSelection, () => snapshot);
         current = snapshot;
       }
-      if (requestScope?.signal.aborted) return;
+      // A saved message is not a run receipt. Do not start work on a
+      // conversation the user left while waiting for that message.
+      if (requestScope?.signal.aborted || !isSubmittingToSelection()) return;
       const value = await fetchApiJson<RunDetail>(
         `/v1/amadeus/conversations/${current.conversation.id}/runs`,
         {

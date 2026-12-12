@@ -50,6 +50,12 @@ export function Conversations({ ports, ...options }: Props) {
 - `conversationActions` 与运行逻辑通过 `apiError` 识别本应用的版本冲突。提交未得到确认时保留输入，不自动重放工作请求。恢复只读取原任务。
 - 消费端接入示例见各工坊 `web/src/features/amadeus/useAmadeusController.ts`。演示工坊的 `web/tests/shared-assistant-runtime.test.tsx` 覆盖切换账号、草稿恢复、未知提交和轮询取消。
 
+## 装配完整助手窗口
+
+在工坊的模块顶层从 `@fpl/assistant-runtime` 导入 `createAmadeusController`。第一个参数提供服务标识、请求、错误识别、Agent 列表和引用合并等已绑定的端口。第二个参数绑定页面桥接、审批、附件、项目选择和会话分组。工厂返回的 Hook 接收当前账号 ID、初始对话 ID 和独立窗口标记。账号变化时以账号 ID 为 React key 重新挂载整个窗口，避免复用上一账号的输入、审批和文件状态。
+
+公共层协调历史参考、问答、修订和续跑。宿主的 `useApproval` 持有执行状态，接收 `ApprovalDecision`，通过 `isCurrent` 和 `signal` 检查会话是否仍有效。演示工坊用 `ActionLookup` 获取当前动作的取消范围，录音标注工坊则保留脚本输出处理。两种接入都在各自的 `web/src/features/amadeus/approval.ts` 中。切换对话会让旧的操作回调失效，已经派发的任务仍须按原回执核对。公共入口不引入助手 UI 或其样式。
+
 ## 项目选择器
 
 在组件外从 `@fpl/assistant-runtime/project-picker` 导入 `createProjectPicker`，绑定一次工坊目录、选择上限、引用键、`readPage` 和 `toProject`，将返回的组件传给助手窗口。这个入口自带样式，需要应用提供 Radix Dialog、Lucide React 和 TanStack React Query，并挂载 `QueryClientProvider`。仅使用根入口的应用可以省略这三个依赖。
