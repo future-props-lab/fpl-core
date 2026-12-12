@@ -195,6 +195,17 @@ features:
         evidence: [ steps, file ]
         reviewRequired: false
 
+  - id: packed-embedded-go
+    title: 六工坊插件与真实 Go 读写
+    description: 使用本机 DSH rc5、七份插件包和六个临时工坊。由外部夹具启动进程，验证已授权的应用连接，不执行安装或推理。
+    criteria:
+      - id: packed-embedded-go.lifecycle
+        title: rc5 宿主操作六个临时 Go 工坊
+        expected: 七份插件包与 Go 快照提交一致，同载后使用各工坊生成的独立身份读取、创建并按编号核对列表，视觉拒绝后列表仍为空，批准后只创建一个。应用登记从六个降至五个再到零，解绑后六个外部进程保持就绪，本地会话可重读对应项目。
+        tests: [ { executor: packedEmbeddedGo, id: packed-embedded-go.lifecycle } ]
+        evidence: [ steps, file ]
+        reviewRequired: true
+
   - id: four-go-pages
     title: 四独立应用的真实 Go 页面
     description: 生成账号和隔离库，真实浏览器与原生 Go API；未实现路由不能用模拟页面替代。

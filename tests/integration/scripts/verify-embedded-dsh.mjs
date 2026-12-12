@@ -1,4 +1,4 @@
-/** Real DSH, packed connectors, synthetic application HTTP. No installed profiles. */
+/** Real DSH, packed connectors, synthetic HTTP or temporary Go providers. No installed profiles. */
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -14,9 +14,10 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
-import { promisify } from "node:util";
+import { isDeepStrictEqual, promisify } from "node:util";
 import { browserTools, workspaceRoot } from "./browser-dependencies.mjs";
 
+const native = process.argv[2] === "--go";
 const run = promisify(execFile);
 const workspace = resolve(process.env.FPL_ACCEPTANCE_ROOT || workspaceRoot);
 const manifest = resolve(
@@ -56,11 +57,19 @@ async function install(modules, home) {
   });
   if (!Array.isArray(rows) || rows.length !== expected.size)
     throw Error("Expected packed Core and six workshops in FPL_DSH_RECEIPTS");
+  const revisions = native && Object.fromEntries(rows.map((row) => [row.application, row.connector_revision]));
   const packages = [];
   for (const row of rows) {
     const id = row.application ?? row.id;
     if (!expected.delete(id) || row.package !== "@dsh-plugin-fpl/dsh-" + (id === "fpl-core" ? "core" : id))
       throw Error("Unexpected or duplicate connector identity");
+    if (native) {
+      const library = id === "fpl-core";
+      if (row.mode !== (library ? "library" : "native-payload") || row.servicePayload !== !library)
+        throw Error("Expected Core library and six native connector packages");
+      if (!/^[a-f0-9]{40}$/.test(row.connector_revision) || !isDeepStrictEqual(row.go_revisions, revisions))
+        throw Error("Inconsistent native connector revisions");
+    }
     const raw = await readFile(resolve(dirname(manifest), row.artifact));
     const sha256 = createHash("sha256").update(raw).digest("hex");
     const valid = row.application
@@ -81,7 +90,9 @@ async function install(modules, home) {
     const receiptType = row.application ? row.mode : "legacy-connector";
     if (!["native-payload", "library", "connector-only", "legacy-connector"].includes(receiptType))
       throw Error("Unsupported connector receipt: " + id);
-    packages.push({ id, version: metadata.version, sha256, receiptType });
+    const item = { id, version: metadata.version, sha256, receiptType };
+    if (native) item.revision = row.connector_revision;
+    packages.push(item);
   }
   return packages;
 }
@@ -91,8 +102,9 @@ async function verify(work) {
   const profile = join(home, "profiles/headless");
   const modules = join(profile, "node_modules");
   await mkdir(modules, { recursive: true });
-  const packages = await install(modules, home);
   const host = await findHost();
+  if (native && host.version !== "0.2.2-rc.5") throw Error("Expected DSH 0.2.2-rc.5");
+  const packages = await install(modules, home);
   const linked = new Set(["@dsh-plugin-fpl"]);
   for (const root of [host.modules, join(workspace, "repos/fpl-core/node_modules")]) {
     for (const name of await readdir(root)) {
@@ -103,6 +115,9 @@ async function verify(work) {
   }
   const fixture = join(profile, "acceptance.mjs");
   await copyFile(resolve(import.meta.dirname, "../tests/integration/embedded-dsh.mjs"), fixture);
+  if (native) {
+    await copyFile(resolve(import.meta.dirname, "../tests/integration/embedded-go.mjs"), join(profile, "embedded-go.mjs"));
+  }
   await writeFile(
     join(profile, "package.json"),
     JSON.stringify({
@@ -139,6 +154,7 @@ async function verify(work) {
         TMPDIR: work,
         DSH_HOME: home,
         DSH_TELEMETRY_MODE: "DISABLED",
+        ...(native ? { FPL_HARNESS_GO: await realpath(process.argv[3]) } : {}),
         FPL_HARNESS_WORK: work,
         FPL_HARNESS_RUNTIME: join(work, "runtime"),
         FPL_HARNESS_PROFILE: profile,
@@ -152,7 +168,7 @@ async function verify(work) {
   const report = await json(reportPath);
   if (!report.passed) throw Error("DSH proof failed");
   const summary = { ...report, host: "real DSH " + host.version, packages };
-  if (process.argv[2]) await captureReport(work, summary, process.argv[2]);
+  if (!native && process.argv[2]) await captureReport(work, summary, process.argv[2]);
   console.log(JSON.stringify(summary));
 }
 

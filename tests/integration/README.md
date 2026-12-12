@@ -49,6 +49,7 @@ twp --project "$PWD" --json run --feature current-go-boundaries
 | 场景 | 运行输入与覆盖范围 |
 | --- | --- |
 | `current-go-boundaries`、`local-authorization` | 用本地测试身份核对事务、授权和各工坊独立会话。前者运行选定 Go 用例，后者还需工坊 Web 构建和媒体环境。 |
+| `packed-embedded-go` | 设置 `FPL_DSH_BIN` 指向本机 DSH 0.2.2-rc.5，`FPL_DSH_RECEIPTS` 指向七包 `native-connectors.json`。提供与 Go 提交一致的包、Core 的 Node 依赖、六端 Web 产物（可设 `FPL_TEST_WEB_ROOT`）及 `FPL_TEST_MEDIA_ENGINE_PYTHON`、`FPL_TEST_MEDIA_TOOL_DIRECTORY`。系统临时根路径不能含 `.local`。用临时授权核对视觉拒绝与批准、六方创建及重读。解绑后通过各自本地会话再次核对编号。仅覆盖外部进程模式，正式安装和按需启动需分别验证。 |
 | `project-create-recovery` | 通过 `FPL_TEST_WEB_ROOT` 指定六个工坊的前端产物，提供媒体引擎、Chrome 和演示工坊的 Playwright。用当前 Go 工作树、临时账号和合成数据走六个首页、六个列表、演示的文稿复制、模板、示例和冲突另存，以及录音的项目 JSON 和识别 JSON 导入。Chrome 丢弃第一次成功创建的响应，核对手动重试同号同内容且仅新增一次。录音使用一秒合成 WAV，重试不重复上传，确认后进入编辑器再读取详情。识别导入仅提交 JSON 约定的片段字段，不发起识别。其他工坊的非首页入口另丢弃第一次详情响应，确认只重读，并检查演示来源删除或更新后副本仍然独立。 |
 | `protocol-regression` | 七个提供方的 Go 存储与 Node 插件测试、工坊本地 Git 选库、Core 公开消费示例的严格类型检查。先在 Core 和工坊安装冻结依赖，并在当前组合的 `repos/fpl-core` 和 `repos/visual-workshop` 分别执行 `pnpm build:connector`。部分宿主和传输为合成输入。 |
 | `file-browser` | 以当前组合已提交的 Go 源码启动六个工坊，准备配套的 Web、媒体引擎和 Chrome。演示和思绪须包含 `GET /v1/app/file-projects/{project}/references`。检查从引用到解除引用的编号清单、原件保留和匿名拒绝，并验证文件页没有下载文稿或笔记全文。`FPL_TEST_WEB_ROOT` 只选择前端，不能用它切换后端版本。 |

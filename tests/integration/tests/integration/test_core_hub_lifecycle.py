@@ -87,3 +87,18 @@ def test_core_hub_safety(request):
         suites = ["tests/embedded-dsh-runtime.test.mjs", "tests/app-distribution.test.mjs"]
         result = invoke(["node", "--test", "--test-reporter=tap", *suites], env, CORE, name)
         record(evidence, name, {"suites": suites, "passed": verified_tap(result, minimum=6)})
+
+
+@pytest.mark.twp("packed-embedded-go.lifecycle")
+def test_embedded_go_connectors(request):
+    from embedded_go import verify_embedded_go
+
+    report = verify_embedded_go()
+    assert report["sameRevisions"] is True, "Connector and Go revisions differ"
+    assert report["passed"] is True and report["standaloneCoreRegistered"] is False
+    assert report["registrations"] == [sorted(APPS), sorted(APPS - {"visual-workshop"}), []]
+    assert sorted(report["readyAfterDetach"]) == sorted(APPS)
+    assert sorted(call["app"] for call in report["calls"] if call["createdAndListed"]) == sorted(APPS)
+    assert [call["app"] for call in report["calls"] if call["rejectedThenApproved"]] == ["visual-workshop"]
+    assert all(call["retainedAfterDetach"] for call in report["calls"])
+    record(evidence_for(request), "packed-dsh-six-go", report)
