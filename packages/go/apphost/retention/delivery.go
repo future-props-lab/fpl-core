@@ -19,9 +19,21 @@ func (s *Source) committedRequests() string {
 // reference decision is awaiting delivery. It reads through the caller's
 // transaction without acquiring the worker lock or issuing any writes.
 func (s *Source) CheckInitialDelivery(ctx context.Context, q rowQuery, owner, resource string, kinds ...string) error {
+	return s.CheckDelivery(ctx, q, owner, resource, 0, kinds...)
+}
+
+// CheckDelivery checks only the resource revision named by a saved result.
+// A later edit must not block an older receipt. Deletions are separate.
+func (s *Source) CheckDelivery(ctx context.Context, q rowQuery, owner, resource string, revision int64, kinds ...string) error {
+	if s == nil || q == nil || owner == "" || resource == "" || revision < 0 || len(kinds) == 0 {
+		return fault.New(503, "retention_unconfirmed", "缺少素材引用确认信息")
+	}
 	for _, kind := range kinds {
+		if kind == "" {
+			return fault.New(503, "retention_unconfirmed", "缺少素材引用类型")
+		}
 		var pending bool
-		if err := q.QueryRowContext(ctx, "SELECT EXISTS("+s.committedRequests()+")", owner, 0, false, resource, kind).Scan(&pending); err != nil {
+		if err := q.QueryRowContext(ctx, "SELECT EXISTS("+s.committedRequests()+")", owner, revision, false, resource, kind).Scan(&pending); err != nil {
 			return err
 		}
 		if pending {
@@ -29,6 +41,12 @@ func (s *Source) CheckInitialDelivery(ctx context.Context, q rowQuery, owner, re
 		}
 	}
 	return nil
+}
+
+// DeliverInitial is for providers that retry initial delivery on a creation
+// replay. Call it outside the business transaction, after verifying identity.
+func (s *Source) DeliverInitial(ctx context.Context, owner, kind, resource string) error {
+	return s.resume(ctx, s.committedRequests(), owner, 0, false, resource, kind)
 }
 
 // DeliverRemoval completes only the committed release for this resource

@@ -16,11 +16,28 @@ import (
 // caller cancellation. The business error remains authoritative. Failed
 // cleanup is left to source recovery, never retried as a business operation.
 func (s *Source) AbortOnError(cause error, prepared ...Prepared) {
+	if canAbort(cause) {
+		s.AbortUnused(prepared...)
+	}
+}
+
+func canAbort(cause error) bool {
 	var unknown *sqlite.CommitError
-	if cause == nil || errors.As(cause, &unknown) {
+	return cause != nil && !errors.As(cause, &unknown)
+}
+
+// AbortBatchOnError uses a single caller-supplied cleanup budget for the batch.
+// The caller supplies a bounded context independent of the cancelled request.
+func (s *Source) AbortBatchOnError(cleanup context.Context, cause error, prepared []Prepared) {
+	if !canAbort(cause) {
 		return
 	}
-	s.AbortUnused(prepared...)
+	for _, p := range prepared {
+		if cleanup.Err() != nil {
+			return
+		}
+		s.abortUnused(cleanup, p)
+	}
 }
 
 // AbortUnused releases preparations that are known not to have joined a
@@ -28,16 +45,16 @@ func (s *Source) AbortOnError(cause error, prepared ...Prepared) {
 // Use AbortOnError for a transaction error that may wrap a CommitError.
 func (s *Source) AbortUnused(prepared ...Prepared) {
 	for _, p := range prepared {
-		if p.Owner == "" || p.RequestID == "" || p.Digest == "" {
-			continue
-		}
-		s.abortUnused(p)
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		s.abortUnused(ctx, p)
+		cancel()
 	}
 }
 
-func (s *Source) abortUnused(p Prepared) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+func (s *Source) abortUnused(ctx context.Context, p Prepared) {
+	if p.Owner == "" || p.RequestID == "" || p.Digest == "" {
+		return
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if deliver, err := s.abortLocked(ctx, p); err == nil && deliver {

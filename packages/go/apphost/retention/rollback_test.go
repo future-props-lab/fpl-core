@@ -69,6 +69,7 @@ func TestAbortOnErrorDoesNotDecideUnknownOutcomes(t *testing.T) {
 	lost := &sqlite.CommitError{Cause: errors.New("lost acknowledgement")}
 	for _, cause := range []error{nil, lost, errors.Join(context.Canceled, fmt.Errorf("publish: %w", lost))} {
 		s.AbortOnError(cause, pending, committed)
+		s.AbortBatchOnError(ctx, cause, []Prepared{pending, committed})
 		if state(t, db, pending.RequestID) != "prepared" || state(t, db, committed.RequestID) != "commit" || len(refs.aborted) != 0 || refs.commitCalls != 0 {
 			t.Fatal("unexpected settlement for", cause)
 		}
@@ -78,6 +79,33 @@ func TestAbortOnErrorDoesNotDecideUnknownOutcomes(t *testing.T) {
 	}
 	if refs.logicalCommits != 1 || len(refs.aborted) != 0 || state(t, db, pending.RequestID) != "prepared" {
 		t.Fatal("recovery changed uncertain preparation")
+	}
+}
+
+func TestBatchCleanupHonorsBudgetAndPendingCommits(t *testing.T) {
+	s, db, refs := sourceFixture(t)
+	ctx := t.Context()
+	committed, err := s.Prepare(ctx, "owner", request("committed"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sqlite.Transaction(ctx, db, func(tx *sql.Tx) error { return s.Record(ctx, tx, committed, 0, false) }); err != nil {
+		t.Fatal(err)
+	}
+	unused, err := s.Prepare(ctx, "owner", request("unused"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	batch := []Prepared{committed, {}, unused}
+	expired, cancel := context.WithCancel(ctx)
+	cancel()
+	s.AbortBatchOnError(expired, context.Canceled, batch)
+	if refs.commitCalls != 0 || state(t, db, unused.RequestID) != "prepared" {
+		t.Fatal("expired cleanup settled a request")
+	}
+	s.AbortBatchOnError(ctx, context.Canceled, batch)
+	if refs.commitCalls != 0 || state(t, db, committed.RequestID) != "commit" || !refs.aborted[unused.IntentID] {
+		t.Fatal("cleanup should deliver only its own abort")
 	}
 }
 

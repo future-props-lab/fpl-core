@@ -60,6 +60,17 @@ func TestDeliverySelectionKeepsOwnerResourceAndRevisionIsolated(t *testing.T) {
 	if err != nil || refs.commitCalls != 0 {
 		t.Fatal("readiness emitted a decision", err)
 	}
+	if err := s.CheckDelivery(ctx, db, "owner", "B", 1, "project"); !errors.As(err, &problem) || problem.Status != 503 {
+		t.Fatal("pending edit was reported as delivered", err)
+	}
+	for _, revision := range []int64{0, 2} {
+		if err := s.CheckDelivery(ctx, db, "owner", "B", revision, "project"); err != nil {
+			t.Fatal("unrelated edit blocked a different revision", revision, err)
+		}
+	}
+	if err := s.CheckDelivery(ctx, db, "owner", "C", 1, "project"); err != nil {
+		t.Fatal("removal blocked a non-deletion receipt", err)
+	}
 	if err := s.DeliverRemoval(ctx, "owner", "unrelated", "A", 1); err != nil || refs.commitCalls != 0 {
 		t.Fatal("unrelated resource kind delivered", err)
 	}
@@ -71,8 +82,16 @@ func TestDeliverySelectionKeepsOwnerResourceAndRevisionIsolated(t *testing.T) {
 	if refs.commitCalls != 1 || state(t, db, remove.RequestID) != "delivered" || state(t, db, create.RequestID) != "commit" {
 		t.Fatal("expected a single removal without initial delivery", refs.commitCalls)
 	}
-	if err := s.Deliver(ctx, create.Owner, create.RequestID); err != nil {
-		t.Fatal(err)
+	if err := s.DeliverInitial(ctx, create.Owner, "unrelated", "A"); err != nil || refs.commitCalls != 1 {
+		t.Fatal("unrelated kind advanced creation", err)
+	}
+	for range 2 {
+		if err := s.DeliverInitial(ctx, create.Owner, "project", "A"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if refs.commitCalls != 2 || state(t, db, create.RequestID) != "delivered" || state(t, db, "edit") != "commit" {
+		t.Fatal("expected only the initial creation", refs.commitCalls)
 	}
 	if err := s.CheckInitialDelivery(ctx, db, create.Owner, "A", "project"); err != nil {
 		t.Fatal("pending creation of another owner blocked confirmed creation", err)
@@ -82,5 +101,8 @@ func TestDeliverySelectionKeepsOwnerResourceAndRevisionIsolated(t *testing.T) {
 	}
 	if err := s.ResumePending(ctx); err != nil || refs.logicalCommits != 8 {
 		t.Fatal("resume", refs.logicalCommits, err)
+	}
+	if err := s.CheckDelivery(ctx, db, "owner", "B", 1, "project"); err != nil {
+		t.Fatal("confirmed edit still blocked", err)
 	}
 }
