@@ -9,6 +9,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import call, patch
 
+from suite_paths import CORE
+
 TOOLS = Path("packages/js/runtime/workshop-build")
 
 
@@ -27,7 +29,7 @@ class WorkshopBuildTests(unittest.TestCase):
         self.link = self.root / ".runtime/core-source"
         self.link.parent.mkdir(parents=True)
         self.link.symlink_to(self.core)
-        shutil.copytree(Path(__file__).resolve().parents[3] / TOOLS, self.core / TOOLS)
+        shutil.copytree(CORE / TOOLS, self.core / TOOLS)
         self.install = runpy.run_path(str(self.core / TOOLS / "install.py"))["install_workshop"]
 
     def test_install_order_and_desktop_opt_in_or_refresh(self):

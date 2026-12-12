@@ -6,13 +6,26 @@ from pathlib import Path, PurePosixPath
 
 WORKSHOPS = ('audio-annotation', 'galgame-workshop', 'presentation-workshop',
              'thought-workshop', 'video-editor', 'visual-workshop')
+GENERATOR_SOURCE = 'packages/js/runtime/workshop-build/native_tools.py'
+GENERATOR_COPY = 'scripts/generate-native-tools.py'
 
 
-def check(app, core):
+def read_lock(app):
     lock = json.loads((app / 'fpl-core.lock.json').read_text())
     revision = lock['revision']
     if len(revision) != 40 or any(c not in '0123456789abcdef' for c in revision):
         raise ValueError(f'{app.name}: Core revision must be a full commit ID')
+    return lock
+
+
+def pinned_generator(core, revision):
+    return subprocess.check_output(
+        ['git', '-C', str(core), 'show', f'{revision}:{GENERATOR_SOURCE}'])
+
+
+def check(app, core):
+    lock = read_lock(app)
+    revision = lock['revision']
     if set(lock['packages']) != set(lock['package_paths']):
         raise ValueError(f'{app.name}: package versions and paths differ')
     for name, path in lock['package_paths'].items():
@@ -48,13 +61,19 @@ def check(app, core):
         missing = required.difference(entries)
         if missing:
             raise ValueError(f'{app.name}: missing committed Core build tools: {sorted(missing)}')
+    generator = app / GENERATOR_COPY
+    if (app / 'native-tools.config.json').is_file() or generator.exists():
+        if (generator.is_symlink() or not generator.is_file()
+                or generator.parent.is_symlink() or generator.read_bytes() != pinned_generator(core, revision)):
+            raise ValueError(f'{app.name}: generator differs from pinned Core, run sync_native_tools.py')
     return revision
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--repos', type=Path,
-                        default=Path(__file__).resolve().parents[3].parent)
+    suite = Path(__file__).resolve().parents[1]
+    default = suite / "repos" if (suite / "repos").is_dir() else suite.parents[2]
+    parser.add_argument('--repos', type=Path, default=default)
     args = parser.parse_args()
     for name in WORKSHOPS:
         revision = check(args.repos / name, args.repos / 'fpl-core')

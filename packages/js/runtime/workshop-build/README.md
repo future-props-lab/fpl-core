@@ -1,6 +1,6 @@
 # 工坊源码构建工具
 
-六个工坊通过已选定的 Core 源码使用这两个公开入口。它们只依赖 Python 3.11+ 和 Node.js 22.12+ 标准库，构建命令使用工坊与 Core 已声明的依赖。无需发布或安装额外 npm 包，桌面运行时也不加载这些脚本。
+六个工坊选定 Core 源码后使用安装与 Web 构建入口。原生工具生成器可在选源前独立运行。这些入口只依赖 Python 3.11+ 和 Node.js 22.12+ 标准库，构建命令使用工坊与 Core 已声明的依赖。无需发布或安装额外 npm 包，桌面运行时也不加载这些脚本。
 
 ## 选择和安装
 
@@ -14,6 +14,17 @@
 
 - `pnpm build` 使用工坊的 TypeScript、Vite 和应用配置。Vite 负责清空并生成 `.runtime/web`。工坊图标取自 `src/icon.svg`，产物为 `app-icon.svg`。Core 的 `web/public/providers` 同步到 `providers` 和 `core-assets/providers`。
 - `pnpm build:local` 额外使用工坊和 Core 各自的 `.runtime/assets/brand`。仅在此模式下复制到 `brand` 和 `core-assets/brand`。缺少必要加载素材时，构建在 Vite 清空旧产物前停止。
+
+## 离线生成 DSH 工具
+
+`native_tools.py` 是标准库实现。每个工坊提交与其 Core 锁逐字节一致的 `scripts/generate-native-tools.py`，在新检出的独立仓库也能执行。更改实现时先提交 Core 并更新各工坊的版本锁，再从 Core 根目录同步已锁定的源码。可用 `--application visual-workshop` 限制同步范围。
+
+```sh
+python3 tests/integration/scripts/sync_native_tools.py --repos ../
+python3 tests/integration/scripts/check_core_pins.py --repos ../
+```
+
+在工坊根目录运行 `pnpm tools:generate`，或用 `python3 scripts/generate-native-tools.py --check` 只核对清单。输入是本工坊的 `native-tools.config.json`、`src/operations.json`、`contracts/ownership.json` 和 `contracts/source-openapi.json`，输出为 `src/native-tools.json`。业务工具必须属于工坊公开操作且匹配服务和操作声明。只有明确标为 `assets` 的文件上传与原件读取可使用共享素材操作。目录名不影响准入，生成过程不启动产品或授予调用权限。
 
 ## 维护验证
 
