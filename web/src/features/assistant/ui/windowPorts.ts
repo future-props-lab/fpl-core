@@ -123,7 +123,6 @@ export type AssistantWindowController = Omit<
 export type AssistantWindowProps = {
   owner: string;
   writable: boolean;
-  localBrowser: boolean;
   appearance: { url: string; name: string; notice: string };
   controller: AssistantWindowController;
   media: AssistantMediaPort;
@@ -139,7 +138,7 @@ export type AssistantWindowProps = {
     disabled: boolean;
   }>;
   workshopImage: (brand: string) => string | undefined;
-  openFolder: (conversationId: string) => Promise<unknown>;
+  openFolder?: (conversationId: string) => Promise<unknown>;
   standalone?: boolean;
   splitLayout?: { active: boolean; toggle: () => void };
 };

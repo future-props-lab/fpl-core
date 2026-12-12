@@ -77,7 +77,8 @@ export const useAmadeusController = createWorkshopAssistant(
 
 - 视觉、剪辑、演示和思绪使用 `executionControls`，可显式停止指定动作。录音与 Galgame 使用 `scriptOutputControls`，只返回本对话的脚本输出，不新增停止操作。审批只在当前对话内派发，已批准的动作可以显式执行，终态与未知结果不会自动重放。读取到其他对话的详情、历史或轮询回执时不替换当前记录。
 - `media` 预览支持至多 50 MiB 的受支持图片和至多 1 MiB 的 UTF-8 文本。录音与 Galgame 使用 `text`，只预览至多 1 MiB 文本。关闭预览、切换对话或账号会取消旧读取，已提交的导入按原请求完成。导入默认逐项执行，单文件至多 50 MiB，每轮共用 20 个引用名额。
-- `@fpl/assistant-runtime/window` 的 `createWorkshopWindow<Session>` 绑定 `ownerOf`、`canWrite`、`useRuntimeAccess`、`useAppearance`、`useController`、`fetchApiJson`、`media`、`Avatar`、`ProjectPicker`、`workshopImage`。同一入口的 `createRuntimeAccess(read)` 在窗口挂载时才通过 React Query 读取本机能力。宿主将 AbortSignal 传给自己的读取接口，按当前账号隔离缓存。读取失败、占位数据或缺少账号时隐藏本机操作。`createBundledAppearance(url, name)` 使用宿主内置资源，浏览器拒绝本地存储时仍可打开。这个入口引入窗口样式，按账号重新挂载控制器和视图，仅独立页面读取 URL 的初始对话。宿主继续决定窗口的加载时机与写权限。装配示例见各工坊 `web/src/features/amadeus/Window.tsx`。
+- `@fpl/assistant-runtime/window` 的 `createWorkshopWindow<Session>` 绑定 `ownerOf`、`canWrite`、`useAppearance`、`useController`、`media`、`Avatar`、`ProjectPicker` 和 `workshopImage`。`createBundledAppearance(url, name)` 使用宿主内置资源，浏览器拒绝本地存储时仍可打开。这个入口引入窗口样式，按账号重新挂载控制器和视图，仅独立页面读取 URL 的初始对话。宿主继续决定加载时机与写权限。装配示例见各工坊 `web/src/features/amadeus/Window.tsx`。
+- 可选的 `folderFor(session)` 返回当前会话可用的 `openFolder(conversationId)` 异步操作，或在不可用时返回 `undefined`。宿主须在执行时校验授权与会话归属。切换会话时传入新的会话对象，变更权限时重新决定可用性。六个现有工坊未提供该操作，默认不显示目录按钮，也不查询本机浏览器标记来推断权限。文件列表、预览、下载和导入仍由会话控制器提供。
 
 ## 项目选择器
 

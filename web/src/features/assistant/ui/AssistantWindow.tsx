@@ -39,7 +39,6 @@ export function AssistantWindow(props: AssistantWindowProps) {
 function AssistantWindowContent({
   owner,
   writable,
-  localBrowser,
   appearance,
   controller,
   Avatar,
@@ -268,7 +267,6 @@ function AssistantWindowContent({
 
           <AssistantWindowFiles
             controller={controller}
-            localBrowser={localBrowser}
             openFolder={openFolder}
           />
           <TranscriptViewport key={detail?.conversation.id}>

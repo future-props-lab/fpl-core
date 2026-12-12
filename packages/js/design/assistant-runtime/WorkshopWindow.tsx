@@ -1,11 +1,9 @@
 /** @jsxRuntime automatic */
-import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
 import {
   AssistantWindow,
   type AssistantWindowProps,
 } from "@fpl/core-ui/assistant-ui";
-import type { AssistantTransport } from "./ports";
 import "@fpl/core-ui/assistant-styles/window.css";
 import "@fpl/core-ui/assistant-styles/window-theme.css";
 import "@fpl/core-ui/assistant-styles/context-panel.css";
@@ -16,26 +14,6 @@ import "@fpl/core-ui/assistant-styles/capability-dialog.css";
 import "@fpl/core-ui/assistant-styles/transcript.css";
 import "@fpl/core-ui/assistant-styles/message-controls.css";
 import "@fpl/core-ui/assistant-styles/composer.css";
-
-/** Query on first open, never grant local actions from a previous owner or an error. */
-export function createRuntimeAccess(
-  read: (signal: AbortSignal) => Promise<boolean>,
-) {
-  return function useRuntimeAccess(owner: string) {
-    const runtime = useQuery({
-      queryKey: ["accounts", "runtime", owner],
-      queryFn: ({ signal }) => read(signal),
-      enabled: !!owner,
-      staleTime: Infinity,
-    });
-    return (
-      !!owner &&
-      runtime.isSuccess &&
-      !runtime.isPlaceholderData &&
-      runtime.data === true
-    );
-  };
-}
 
 export function createBundledAppearance(url: string, name: string) {
   const appearance = { url, name, notice: "" };
@@ -65,13 +43,13 @@ type WindowPorts<Session> = Pick<
   ownerOf: (session: Session) => string;
   canWrite: (session: Session) => boolean;
   useAppearance: (session: Session) => AssistantWindowProps["appearance"];
-  useRuntimeAccess: (owner: string) => boolean;
+  /** Return an action only when this session has a supported directory operation. */
+  folderFor?: (session: Session) => AssistantWindowProps["openFolder"];
   useController: (
     owner: string,
     initialConversation: string | undefined,
     standalone: boolean,
   ) => AssistantWindowProps["controller"];
-  fetchApiJson: AssistantTransport["fetchApiJson"];
 };
 
 /** Bind at the lazy window boundary. Changing accounts replaces the entire controller. */
@@ -79,9 +57,8 @@ export function createWorkshopWindow<Session>({
   ownerOf,
   canWrite,
   useAppearance,
-  useRuntimeAccess,
+  folderFor,
   useController,
-  fetchApiJson,
   ...view
 }: WindowPorts<Session>) {
   function AccountWindow({
@@ -97,21 +74,19 @@ export function createWorkshopWindow<Session>({
     );
     const controller = useController(owner, initialConversation, standalone);
     const appearance = useAppearance(session);
-    const localBrowser = useRuntimeAccess(owner);
+    const openFolder = useMemo(() => {
+      const open = folderFor?.(session);
+      // A new session invalidates pending feedback even for the same host function.
+      return open && ((id: string) => open(id));
+    }, [session]);
     return (
       <AssistantWindow
         {...view}
         owner={owner}
         writable={canWrite(session)}
-        localBrowser={localBrowser}
         appearance={appearance}
         controller={controller}
-        openFolder={(id) =>
-          fetchApiJson(
-            `/v1/amadeus/conversations/${encodeURIComponent(id)}/files/open-folder`,
-            { method: "POST" },
-          )
-        }
+        openFolder={openFolder}
         standalone={standalone}
         splitLayout={splitLayout}
       />

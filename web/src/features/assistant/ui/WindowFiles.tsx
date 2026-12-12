@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type {
@@ -16,11 +17,9 @@ type Controls = Pick<
 >;
 export function AssistantWindowFiles({
   controller,
-  localBrowser,
   openFolder,
 }: {
   controller: Controls;
-  localBrowser: boolean;
   openFolder: AssistantWindowProps["openFolder"];
 }) {
   const {
@@ -32,6 +31,28 @@ export function AssistantWindowFiles({
     downloadFile,
     setError,
   } = controller;
+  const conversationId = detail?.conversation.id;
+  const opening = useRef<symbol | null>(null);
+  useLayoutEffect(() => {
+    return () => {
+      opening.current = null;
+    };
+  }, [filesOpen, conversationId, openFolder]);
+
+  async function openDirectory() {
+    if (!filesOpen || !conversationId || !openFolder || opening.current) return;
+    const attempt = Symbol();
+    opening.current = attempt;
+    try {
+      await openFolder(conversationId);
+    } catch (cause) {
+      if (opening.current === attempt)
+        setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      if (opening.current === attempt) opening.current = null;
+    }
+  }
+
   return (
     <Dialog.Root open={filesOpen} onOpenChange={setFilesOpen}>
       <Dialog.Portal>
@@ -47,16 +68,8 @@ export function AssistantWindowFiles({
             </button>
           </div>
           {!detail && <p>新建对话后可导入文件。</p>}
-          {detail && localBrowser && (
-            <button
-              onClick={() =>
-                void openFolder(detail.conversation.id).catch((cause) =>
-                  setError(
-                    cause instanceof Error ? cause.message : String(cause),
-                  ),
-                )
-              }
-            >
+          {conversationId && openFolder && (
+            <button type="button" onClick={openDirectory}>
               在访达中打开目录
             </button>
           )}
