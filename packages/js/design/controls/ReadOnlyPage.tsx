@@ -1,9 +1,19 @@
 /** @jsxRuntime automatic */
 import { useState, type ComponentType, type ReactNode } from "react";
-import type { createWorkshopChrome } from "./WorkshopAppChrome";
 import "./read-only-page.css";
 
-type Bindings = ReturnType<typeof createWorkshopChrome> & {
+type Bindings = {
+  WorkshopAppChrome: ComponentType<{
+    title: string;
+    utilities: ReactNode;
+    actions?: ReactNode;
+  }>;
+  WorkshopSearch: ComponentType<{
+    label: string;
+    placeholder?: string;
+    value: string;
+    onChange: (value: string) => void;
+  }>;
   LoadingState: ComponentType<{ label: string; variant: "region" }>;
 };
 
