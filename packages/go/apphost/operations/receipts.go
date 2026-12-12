@@ -136,8 +136,8 @@ func Reserve(ctx context.Context, db *sql.DB, scope Scope) error {
 		if err != sql.ErrNoRows {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, "INSERT INTO project_operation_receipts(owner_user_id,resource_kind,resource_id,request_id,fingerprint,result,created_at) VALUES(?,?,?,?,?,?,?)", scope.Owner, scope.Kind, scope.Resource, scope.Request, scope.Fingerprint, pending, stamp())
-		return err
+		inserted, err := tx.ExecContext(ctx, "INSERT INTO project_operation_receipts(owner_user_id,resource_kind,resource_id,request_id,fingerprint,result,created_at) VALUES(?,?,?,?,?,?,?)", scope.Owner, scope.Kind, scope.Resource, scope.Request, scope.Fingerprint, pending, stamp())
+		return requireOneRow(inserted, err, fault.New(503, "operation_reservation_failed", "未能保留操作编号，请重试"))
 	})
 }
 
@@ -187,17 +187,7 @@ func Record(ctx context.Context, tx *sql.Tx, scope Scope, result any) error {
 		return err
 	}
 	update, err := tx.ExecContext(ctx, "UPDATE project_operation_receipts SET result=? WHERE owner_user_id=? AND resource_kind=? AND resource_id=? AND request_id=? AND fingerprint=?", string(stored), scope.Owner, scope.Kind, scope.Resource, scope.Request, scope.Fingerprint)
-	if err != nil {
-		return err
-	}
-	count, err := update.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if count != 1 {
-		return conflict()
-	}
-	return nil
+	return requireOneRow(update, err, conflict())
 }
 
 // EraseResource removes local cached results as part of the provider's explicit
@@ -208,17 +198,32 @@ func EraseResource(ctx context.Context, tx *sql.Tx, owner, kind, resource, excep
 	if err := validateFields(fieldLimit{owner, 128}, fieldLimit{kind, 40}, fieldLimit{resource, 64}); err != nil {
 		return err
 	}
-	query := "UPDATE project_operation_receipts SET result=? WHERE owner_user_id=? AND resource_kind=? AND resource_id=?"
+	where := "owner_user_id=? AND resource_kind=? AND resource_id=?"
 	args := []any{erased, owner, kind, resource}
 	if exceptRequest != "" {
-		query += " AND request_id!=?"
+		where += " AND request_id!=?"
 		args = append(args, exceptRequest)
 	}
 	if err := clearSessionResource(ctx, tx, owner, kind, resource, exceptRequest); err != nil {
 		return err
 	}
-	_, err := tx.ExecContext(ctx, query, args...)
-	return err
+	if _, err := tx.ExecContext(ctx, "UPDATE project_operation_receipts SET result=? WHERE "+where, args...); err != nil {
+		return err
+	}
+	// A legacy project may legitimately have no receipts. Verify the outcome,
+	// not a fixed number of rows, including when a trigger ignored one update.
+	return requireCleared(ctx, tx, "SELECT EXISTS(SELECT 1 FROM project_operation_receipts WHERE result IS NOT ? AND "+where+")", args...)
+}
+
+func requireCleared(ctx context.Context, tx *sql.Tx, query string, args ...any) error {
+	var remaining bool
+	if err := tx.QueryRowContext(ctx, query, args...).Scan(&remaining); err != nil {
+		return err
+	}
+	if remaining {
+		return fault.New(503, "operation_cleanup_unconfirmed", "未能完整清理操作回执")
+	}
+	return nil
 }
 
 // RecordErased completes the deletion's own pending receipt without retaining
@@ -240,6 +245,6 @@ func RecordErased(ctx context.Context, tx *sql.Tx, scope Scope) error {
 	if !isPending([]byte(result)) {
 		return fault.New(409, "operation_already_completed", "操作已经完成，请读取原回执")
 	}
-	_, err := tx.ExecContext(ctx, "UPDATE project_operation_receipts SET result=? WHERE owner_user_id=? AND resource_kind=? AND resource_id=? AND request_id=? AND fingerprint=?", erased, scope.Owner, scope.Kind, scope.Resource, scope.Request, scope.Fingerprint)
-	return err
+	update, err := tx.ExecContext(ctx, "UPDATE project_operation_receipts SET result=? WHERE owner_user_id=? AND resource_kind=? AND resource_id=? AND request_id=? AND fingerprint=?", erased, scope.Owner, scope.Kind, scope.Resource, scope.Request, scope.Fingerprint)
+	return requireOneRow(update, err, conflict())
 }

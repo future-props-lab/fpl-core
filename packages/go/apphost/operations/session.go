@@ -113,8 +113,9 @@ func StoreSessionResult(ctx context.Context, tx *sql.Tx, scope Scope, raw []byte
 		return nil, err
 	}
 	digest := resultDigest(raw)
-	if _, err := tx.ExecContext(ctx, `INSERT INTO temp.fpl_session_operation_results(owner,kind,resource,request,fingerprint,digest,body) VALUES(?,?,?,?,?,?,?)
- ON CONFLICT(owner,kind,resource,request) DO UPDATE SET fingerprint=excluded.fingerprint,digest=excluded.digest,body=excluded.body`, scope.Owner, scope.Kind, scope.Resource, scope.Request, scope.Fingerprint, digest, stored); err != nil {
+	saved, err := tx.ExecContext(ctx, `INSERT INTO temp.fpl_session_operation_results(owner,kind,resource,request,fingerprint,digest,body) VALUES(?,?,?,?,?,?,?)
+ ON CONFLICT(owner,kind,resource,request) DO UPDATE SET fingerprint=excluded.fingerprint,digest=excluded.digest,body=excluded.body`, scope.Owner, scope.Kind, scope.Resource, scope.Request, scope.Fingerprint, digest, stored)
+	if err := requireOneRow(saved, err, fault.New(503, "operation_result_unconfirmed", "未能保存本次操作回执")); err != nil {
 		return nil, err
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM temp.fpl_session_operation_results WHERE seq IN
@@ -126,6 +127,14 @@ func StoreSessionResult(ctx context.Context, tx *sql.Tx, scope Scope, raw []byte
 		return nil, err
 	}
 	if err := trimSessionBytes(ctx, tx, SessionByteLimit); err != nil {
+		return nil, err
+	}
+	// Eviction may legitimately remove no rows. Verify both bounds before
+	// publishing a completion marker, even if a trigger skipped a deletion.
+	if err := requireCleared(ctx, tx, `SELECT
+ EXISTS(SELECT 1 FROM temp.fpl_session_operation_results WHERE owner=? AND resource=? LIMIT 1 OFFSET ?)
+ OR EXISTS(SELECT 1 FROM temp.fpl_session_operation_results LIMIT 1 OFFSET ?)`,
+		scope.Owner, scope.Resource, SessionResultLimit, SessionTotalLimit); err != nil {
 		return nil, err
 	}
 	return sessionMarker(raw)
@@ -140,7 +149,8 @@ func trimSessionBytes(ctx context.Context, tx *sql.Tx, limit int64) error {
 		if size <= limit {
 			return nil
 		}
-		if _, err := tx.ExecContext(ctx, "DELETE FROM temp.fpl_session_operation_results WHERE seq=(SELECT min(seq) FROM temp.fpl_session_operation_results)"); err != nil {
+		evicted, err := tx.ExecContext(ctx, "DELETE FROM temp.fpl_session_operation_results WHERE seq=(SELECT min(seq) FROM temp.fpl_session_operation_results)")
+		if err := requireOneRow(evicted, err, fmt.Errorf("session result eviction made no progress")); err != nil {
 			return err
 		}
 	}
@@ -191,7 +201,7 @@ func ClearSessionOwner(ctx context.Context, db *sql.DB, owner string) error {
 		if err != nil || !exists {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, "DELETE FROM temp.fpl_session_operation_results WHERE owner=?", owner); err != nil {
+		if err := deleteSessionResults(ctx, tx, "owner=?", owner); err != nil {
 			return err
 		}
 		var count int
@@ -210,14 +220,20 @@ func clearSessionResource(ctx context.Context, tx *sql.Tx, owner, kind, resource
 	if err != nil || !exists {
 		return err
 	}
-	query := "DELETE FROM temp.fpl_session_operation_results WHERE owner=? AND kind=? AND resource=?"
+	where := "owner=? AND kind=? AND resource=?"
 	args := []any{owner, kind, resource}
 	if exceptRequest != "" {
-		query += " AND request!=?"
+		where += " AND request!=?"
 		args = append(args, exceptRequest)
 	}
-	_, err = tx.ExecContext(ctx, query, args...)
-	return err
+	return deleteSessionResults(ctx, tx, where, args...)
+}
+
+func deleteSessionResults(ctx context.Context, tx *sql.Tx, where string, args ...any) error {
+	if _, err := tx.ExecContext(ctx, "DELETE FROM temp.fpl_session_operation_results WHERE "+where, args...); err != nil {
+		return err
+	}
+	return requireCleared(ctx, tx, "SELECT EXISTS(SELECT 1 FROM temp.fpl_session_operation_results WHERE "+where+")", args...)
 }
 
 // RetireLegacyResults is explicit provider-owned maintenance, never an implicit
