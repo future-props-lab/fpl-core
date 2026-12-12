@@ -30,16 +30,23 @@ async function mock(page:any){
 async function select(page:any,label:string){await page.getByRole('combobox',{name:'模型',exact:true}).click();await page.getByRole('option',{name:new RegExp(label)}).click()}
 for(const product of products)test(`${product} 共用模型页：参数恢复与跨能力素材保留（模拟接口）`,async({page})=>{
  const posts=await mock(page);await page.goto(fixture.url+'?product='+product);
- await expect(page.getByLabel('宽度',{exact:true})).toHaveValue('1344');await page.getByLabel('宽度',{exact:true}).fill('1024');
+ // Optional workflow defaults belong to the provider. Only explicit inputs
+ // should enter model memory and the submitted request.
+ await expect(page.getByLabel('宽度',{exact:true})).toHaveValue('');
+ await expect(page.getByLabel('高度',{exact:true})).toHaveValue('');
+ await page.getByLabel('宽度',{exact:true}).fill('1024');
+ await page.getByLabel('时长',{exact:true}).fill('6');
  await page.getByLabel('输入素材',{exact:true}).setInputFiles([{name:'first.png',mimeType:'image/png',buffer:Buffer.from('one')},{name:'second.png',mimeType:'image/png',buffer:Buffer.from('two')},{name:'source.mp4',mimeType:'video/mp4',buffer:Buffer.from('video')},{name:'voice.wav',mimeType:'audio/wav',buffer:Buffer.from('audio')}]);
  await expect(page.getByText('voice.wav',{exact:true})).toBeVisible();
  await page.getByLabel('输入',{exact:true}).fill('模拟分镜');
  await page.getByRole('button',{name:'提交任务',exact:true}).click();await expect(page.getByText(/本次参与 2 个，上限 1/)).toBeVisible();expect(posts).toHaveLength(0);
- await select(page,'U17');await expect(page.getByLabel('百万像素',{exact:true})).toHaveValue('0.9');await expect(page.getByLabel('宽度',{exact:true})).toHaveCount(0);
+ await select(page,'U17');await expect(page.getByLabel('百万像素',{exact:true})).toHaveValue('');await expect(page.getByLabel('宽度',{exact:true})).toHaveCount(0);
+ await page.getByLabel('百万像素',{exact:true}).fill('0.9');
  await expect(page.getByLabel('本次使用 source.mp4')).toBeChecked();await select(page,'Image fixture');await expect(page.getByLabel('本次使用 voice.wav')).toBeDisabled();await expect(page.getByText('voice.wav',{exact:true})).toBeVisible();
  await select(page,'U06');await expect(page.getByLabel('宽度',{exact:true})).toHaveValue('1024');await expect(page.getByLabel('本次使用 source.mp4')).toBeDisabled();await page.getByLabel('本次使用 second.png').uncheck();
  await page.getByRole('button',{name:'提交任务',exact:true}).click();await expect.poll(()=>posts.length).toBe(1);
- expect(posts[0].resource_ids).toEqual(['i1','a1']);expect(posts[0].parameters.width).toBe(1024);expect(posts[0].parameters.megapixels).toBeUndefined();
+ expect(posts[0].resource_ids).toEqual(['i1','a1']);
+ expect(posts[0].parameters).toEqual({duration:6,width:1024});
  await expect(page.getByText('模拟成功',{exact:true})).toBeVisible();
  await page.reload();await expect(page.getByLabel('宽度',{exact:true})).toHaveValue('1024');await expect(page.getByLabel('本次使用 second.png')).not.toBeChecked();
  if(product==='visual-workshop')await page.screenshot({path:resolve(import.meta.dirname,'../../.local/model-input-20261210/screenshots/shared-model-input.png'),fullPage:true});
