@@ -33,6 +33,7 @@ Galgame、剪辑和视觉工坊在完整项目列表页使用 `@fpl/project-libr
 ```tsx
 import {
   useProjectLibraryController,
+  ProjectEditorActions,
   ProjectEditorDialog,
   ProjectSnapshotImportButton,
   ProjectSnapshotCardActions,
@@ -48,8 +49,7 @@ return <>
     pending={page.importMutation.isPending} onImport={page.importMutation.mutate} />
   {page.projectsQuery.data?.items.map(project =>
     <section key={project.id}>
-      <button onClick={() => page.setEditor({ mode: "rename", project, title: project.title })}>改名</button>
-      <button onClick={() => page.setEditor({ mode: "delete", project })}>删除</button>
+      <ProjectEditorActions project={project} onEdit={page.setEditor} />
       <ProjectSnapshotCardActions project={project} loading={<LoadingScene />}
         exportSnapshot={page.exportMutation} openFolder={page.openFolderMutation} />
     </section>
@@ -60,6 +60,7 @@ return <>
 ```
 
 - 每个项目需包含 `id`、`title` 和递增的 `revision`。宿主的 `renameProject(project, title)` 与可选的 `deleteProject(project)` 用传入的版本发起条件写入。列表版本变化或服务报告冲突后保留名称草稿。用户核对新标题与版本，选择“使用最新版本”，再主动保存或确认删除。无法加载新版本时不能重放旧请求。
+- `ProjectEditorActions` 在按钮的无障碍名称中加入项目标题。点击后只通知宿主打开编辑器，删除仍需单独确认。列表上的操作和弹窗共用同一条查询的生命周期。正常刷新保留冲突草稿，清空并重建查询、切换账号或将 `enabled` 设为 `false` 会关闭弹窗并使旧回调失效。
 - 账号与服务切换时，宿主负责隔离查询键或清除旧缓存并按身份重挂项目页。不要把旧列表作为新账号初始数据。单项操作通过 `useProjectAction({ owner, queryKey }, { mutationFn, onSuccess, onError })` 绑定已存在的查询条目。写操作传入 `enabled: writable`，失去权限后不再发起请求，恢复权限也不会重新接受旧结果。同一动作在途时忽略重复触发。页面卸载、账号或查询键改变、清空并替换缓存条目后，迟到的结果无法写回、跳转或下载。已发出的写请求不会自动取消或重试。
 - 可以省略 `openFolder` 与文件夹按钮。视觉工坊自行管理复制票据和提示，删除时单独展示关联卡片、原件和主卡替换确认，无需提供通用删除请求。导出进度由各应用的传输层管理。
 - `@fpl/project-library/collection` 提供 `upsertProject`、`removeProject` 和 `downloadProjectSnapshot`，无需 React。新增或更新时按 ID 去重并置顶。下载函数接收宿主已获授权的 Blob 和可选文件名，浏览器点击下载后释放临时地址，异常路径也会清理。

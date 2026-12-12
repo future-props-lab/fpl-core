@@ -98,6 +98,8 @@ export function CoreWorkspace({ home }: CoreWorkspaceProps = {}) {
   return <CoreWindowSession owner={identity.account.id}>{content}</CoreWindowSession>;
 }
 
+export { WorkshopHomeRecent } from "./features/home/WorkshopHomeRecent";
+export type { WorkshopHomeRecentProps } from "./features/home/WorkshopHomeRecent";
 export { WorkshopHomeFrame } from "./features/home/WorkshopHomeFrame";
 export type { WorkshopHomeFrameProps } from "./features/home/WorkshopHomeFrame";
 

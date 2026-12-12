@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { hashKey, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   downloadProjectSnapshot,
   upsertProject,
@@ -7,8 +7,15 @@ import {
   type ProjectCollection,
   type ProjectDownload,
 } from "./collection";
-import { useProjectAction, type ProjectScope } from "./useProjectAction";
-import { useProjectCreate, type ProjectCreation } from "./useProjectCreate";
+import {
+  useProjectScope,
+  useScopedAction,
+  type ProjectScope,
+} from "./useProjectAction";
+import {
+  useScopedProjectCreate,
+  type ProjectCreation,
+} from "./useProjectCreate";
 import type { ProjectEditorState } from "./ProjectEditorDialog";
 
 type ProjectRecord = { id: string; title: string; revision: number };
@@ -40,7 +47,12 @@ export function useProjectLibraryController<T extends ProjectRecord>(
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
   });
-  const refresh = () => void client.invalidateQueries({ queryKey });
+  // All actions and the editor belong to this exact list entry. A background
+  // refetch retains it; replacing it retires even a same-ID, same-revision draft.
+  const scope = useProjectScope(adapter);
+  const refresh = () => {
+    if (scope.current()) void client.invalidateQueries({ queryKey });
+  };
   const cachedProject = (id: string) =>
     client
       .getQueryData<ProjectCollection<T>>(queryKey)
@@ -60,23 +72,27 @@ export function useProjectLibraryController<T extends ProjectRecord>(
     put(project);
     adapter.onOpenProject(project.id);
   };
-  const createMutation = useProjectCreate<T>(adapter, adapter.createProject, {
-    listedIds: () =>
-      client
-        .getQueryData<ProjectCollection<T>>(queryKey)
-        ?.items.map(({ id }) => id) ?? [],
-    onSuccess: (project) => {
-      setNotice("");
-      open(project);
+  const createMutation = useScopedProjectCreate<T>(
+    scope,
+    adapter.createProject,
+    {
+      listedIds: () =>
+        client
+          .getQueryData<ProjectCollection<T>>(queryKey)
+          ?.items.map(({ id }) => id) ?? [],
+      onSuccess: (project) => {
+        setNotice("");
+        open(project);
+      },
+      onUnconfirmed: () => {
+        setNotice("");
+        void client.cancelQueries({ queryKey, exact: true });
+        refresh();
+      },
+      onError: report,
     },
-    onUnconfirmed: () => {
-      setNotice("");
-      void client.cancelQueries({ queryKey, exact: true });
-      refresh();
-    },
-    onError: report,
-  });
-  const importMutation = useProjectAction(adapter, {
+  );
+  const importMutation = useScopedAction(scope, {
     mutationFn: adapter.importSnapshot,
     onSuccess: ({ project, warnings }) => {
       if (warnings?.length)
@@ -85,12 +101,12 @@ export function useProjectLibraryController<T extends ProjectRecord>(
     },
     onError: report,
   });
-  const exportMutation = useProjectAction(adapter, {
+  const exportMutation = useScopedAction(scope, {
     mutationFn: adapter.exportSnapshot,
     onSuccess: (download) => downloadProjectSnapshot(download),
     onError: report,
   });
-  const openFolderMutation = useProjectAction(adapter, {
+  const openFolderMutation = useScopedAction(scope, {
     mutationFn: async (project: T) => adapter.openFolder?.(project),
     onError: report,
   });
@@ -101,20 +117,20 @@ export function useProjectLibraryController<T extends ProjectRecord>(
   const [conflict, setConflict] = useState(false);
   const [error, setError] = useState("");
   const setEditor = (next: Editor | null) => {
+    if (!scope.current()) return;
     active.current = next;
     updateEditor(next);
     setError("");
     setConflict(false);
   };
-  const key = hashKey(queryKey);
   useLayoutEffect(() => {
     active.current = null;
     updateEditor(null);
     setNotice("");
     setError("");
     setConflict(false);
-  }, [client, key, adapter.owner]);
-  const edit = useProjectAction(adapter, {
+  }, [scope]);
+  const edit = useScopedAction(scope, {
     mutationFn: async (input: Editor) => {
       if (input.mode === "rename") {
         const result = await adapter.renameProject(input.project, input.title);
@@ -176,6 +192,7 @@ export function useProjectLibraryController<T extends ProjectRecord>(
         },
         onTitleChange: (title: string) => {
           if (
+            scope.current() &&
             active.current === editor &&
             editor.mode === "rename" &&
             !edit.running()
@@ -191,6 +208,7 @@ export function useProjectLibraryController<T extends ProjectRecord>(
         },
         onSubmit: () => {
           if (
+            !scope.current() ||
             active.current !== editor ||
             changed ||
             edit.running() ||

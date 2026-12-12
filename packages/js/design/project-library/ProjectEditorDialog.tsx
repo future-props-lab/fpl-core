@@ -1,10 +1,42 @@
 /** @jsxRuntime automatic */
 import { useId, useLayoutEffect, useRef } from "react";
-import { Trash2, X } from "lucide-react";
+import { Pencil, Trash2, X } from "lucide-react";
 import { useDrawerFocus } from "@fpl/controls/dialog-focus";
 export type ProjectEditorState<T> =
   | { mode: "rename"; project: T; title: string }
   | { mode: "delete"; project: T };
+
+export function ProjectEditorActions<T extends { title: string }>({
+  project,
+  onEdit,
+}: {
+  project: T;
+  onEdit: (next: ProjectEditorState<T>) => void;
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={`重命名“${project.title}”`}
+        title="重命名"
+        onClick={() =>
+          onEdit({ mode: "rename", project, title: project.title })
+        }
+      >
+        <Pencil aria-hidden />
+      </button>
+      <button
+        type="button"
+        className="danger"
+        aria-label={`删除“${project.title}”`}
+        title="删除"
+        onClick={() => onEdit({ mode: "delete", project })}
+      >
+        <Trash2 aria-hidden />
+      </button>
+    </>
+  );
+}
 
 export function ProjectEditorDialog<
   T extends { title: string; revision: number },

@@ -38,19 +38,28 @@ function failureOf(error: unknown) {
   return { status, blocked };
 }
 
+type CreationCallbacks<T, V> = {
+  onSuccess: (project: T, value: V, retried: boolean) => void;
+  onError: (error: unknown, value: V) => void;
+  /** Only supply for a complete, unfiltered project collection. */
+  listedIds?: () => readonly string[];
+  onUnconfirmed?: () => void;
+};
+
 /** Only the user can retry. A confirmed POST is never repeated to retry a failed GET. */
 export function useProjectCreate<T extends Project, V = void>(
   options: ProjectScope,
   creator: ProjectCreation<T, V> | ((value: V) => Promise<T>),
-  callbacks: {
-    onSuccess: (project: T, value: V, retried: boolean) => void;
-    onError: (error: unknown, value: V) => void;
-    /** Only supply for a complete, unfiltered project collection. */
-    listedIds?: () => readonly string[];
-    onUnconfirmed?: () => void;
-  },
+  callbacks: CreationCallbacks<T, V>,
 ) {
-  const scope = useProjectScope(options);
+  return useScopedProjectCreate(useProjectScope(options), creator, callbacks);
+}
+
+export function useScopedProjectCreate<T extends Project, V = void>(
+  scope: ReturnType<typeof useProjectScope>,
+  creator: ProjectCreation<T, V> | ((value: V) => Promise<T>),
+  callbacks: CreationCallbacks<T, V>,
+) {
   const client = useQueryClient();
   const seen = useRef<Set<string> | null>(null);
   const removed = useRef(new Set<string>());
@@ -66,15 +75,12 @@ export function useProjectCreate<T extends Project, V = void>(
     remember(null);
     const { listedIds } = callbacks;
     if (!listedIds) return;
-    const { queryHash } = client.defaultQueryOptions({
-      queryKey: options.queryKey,
-    });
     // A refresh can expose a new row before we even know its ID. Observe
     // cache writes synchronously so a batched add/delete is not missed.
     return client.getQueryCache().subscribe((event) => {
       if (
         seen.current &&
-        event.query.queryHash === queryHash &&
+        event.query.queryHash === scope.queryHash &&
         event.type === "updated" &&
         event.action.type === "success"
       ) {

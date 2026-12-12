@@ -25,6 +25,19 @@ export type CoreHomeProps = {
 export type CoreWorkspaceProps = { home?: ComponentType<CoreHomeProps> };
 export function CoreWorkspace(props?: CoreWorkspaceProps): ReactElement;
 
+export type WorkshopHomeRecentProps = {
+  label: string;
+  href: string;
+  status: "pending" | "error" | "success";
+  onRetry: () => void;
+  emptyTitle: string;
+  emptyDescription: string;
+  children: readonly ReactElement[];
+};
+
+/** Render the app's ordered cards even if a background refresh failed. */
+export function WorkshopHomeRecent(props: WorkshopHomeRecentProps): ReactElement;
+
 export type WorkshopHomeFrameProps = {
   title: string;
   icon: ReactNode;

@@ -9,7 +9,7 @@ test.beforeAll(async () => {
  import React from "react"
  import {createRoot} from "react-dom/client"
  import {QueryClient, QueryClientProvider} from "@tanstack/react-query"
- import {ProjectEditorDialog,ProjectSnapshotCardActions,ProjectSnapshotImportButton,useProjectLibraryController} from "@fpl/project-library/management"
+ import {ProjectEditorActions,ProjectEditorDialog,ProjectSnapshotCardActions,ProjectSnapshotImportButton,useProjectLibraryController} from "@fpl/project-library/management"
  import {downloadProjectSnapshot} from "@fpl/project-library/collection"
  const client=new QueryClient();
  const root=createRoot(document.getElementById("root"));
@@ -50,8 +50,7 @@ test.beforeAll(async () => {
    const item=c.projectsQuery.data?.items[0];
    return item?<main>
     <button disabled={!enabled} onClick={()=>c.createMutation.mutate()}>新建</button>
-    <button onClick={()=>c.setEditor({mode:"rename",project:item,title:item.title})}>改名</button>
-    <button onClick={()=>c.setEditor({mode:"delete",project:item})}>删除</button>
+    <ProjectEditorActions project={item} onEdit={c.setEditor}/>
     <p>{owner} {item.title}</p>
     <ProjectSnapshotImportButton pending={c.importMutation.isPending} loading={null} onImport={c.importMutation.mutate}/>
     <ProjectSnapshotCardActions project={item} loading={null} exportSnapshot={c.exportMutation}/>
@@ -97,7 +96,7 @@ test("keyboard navigation, safe initial delete focus and return to opener", asyn
   page,
 }) => {
   await page.goto(fixture.url);
-  const rename = button(page, "改名");
+  const rename = button(page, "重命名“旧项目”");
   await rename.click();
   const title = page.getByRole("textbox");
   await expect(title).toBeFocused();
@@ -112,10 +111,10 @@ test("keyboard navigation, safe initial delete focus and return to opener", asyn
   await expect(button(page, "保存名称")).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(rename).toBeFocused();
-  await button(page, "删除").click();
+  await button(page, "删除“旧项目”").click();
   await expect(button(page, "取消")).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(button(page, "删除")).toBeFocused();
+  await expect(button(page, "删除“旧项目”")).toBeFocused();
   expect(await log(page)).toEqual([]);
 });
 for (const rename of [true, false]) {
@@ -124,7 +123,7 @@ for (const rename of [true, false]) {
       " requires explicit conflict review before resubmission",
     async ({ page }) => {
       await page.goto(fixture.url + "?conflict");
-      await button(page, rename ? "改名" : "删除").click();
+      await button(page, rename ? "重命名“旧项目”" : "删除“旧项目”").click();
       const title = page.getByRole("textbox");
       if (rename) await title.fill("我的新标题");
       const submit = button(page, rename ? "保存名称" : "确认删除");
@@ -155,7 +154,7 @@ for (const rename of [true, false]) {
 }
 test("late rename cannot dismiss another editor", async ({ page }) => {
   await page.goto(fixture.url);
-  await button(page, "改名").click();
+  await button(page, "重命名“旧项目”").click();
   await button(page, "保存名称").click();
   await page.evaluate(() =>
     (window as unknown as Fixture).actions.setEditor({
@@ -172,7 +171,7 @@ for (const change of ["advance", "forget"] as const) {
     "a late rename cannot undo a newer list update: " + change,
     async ({ page }) => {
       await page.goto(fixture.url);
-      await button(page, "改名").click();
+      await button(page, "重命名“旧项目”").click();
       await page.getByRole("textbox").fill("我的修改");
       await button(page, "保存名称").click();
       await page.evaluate(
@@ -197,7 +196,7 @@ test("same-client replacement suppresses old imports, downloads, navigation and 
   page,
 }) => {
   await page.goto(fixture.url);
-  await expect(button(page, "改名")).toBeVisible();
+  await expect(button(page, "重命名“旧项目”")).toBeVisible();
   const downloads: string[] = [];
   page.on("download", (d) => downloads.push(d.suggestedFilename()));
   await page.getByLabel("选择项目快照压缩包").setInputFiles({
@@ -293,3 +292,52 @@ test("replacing the list in the same client retires the pending action before co
   await complete(page, "create");
   expect(await log(page)).toEqual(["create", "create", "open a"]);
 });
+
+for (const cause of ["replacement", "revocation"] as const) {
+  test(
+    "a " + cause + " retires the draft and the previous opener",
+    async ({ page }) => {
+      await page.goto(fixture.url);
+      const create = button(page, "新建");
+      await button(page, "重命名“旧项目”").click();
+      const title = page.getByRole("textbox");
+      await title.fill("不能带入其他会话的草稿");
+      const previous = await page.evaluateHandle(
+        () => (window as unknown as Fixture).actions.setEditor,
+      );
+      if (cause === "replacement") {
+        await page.evaluate(() =>
+          (window as unknown as Fixture).replaceCache(),
+        );
+      } else {
+        await page.evaluate(() =>
+          (window as unknown as Fixture).toggleWrite(false),
+        );
+        await expect(create).toBeDisabled();
+      }
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      if (cause === "revocation") {
+        await button(page, "删除“旧项目”").click();
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        await page.evaluate(() =>
+          (window as unknown as Fixture).toggleWrite(true),
+        );
+        await expect(create).toBeEnabled();
+      }
+      await button(page, "重命名“旧项目”").click();
+      await expect(title).toHaveValue("旧项目");
+      await title.fill("新会话草稿");
+      await previous.evaluate((setEditor) =>
+        setEditor({
+          mode: "delete",
+          project: { id: "a", title: "旧项目", revision: 1 },
+        }),
+      );
+      await expect(title).toHaveValue("新会话草稿");
+      await button(page, "保存名称").click();
+      await complete(page, "edit");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      expect(await log(page)).toEqual([["新会话草稿", 1]]);
+    },
+  );
+}

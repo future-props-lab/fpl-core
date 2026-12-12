@@ -8,6 +8,7 @@ export {
   type ProjectLibraryAdapter,
 } from "./useProjectLibraryController";
 export {
+  ProjectEditorActions,
   ProjectEditorDialog,
   type ProjectEditorState,
 } from "./ProjectEditorDialog";

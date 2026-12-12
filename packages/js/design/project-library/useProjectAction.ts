@@ -56,6 +56,7 @@ export function useProjectScope({
   const scope = useMemo(
     () => ({
       active: false,
+      queryHash: key,
       current() {
         return this.active && enabled && !!original && original === entry();
       },
