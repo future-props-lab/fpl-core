@@ -1,5 +1,7 @@
 """Install a workshop using this already selected Core while the caller holds its setup lock."""
 
+import fcntl
+import os
 import subprocess
 from pathlib import Path
 
@@ -9,6 +11,17 @@ def install_workshop(root: Path, *, desktop: bool = False) -> None:
     if (root / ".runtime/core-source").resolve(strict=True) != core:
         raise ValueError("Workshop Core selection changed before installation")
 
+    # Different workshops can select the same local Core through aliases.
+    # Lock the directory inode, without leaving a file in the selected tree.
+    fd = os.open(core, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        _install(core, root, desktop)
+    finally:
+        os.close(fd)
+
+
+def _install(core: Path, root: Path, desktop: bool) -> None:
     def run(directory, *args):
         subprocess.run(args, cwd=directory, check=True)
 

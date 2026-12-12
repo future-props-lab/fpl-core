@@ -6,7 +6,9 @@
 
 在工坊根目录运行 `python3 scripts/setup.py`。工坊负责读取 `fpl-core.lock.json`、校验缓存与公开构建入口、选择版本，以及在安装结束前持有本工坊的互斥锁。开发时可以用 `--core-source <目录>` 显式选择本地源码。缺少构建入口的源码会在切换链接前被拒绝。
 
-锁内通过 `runpy.run_path` 加载已选 Core 的 `packages/js/runtime/workshop-build/install.py`，调用 `install_workshop(root, desktop=False)`，其中 `root` 为工坊绝对路径。安装阶段核对选择，依次冻结安装 Core、构建 Core UI 库、冻结安装工坊、强制刷新 Web 的本地文件依赖，再执行工坊的 Web 构建。传入 `--desktop` 或检测到现有桌面依赖时，才刷新桌面依赖并检查 Electron。任一步失败就停止，已完成的安装步骤不会自动回滚。
+工坊持锁时通过 `runpy.run_path` 加载已选 Core 的 `packages/js/runtime/workshop-build/install.py`，调用 `install_workshop(root, desktop=False)`，其中 `root` 为工坊绝对路径。安装阶段核对选择，依次冻结安装 Core、构建 Core UI 库、冻结安装工坊、强制刷新 Web 的本地文件依赖，再执行工坊的 Web 构建。传入 `--desktop` 或检测到现有桌面依赖时，才刷新桌面依赖并检查 Electron。任一步失败就停止，已完成的安装步骤不会自动回滚。
+
+多个工坊通过 `--core-source` 使用同一个 Core 时，安装器在首次安装命令前用 `flock` 独占实际 Core 目录，直到工坊构建和可选的桌面依赖刷新结束。即使使用不同的符号链接，后启动的安装器也会等待，避免后一次构建清空前一个工坊正在复制的 UI 产物。不同 Core 目录可以并行。安装完成或抛错都会关闭目录描述符，所选源码树不增加锁文件。此锁仅协调经过该安装器的命令，直接执行构建命令时仍须避开同一 Core 的安装过程。
 
 ## 构建
 

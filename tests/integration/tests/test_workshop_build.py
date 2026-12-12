@@ -1,5 +1,6 @@
 """Exercise source-only workshop tooling without a Git checkout, pnpm or real user data."""
 
+import multiprocessing
 import os
 import runpy
 import shutil
@@ -19,6 +20,27 @@ def write(path, content):
     path.write_text(content)
 
 
+def simulate_setup(root, channel, hold):
+    core = (root / ".runtime/core-source").resolve()
+    install = runpy.run_path(str(core / TOOLS / "install.py"))["install_workshop"]
+    bundle = core / "packages/js/core-ui/dist/index.js"
+
+    def command(args, *, cwd, check):
+        if "vite" in args:
+            write(bundle, root.name)
+        elif cwd == root / "web":
+            if hold:
+                channel.send("copy")
+                if not channel.poll(15):
+                    raise TimeoutError("test never released UI copy")
+                channel.recv()
+            channel.send(bundle.read_text())
+
+    with patch("subprocess.run", side_effect=command):
+        channel.send("starting")
+        install(root)
+
+
 class WorkshopBuildTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -31,6 +53,62 @@ class WorkshopBuildTests(unittest.TestCase):
         self.link.symlink_to(self.core)
         shutil.copytree(CORE / TOOLS, self.core / TOOLS)
         self.install = runpy.run_path(str(self.core / TOOLS / "install.py"))["install_workshop"]
+
+    def start_setup(self, root, *, hold=False):
+        ctx = multiprocessing.get_context("spawn")
+        parent, child = ctx.Pipe()
+        process = ctx.Process(target=simulate_setup, args=(root, child, hold))
+        process.start()
+        child.close()
+
+        def cleanup():
+            parent.close()
+            if process.is_alive():
+                process.terminate()
+            process.join(timeout=5)
+
+        self.addCleanup(cleanup)
+        self.assertTrue(parent.poll(10))
+        self.assertEqual(parent.recv(), "starting")
+        if hold:
+            self.assertTrue(parent.poll(10))
+            self.assertEqual(parent.recv(), "copy")
+        return process, parent
+
+    def check_copy(self, worker, channel, root):
+        worker.join(timeout=10)
+        self.assertEqual(worker.exitcode, 0)
+        self.assertEqual(channel.recv(), root.name)
+
+    def check_concurrent_install(self, shared):
+        other_core = self.base / "other Core"
+        if shared:
+            other_core.symlink_to(self.core)
+        else:
+            shutil.copytree(CORE / TOOLS, other_core / TOOLS)
+        other = self.base / "second workshop"
+        (other / ".runtime").mkdir(parents=True)
+        (other / ".runtime/core-source").symlink_to(other_core)
+
+        first, a = self.start_setup(self.root, hold=True)
+        second, b = self.start_setup(other)
+        reached_copy = b.poll(0.5 if shared else 5)
+        a.send("continue")
+        self.check_copy(first, a, self.root)
+        self.check_copy(second, b, other)
+        self.assertEqual(reached_copy, not shared)
+
+    def test_shared_core_protects_bundle_until_copy_finishes(self):
+        self.check_concurrent_install(shared=True)
+
+    def test_different_core_builds_run_in_parallel(self):
+        self.check_concurrent_install(shared=False)
+
+    def test_failed_install_releases_shared_core(self):
+        with patch("subprocess.run", side_effect=subprocess.CalledProcessError(1, "pnpm")):
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.install(self.root)
+        self.check_copy(*self.start_setup(self.root), self.root)
 
     def test_install_order_and_desktop_opt_in_or_refresh(self):
         install = ("pnpm", "install", "--frozen-lockfile")
