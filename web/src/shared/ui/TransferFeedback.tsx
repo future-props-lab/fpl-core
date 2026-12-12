@@ -1,4 +1,4 @@
-import type { TransferProgress } from "@platform/api/transfer";
+import type { TransferProgress } from "@fpl/transfer";
 import { LoadingState } from "./LoadingState";
 
 /** Render next to the action; the action's owner clears progress when it settles. */

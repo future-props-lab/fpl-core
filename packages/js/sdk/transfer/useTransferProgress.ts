@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { TransferProgress } from "./transfer";
+import type { TransferProgress } from "./index.ts";
 
 /** Explicitly scoped to an action owner. Overlapping actions cannot clear each other. */
 export function useTransferProgress() {

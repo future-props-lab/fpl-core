@@ -5,11 +5,7 @@ import {
   observeApplicationBuild,
 } from "./applicationBuild";
 import createClient from "openapi-fetch";
-import {
-  measureResponse,
-  uploadRequest,
-  type TransferRequestInit,
-} from "./transfer";
+import { createTransferClient, type TransferRequestInit } from "@fpl/transfer";
 import type { paths } from "@generated/api";
 import {
   applySessionHeaders,
@@ -24,13 +20,15 @@ import {
 
 export { ApiError, type ProblemDetail } from "@platform/api/errors";
 
+const transfers = createTransferClient((request, dispatch) =>
+  withEditorRequest(coreProduct()?.application, request, dispatch),
+);
+export const { createUploadTransfer } = transfers;
+
 export const api = createClient<paths>({
   baseUrl: import.meta.env.VITE_API_BASE || "",
   credentials: "include",
-  fetch: (request) =>
-    withEditorRequest(coreProduct()?.application, request, (active) =>
-      fetch(active),
-    ),
+  fetch: transfers.fetch,
 });
 
 function apiUrl(path: string): string {
@@ -61,20 +59,11 @@ export async function requestApi(
       ),
     ),
   );
-  const response = await withEditorRequest(
-    coreProduct()?.application,
-    request,
-    async (active) =>
-      requestInit.body instanceof FormData && onProgress
-        ? await uploadRequest(
-            new Request(active, { signal }),
-            requestInit.body,
-            onProgress,
-          )
-        : signal
-          ? await fetch(active, { signal })
-          : await fetch(active),
-  );
+  const response = await transfers.request(request, {
+    body: requestInit.body,
+    signal,
+    onProgress,
+  });
   observeApplicationBuild(response);
   if (response.headers.get("X-FPL-Auth-Required") === "1")
     window.dispatchEvent(new Event("fpl:auth-required"));
@@ -94,10 +83,7 @@ export async function requestApi(
       window.dispatchEvent(new Event("future-props:permissions-changed"));
     throw new ApiError(problemDetailMessage(problem), problem, response.status);
   }
-  return measureResponse(
-    response,
-    requestInit.body instanceof FormData ? undefined : onProgress,
-  );
+  return response;
 }
 
 export async function fetchApiJson<T>(

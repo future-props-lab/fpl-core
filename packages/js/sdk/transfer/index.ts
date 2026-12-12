@@ -11,21 +11,70 @@ export type TransferOptions = {
 };
 export type TransferRequestInit = RequestInit & TransferOptions;
 
-/** Capture the serializer's FormData before Request serializes it. No file reparse/copy. */
-export function createUploadTransfer(
-  onProgress?: TransferOptions["onProgress"],
-) {
-  let body: FormData | undefined;
+type Dispatch = (request: Request) => Promise<Response>;
+export type TransferSender = (
+  request: Request,
+  dispatch: Dispatch,
+) => Promise<Response>;
+
+/** Both the default fetch and per-call overrides enter the host lifecycle once. */
+export function createTransferClient(send: TransferSender) {
+  function transferFetch(onProgress?: TransferOptions["onProgress"]): Dispatch {
+    return (request) =>
+      send(request, async (active) => {
+        if (!onProgress) return fetch(active);
+        if (
+          active.headers.get("content-type")?.startsWith("multipart/form-data")
+        ) {
+          return uploadRequest(active, await active.formData(), onProgress);
+        }
+        return measureResponse(await fetch(active), onProgress);
+      });
+  }
+
+  // Capture each serializer's FormData separately to avoid reparsing large files.
+  function createUploadTransfer(onProgress?: TransferOptions["onProgress"]) {
+    let body: FormData | undefined;
+    return {
+      capture(value: FormData) {
+        body = value;
+        return value;
+      },
+      fetch(request: Request) {
+        return send(request, async (active) => {
+          if (!onProgress) return fetch(active);
+          if (!body) throw new Error("上传内容尚未准备好");
+          return uploadRequest(active, body, onProgress);
+        });
+      },
+    };
+  }
+
+  // The host already serialized and authenticated the request. Preserve its
+  // headers and forward the caller's cancellation signal to either transport.
+  async function request(
+    request: Request,
+    {
+      body,
+      signal,
+      onProgress,
+    }: Pick<TransferRequestInit, "body" | "signal" | "onProgress">,
+  ) {
+    const multipart = body instanceof FormData;
+    const response = await send(request, (active) => {
+      if (multipart && onProgress) {
+        return uploadRequest(new Request(active, { signal }), body, onProgress);
+      }
+      return signal ? fetch(active, { signal }) : fetch(active);
+    });
+    return measureResponse(response, multipart ? undefined : onProgress);
+  }
+
   return {
-    capture(value: FormData) {
-      body = value;
-      return value;
-    },
-    fetch(request: Request) {
-      if (!onProgress) return fetch(request);
-      if (!body) return Promise.reject(new Error("上传内容尚未准备好"));
-      return uploadRequest(request, body, onProgress);
-    },
+    fetch: transferFetch(),
+    createUploadTransfer,
+    transferFetch,
+    request,
   };
 }
 
@@ -70,13 +119,15 @@ export function measureResponse(
   let total =
     (!encoding || encoding === "identity") && length > 0 ? length : undefined;
   const report = meter("download", onProgress);
+  report(0, total);
   const reader = response.body.getReader();
   let loaded = 0;
-  report(0, total);
+  let cancelled = false;
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {
       try {
         const next = await reader.read();
+        if (cancelled) return;
         if (next.done) {
           report(loaded, total, "completed");
           controller.close();
@@ -93,8 +144,12 @@ export function measureResponse(
       }
     },
     async cancel(reason) {
-      await reader.cancel(reason);
-      reader.releaseLock();
+      cancelled = true;
+      try {
+        await reader.cancel(reason);
+      } finally {
+        reader.releaseLock();
+      }
     },
   });
   return new Response(body, {
@@ -104,22 +159,7 @@ export function measureResponse(
   });
 }
 
-/** openapi-fetch's per-call fetch adapter retains its typed serialization/middleware. */
-export function transferFetch(onProgress?: TransferOptions["onProgress"]) {
-  return async (request: Request): Promise<Response> => {
-    if (!onProgress) return fetch(request);
-    if (
-      !request.headers.get("content-type")?.startsWith("multipart/form-data")
-    ) {
-      return measureResponse(await fetch(request), onProgress);
-    }
-    // Request.formData() retains Blob/File backing stores; do not copy large files to ArrayBuffers.
-    const form = await request.formData();
-    return uploadRequest(request, form, onProgress);
-  };
-}
-
-export function uploadRequest(
+function uploadRequest(
   request: Request,
   body: FormData,
   onProgress?: TransferOptions["onProgress"],
@@ -130,8 +170,14 @@ export function uploadRequest(
     let loaded = 0;
     let total: number | undefined;
     const abort = () => {
+      cleanup();
       xhr.abort();
       reject(new DOMException("请求已取消", "AbortError"));
+    };
+    const cleanup = () => {
+      request.signal.removeEventListener("abort", abort);
+      xhr.upload.onprogress = xhr.upload.onload = null;
+      xhr.onload = xhr.onerror = xhr.onabort = xhr.ontimeout = null;
     };
     if (request.signal.aborted) {
       abort();
@@ -145,7 +191,6 @@ export function uploadRequest(
         xhr.setRequestHeader(key, value);
     });
     request.signal.addEventListener("abort", abort, { once: true });
-    const cleanup = () => request.signal.removeEventListener("abort", abort);
     xhr.upload.onprogress = (event) => {
       loaded = event.loaded;
       total = event.lengthComputable ? event.total : undefined;
@@ -154,25 +199,30 @@ export function uploadRequest(
     xhr.upload.onload = () => report(loaded, total, "processing");
     xhr.onload = () => {
       cleanup();
-      const headers = new Headers();
-      xhr
-        .getAllResponseHeaders()
-        .trim()
-        .split(/[\r\n]+/)
-        .filter(Boolean)
-        .forEach((line) => {
-          const colon = line.indexOf(":");
-          if (colon > 0)
-            headers.append(line.slice(0, colon), line.slice(colon + 1).trim());
-        });
-      if (xhr.status >= 200 && xhr.status < 300)
-        report(loaded, total, "completed");
-      resolve(
-        new Response(
+      try {
+        const headers = new Headers();
+        xhr
+          .getAllResponseHeaders()
+          .trim()
+          .split(/[\r\n]+/)
+          .filter(Boolean)
+          .forEach((line) => {
+            const colon = line.indexOf(":");
+            if (colon > 0)
+              headers.append(
+                line.slice(0, colon),
+                line.slice(colon + 1).trim(),
+              );
+          });
+        const response = new Response(
           [204, 205, 304].includes(xhr.status) ? null : xhr.response,
           { status: xhr.status, statusText: xhr.statusText, headers },
-        ),
-      );
+        );
+        if (response.ok) report(loaded, total, "completed");
+        resolve(response);
+      } catch (error) {
+        reject(error);
+      }
     };
     xhr.onerror = () => {
       cleanup();
@@ -186,7 +236,12 @@ export function uploadRequest(
       cleanup();
       reject(new TypeError("上传超时，请重试"));
     };
-    report(0);
-    xhr.send(body);
+    try {
+      report(0);
+      if (!request.signal.aborted) xhr.send(body);
+    } catch (error) {
+      cleanup();
+      reject(error);
+    }
   });
 }

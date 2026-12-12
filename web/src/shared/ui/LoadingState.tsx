@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { TransferProgress } from "@platform/api/transfer";
+import type { TransferProgress } from "@fpl/transfer";
 import { formatFileSize } from "@shared/lib/fileSize";
 import { LoadingScene } from "./LoadingScene";
 import "./loading-state.css";

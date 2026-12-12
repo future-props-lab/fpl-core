@@ -10,6 +10,7 @@
   "dependencies": {
     "@fpl/file-picker": "workspace:*",
     "@fpl/controls": "workspace:*",
+    "@fpl/transfer": "workspace:*",
     "@fpl/navigation": "workspace:*",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

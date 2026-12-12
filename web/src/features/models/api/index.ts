@@ -1,7 +1,6 @@
-import { createUploadTransfer } from "@platform/api/transfer";
-import { type TransferOptions } from "@platform/api/transfer";
+import type { TransferOptions } from "@fpl/transfer";
 import type { components } from "@generated/api";
-import { api, fetchApiBlob, fetchApiJson, unwrap } from "@platform/api/client";
+import { api, createUploadTransfer, fetchApiBlob, fetchApiJson, unwrap } from "@platform/api/client";
 import { postSse } from "@platform/api/sse";
 
 export type Catalog = Omit<

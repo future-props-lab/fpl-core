@@ -1,0 +1,18 @@
+{
+  "name": "@fpl/transfer",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./react": "./useTransferProgress.ts"
+  },
+  "files": ["*.ts"],
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "peerDependencies": { "react": "^19" },
+  "peerDependenciesMeta": { "react": { "optional": true } },
+  "devDependencies": {
+    "react": "^19",
+    "@types/react": "^19.1.0",
+    "typescript": "^5.9.0"
+  }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { TransferProgress } from "./transfer";
+import type { TransferProgress } from "@fpl/transfer";
 import { fetchApiBlob } from "@platform/api/client";
 
 export type ApiBlobUrlState = {
