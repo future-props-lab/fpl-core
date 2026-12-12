@@ -53,6 +53,21 @@ go test -race ./apphost/mediarender
 
 The leaf's passing tests do not imply HTTP/main/payload installation is wired.
 
+## Workshop startup
+
+Pass `FromEnvironment(os.Getenv)` to `assetapi.Content.Renderer` for an
+optional file browser. It reads only `FPL_MEDIA_ENGINE_PYTHON`,
+`FPL_MEDIA_ENGINE_SCRIPT` and `FPL_MEDIA_ENGINE_TOOL_DIRECTORY`. Use absolute
+paths from the launcher. Each request checks the tools it needs. A missing
+tool yields 503 for that capability. Images can render without video tools,
+and ffprobe can inspect a video without the Python image encoder.
+
+Visual calls `RequireEnvironment(os.Getenv)` before opening stores. This
+requires regular files for the interpreter, script, ffmpeg and ffprobe and
+checks executable bits for the three programs. It performs no test render.
+Thought shares one renderer across private files and community articles.
+The community adapter still restricts thumbnails to authorized images.
+
 ## Video posters
 
 `NewWithVideo(imageEngine, VideoEngine{FFmpeg: absoluteVerifiedTool, Encoder: imageEngine})`
