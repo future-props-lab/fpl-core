@@ -26,13 +26,17 @@ def pinned_generator(core, revision):
 
 def check_connector(app, core, revision):
     manifest = app / 'package.json'
-    if not manifest.is_file():
+    if not manifest.is_file() and app.name not in WORKSHOPS:
         return
     consumer = json.loads(manifest.read_text())
-    if CONNECTOR not in consumer.get('peerDependencies', {}):
+    for section in ('dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'):
+        spec = consumer.get(section, {}).get(CONNECTOR, '')
+        if spec.startswith(('file:', 'link:', 'workspace:')):
+            raise ValueError(f'{app.name}: local DSH dependency in publishable metadata')
+    if not consumer.get('peerDependencies', {}).get(CONNECTOR):
+        if app.name in WORKSHOPS:
+            raise ValueError(f'{app.name}: missing DSH Core peer')
         return
-    if consumer.get('devDependencies', {}).get(CONNECTOR) != 'link:.runtime/core-source':
-        raise ValueError(f'{app.name}: DSH development peer must follow the selected Core')
     provider = json.loads(subprocess.check_output(
         ['git', '-C', str(core), 'show', f'{revision}:package.json'], text=True))
     entry = provider.get('exports', {}).get('./dsh-runtime')

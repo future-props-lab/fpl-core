@@ -32,7 +32,7 @@ class NativeBuildInputsTest(unittest.TestCase):
             target, source = root / "source tree", root / "developer checkout"
             target.mkdir()
             (target / "package.json").write_text(json.dumps({
-                "devDependencies": {"@dsh-plugin-fpl/dsh-core": "link:.runtime/core-source"}
+                "peerDependencies": {"@dsh-plugin-fpl/dsh-core": "^0.5.0"}
             }))
             installed = source / "node_modules"
             local = installed / "@dsh-plugin-fpl/dsh-core"

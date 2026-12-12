@@ -144,6 +144,23 @@ class WorkshopBuildTests(unittest.TestCase):
                 self.install(self.root)
             run.assert_called_once()
 
+    def test_setup_checks_the_installed_connector_before_building_web(self):
+        write(self.root / "package.json", '{"peerDependencies":{"@dsh-plugin-fpl/dsh-core":"^0.5.0"}}')
+        runtime = self.root / "node_modules/@dsh-plugin-fpl/dsh-core"
+        runtime.parent.mkdir(parents=True)
+        with patch("subprocess.run") as run:
+            for source in (None, self.base):
+                if source:
+                    runtime.symlink_to(source)
+                with self.assertRaisesRegex(ValueError, "installed DSH runtime"):
+                    self.install(self.root)
+                self.assertEqual(run.call_count, 3)
+                run.reset_mock()
+            runtime.unlink()
+            runtime.symlink_to(self.link)
+            self.install(self.root)
+            self.assertEqual(run.call_count, 5)
+
     def test_selected_assets_and_local_brand_do_not_leak_to_normal_build(self):
         write(self.root / "src/icon.svg", "workshop")
         write(self.core / "web/public/providers/example.svg", "selected")

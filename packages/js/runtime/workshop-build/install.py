@@ -1,6 +1,7 @@
 """Install a workshop using this already selected Core while the caller holds its setup lock."""
 
 import fcntl
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -29,6 +30,14 @@ def _install(core: Path, root: Path, desktop: bool) -> None:
     run(core, *install)
     run(core, "pnpm", "--dir", "web", "exec", "vite", "build", "--config", "vite.library.config.ts")
     run(root, *install)
+    # pnpm resolves the public peer through a local override. Check the actual
+    # installation, not a particular YAML layout or a developer checkout name.
+    manifest = root / "package.json"
+    connector = "@dsh-plugin-fpl/dsh-core"
+    if manifest.is_file() and connector in json.loads(manifest.read_text()).get("peerDependencies", {}):
+        installed = root / "node_modules" / connector
+        if installed.resolve() != core:
+            raise ValueError("The installed DSH runtime does not use the selected Core")
     # Refresh file: packages even when their versions did not change.
     run(root / "web", *install, "--force")
     run(root, "node", "scripts/build-web.mjs")

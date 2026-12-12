@@ -10,17 +10,31 @@ from check_core_pins import CONNECTOR, check
 
 
 class CorePinsTest(unittest.TestCase):
+    def test_workshop_cannot_bypass_public_peer_check_by_removing_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory) / 'video-editor'
+            app.mkdir()
+            (app / 'fpl-core.lock.json').write_text(json.dumps({'revision': 'c' * 40}))
+            manifest = app / 'package.json'
+            manifest.write_text('{}')
+            with self.assertRaisesRegex(ValueError, 'missing DSH Core peer'):
+                check(app, app)
+            manifest.write_text(json.dumps({'dependencies': {CONNECTOR: 'file:../local'}}))
+            with self.assertRaisesRegex(ValueError, 'local DSH dependency'):
+                check(app, app)
+
     def test_dsh_runtime_follows_the_selected_source_and_public_package(self):
         with tempfile.TemporaryDirectory() as directory:
             app = Path(directory)
             lock = {'revision': 'd' * 40, 'packages': {}, 'package_paths': {}}
             (app / 'fpl-core.lock.json').write_text(json.dumps(lock))
-            consumer = {'peerDependencies': {CONNECTOR: '^0.5.0'}}
+            consumer = {'peerDependencies': {CONNECTOR: '^0.5.0'},
+                        'devDependencies': {CONNECTOR: 'link:.runtime/core-source'}}
             manifest = app / 'package.json'
             manifest.write_text(json.dumps(consumer))
-            with self.assertRaisesRegex(ValueError, 'development peer'):
+            with self.assertRaisesRegex(ValueError, 'local DSH dependency'):
                 check(app, app)
-            consumer['devDependencies'] = {CONNECTOR: 'link:.runtime/core-source'}
+            del consumer['devDependencies']
             manifest.write_text(json.dumps(consumer))
             entry = 'packages/js/runtime/dsh/index.mjs'
             provider = {'name': CONNECTOR, 'exports': {'./dsh-runtime': './' + entry}}
