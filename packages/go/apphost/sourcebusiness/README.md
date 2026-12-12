@@ -27,3 +27,20 @@ and large-number text, forbidden writes, expired/zero evidence, eight simultaneo
 reads, mismatched manifest/database hashes, nonempty WAL, symlink/overlap, source
 and manifest changes after SQL reads, cancellation and private scratch cleanup.
 This does not declare any real business bundle migrated or any user account open.
+
+## Private audit requests
+
+Offline workshop commands call `ReadAuditRequest(path, expectedRevision)` with
+the revision pinned by the provider. The input is an absolute, clean path.
+Its parent and grandparent must satisfy the private-directory checks. The
+reader opens the regular file through a held directory handle, rejects
+symlinks and group/other permissions, and limits the file to 32 KiB. It
+rejects duplicate keys, unknown fields, trailing JSON, revision mismatches,
+and owner IDs outside `[A-Za-z0-9_-]{1,128}`. Failures return a zero request
+and `ErrUnverified`. Each workshop maps this to its own CLI error.
+
+`AuditRequest` is private. Its `manifest` and `database` use lower-case
+`path`, `bytes` and `sha256` keys. `audit.Request()` converts them into the
+existing `FileEvidence` values for `Reader.WithVerifiedDatabase`, which checks
+the actual source. The CLI controls the command, allowed output, matching
+business owner and public report. Keep these checks in the application.
