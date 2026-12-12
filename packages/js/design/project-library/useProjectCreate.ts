@@ -9,7 +9,7 @@ import {
 
 type Project = { id: string };
 
-class RemovedDuringRead extends Error {}
+const expired = () => new Error("创建回执已失效或项目已删除，请刷新列表核对。");
 
 /** Capture the provider's input once, including generated slide or element IDs. */
 export type ProjectCreation<T extends Project, V = void> = {
@@ -24,15 +24,18 @@ type Attempt<T, V> = {
 };
 type Call<T, V> = { value: V; retry?: Attempt<T, V> };
 
-function statusOf(error: unknown) {
-  if (
-    error &&
-    typeof error === "object" &&
-    "status" in error &&
-    typeof error.status === "number"
-  )
-    return error.status;
-  return 0;
+function failureOf(error: unknown) {
+  const response = error as {
+    status?: unknown;
+    problem?: { code?: unknown };
+  } | null;
+  const status = typeof response?.status === "number" ? response.status : 0;
+  // A host rejecting a replay before dispatch cannot say whether the
+  // original request succeeded. A business conflict is still definitive.
+  const blocked =
+    status === 429 ||
+    (status === 409 && response?.problem?.code === "application_stopping");
+  return { status, blocked };
 }
 
 /** Only the user can retry. A confirmed POST is never repeated to retry a failed GET. */
@@ -43,23 +46,47 @@ export function useProjectCreate<T extends Project, V = void>(
     onSuccess: (project: T, value: V, retried: boolean) => void;
     onError: (error: unknown, value: V) => void;
     /** Only supply for a complete, unfiltered project collection. */
-    isListed?: (id: string) => boolean;
+    listedIds?: () => readonly string[];
     onUnconfirmed?: () => void;
   },
 ) {
   const scope = useProjectScope(options);
+  const client = useQueryClient();
+  const seen = useRef<Set<string> | null>(null);
+  const removed = useRef(new Set<string>());
   const attempt = useRef<Attempt<T, V> | null>(null);
   const [review, setReview] = useState<Attempt<T, V> | null>(null);
   const remember = (item: Attempt<T, V> | null) => {
+    if (!item) seen.current = null;
+    removed.current.clear();
     attempt.current = item;
     setReview(item);
   };
   useLayoutEffect(() => {
     remember(null);
+    const { listedIds } = callbacks;
+    if (!listedIds) return;
+    const { queryHash } = client.defaultQueryOptions({
+      queryKey: options.queryKey,
+    });
+    // A refresh can expose a new row before we even know its ID. Observe
+    // cache writes synchronously so a batched add/delete is not missed.
+    return client.getQueryCache().subscribe((event) => {
+      if (
+        seen.current &&
+        event.query.queryHash === queryHash &&
+        event.type === "updated" &&
+        event.action.type === "success"
+      ) {
+        for (const id of listedIds()) seen.current.add(id);
+      }
+    });
   }, [scope]);
 
   const action = useScopedAction(scope, {
     mutationFn: async ({ value, retry }: Call<T, V>) => {
+      if (!retry && callbacks.listedIds)
+        seen.current = new Set(callbacks.listedIds());
       // Existing adapters without server-side operation IDs stay single-shot.
       if (typeof creator === "function") return creator(value);
       let request: Attempt<T, V> = retry ?? {
@@ -78,33 +105,21 @@ export function useProjectCreate<T extends Project, V = void>(
           request = { ...request, confirmedId: id };
         }
         if (!scope.current()) return;
-        // A full list can lose a row in the same cache entry while the
-        // details response is in flight (including a provider-specific delete).
-        const listed = callbacks.isListed?.(id);
         const latest = await creator.reload(id);
         if (!scope.current()) return;
-        if (listed && !callbacks.isListed?.(id)) throw new RemovedDuringRead();
         if (latest?.id !== id) throw new Error("项目详情和创建回执不一致。");
         return latest;
       } catch (error) {
         if (!scope.current()) return;
-        const status = statusOf(error);
-        if (
-          error instanceof RemovedDuringRead ||
-          status === 410 ||
-          (retry && status === 404)
-        ) {
-          remember(null);
-          throw new Error("创建回执已失效或项目已删除，请刷新列表核对。");
-        }
+        const { status, blocked } = failureOf(error);
+        if (status === 410 || (retry && status === 404)) throw expired();
         if (
           !request.confirmedId &&
           status >= 400 &&
           status < 500 &&
           status !== 408 &&
-          !(retry && status === 429)
+          !(retry && blocked)
         ) {
-          remember(null);
           throw error;
         }
         remember(request);
@@ -113,16 +128,29 @@ export function useProjectCreate<T extends Project, V = void>(
     },
     onSuccess: (project, { value, retry }) => {
       if (!project) return;
+      if (
+        removed.current.has(project.id) ||
+        (seen.current?.has(project.id) &&
+          !callbacks.listedIds?.().includes(project.id))
+      )
+        throw expired();
       remember(null);
       callbacks.onSuccess(project, value, !!retry);
     },
-    onError: (error, { value }) => callbacks.onError(error, value),
+    onError: (error, { value }) => {
+      remember(null);
+      callbacks.onError(error, value);
+    },
   });
   return {
     isPending: action.isPending,
     running: action.running,
     needsReview: !!review,
     confirmed: !!review?.confirmedId,
+    // Filtered or paginated collections cannot use absence as deletion proof.
+    markRemoved: (id: string) => {
+      if (scope.current() && action.running()) removed.current.add(id);
+    },
     mutate: (value: V) => {
       if (!attempt.current) action.mutate({ value });
     },

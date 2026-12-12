@@ -35,12 +35,20 @@ function Projects({enabled}) {
         return async ()=>{
           const first = !calls.includes(id);
           calls.push(id);
+          if ((mode === "stop-first" && first) || (mode === "stop-retry" && calls.length === 2))
+            throw Object.assign(new Error("stopping"), {status:409, problem:{code:"application_stopping"}});
+          if (mode === "conflict" && !first)
+            throw Object.assign(new Error("different request"), {status:409, problem:{code:"operation_conflict"}});
           if (mode === "loading" || mode === "navigation") return row;
+          if (mode === "delete-first") {
+            await delay("write");
+            return row;
+          }
           if (first) {
             if (mode === "missing") return {};
             throw new TypeError("response lost");
           }
-          if (mode === "late") await delay("write");
+          if (mode === "late" || mode === "delete-replay") await delay("write");
           return row;
         };
       },
@@ -64,7 +72,7 @@ function Projects({enabled}) {
   return <main className="workshop-projects-page">
     <button onClick={()=>{create.mutate();create.mutate()}} disabled={!enabled || create.isPending || create.needsReview}>新建</button>
     <ProjectCreateRecovery create={create} />
-    {mode === "delete-during-read" && c.projectsQuery.data?.items.map(item=>
+    {mode.startsWith("delete-") && c.projectsQuery.data?.items.map(item=>
       <button key={item.id} onClick={()=>c.setEditor({mode:"delete",project:item})}>删除</button>)}
     {c.editorProps && <button onClick={c.editorProps.onSubmit}>确认删除</button>}
     <output>{c.notice}</output>
@@ -73,7 +81,7 @@ function Projects({enabled}) {
 }
 window.replace=()=>{client.clear();client.setQueryData(key,{items:[]})};
 window.clearCache=()=>client.clear();
-window.advance=()=>client.setQueryData(key,{items:[{...row,revision:3,title:"newer"}]});
+window.advance=(id="p")=>client.setQueryData(key,{items:[{...row,id,revision:3,title:"newer"}]});
 window.show=enabled=>root.render(<QueryClientProvider client={client}><Projects enabled={enabled}/></QueryClientProvider>);
 window.show(true);
     `,
@@ -88,7 +96,7 @@ type App = {
   read: () => void;
   replace: () => void;
   clearCache: () => void;
-  advance: () => void;
+  advance: (id?: string) => void;
   show: (enabled: boolean) => void;
   create: { retry: () => void; abandon: () => void };
 };
@@ -144,6 +152,33 @@ test("an expired creation cannot restore a deleted project", async ({
   await expect(page.locator("output")).toContainText("已删除");
   await expect(page.getByRole("listitem")).toHaveCount(0);
   expect(await calls(page)).not.toContain("open p");
+  await expect(button(page, "新建")).toBeEnabled();
+});
+
+test("a rejected stop-time replay retains the unresolved operation without an automatic retry", async ({
+  page,
+}) => {
+  await start(page, "stop-retry");
+  await button(page, "重试上次创建").click();
+  await expect(button(page, "重试上次创建")).toBeEnabled();
+  await expect(button(page, "新建")).toBeDisabled();
+  const [id] = await calls(page);
+  expect(await calls(page)).toEqual([id, id]);
+  await button(page, "重试上次创建").click();
+  await expect(page.getByRole("listitem")).toHaveText("changed");
+  expect(await calls(page)).toEqual([id, id, id, "read p", "open p"]);
+});
+
+test("a rejected first attempt and a mismatched request are definitive", async ({
+  page,
+}) => {
+  await start(page, "stop-first");
+  await expect(page.locator("output")).toHaveText("stopping");
+  await expect(button(page, "重试上次创建")).toHaveCount(0);
+  await start(page, "conflict");
+  await button(page, "重试上次创建").click();
+  await expect(page.locator("output")).toHaveText("different request");
+  await expect(button(page, "重试上次创建")).toHaveCount(0);
   await expect(button(page, "新建")).toBeEnabled();
 });
 
@@ -219,23 +254,53 @@ test("navigation errors after confirmed writes never turn into a replay", async 
   expect(log[0]).not.toBe(log[1]);
 });
 
-test("a project deleted while a retry reads its details stays deleted", async ({
-  page,
-}) => {
-  await start(page, "delete-during-read");
-  await button(page, "重试上次创建").waitFor();
-  await page.evaluate(() => (window as unknown as App).advance());
-  await button(page, "重试上次创建").click();
-  await expect.poll(() => calls(page)).toContain("read p");
-  await button(page, "删除").click();
-  await button(page, "确认删除").click();
-  await expect(page.getByRole("listitem")).toHaveCount(0);
-  await page.evaluate(() => (window as unknown as App).read());
-  await expect(button(page, "新建")).toBeEnabled();
-  await expect(page.getByRole("listitem")).toHaveCount(0);
-  await expect(page.locator("output")).toContainText("已删除");
-  expect(await calls(page)).not.toContain("open p");
-});
+for (const stage of [
+  "first",
+  "replay",
+  "before-read",
+  "during-read",
+  "unrelated",
+]) {
+  test(`a concurrent delete cannot be undone by creation (${stage})`, async ({
+    page,
+  }) => {
+    const pauseRead = !["first", "replay"].includes(stage);
+    await start(page, pauseRead ? "delete-during-read" : "delete-" + stage);
+    if (stage !== "first") {
+      await button(page, "重试上次创建").waitFor();
+      if (stage === "before-read")
+        await page.evaluate(() => (window as unknown as App).advance());
+      await button(page, "重试上次创建").click();
+    }
+    if (pauseRead) await expect.poll(() => calls(page)).toContain("read p");
+    else
+      await page.waitForFunction(
+        () => typeof (window as unknown as App).write === "function",
+      );
+    if (stage !== "before-read")
+      await page.evaluate(
+        (id) => (window as unknown as App).advance(id),
+        stage === "unrelated" ? "other" : "p",
+      );
+    await button(page, "删除").click();
+    await button(page, "确认删除").click();
+    await expect(page.getByRole("listitem")).toHaveCount(0);
+    await page.evaluate((reading) => {
+      const app = window as unknown as App;
+      if (reading) app.read();
+      else app.write();
+    }, pauseRead);
+    await expect(button(page, "新建")).toBeEnabled();
+    if (stage === "unrelated") {
+      await expect(page.getByRole("listitem")).toHaveText("changed");
+      expect(await calls(page)).toContain("open p");
+    } else {
+      await expect(page.getByRole("listitem")).toHaveCount(0);
+      await expect(page.locator("output")).toContainText("已删除");
+      expect(await calls(page)).not.toContain("open p");
+    }
+  });
+}
 
 test.describe("touch projects page", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });

@@ -98,8 +98,9 @@ return <>
 ```
 
 - 用 `prepare` 固定首次提交的请求体，包含随机生成的文稿元素 ID。宿主将操作编号发在 `X-FPL-Operation-ID` 请求头。只在服务支持同号重放时提供这个适配器。带名称输入框时可传入 `ProjectCreation<Project, string>` 并调用 `create.mutate(name)`。
-- `useProjectLibraryController` 也接受同一个 `createProject: creation`。把 `createMutation` 传给恢复组件，工具栏和空状态共用一个对象。完整列表不应在查询函数中按搜索词截断。读详情期间若清单移除了该项目，迟到的结果不会恢复项目或触发跳转。旧的单次函数形式没有同号重试。
-- 结果不确定时由用户核对列表后选择 `retry()`。首次重试可以重放原请求，拿到回执后再读最新详情。详情读取失败后只重试读取。同号请求不会自动提交。已删除、回执失效或明确的请求错误需要重新核对。
+- `useProjectLibraryController` 也接受同一个 `createProject: creation`。把 `createMutation` 传给恢复组件，工具栏和空状态共用一个对象。完整列表不应在查询函数中按搜索词截断。首次提交或重试期间，若项目曾出现在完整列表中又被移除，迟到的成功响应不会把它写回或打开。旧的单次函数形式没有同号重试。
+- 自行使用 `useProjectCreate` 时，只有完整列表才提供 `listedIds`。分页或搜索结果里的项目可能仅被隐藏。此时应在删除或移入回收站成功后调用 `create.markRemoved(id)`，阻止同一项目尚未返回的创建或详情请求触发跳转。
+- 结果不确定时由用户核对列表后选择 `retry()`。首次重试可以重放原请求，拿到回执后再读最新详情。详情读取失败后只重试读取。同号请求不会自动提交。应用正在停止或限流导致手动重试被拦截时保留原操作号。已删除、回执失效或明确的业务冲突需要重新核对。
 - `abandon()` 只丢弃当前页面的尝试，不撤回已发出的请求。退出页面、账号切换、撤销写权限或原查询被替换后，旧尝试失效。刷新或重新登录后请先检查列表再决定是否新建。
 
 在 Core 根目录运行 `pnpm --dir web exec playwright test e2e/project-management.spec.ts e2e/project-creation.spec.ts`，验证键盘操作、版本冲突、重复提交、读取竞争、账号切换、触屏操作与下载清理。

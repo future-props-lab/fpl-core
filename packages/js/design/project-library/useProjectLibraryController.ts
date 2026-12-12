@@ -61,7 +61,10 @@ export function useProjectLibraryController<T extends ProjectRecord>(
     adapter.onOpenProject(project.id);
   };
   const createMutation = useProjectCreate<T>(adapter, adapter.createProject, {
-    isListed: (id) => !!cachedProject(id),
+    listedIds: () =>
+      client
+        .getQueryData<ProjectCollection<T>>(queryKey)
+        ?.items.map(({ id }) => id) ?? [],
     onSuccess: (project) => {
       setNotice("");
       open(project);
