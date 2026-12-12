@@ -141,35 +141,22 @@ func (a Content) thumbnail(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	p, err := apphost.Current(r.Context())
-	if err != nil {
-		return err
-	}
 	variant, err := ThumbnailVariant(r.URL.Query())
 	if err != nil {
 		return err
 	}
-	file, asset, err := a.Store.Content(r.Context(), account, r.PathValue("asset"))
+	src, err := a.openPreview(r, account)
 	if err != nil {
 		return err
 	}
-	defer file.Close()
-	version, err := file.Stat()
+	defer src.File.Close()
+	result, err := a.renderer().Thumbnail(r.Context(), src.Source, variant)
 	if err != nil {
 		return err
 	}
-	renderer := a.Renderer
-	if renderer == nil {
-		renderer = mediarender.New(nil)
-	}
-	revalidate := func(ctx context.Context) error { return RevalidateOriginal(ctx, p, a.Store, file, asset, version) }
-	result, err := renderer.Thumbnail(r.Context(), mediarender.Source{File: file, Owner: account, AssetID: asset.ID, Kind: asset.Kind, MIME: asset.MIMEType, Revision: asset.Revision, ByteSize: asset.ByteSize, Revalidate: revalidate}, variant)
-	if err != nil {
+	if err = src.Revalidate(r.Context()); err != nil {
 		return err
 	}
-	if err := revalidate(r.Context()); err != nil {
-		return err
-	}
-	WriteThumbnail(w, r, asset.OriginalFilename, asset.Revision, result)
+	WriteThumbnail(w, r, src.filename, src.Revision, result)
 	return nil
 }

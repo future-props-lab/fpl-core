@@ -27,8 +27,9 @@ import (
 )
 
 type thumbnailAuthority struct {
-	revoked bool
-	checks  int
+	revoked  bool
+	checks   int
+	revokeAt int
 }
 
 func (*thumbnailAuthority) ApplicationID() string { return "dsh-presentation-workshop" }
@@ -37,7 +38,7 @@ func (a *thumbnailAuthority) Exchange(context.Context, string) (client.Credentia
 }
 func (a *thumbnailAuthority) Introspect(context.Context, string) (client.Session, error) {
 	a.checks++
-	if a.revoked {
+	if a.revoked || a.revokeAt == a.checks {
 		return client.Session{}, &client.Error{Status: 401, Code: "unauthorized", Detail: "synthetic revocation"}
 	}
 	return client.Session{Account: protocol.Account{ID: "owner", Role: "user", Active: true}, ID: "browser-session", Expires: time.Now().Add(time.Hour).Unix()}, nil
