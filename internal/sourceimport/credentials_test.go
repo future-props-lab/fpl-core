@@ -245,7 +245,14 @@ func TestCredentialsPrivateKeyExplicitExportAndCleanup(t *testing.T) {
 		}
 	}
 	public := filepath.Join(root, "public")
-	os.Mkdir(public, 0755)
+	if err := os.Mkdir(public, 0700); err != nil {
+		t.Fatal(err)
+	}
+	// Mkdir applies the caller's umask. Exercise a public destination even
+	// when the test process runs with a private default (for example 077).
+	if err := os.Chmod(public, 0755); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := c.WritePrivateKey(filepath.Join(public, "key")); err == nil {
 		t.Fatal("public destination allowed")
 	}
