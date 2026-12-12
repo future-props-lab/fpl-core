@@ -303,6 +303,15 @@ importers:
 
   packages/js/runtime/dsh: {}
 
+  packages/js/sdk/account-client:
+    devDependencies:
+      openapi-fetch:
+        specifier: ^0.14.0
+        version: 0.14.1
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+
   packages/js/sdk/core-client:
     dependencies:
       openapi-fetch:

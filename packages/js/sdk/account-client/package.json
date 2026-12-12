@@ -1,0 +1,13 @@
+{
+  "name": "@fpl/account-client",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": { ".": "./index.ts" },
+  "files": ["index.ts", "ports.ts"],
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "peerDependencies": { "openapi-fetch": "^0.14.0" },
+  "devDependencies": {
+    "openapi-fetch": "^0.14.0",
+    "typescript": "^5.9.0"
+  }
+}
