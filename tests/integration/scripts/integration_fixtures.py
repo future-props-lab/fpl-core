@@ -1,5 +1,6 @@
 """Restore synthetic integration rows only before an isolated Core starts."""
 
+from contextlib import closing
 import hashlib
 import io
 import json
@@ -20,7 +21,7 @@ def seed_integration_catalog(data_root, core_source):
                 core_source / "internal/integrations/storage/source-schema.json"
             ).read_text()
         )
-        with sqlite3.connect(database) as connection:
+        with closing(sqlite3.connect(database)) as connection, connection:
             ledger = connection.execute(
                 "SELECT version,checksum FROM integration_migrations"
             ).fetchall()
@@ -41,7 +42,7 @@ def seed_integration_catalog(data_root, core_source):
                     connection.execute(statement)
     else:
         # Older committed fixtures explicitly prepare the source schema here.
-        with sqlite3.connect(database) as connection:
+        with closing(sqlite3.connect(database)) as connection, connection:
             connection.executescript(fixture.read_text())
     database.chmod(0o600)
     seed_skill_content(directory, database)
@@ -81,7 +82,7 @@ def seed_skill_content(directory, database):
             with target.open("xb") as file:
                 file.write(data)
             target.chmod(0o600)
-    with sqlite3.connect(database) as connection:
+    with closing(sqlite3.connect(database)) as connection, connection:
         changed = connection.execute(
             "UPDATE integration_skill_versions SET content_sha256=?,file_count=?,expanded_bytes=? WHERE id='version' AND skill_id='skill' AND version='v1'",
             (
