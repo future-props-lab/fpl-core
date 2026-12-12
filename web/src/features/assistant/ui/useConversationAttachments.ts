@@ -1,6 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type SetStateAction } from "react";
 import { conversationFileUrl } from "../model/fileReferences";
-import { referenceLimit } from "../model/references";
+import {
+  attachmentSizeLimit,
+  checkPreviewSize,
+  readAttachmentPreview,
+  type PreviewMode,
+} from "./attachmentPreview";
+import { referenceKey, referenceLimit } from "../model/references";
 import type {
   Conversation,
   Detail,
@@ -25,13 +31,16 @@ export type ConversationAttachmentSelection = {
   selectionPending: () => boolean;
   selectionSignal: () => AbortSignal;
 };
+function checkStatus(response: Response) {
+  if (!response.ok) throw new Error(`会话文件请求失败（${response.status}）`);
+}
 async function readJson<T>(
   request: ConversationAttachmentRequest,
   path: string,
   init?: RequestInit,
 ): Promise<T> {
   const response = await request(path, init);
-  if (!response.ok) throw new Error(`会话文件请求失败（${response.status}）`);
+  checkStatus(response);
   return response.json();
 }
 export async function importConversationAttachment(
@@ -61,23 +70,30 @@ export function useConversationAttachments({
   keepModelSelection,
   setError,
   request: requestApi,
+  previewMode = "media",
 }: {
   owner: string;
   conversations: ConversationAttachmentSelection;
   keepModelSelection: (id: string) => void;
   setError: (message: string) => void;
   request: ConversationAttachmentRequest;
+  previewMode?: PreviewMode;
 }) {
   const fetchApiJson = <T>(path: string, init?: RequestInit) =>
     readJson<T>(requestApi, path, init);
   const [importing, setImporting] = useState(false);
-  const importingRef = useRef(false);
-  const [filesOpen, setFilesOpen] = useState(false);
+  const batch = useRef<{ id?: string } | null>(null);
+  const [filesOpen, renderFilesOpen] = useState(false);
   const [workFiles, setWorkFiles] = useState<WorkFile[]>([]);
   const [filePreview, setFilePreview] = useState<FilePreview | null>(null);
-  useEffect(() => () => {
-    if (filePreview?.imageUrl) URL.revokeObjectURL(filePreview.imageUrl);
-  }, [filePreview]);
+  const open = useRef(false);
+  const reads = useRef<AbortController | null>(null);
+  const downloads = useRef(new Map<string, number>());
+  const previewUrl = useRef<string | undefined>(undefined);
+  const releasePreview = () => {
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    previewUrl.current = undefined;
+  };
   const listRequest = useRef<AbortController | undefined>(undefined);
   const previewRequest = useRef<AbortController | undefined>(undefined);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -93,135 +109,207 @@ export function useConversationAttachments({
     selectionSignal,
   } = conversations;
   const conversationId = detail?.conversation.id;
-  useEffect(() => {
-    setFilesOpen(false);
+  // A retained file button must not look up its old filename in a new selection.
+  const fromThisSelection = captureSelection();
+  const latestReferences = useRef(references);
+  useLayoutEffect(() => {
+    latestReferences.current = references;
+  }, [references]);
+
+  // Posted writes run to completion, but no longer own the current window.
+  useLayoutEffect(
+    () => () => {
+      batch.current = null;
+    },
+    [owner],
+  );
+  useLayoutEffect(() => {
+    if (batch.current?.id !== conversationId) batch.current = null;
+    if (!batch.current) setImporting(false);
+  }, [owner, conversationId]);
+  useLayoutEffect(() => {
+    const scope = new AbortController();
+    reads.current = scope;
+    const urls = downloads.current;
+    open.current = false;
+    renderFilesOpen(false);
     setWorkFiles([]);
     setFilePreview(null);
     return () => {
-      listRequest.current?.abort();
-      previewRequest.current?.abort();
+      scope.abort();
+      reads.current = null;
+      releasePreview();
+      for (const [url, timer] of urls) {
+        window.clearTimeout(timer);
+        URL.revokeObjectURL(url);
+      }
+      urls.clear();
     };
-  }, [owner, conversationId]);
+  }, [owner, conversationId, previewMode]);
 
-  const loadFiles = async (id: string, isCurrent: () => boolean) => {
+  const readSignal = (request?: AbortController) => {
+    if (!reads.current) return AbortSignal.abort();
+    const signals = [reads.current.signal, selectionSignal()];
+    if (request) signals.push(request.signal);
+    return AbortSignal.any(signals);
+  };
+  const setFilesOpen = (value: SetStateAction<boolean>) => {
+    if (!fromThisSelection()) return;
+    open.current = typeof value === "function" ? value(open.current) : value;
+    if (!open.current) {
+      listRequest.current?.abort();
+      setWorkFiles([]);
+    }
+    renderFilesOpen(open.current);
+  };
+  const loadFiles = async (
+    id: string,
+    isCurrent: () => boolean,
+    report: (message: string) => void,
+  ) => {
     listRequest.current?.abort();
     const request = new AbortController();
     listRequest.current = request;
+    const signal = readSignal(request);
+    if (signal.aborted) return;
     try {
       const listing = await fetchApiJson<{ items: WorkFile[] }>(
         `/v1/amadeus/conversations/${id}/files`,
-        { signal: request.signal },
+        { signal },
       );
-      if (!request.signal.aborted && isCurrent()) setWorkFiles(listing.items);
+      if (!signal.aborted && isCurrent()) setWorkFiles(listing.items);
     } catch (cause) {
-      if (!request.signal.aborted && isCurrent()) throw cause;
+      if (!signal.aborted && isCurrent())
+        report(cause instanceof Error ? cause.message : String(cause));
     }
   };
   const showFiles = async () => {
-    setFilesOpen(!filesOpen);
+    if (!fromThisSelection()) return;
+    setFilesOpen(!open.current);
     const id = getDetail()?.conversation.id;
-    if (filesOpen || !id) return;
-    try {
-      await loadFiles(id, captureSelection());
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    }
+    if (open.current && id) await loadFiles(id, captureSelection(), setError);
   };
   const closeFilePreview = () => {
+    if (!fromThisSelection()) return;
     previewRequest.current?.abort();
+    releasePreview();
     setFilePreview(null);
   };
   const previewFile = async (item: WorkFile) => {
-    if (item.bytes > 50 * 1024 * 1024) {
-      setError("预览文件不能超过 50 MiB");
-      return;
-    }
+    if (!fromThisSelection()) return;
+    closeFilePreview();
     const id = getDetail()?.conversation.id;
     if (!id) return;
     const isCurrent = captureSelection();
-    previewRequest.current?.abort();
     const request = new AbortController();
     previewRequest.current = request;
+    const signal = readSignal(request);
+    if (signal.aborted) return;
     try {
+      checkPreviewSize(item.bytes, previewMode);
       const response = await requestApi(
         conversationFileUrl(id, item.kind, item.name),
-        {
-          signal: request.signal,
-        },
+        { signal },
       );
-      if (!response.ok) throw new Error(`会话文件请求失败（${response.status}）`);
-      const blob = await response.blob();
-      if (request.signal.aborted || !isCurrent()) return;
-      if (blob.size > 50 * 1024 * 1024) throw new Error("预览文件不能超过 50 MiB");
-      const contentType = (response.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
-      const images: Record<string, string> = {png:"image/png", jpg:"image/jpeg", jpeg:"image/jpeg", webp:"image/webp", gif:"image/gif", avif:"image/avif", bmp:"image/bmp"};
-      const extension = item.name.split(".").at(-1)?.toLowerCase() || "";
-      const imageType = Object.values(images).includes(contentType) ? contentType :
-        (!contentType || contentType === "application/octet-stream") ? images[extension] : undefined;
-      if (imageType) {
-        setFilePreview({conversationId:id, name:item.name, text:"", imageUrl:URL.createObjectURL(new Blob([blob], {type:imageType}))});
-        return;
+      if (signal.aborted || !isCurrent()) return;
+      checkStatus(response);
+      const content = await readAttachmentPreview(
+        response,
+        item,
+        previewMode,
+        signal,
+      );
+      if (signal.aborted || !isCurrent()) return;
+      const base = { conversationId: id, name: item.name };
+      if (typeof content === "string") {
+        setFilePreview({ ...base, text: content });
+      } else {
+        // React can batch two results and skip committing the first one.
+        const imageUrl = URL.createObjectURL(content);
+        previewUrl.current = imageUrl;
+        setFilePreview({ ...base, text: "", imageUrl });
       }
-      if (blob.size > 1024 * 1024) throw new Error("文本预览文件不能超过 1 MiB；可以下载原文件。");
-      if (!contentType.startsWith("text/") && !/json|xml|yaml/.test(contentType) && !/^(txt|md|markdown|json|yaml|yml|csv|tsv|log|js|ts|py|go|html|css|svg)$/.test(extension))
-        throw new Error("此格式暂不支持预览，请下载原文件。");
-      const text = new TextDecoder("utf-8", {fatal:true}).decode(await blob.arrayBuffer());
-      if (!request.signal.aborted && isCurrent())
-        setFilePreview({ conversationId: id, name: item.name, text });
     } catch (cause) {
-      if (!request.signal.aborted && isCurrent())
+      if (!signal.aborted && isCurrent())
         setError(cause instanceof Error ? cause.message : String(cause));
     }
   };
   const downloadFile = async (item: WorkFile) => {
+    if (!fromThisSelection()) return;
     const id = getDetail()?.conversation.id;
     if (!id) return;
     const isCurrent = captureSelection();
+    const signal = readSignal();
+    if (signal.aborted) return;
     try {
       const response = await requestApi(
         conversationFileUrl(id, item.kind, item.name),
-        {
-          signal: selectionSignal(),
-        },
+        { signal },
       );
+      if (signal.aborted || !isCurrent()) return;
+      checkStatus(response);
       const blob = await response.blob();
-      if (!isCurrent()) return;
-      const url = URL.createObjectURL(blob);
+      if (signal.aborted || !isCurrent()) return;
       const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = item.name;
-      anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      const url = URL.createObjectURL(blob);
+      const timer = window.setTimeout(() => {
+        downloads.current.delete(url);
+        URL.revokeObjectURL(url);
+      }, 30_000);
+      downloads.current.set(url, timer);
+      try {
+        anchor.href = url;
+        anchor.download = item.name;
+        anchor.click();
+      } catch (error) {
+        window.clearTimeout(timer);
+        downloads.current.delete(url);
+        URL.revokeObjectURL(url);
+        throw error;
+      }
     } catch (cause) {
-      if (isCurrent())
+      if (!signal.aborted && isCurrent())
         setError(cause instanceof Error ? cause.message : String(cause));
     }
   };
   const importAttachments = async (files: File[], isBusy: () => boolean) => {
-    if (!files.length || isBusy() || importingRef.current) return;
+    if (
+      !fromThisSelection() ||
+      !reads.current ||
+      !files.length ||
+      isBusy() ||
+      batch.current
+    )
+      return;
     if (selectionPending()) {
       setError("正在打开对话，请稍后重新导入附件。");
       return;
     }
-    let available = referenceLimit - references.length;
-    if (available <= 0) {
+    // React may defer a reference render or another picker may add a reference.
+    const added = new Set<string>();
+    const hasSpace = () =>
+      new Set([...latestReferences.current.map(referenceKey), ...added]).size <
+      referenceLimit;
+    if (!hasSpace()) {
       setError(`每轮最多引用 ${referenceLimit} 项。`);
       return;
     }
-    importingRef.current = true;
+    const job = { id: conversationId };
+    batch.current = job;
     setImporting(true);
     setError("");
-    let isCurrent = captureSelection();
+    let selected = captureSelection();
+    const isCurrent = () => batch.current === job && selected();
     const failures: string[] = [];
     try {
       let current = getDetail();
       for (const file of files) {
         if (!isCurrent()) break;
-        if (file.size > 50 * 1024 * 1024) {
+        if (file.size > attachmentSizeLimit) {
           failures.push(`${file.name}：单个文件不能超过 50 MiB`);
           continue;
         }
-        if (available <= 0) {
+        if (!hasSpace()) {
           failures.push(`${file.name}：已达到引用上限`);
           continue;
         }
@@ -233,10 +321,19 @@ export function useConversationAttachments({
             );
             if (!isCurrent()) break;
             keepModelSelection(created.id);
-            current = { conversation: created, messages: [], actions: [] };
-            adopt(current);
-            isCurrent = captureSelection();
+            const next = { conversation: created, messages: [], actions: [] };
+            // adopt synchronously advances the app selection, including its signal.
+            job.id = created.id;
+            adopt(next);
+            selected = captureSelection();
+            if (!isCurrent() || getDetail()?.conversation.id !== created.id)
+              break;
+            current = next;
             void refreshList().catch(() => {});
+            if (!hasSpace()) {
+              failures.push(`${file.name}：已达到引用上限`);
+              continue;
+            }
           }
           const reference = await importConversationAttachment(
             requestApi,
@@ -244,8 +341,17 @@ export function useConversationAttachments({
             file,
           );
           if (!isCurrent()) break;
+          if (
+            !hasSpace() &&
+            !latestReferences.current.some(
+              (ref) => referenceKey(ref) === referenceKey(reference),
+            )
+          ) {
+            failures.push(`${file.name}：已达到引用上限`);
+            continue;
+          }
           addReference(reference, isCurrent);
-          available--;
+          added.add(referenceKey(reference));
         } catch (cause) {
           failures.push(
             `${file.name}：${cause instanceof Error ? cause.message : String(cause)}`,
@@ -253,24 +359,23 @@ export function useConversationAttachments({
           if (!current) break;
         }
       }
-      if (current && filesOpen && isCurrent()) {
-        try {
-          await loadFiles(current.conversation.id, isCurrent);
-        } catch {
-          if (isCurrent())
-            failures.push("会话文件列表读取失败，请重新打开列表。");
-        }
+      if (current && open.current && isCurrent()) {
+        await loadFiles(current.conversation.id, isCurrent, () =>
+          failures.push("会话文件列表读取失败，请重新打开列表。"),
+        );
       }
       if (failures.length && isCurrent()) setError(failures.join("；"));
     } finally {
-      importingRef.current = false;
-      setImporting(false);
+      if (batch.current === job) {
+        batch.current = null;
+        setImporting(false);
+      }
     }
   };
 
   return {
     importing,
-    isImporting: () => importingRef.current,
+    isImporting: () => batch.current !== null,
     fileInputRef,
     filesOpen,
     setFilesOpen,

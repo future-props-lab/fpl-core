@@ -67,3 +67,38 @@ const adapter=createAssistantApprovalTransport(http);
 const result=await adapter.cancel({conversationId:'c/d',actionId:'a/b',toolName:'run_script'});
 assert.equal(result.status,'unknown');assert.equal(calls.length,1);assert.equal(calls[0].path,'/v1/amadeus/conversations/c%2Fd/actions/a%2Fb/cancel');assert.equal(calls[0].init.method,'POST');assert.ok(!calls[0].path.includes('/runs/'));
 `));
+
+test("only a current pending decision or an explicit approved execution may submit", () =>
+  proof(`
+const calls=[];
+for (const [status,allow,aborted] of [
+ ["pending",true,true],["pending",false,true],["approved",false,false],
+ ...["running","completed","failed","unknown","rejected","cancelled"].map(status=>[status,true,false]),
+]) {
+ const observed=()=>calls.push(status);
+ const handled=await decideAssistantApproval({
+  allow,current:{id:"action",conversationId:"chat",status,tool_name:"run_script",arguments:{},arguments_sha256:"hash"},
+  contexts:[],owner:"A",bridge:{publishAmadeusMutation:observed},isCurrent:()=>true,
+  signal:aborted?AbortSignal.abort():new AbortController().signal,acceptDetail:observed,setError:observed,
+  execution:{activeActionRef:{current:null},start:observed,append:observed,settle:observed},
+  transport:{decide:observed,executeScript:async()=>{observed();return {id:"action",status:"completed"};},
+    readDetail:async()=>({conversation:{id:"chat"},actions:[{id:"action",status:"completed"}]})},
+ });
+ assert.equal(handled,false,status);
+ assert.deepEqual(calls,[],status);
+}
+`));
+
+test("a stale rejection cannot load the old detail after a session change", () =>
+  proof(`
+let current=true;
+let reads=0;
+const handled=await decideAssistantApproval({
+ allow:false,current:{id:"a",conversationId:"c",status:"pending",tool_name:"run_script",arguments:{},arguments_sha256:"hash"},
+ contexts:[],owner:"A",bridge:{},isCurrent:()=>current,signal:new AbortController().signal,
+ acceptDetail(){},execution:{activeActionRef:{current:null}},setError(){},
+ transport:{decide:async()=>{current=false;},readDetail:async()=>{reads++;return {conversation:{id:"c"},actions:[{id:"a",status:"rejected"}]};}}
+});
+assert.equal(reads,0);
+assert.equal(handled,false);
+`));

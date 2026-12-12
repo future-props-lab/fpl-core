@@ -4,6 +4,9 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
+    "./window": "./WorkshopWindow.tsx",
+    "./workshop": "./workshop.ts",
+    "./elements": "./elements.ts",
     "./source-host": "./SourceHost.ts",
     "./project-picker": "./ProjectPicker.tsx",
     "./avatar": "./Avatar.tsx",

@@ -101,7 +101,13 @@ export async function decideAssistantApproval({
   setError,
   transport,
 }: ApprovalOptions) {
-  if (!current || execution.activeActionRef.current || !isCurrent())
+  const observing = () => !signal.aborted && isCurrent();
+  if (
+    !current ||
+    execution.activeActionRef.current ||
+    !observing() ||
+    (current.status !== "pending" && !(allow && current.status === "approved"))
+  )
     return false;
   const conversationId = current.conversationId;
   const target = approvalTarget(current);
@@ -121,7 +127,7 @@ export async function decideAssistantApproval({
     return false;
   }
   const report = (message: string) => {
-    if (isCurrent()) setError(message);
+    if (observing()) setError(message);
   };
   const scope = {
     conversationId,
@@ -130,9 +136,10 @@ export async function decideAssistantApproval({
   };
   const reconcile = async () => {
     const snapshot = await transport.readDetail(conversationId, signal);
+    if (!observing()) return;
     if (snapshot.conversation.id !== conversationId)
       throw new Error("审批回执不属于原对话");
-    if (isCurrent()) acceptDetail(snapshot);
+    acceptDetail(snapshot);
     const action = snapshot.actions.find((item) => item.id === current.id);
     if (action)
       execution.settle(
@@ -154,14 +161,14 @@ export async function decideAssistantApproval({
   try {
     if (current.status === "pending")
       await transport.decide(scope, current.arguments_sha256, allow);
-    if (!allow) return (await reconcile()) === "rejected";
     // A decision receipt does not submit an effect. A changed account/view
     // leaves that approval available for an explicit later execution; it must
     // not submit using a replacement browser session.
-    if (!isCurrent() || signal.aborted) {
-      execution.settle(scope, "approved");
+    if (!observing()) {
+      if (allow) execution.settle(scope, "approved");
       return false;
     }
+    if (!allow) return (await reconcile()) === "rejected";
     const outcome =
       current.tool_name === "run_script"
         ? await transport.executeScript(scope, (text) =>
@@ -177,6 +184,7 @@ export async function decideAssistantApproval({
         : undefined,
     );
     if (receipt === "completed") notifyProject();
+    if (!observing()) return false;
     const status = await reconcile();
     if (status === "unknown") {
       report("操作结果待核实；不会自动重试。");
@@ -189,9 +197,10 @@ export async function decideAssistantApproval({
     try {
       let status: string | undefined;
       for (let attempt = 0; attempt < 6; attempt++) {
-        if (signal.aborted) return false;
+        if (!observing()) return false;
         try {
           status = await reconcile();
+          if (!observing()) return false;
           if (status !== "running") break;
         } catch (error) {
           if (attempt === 5) throw error;

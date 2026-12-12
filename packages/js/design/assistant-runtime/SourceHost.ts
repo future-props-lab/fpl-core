@@ -12,9 +12,11 @@ type Editor<Item> = {
   resolve: (id: string, kind?: string, parentId?: string) => Item | undefined;
   hitTest?: (event: MouseEvent) => Item | undefined;
   locate?: (target: ElementTarget) => boolean | "failed";
+  refresh?: () => Promise<"updated" | "dirty">;
 };
 type SourceBridge<Source> = {
   currentElementSource: () => Source | undefined;
+  captureElementSource: () => () => boolean;
   onAmadeusPickCommand: (
     callback: (command: { enabled: boolean; index: number }) => void,
   ) => () => void;
@@ -33,9 +35,6 @@ export type SourceHostPorts<
   useBridge: () => SourceBridge<Source>;
   elementReference: (source: Source, item: Item) => Reference;
   workshopProjects: readonly { app: string; resource: string }[];
-  refreshProject: (
-    target: Mutation,
-  ) => Promise<"updated" | "dirty"> | undefined;
 };
 
 type SourceContext = {
@@ -116,7 +115,6 @@ export function createSourceHost<
   useBridge,
   elementReference,
   workshopProjects,
-  refreshProject,
 }: SourceHostPorts<Item, Source>) {
   return function AmadeusSourceHost() {
     const bridge = useBridge();
@@ -322,13 +320,16 @@ export function createSourceHost<
           )
             return;
           const version = ++refreshVersion;
-          const refresh = projectId
-            ? refreshProject({ resource, projectId })
+          const sameSource = bridge.captureElementSource();
+          // A shared element ID can warrant a notice, never a refresh of another project.
+          const refresh = projectId && editor?.projectId === projectId
+            ? editor.refresh
             : undefined;
 
           const showNotice = (message: string) => {
             if (
               !mounted ||
+              !sameSource() ||
               version !== refreshVersion ||
               location.pathname !== path
             )
@@ -363,13 +364,15 @@ export function createSourceHost<
             showNotice("Amadeus 已更新项目。");
             return;
           }
-          void refresh.then(
-            (result) => {
-              if (result === "dirty")
-                showNotice("Amadeus 已更新项目；当前页面有未保存的编辑。");
-            },
-            () => showNotice("操作已执行，但此页面暂时无法读取最新项目数据。"),
-          );
+          async function update(read: NonNullable<typeof refresh>) {
+            try {
+              if ((await read()) === "dirty")
+                showNotice("Amadeus 已更新项目，当前页面有未保存的编辑。");
+            } catch {
+              showNotice("操作已执行，但此页面暂时无法读取最新项目数据。");
+            }
+          }
+          void update(refresh);
         },
       );
       const identify = (event: MouseEvent) => {

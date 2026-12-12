@@ -1,3 +1,6 @@
+import { workshopProjects } from "@fpl/core-ui/assistant-model";
+import type { AssistantTransport } from "./ports";
+import { workshopProjectSelection } from "./workshopProjectSelection";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useQueries } from "@tanstack/react-query";
 import {
@@ -280,4 +283,32 @@ export function createProjectPicker<
       </Dialog.Root>
     );
   };
+}
+
+/** Bind the common read operation to the authenticated client supplied by the host. */
+export function createWorkshopProjectPicker(
+  fetchApiJson: AssistantTransport["fetchApiJson"],
+) {
+  const { projectKey, maxSelectedProjects } = workshopProjectSelection;
+  return createProjectPicker({
+    workshopProjects,
+    maxSelectedProjects,
+    projectKey,
+    toProject: ({ resource }, { id, title }) => ({ resource, id, title }),
+    async readPage(workshop, { signal, query }) {
+      const { result } = await fetchApiJson<{ result: ProjectPage }>(
+        "/v1/amadeus/operations/read",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            operation: `${workshop.resource}.${workshop.list}`,
+            arguments: query ? { query } : {},
+          }),
+          signal,
+        },
+      );
+      return result;
+    },
+  });
 }

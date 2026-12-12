@@ -15,6 +15,7 @@ export type AmadeusPageBridge<Source> = {
   onAmadeusContexts: (callback: (value: Context[]) => void) => () => void;
   registerElementSource: (read: () => Source) => () => void;
   currentElementSource: () => Source | undefined;
+  captureElementSource: () => () => boolean;
   selectedAmadeusElements: () => Reference[];
   addAmadeusReference: (value: Reference) => Promise<void>;
   onAmadeusReference: (callback: (value: Reference) => void) => () => void;
@@ -100,6 +101,10 @@ export function createPageBridge<
       };
     },
     currentElementSource: () => source?.read(),
+    captureElementSource: () => {
+      const registration = source;
+      return () => source === registration;
+    },
     selectedAmadeusElements: () => {
       const current = source?.read();
       return current

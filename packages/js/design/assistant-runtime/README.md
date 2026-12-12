@@ -1,6 +1,6 @@
 # @fpl/assistant-runtime
 
-供六个工坊的 React 助手使用。公共模块处理会话列表、草稿、模型能力、运行恢复与轮询。工坊提供已绑定本应用的请求函数、账号和页面上下文。包入口导出 TypeScript 源码，消费端需要支持 TS 的构建工具和 React 19。`@fpl/core-ui/assistant-model` 只提供共享协议类型。
+供六个工坊的 React 助手使用。公共模块处理会话列表、草稿、模型能力、运行恢复与轮询。工坊提供已绑定本应用的请求函数、账号和页面上下文。包入口导出 TypeScript 源码，消费端需要支持 TS 的构建工具和 React 19。`@fpl/core-ui/assistant-model` 提供共享协议、目录和引用规则。
 
 ## 最小接入
 
@@ -52,19 +52,44 @@ export function Conversations({ ports, ...options }: Props) {
 
 ## 装配完整助手窗口
 
-在工坊的模块顶层从 `@fpl/assistant-runtime` 导入 `createAmadeusController`。第一个参数提供服务标识、请求、错误识别、Agent 列表和引用合并等已绑定的端口。第二个参数绑定页面桥接、审批、附件、项目选择和会话分组。工厂返回的 Hook 接收当前账号 ID、初始对话 ID 和独立窗口标记。账号变化时以账号 ID 为 React key 重新挂载整个窗口，避免复用上一账号的输入、审批和文件状态。
+只需要会话能力时使用根入口的 `createAmadeusController`，分别提供会话、审批、附件、分组和项目选择的实现。普通入口不加载助手 UI、CSS 或 Pixi。六个工坊在延迟加载的窗口中使用 `@fpl/assistant-runtime/workshop`，共用审批执行、附件读取和会话分组。示例中的请求、错误、品牌和桥接由宿主提供。
 
-公共层协调历史参考、问答、修订和续跑。宿主的 `useApproval` 持有执行状态，接收 `ApprovalDecision`，通过 `isCurrent` 和 `signal` 检查会话是否仍有效。演示工坊用 `ActionLookup` 获取当前动作的取消范围，录音标注工坊则保留脚本输出处理。两种接入都在各自的 `web/src/features/amadeus/approval.ts` 中。切换对话会让旧的操作回调失效，已经派发的任务仍须按原回执核对。公共入口不引入助手 UI 或其样式。
+```ts
+import {
+  createWorkshopAssistant,
+  executionControls,
+} from "@fpl/assistant-runtime/workshop";
+
+export const useAmadeusController = createWorkshopAssistant(
+  {
+    service: import.meta.env.VITE_FPL_SERVICE,
+    fetchApiJson, requestApi, getAgents,
+    apiError: (error) => error instanceof ApiError ? error : undefined,
+  },
+  {
+    useBridge: useAmadeusBridge,
+    applications: APPLICATION_DEFINITIONS,
+    previewMode: "media",
+    approvalControls: executionControls,
+  },
+);
+```
+
+- 视觉、剪辑、演示和思绪使用 `executionControls`，可显式停止指定动作。录音与 Galgame 使用 `scriptOutputControls`，只返回本对话的脚本输出，不新增停止操作。审批只在当前对话内派发，已批准的动作可以显式执行，终态与未知结果不会自动重放。读取到其他对话的详情、历史或轮询回执时不替换当前记录。
+- `media` 预览支持至多 50 MiB 的受支持图片和至多 1 MiB 的 UTF-8 文本。录音与 Galgame 使用 `text`，只预览至多 1 MiB 文本。关闭预览、切换对话或账号会取消旧读取，已提交的导入按原请求完成。导入默认逐项执行，单文件至多 50 MiB，每轮共用 20 个引用名额。
+- `@fpl/assistant-runtime/window` 的 `createWorkshopWindow<Session>` 绑定 `ownerOf`、`canWrite`、`useRuntimeAccess`、`useAppearance`、`useController`、`fetchApiJson`、`media`、`Avatar`、`ProjectPicker`、`workshopImage`。这个入口引入窗口样式，按账号重新挂载控制器和视图，仅独立页面读取 URL 的初始对话。宿主继续决定窗口的加载时机与写权限。装配示例见各工坊 `web/src/features/amadeus/Window.tsx`。
 
 ## 项目选择器
 
-在组件外从 `@fpl/assistant-runtime/project-picker` 导入 `createProjectPicker`，绑定一次工坊目录、选择上限、引用键、`readPage` 和 `toProject`，将返回的组件传给助手窗口。这个入口自带样式，需要应用提供 Radix Dialog、Lucide React 和 TanStack React Query，并挂载 `QueryClientProvider`。仅使用根入口的应用可以省略这三个依赖。
+在模块级调用 `@fpl/assistant-runtime/project-picker` 的 `createWorkshopProjectPicker(fetchApiJson)`，将返回的组件传给窗口。九项资源声明来自 `@fpl/core-ui/assistant-model` 的 `workshopProjects`，`list` 和 `paginated` 描述查询方式，不授予其他项目的读取权限。请求通过宿主注入的客户端调用 `/v1/amadeus/operations/read`。此入口自带样式，需要 Radix Dialog、Lucide React 和 TanStack React Query，并挂载 `QueryClientProvider`。
 
-工坊的 `readPage` 负责操作名、认证和请求，并转发 `signal`。带有 `paginated: true` 的目录项会收到 `query`，返回 `{ items, total }` 时根据实际收到的数量计算下一页偏移量。普通来源可以直接返回数组。关闭选择器或切换账号后，最后一个观察者退出时中止未完成的查询。接入与测试见演示工坊的 `web/src/features/amadeus/ProjectPicker.ts` 和 `web/tests/shared-project-picker.test.tsx`。
+自定义目录仍可用 `createProjectPicker` 绑定目录、上限、引用键、`readPage` 和 `toProject`。读取时转发 `signal`，带有 `paginated: true` 的目录项会收到 `query`，返回 `{ items, total }` 时按实际收到的数量计算下一页偏移量。普通来源也可返回数组。关闭选择器或切换账号后，最后一个观察者退出时中止未完成的查询。演示工坊 `web/tests/shared-project-picker.test.tsx` 覆盖分页和取消。
 
 ## 页面元素引用
 
-从 `@fpl/assistant-runtime/source-host` 导入 `createSourceHost`，在模块级绑定 `useBridge`、`elementReference`、`workshopProjects` 和 `refreshProject`。这个入口随包加载样式，并通过 `@fpl/navigation` 监听已完成的导航。每个账号使用独立的桥接实例，工坊负责权限、当前编辑器和项目刷新。
+从 `@fpl/assistant-runtime/elements` 导入 `AssistantElements`、`useAssistantElements`、`assistantElementSource` 和 `elementReference`，由工坊提供可见元素、选区、定位和可选的 `refresh`。这个入口依赖 React，运行时不引入控件、样式和渲染器。
+
+从 `@fpl/assistant-runtime/source-host` 导入 `createSourceHost`，在模块级绑定 `useBridge`、`elementReference` 和 `workshopProjects`。这个入口随包加载样式，通过 `@fpl/navigation` 监听已完成的导航。视觉和剪辑将刷新函数直接交给当前编辑器，返回 `updated` 或 `dirty`。仅同一账号桥接、相同资源及项目的编辑器响应。更换注册对象后旧回执失效。无需页面全局刷新事件，未提供刷新的工坊保留更新提示。
 
 默认页面选取只读取数字和范围输入的控件值，文本、密码和多行输入不采集内容。编辑器显式组装的引用及选区由应用筛选。跨项目、导航、切换账号及卸载会清理页面提示并使在途定位和刷新结果失效。演示工坊的 `web/tests/shared-source-host.test.tsx` 验证这些交互及监听注销。
 
@@ -91,9 +116,11 @@ import "react-dom";
 
 `@fpl/assistant-runtime/page-bridge` 提供纯 TypeScript 的 `createPageBridge(owner, close, elementReference)`、`AmadeusPageBridge<Source>` 和 `ReferenceLocation`。这个入口运行时不加载 React、样式或渲染器。每次调用创建独立事件通道，页面发布的上下文不能改写所属账号。注册新的编辑器来源会结束当前选取。解除旧注册不会移除新来源或定位器，替换期间未完成的定位返回 `wrong-project`。
 
-React 工坊在模块顶层分别装配页面上下文和项目选择。下面的 `elementReference` 与 `workshopProjects` 来自宿主。
+自定义 React 宿主可在模块顶层分别装配页面上下文和项目选择。
 
 ```ts
+import { elementReference } from "@fpl/assistant-runtime/elements";
+import { workshopProjects } from "@fpl/core-ui/assistant-model";
 import {
   createAssistantPageContext,
   createProjectSelection,
@@ -110,7 +137,7 @@ export const {
 } = createProjectSelection(workshopProjects);
 ```
 
-六个工坊的 `PageContext.tsx` 与 `projectScope.ts` 负责以上绑定。`PageProvider.tsx` 在账号切换时重新创建 `createPageBridge(owner, close)` 的实例，沿用宿主的焦点、分栏与编辑器注册逻辑。目录提供 `resource`、`app` 和 `title`，查询操作名、分页和访问权限由工坊管理。
+工坊在 `PageContext.tsx` 绑定页面上下文。使用 `createWorkshopAssistant` 时已绑定标准项目选择。`PageProvider.tsx` 在账号切换时重新创建 `createPageBridge(owner, close)` 的实例，沿用宿主的焦点、分栏与编辑器注册逻辑。访问权限由提供方核验。
 
 选择记录继续使用 `sessionStorage` 中的 `amadeus-projects:<owner>:<conversationId>`，新会话使用 `new`。手动选择优先，自动项目可单独排除，按资源与项目 ID 去重，最多保留 20 项。没有手动记录时，侧栏从上一轮上下文恢复显式选择的项目（`windowId === 0`），独立窗口还可恢复上一轮的页面项目。明确属于其他账号的上下文会被忽略。切换账号或会话以及卸载后，旧选择回调无法再写入。存储不可用时仍可在当前页面选择。
 

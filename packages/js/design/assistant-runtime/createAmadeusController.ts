@@ -285,7 +285,15 @@ export function createAmadeusController<
       setPreviewReference,
       avatarState,
       showAvatarState,
-      open: selected(open),
+      open: selected(async (id: string) => {
+        setError("");
+        try {
+          return await open(id);
+        } catch (cause) {
+          // Superseded reads are already discarded by useAmadeusData.
+          setError(cause instanceof Error ? cause.message : String(cause));
+        }
+      }),
       ...actions,
       create: selected(create),
       pinMessage: selected(pinMessage),

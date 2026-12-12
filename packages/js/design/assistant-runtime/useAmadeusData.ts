@@ -136,6 +136,13 @@ export function useAmadeusData({ fetchApiJson, approvalTarget, mergeReferences, 
         throw cause;
       }
       if (controller.signal.aborted || readsRef.current !== reads) return;
+      if (
+        next.conversation.id !== id ||
+        history.some(
+          ({ run }) => run.conversation_id != null && run.conversation_id !== id,
+        )
+      )
+        throw new Error("读取结果不属于当前对话。");
       replaceDetail(next);
       setRuns(history);
       return history;
@@ -254,6 +261,8 @@ export function useAmadeusData({ fetchApiJson, approvalTarget, mergeReferences, 
             { signal: controller.signal },
           );
           if (!onScreen()) return;
+          if (snapshot.conversation.id !== conversationId)
+            throw new Error("操作回执不属于当前对话。");
           const action = snapshot.actions.find(
             (item) => item.id === settlingActionId,
           );
