@@ -41,6 +41,7 @@ test.beforeAll(async () => {
         <button onClick={()=>setDialog("text")}>Rename</button>
         <button onClick={()=>setDialog("drawer")}>Drawer</button>
         <ConfirmDialog open={dialog==="confirm"||dialog==="saving"} title="Confirm action"
+          confirmLabel={location.search === "?delete" ? "删除日志" : undefined}
           description="One action" pending={dialog==="saving"} onCancel={close} onConfirm={()=>setDialog("saving")}/>
         <TextInputDialog open={dialog==="text"} label="Name" title="Edit" onCancel={close}
           onConfirm={text=>{setName(text);close()}} />
@@ -106,6 +107,9 @@ test("dialogs restore focus, trim names and block escape while saving", async ({
   await rename.click();
   const input = page.getByRole("textbox", { name: "Name" });
   await expect(input).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "确认", exact: true }),
+  ).toHaveCSS("min-height", "40px");
   await input.fill("  New name  ");
   await input.press("Enter");
   await expect(rename).toBeFocused();
@@ -117,6 +121,24 @@ test("dialogs restore focus, trim names and block escape while saving", async ({
   );
   await page.keyboard.press("Escape");
   await expect(page.getByRole("alertdialog")).toBeVisible();
+});
+
+test("the workshop entry keeps its action styles and destructive icon", async ({
+  page,
+}) => {
+  await page.goto(fixture.url + "?delete");
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  const action = page.getByRole("button", { name: "删除日志" });
+  await expect(action).toBeFocused();
+  await expect(action).toHaveCSS("min-height", "40px");
+  await expect(action.locator("svg")).toHaveAttribute("aria-hidden", "true");
+  await action.click();
+  await expect(page.getByRole("alertdialog").getByRole("status")).toHaveText(
+    "inline / 处理中…",
+  );
+  await expect(
+    page.getByRole("alertdialog").locator(".danger.btn svg"),
+  ).toHaveCount(0);
 });
 
 test("drawer cycles focus, ignores clicks inside and restores the opener", async ({

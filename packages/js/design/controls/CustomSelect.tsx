@@ -9,6 +9,8 @@ import {
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { useSelectPopover } from "./useSelectPopover";
 
+export { useSelectPopover };
+
 export type SelectOption = {
   value: string;
   label: string;

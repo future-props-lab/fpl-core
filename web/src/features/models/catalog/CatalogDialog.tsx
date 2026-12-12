@@ -3,7 +3,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { apiErrorMessage } from "@platform/api/errors";
-import { useDrawerFocus } from "@shared/ui/useDrawerFocus";
+import { useDrawerFocus } from "@fpl/controls/dialog-focus";
 
 export function CatalogDialog({
   title,

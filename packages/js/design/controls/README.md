@@ -48,7 +48,9 @@ export function Palette() {
 
 控件自带配套 CSS。应用提供主题变量、通用按钮和弹窗布局，包括 `--text`、`--surface`、`--accent`、`--border`、`--ui-control-height` 及 `.btn`、`.modal-backdrop`、`.modal-card`。业务专属样式由使用方定义。其他弹窗可在自己的样式表中用 `@import "@fpl/controls/dialog-actions.css";` 复用动作区样式。具有多个独立确认动作的业务弹窗可通过 `import "@fpl/controls/confirm-dialog.css";` 复用确认弹窗样式，该入口已包含动作区样式。
 
-需要把样式内联进独立产物时，可从 `@fpl/controls/select` 引入无样式副作用的 `CustomSelect`，并在 Vite 中通过 `import styles from "@fpl/controls/custom-select.css?inline"` 读取样式文本。普通应用直接使用包根入口即可。
+需要把样式内联进独立产物时，可从 `@fpl/controls/select` 引入无样式副作用的 `CustomSelect` 或 `useSelectPopover`，并在 Vite 中通过 `import styles from "@fpl/controls/custom-select.css?inline"` 读取样式文本。普通应用直接使用包根入口即可。
+
+Core 等已有动作区样式的宿主可从 `@fpl/controls/dialogs` 引入 `ConfirmDialog`、`TextInputDialog` 和 `DialogLoadingContext`。这个入口带入弹窗布局，按钮沿用宿主样式，危险操作的确认按钮只显示文字。根入口仍提供动作区样式和删除图标。只需要紧凑面板标签时，使用带局部样式的 `@fpl/controls/compact-panel-tabs`。
 
 页面需要视口约束时，在应用入口显式加载以下样式并挂载一次 `<ViewportBounds />`。组件同步 `--visible-height` 与 `--visible-top`。视口样式会影响页面和弹窗布局，普通控件入口不默认引入。
 

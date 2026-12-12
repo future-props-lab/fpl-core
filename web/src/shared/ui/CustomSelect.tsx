@@ -1,3 +1,3 @@
-import "@shared/ui/custom-select.css";
+import "@fpl/controls/custom-select.css";
 
-export { CustomSelect, type SelectOption } from "./CustomSelectControl";
+export { CustomSelect, type SelectOption } from "@fpl/controls/select";

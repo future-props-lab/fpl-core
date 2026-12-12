@@ -1,4 +1,5 @@
 import "./custom-select.css";
+import "./dialog-actions.css";
 export { CustomColorPicker } from "./CustomColorPicker";
 export { CustomSelect, type SelectOption } from "./CustomSelect";
 export { ConfirmDialog } from "./ConfirmDialog";

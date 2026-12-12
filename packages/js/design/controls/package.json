@@ -10,6 +10,8 @@
     "./workshop-chrome": "./WorkshopAppChrome.tsx",
     "./read-only": "./ReadOnlyPage.tsx",
     "./dialog-focus": "./useDrawerFocus.ts",
+    "./dialogs": "./dialogs.ts",
+    "./compact-panel-tabs": "./CompactPanelTabs.tsx",
     "./select": "./CustomSelect.tsx",
     "./searchable-picker": "./SearchablePickerDialog.tsx",
     "./picker-keyboard": "./pickerKeyboard.ts",

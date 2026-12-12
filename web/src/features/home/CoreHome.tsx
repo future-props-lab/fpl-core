@@ -6,7 +6,7 @@ import { HomeInfrastructure } from "./HomeInfrastructure";
 import { HomeApplicationFolders } from "./HomeApplicationFolders";
 import { useApplications } from "@features/applications/catalog";
 import { HomeHeroPet } from "./HomeHeroPet";
-import { CompactPanelTabs } from "@shared/ui/CompactPanelTabs";
+import { CompactPanelTabs } from "@fpl/controls/compact-panel-tabs";
 import { FlaskConical, History, Folder, Network } from "lucide-react";
 import "./home.css";
 function StandaloneHome({ navigate }: { navigate: (p: string) => void }) {

@@ -2,22 +2,9 @@ import { DialogLoading } from "./DialogLoading";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { RefreshCw, Trash2, TriangleAlert, X } from "lucide-react";
 import { createPortal } from "react-dom";
-import "./confirm-dialog.css";
+import "./confirm-dialog-base.css";
 
-export function ConfirmDialog({
-  open,
-  className = "",
-  title,
-  description,
-  confirmLabel = "确认",
-  cancelLabel = "取消",
-  tone = "danger",
-  pending = false,
-  confirmDisabled = false,
-  onCancel,
-  onConfirm,
-  portalContainer,
-}: {
+type ConfirmDialogProps = {
   open: boolean;
   className?: string;
   title: string;
@@ -30,7 +17,31 @@ export function ConfirmDialog({
   onCancel: () => void;
   onConfirm: () => void | Promise<void>;
   portalContainer?: HTMLElement | null;
-}) {
+};
+
+export function ConfirmDialog(props: ConfirmDialogProps) {
+  return <Confirmation {...props} showDeleteIcon />;
+}
+
+export function PlainConfirmDialog(props: ConfirmDialogProps) {
+  return <Confirmation {...props} showDeleteIcon={false} />;
+}
+
+function Confirmation({
+  open,
+  className = "",
+  title,
+  description,
+  confirmLabel = "确认",
+  cancelLabel = "取消",
+  tone = "danger",
+  pending = false,
+  confirmDisabled = false,
+  onCancel,
+  onConfirm,
+  portalContainer,
+  showDeleteIcon,
+}: ConfirmDialogProps & { showDeleteIcon: boolean }) {
   const titleId = useId();
   const descriptionId = useId();
   const confirmButton = useRef<HTMLButtonElement>(null);
@@ -149,7 +160,8 @@ export function ConfirmDialog({
             disabled={pending || confirmDisabled}
             onClick={() => void onConfirm()}
           >
-            {!pending &&
+            {showDeleteIcon &&
+            !pending &&
             tone === "danger" &&
             /删除|移除|清空|清除/.test(confirmLabel) ? (
               <Trash2 aria-hidden />
