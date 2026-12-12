@@ -67,3 +67,22 @@ export function Conversations({ ports, ...options }: Props) {
 从 `@fpl/assistant-runtime/source-host` 导入 `createSourceHost`，在模块级绑定 `useBridge`、`elementReference`、`workshopProjects` 和 `refreshProject`。这个入口随包加载样式，并通过 `@fpl/navigation` 监听已完成的导航。每个账号使用独立的桥接实例，工坊负责权限、当前编辑器和项目刷新。
 
 默认页面选取只读取数字和范围输入的控件值，文本、密码和多行输入不采集内容。编辑器显式组装的引用及选区由应用筛选。跨项目、导航、切换账号及卸载会清理页面提示并使在途定位和刷新结果失效。演示工坊的 `web/tests/shared-source-host.test.tsx` 验证这些交互及监听注销。
+
+## 角色展示
+
+在工坊的 `web/src/features/amadeus/Avatar.tsx` 里从 `@fpl/assistant-runtime/avatar` 导入 `createAssistantAvatar`，在模块顶层绑定一次，再把返回的组件传给 `AssistantWindow` 的 `Avatar` 插槽。此子入口需要 `@fpl/live2d-pose` 和 PixiJS 8。公共包只导入 Pixi 类型，工坊提供应用实例、纹理加载、网格和静态绘制函数。普通会话入口不加载这套展示代码。
+
+工坊指定内置包、头像海报和舞台海报的地址，注入图片组件，并在 `readPackage(url, signal)` 中按本应用的凭据策略读取和解压文件。工厂校验清单、七种状态绑定和所需纹理。相同地址在同一工厂中共享读取，最后一个使用者离开时取消未完成的读取。成功的模型按原有方式在该工厂内按地址缓存，只用于各宿主的程序资源。解析中途失败会撤销已建立的临时地址，下次挂载可以重试。
+
+切换资源、镜头或减少动画偏好会释放原有画布、观察器和帧循环。仅切换角色状态继续复用当前画布。减少动画时，内置待命头像直接使用海报，其他状态使用静态姿态。模型不可用时保留海报，海报也不可用时显示占位图标。角色的可访问名称始终包含当前状态。演示工坊 `web/tests/avatar.test.tsx` 使用合成模型验证生命周期，Galgame 工坊 `web/e2e/assistant-window.pw.ts` 验证窗口键盘操作和资源缺失时的展示。
+
+### 在纯 JavaScript 入口中使用 Vite
+
+头像入口发布 TSX 源码，需要支持 TSX 的构建器。六个工坊已使用 Vite 的 React 插件，沿用现有配置即可。在没有 React 插件的极简 JavaScript 应用中，Vite 7.3.8 开发服务器冷启动时可能漏掉 `file:` 包间接使用的 CommonJS 依赖，出现找不到 `jsx` 或 `createPortal` 命名导出的错误。可在应用入口显式导入这两个模块，让 Vite 将其纳入依赖预构建。
+
+```js
+import "react/jsx-runtime";
+import "react-dom";
+```
+
+已在独立应用中验证上述开发方式。生产构建无需为此添加这两行导入，开发和生产均无需设置全局 `React`。

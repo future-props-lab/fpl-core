@@ -1,9 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { createLoadingScene } from "@fpl/loading";
 import { programAsset, brandMotionEnabled } from "@platform/programAsset";
-import { LoadingCharacter } from "./LoadingCharacter";
-import "./loading-scene.css";
+import "@fpl/loading/styles.css";
 
-const ART = () => programAsset("/brand/loading/");
 const PROPS = [
   "phonewave",
   "pocket-watch",
@@ -15,125 +13,17 @@ const PROPS = [
   "time-machine",
 ];
 
-/** Decorative only: callers own request state, task progress and announcements. */
-export function LoadingScene({
-  variant = "inline",
-  active = true,
-  paused = false,
-}: {
-  variant?: "page" | "region" | "inline";
-  active?: boolean;
-  paused?: boolean;
-}) {
-  const root = useRef<HTMLSpanElement>(null);
-  const [inView, setInView] = useState(
-    () => typeof IntersectionObserver === "undefined",
-  );
-  const [hidden, setHidden] = useState(() => document.hidden);
-  useEffect(() => {
-    const changed = () => setHidden(document.hidden);
-    document.addEventListener("visibilitychange", changed);
-    return () => document.removeEventListener("visibilitychange", changed);
-  }, []);
-  useEffect(() => {
-    if (!root.current || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { rootMargin: "64px" },
-    );
-    observer.observe(root.current);
-    return () => observer.disconnect();
-  }, []);
-  const props = variant === "inline" ? [] : PROPS;
-  if (!brandMotionEnabled())
-    return (
-      <span
-        ref={root}
-        className={`fpl-loading-scene fpl-loading-scene--${variant}`}
-        aria-hidden="true"
-      >
-        <svg viewBox="0 0 100 100" width="100%" height="100%">
-          <circle
-            cx="50"
-            cy="50"
-            r="32"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            opacity=".2"
-          />
-          <circle
-            cx="50"
-            cy="50"
-            r="18"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeDasharray="60 54"
-          />
-        </svg>
-      </span>
-    );
-  return (
-    <span
-      ref={root}
-      className={`fpl-loading-scene fpl-loading-scene--${variant}`}
-      aria-hidden="true"
-      data-paused={!active || paused || hidden || !inView}
-    >
-      {variant !== "inline" ? (
-        <>
-          <span className="fpl-loading-halo" />
-          <span className="fpl-loading-radar" />
-        </>
-      ) : null}
-      <svg className="fpl-loading-dial" viewBox="0 0 320 320" fill="none">
-        <use
-          className="fpl-dial-base"
-          href={`${ART()}loading-dial.svg#${variant === "inline" ? "compact" : "base"}`}
-        />
-        <g className="fpl-dial-sweep">
-          <use href={`${ART()}loading-dial.svg#sweep`} />
-        </g>
-        {variant !== "inline" ? (
-          <>
-            <g className="fpl-dial-tracers">
-              <use href={`${ART()}loading-dial.svg#tracers`} />
-            </g>
-            <g className="fpl-dial-comet">
-              <use href={`${ART()}loading-dial.svg#comet`} />
-            </g>
-            <g className="fpl-dial-energy">
-              <use href={`${ART()}loading-dial.svg#energy`} />
-            </g>
-            <g className="fpl-dial-particles">
-              <use href={`${ART()}loading-dial.svg#particles`} />
-            </g>
-            <use
-              className="fpl-dial-scan"
-              href={`${ART()}loading-dial.svg#scan`}
-            />
-            <use
-              className="fpl-dial-speed"
-              href={`${ART()}loading-dial.svg#speed`}
-            />
-          </>
-        ) : null}
-      </svg>
-      <span className="fpl-scene-runner">
-        <LoadingCharacter active={active} paused={paused || !inView} />
-      </span>
-      {props.map((name) => (
-        <span className={`fpl-scene-prop fpl-scene-prop--${name}`} key={name}>
-          <img
-            src={`${ART()}${name}.webp`}
-            alt=""
-            width={256}
-            height={256}
-            decoding="async"
-          />
-        </span>
-      ))}
-    </span>
-  );
-}
+export const LoadingScene = createLoadingScene({
+  fallback: "double",
+  getArtwork() {
+    if (!brandMotionEnabled()) return;
+    const root = programAsset("/brand/loading/");
+    return {
+      dial: `${root}loading-dial.svg`,
+      poster: `${root}kurisu-run.png`,
+      webpPoster: `${root}kurisu-run.webp`,
+      animation: `${root}kurisu-run.webm`,
+      props: PROPS.map((name) => ({ name, src: `${root}${name}.webp` })),
+    };
+  },
+});

@@ -5,7 +5,8 @@
   "exports": {
     ".": "./index.ts",
     "./source-host": "./SourceHost.ts",
-    "./project-picker": "./ProjectPicker.tsx"
+    "./project-picker": "./ProjectPicker.tsx",
+    "./avatar": "./Avatar.tsx"
   },
   "files": [
     "*.ts",
@@ -21,7 +22,9 @@
     "@radix-ui/react-dialog": "^1.1.23",
     "@tanstack/react-query": "^5.83.0",
     "lucide-react": "^1.28.0",
-    "@fpl/navigation": "^0.1.0"
+    "@fpl/navigation": "^0.1.0",
+    "@fpl/live2d-pose": "^0.1.0",
+    "pixi.js": "^8.21.0"
   },
   "devDependencies": {
     "react": "^19",
@@ -31,7 +34,9 @@
     "@radix-ui/react-dialog": "^1.1.23",
     "@tanstack/react-query": "^5.83.0",
     "lucide-react": "^1.28.0",
-    "@fpl/navigation": "workspace:*"
+    "@fpl/navigation": "workspace:*",
+    "@fpl/live2d-pose": "workspace:*",
+    "pixi.js": "^8.21.0"
   },
   "peerDependenciesMeta": {
     "@radix-ui/react-dialog": {
@@ -44,6 +49,12 @@
       "optional": true
     },
     "@fpl/navigation": {
+      "optional": true
+    },
+    "@fpl/live2d-pose": {
+      "optional": true
+    },
+    "pixi.js": {
       "optional": true
     }
   }

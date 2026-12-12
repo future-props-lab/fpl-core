@@ -1,0 +1,26 @@
+{
+  "name": "@fpl/loading",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./boot": "./boot.ts",
+    "./styles.css": "./styles.css"
+  },
+  "files": ["*.ts", "*.tsx", "*.css"],
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "peerDependencies": {
+    "@fpl/transfer": "^0.1.0",
+    "react": "^19"
+  },
+  "peerDependenciesMeta": {
+    "@fpl/transfer": { "optional": true },
+    "react": { "optional": true }
+  },
+  "devDependencies": {
+    "@fpl/transfer": "workspace:*",
+    "@types/react": "^19.1.0",
+    "react": "^19.1.0",
+    "typescript": "^5.9.0"
+  }
+}

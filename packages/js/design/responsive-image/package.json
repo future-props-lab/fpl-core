@@ -1,0 +1,19 @@
+{
+  "name": "@fpl/responsive-image",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./sources": "./sources.ts",
+    "./workshop-variants": "./imageVariants.ts"
+  },
+  "files": ["*.ts", "*.tsx", "*.css"],
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "peerDependencies": { "react": "^19" },
+  "peerDependenciesMeta": { "react": { "optional": true } },
+  "devDependencies": {
+    "react": "^19",
+    "@types/react": "^19.1.0",
+    "typescript": "^5.9.0"
+  }
+}

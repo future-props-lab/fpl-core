@@ -1,25 +1,38 @@
+/** @jsxRuntime automatic */
 import { useEffect, useRef, useState } from "react";
 
-import { programAsset, brandMotionEnabled } from "@platform/programAsset";
+export type CharacterArt = {
+  poster: string;
+  webpPoster?: string;
+  animation?: string;
+};
 
-const POSTER = () => programAsset("/brand/loading/kurisu-run.png");
-const WEBP_POSTER = () => programAsset("/brand/loading/kurisu-run.webp");
-const ANIMATION = () => programAsset("/brand/loading/kurisu-run.webm");
+type PosterProps = { art: CharacterArt; onMissing: () => void };
 const MOTION_PREFERENCE = "(prefers-reduced-motion: reduce)";
 
-function CharacterPoster() {
+function CharacterPoster({ art, onMissing }: PosterProps) {
+  const [fallback, setFallback] = useState(false);
+  const webp = fallback ? undefined : art.webpPoster;
   return (
     <picture>
-      <source srcSet={WEBP_POSTER()} type="image/webp" />
-      <img src={POSTER()} alt="" width={150} height={192} />
+      {webp && <source srcSet={webp} type="image/webp" />}
+      <img
+        src={art.poster}
+        onError={() => (webp ? setFallback(true) : onMissing())}
+        alt=""
+        width={150}
+        height={192}
+      />
     </picture>
   );
 }
 
 function AnimatedCharacter({
+  art,
+  onMissing,
   onFailure,
   paused,
-}: {
+}: PosterProps & {
   onFailure: (failed: boolean) => void;
   paused: boolean;
 }) {
@@ -58,11 +71,11 @@ function AnimatedCharacter({
       aria-hidden="true"
       data-playing={playing}
     >
-      <CharacterPoster />
+      <CharacterPoster art={art} onMissing={onMissing} />
       <video
         ref={videoRef}
-        src={ANIMATION()}
-        poster={WEBP_POSTER()}
+        src={art.animation}
+        poster={art.webpPoster ?? art.poster}
         width={150}
         height={192}
         muted
@@ -80,9 +93,11 @@ function AnimatedCharacter({
 
 /** Decorative loading art; request and task state remain with the caller. */
 export function LoadingCharacter({
+  art,
+  onMissing,
   active,
   paused = false,
-}: {
+}: PosterProps & {
   active: boolean;
   paused?: boolean;
 }) {
@@ -98,12 +113,16 @@ export function LoadingCharacter({
     return () => preference.removeEventListener("change", changed);
   }, []);
 
-  if (!brandMotionEnabled()) return <span className="fpl-loading-character" aria-hidden="true"><img src={programAsset("/brand/icon.webp")} width={96} height={96} alt="" /></span>;
-  return active && !reduced && !failed ? (
-    <AnimatedCharacter onFailure={setFailed} paused={paused} />
+  return active && art.animation && !reduced && !failed ? (
+    <AnimatedCharacter
+      art={art}
+      onMissing={onMissing}
+      onFailure={setFailed}
+      paused={paused}
+    />
   ) : (
     <span className="fpl-loading-character" aria-hidden="true">
-      <CharacterPoster />
+      <CharacterPoster art={art} onMissing={onMissing} />
     </span>
   );
 }
