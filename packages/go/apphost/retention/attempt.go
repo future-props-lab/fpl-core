@@ -11,6 +11,22 @@ import (
 	"github.com/google/uuid"
 )
 
+// PrepareNew owns a fresh request ID. If preparation fails before the caller
+// can start its business transaction, release only this unused attempt.
+// Operations that carry a stable retry ID use Prepare or PrepareAttempt.
+func (s *Source) PrepareNew(ctx context.Context, owner string, change assets.ReferenceChange) (Prepared, error) {
+	if change.RequestID != "" {
+		return Prepared{}, fault.New(422, "invalid_reference_change", "独立素材准备不能复用已有请求编号")
+	}
+	change.RequestID = uuid.NewString()
+	prepared, err := s.Prepare(ctx, owner, change)
+	if err != nil {
+		s.AbortOnError(err, prepared)
+		return Prepared{}, err
+	}
+	return prepared, nil
+}
+
 // PrepareAttempt keeps every outcome immutable. An explicit retry may use a new
 // asset preparation only after the source durably aborted the preceding attempt
 // and delivered that abort. An uncertain or committed attempt never advances.

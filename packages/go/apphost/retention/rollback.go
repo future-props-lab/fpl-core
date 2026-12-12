@@ -20,11 +20,27 @@ func (s *Source) AbortOnError(cause error, prepared ...Prepared) {
 	if cause == nil || errors.As(cause, &unknown) {
 		return
 	}
+	s.AbortUnused(prepared...)
+}
+
+// AbortUnused releases preparations that are known not to have joined a
+// committed business transaction, including when an existing result wins.
+// Use AbortOnError for a transaction error that may wrap a CommitError.
+func (s *Source) AbortUnused(prepared ...Prepared) {
 	for _, p := range prepared {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		if s.AbortAfterRollback(ctx, p) == nil {
-			_ = s.Deliver(ctx, p.Owner, p.RequestID)
+		if p.Owner == "" || p.RequestID == "" || p.Digest == "" {
+			continue
 		}
-		cancel()
+		s.abortUnused(p)
+	}
+}
+
+func (s *Source) abortUnused(p Prepared) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if deliver, err := s.abortLocked(ctx, p); err == nil && deliver {
+		_ = s.deliverLocked(ctx, p.Owner, p.RequestID)
 	}
 }

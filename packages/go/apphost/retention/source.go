@@ -6,13 +6,13 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"regexp"
 	"sync"
 	"time"
 
 	"github.com/future-props-lab/fpl-core/packages/go/apphost/assets"
+	"github.com/future-props-lab/fpl-core/packages/go/apphost/internal/dbwrite"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
@@ -93,9 +93,12 @@ func (s *Source) parse(raw json.RawMessage) (assets.ReferenceChange, error) {
 func stamp() string {
 	return time.Now().UTC().Truncate(time.Microsecond).Format("2006-01-02 15:04:05.000000")
 }
-func (s *Source) load(ctx context.Context, q interface {
+
+type rowQuery interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
-}, owner, request string) (pending, error) {
+}
+
+func (s *Source) load(ctx context.Context, q rowQuery, owner, request string) (pending, error) {
 	var row pending
 	var body string
 	err := q.QueryRowContext(ctx, "SELECT owner_user_id,request_id,change_sha256,\"change\",state,asset_intent_id,resource_revision,deleted FROM "+s.table+" WHERE owner_user_id=? AND request_id=?", owner, request).Scan(&row.Owner, &row.RequestID, &row.Digest, &body, &row.State, &row.Intent, &row.Revision, &row.Deleted)
@@ -143,8 +146,7 @@ func (s *Source) prepareLocked(ctx context.Context, owner string, change assets.
 			return err
 		}
 		now := stamp()
-		_, err = tx.ExecContext(ctx, "INSERT INTO "+s.table+"(owner_user_id,request_id,change_sha256,\"change\",authority,state,deleted,created_at,updated_at) VALUES(?,?,?,?,'local-go-retention-v1','preparing',0,?,?)", owner, canonical.RequestID, digest, string(raw), now, now)
-		return err
+		return dbwrite.RequireReference(tx.ExecContext(ctx, "INSERT INTO "+s.table+"(owner_user_id,request_id,change_sha256,\"change\",authority,state,deleted,created_at,updated_at) VALUES(?,?,?,?,'local-go-retention-v1','preparing',0,?,?)", owner, canonical.RequestID, digest, string(raw), now, now))
 	})
 	if err != nil {
 		return result, err
@@ -202,8 +204,7 @@ func (s *Source) prepareLocked(ctx context.Context, owner string, change assets.
 		if row.Digest != digest || (row.State != "preparing" && row.State != "prepared") {
 			return fault.New(409, "retention_outcome_conflict", "引用修改结果已经确定")
 		}
-		_, err = tx.ExecContext(ctx, "UPDATE "+s.table+" SET asset_intent_id=?,state='prepared',updated_at=? WHERE owner_user_id=? AND request_id=? AND change_sha256=? AND state IN ('preparing','prepared')", receipt.IntentID, stamp(), owner, canonical.RequestID, digest)
-		return err
+		return dbwrite.RequireReference(tx.ExecContext(ctx, "UPDATE "+s.table+" SET asset_intent_id=?,state='prepared',updated_at=? WHERE owner_user_id=? AND request_id=? AND change_sha256=? AND state IN ('preparing','prepared')", receipt.IntentID, stamp(), owner, canonical.RequestID, digest))
 	})
 	if err != nil {
 		return result, err
@@ -245,26 +246,43 @@ func (s *Source) Record(ctx context.Context, tx *sql.Tx, p Prepared, revision in
 		return fault.New(409, "retention_outcome_conflict", "引用修改结果已经确定")
 	}
 	r, err := tx.ExecContext(ctx, "UPDATE "+s.table+" SET state='commit',resource_revision=?,deleted=?,updated_at=? WHERE owner_user_id=? AND request_id=? AND change_sha256=? AND state='prepared'", revision, deleted, stamp(), p.Owner, p.RequestID, p.Digest)
-	if err != nil {
-		return err
-	}
-	n, err := r.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if n != 1 {
-		return fault.New(409, "retention_outcome_conflict", "引用修改结果已经确定")
-	}
-	return nil
+	return dbwrite.RequireOne(r, err, fault.New(409, "retention_outcome_conflict", "引用修改结果已经确定"))
 }
 
 // AbortAfterRollback may be called only after a confirmed source rollback, never after a CommitError.
 func (s *Source) AbortAfterRollback(ctx context.Context, p Prepared) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	_, err := s.db.ExecContext(ctx, "UPDATE "+s.table+" SET state='abort',updated_at=? WHERE owner_user_id=? AND request_id=? AND change_sha256=? AND state IN ('preparing','prepared')", stamp(), p.Owner, p.RequestID, p.Digest)
+	_, err := s.abortLocked(ctx, p)
 	return err
 }
+
+// Report whether this exact attempt has a durable abort to deliver. In
+// particular, stale cleanup must not dispatch another attempt's commit.
+func (s *Source) abortLocked(ctx context.Context, p Prepared) (bool, error) {
+	var deliver bool
+	err := sqlite.Transaction(ctx, s.db, func(tx *sql.Tx) error {
+		row, err := s.load(ctx, tx, p.Owner, p.RequestID)
+		if err == sql.ErrNoRows {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		// Never change the outcome of a different or already settled attempt.
+		if row.Digest != p.Digest {
+			return nil
+		}
+		if row.State != "preparing" && row.State != "prepared" {
+			deliver = row.State == "abort"
+			return nil
+		}
+		deliver = true
+		return dbwrite.RequireReference(tx.ExecContext(ctx, "UPDATE "+s.table+" SET state='abort',updated_at=? WHERE owner_user_id=? AND request_id=? AND change_sha256=? AND state IN ('preparing','prepared')", stamp(), p.Owner, p.RequestID, p.Digest))
+	})
+	return deliver && err == nil, err
+}
+
 func (s *Source) deliverLocked(ctx context.Context, owner, request string) error {
 	row, err := s.load(ctx, s.db, owner, request)
 	if err == sql.ErrNoRows {
@@ -326,8 +344,7 @@ func (s *Source) deliverLocked(ctx context.Context, owner, request string) error
 	if identity != "" {
 		storedIdentity = identity
 	}
-	_, err = s.db.ExecContext(ctx, "UPDATE "+s.table+" SET state='delivered',asset_intent_id=?,delivered_result=?,updated_at=? WHERE owner_user_id=? AND request_id=? AND state=?", storedIdentity, string(raw), stamp(), owner, request, row.State)
-	return err
+	return dbwrite.RequireReference(s.db.ExecContext(ctx, "UPDATE "+s.table+" SET state='delivered',asset_intent_id=?,delivered_result=?,updated_at=? WHERE owner_user_id=? AND request_id=? AND state=?", storedIdentity, string(raw), stamp(), owner, request, row.State))
 }
 func (s *Source) Deliver(ctx context.Context, owner, request string) error {
 	s.mu.Lock()
@@ -343,36 +360,6 @@ func (s *Source) RecoverExclusive(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, "UPDATE "+s.table+" SET state='abort',updated_at=? WHERE state IN ('preparing','prepared')", stamp())
 	return err
 }
-func (s *Source) ResumePending(ctx context.Context) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	rows, err := s.db.QueryContext(ctx, "SELECT owner_user_id,request_id FROM "+s.table+" WHERE state IN ('commit','abort') ORDER BY created_at,request_id LIMIT 100")
-	if err != nil {
-		return err
-	}
-	keys := [][2]string{}
-	for rows.Next() {
-		var key [2]string
-		if err := rows.Scan(&key[0], &key[1]); err != nil {
-			rows.Close()
-			return err
-		}
-		keys = append(keys, key)
-	}
-	err = rows.Err()
-	rows.Close()
-	if err != nil {
-		return err
-	}
-	var result error
-	for _, key := range keys {
-		if err := s.deliverLocked(ctx, key[0], key[1]); err != nil {
-			result = errors.Join(result, err)
-		}
-	}
-	return result
-}
-
 func (s *Source) preparedReceipt(prepared Prepared, receipt assets.ReferenceReceipt) (Prepared, error) {
 	if len(prepared.Change.ProviderFields) > 0 {
 		probe := prepared.Change

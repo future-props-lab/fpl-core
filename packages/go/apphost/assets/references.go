@@ -12,6 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/future-props-lab/fpl-core/packages/go/apphost/internal/dbwrite"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
@@ -278,7 +279,7 @@ func (s *Store) prepareReferences(ctx context.Context, owner, service string, ch
 				return referenceError("reference_projection_required", "请先导入或核验已保存资源的引用")
 			}
 			set = refSet{ID: uuid.NewString(), ResourceRevision: -1}
-			if _, err := tx.ExecContext(ctx, "INSERT INTO asset_reference_sets(id,owner_user_id,service_id,resource_kind,resource_id,resource_revision,revision,deleted,updated_at) VALUES(?,?,?,?,?,-1,0,0,?)", set.ID, owner, service, change.Kind, change.ResourceID, refTime()); err != nil {
+			if err := dbwrite.RequireReference(tx.ExecContext(ctx, "INSERT INTO asset_reference_sets(id,owner_user_id,service_id,resource_kind,resource_id,resource_revision,revision,deleted,updated_at) VALUES(?,?,?,?,?,-1,0,0,?)", set.ID, owner, service, change.Kind, change.ResourceID, refTime())); err != nil {
 				return err
 			}
 		} else if err != nil {
@@ -372,14 +373,14 @@ func (s *Store) prepareReferences(ctx context.Context, owner, service string, ch
 			return err
 		}
 		now := refTime()
-		if _, err := tx.ExecContext(ctx, "UPDATE asset_reference_sets SET revision=?,updated_at=? WHERE id=? AND owner_user_id=?", set.Revision, now, set.ID, owner); err != nil {
+		if err := dbwrite.RequireReference(tx.ExecContext(ctx, "UPDATE asset_reference_sets SET revision=?,updated_at=? WHERE id=? AND owner_user_id=?", set.Revision, now, set.ID, owner)); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, "INSERT INTO asset_reference_intents(id,owner_user_id,service_id,request_id,reference_set_id,expected_resource_revision,payload_sha256,state,prepared_result,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'prepared',?,?,?)", result.IntentID, owner, service, change.RequestID, set.ID, change.Expected, digest, string(encoded), now, now); err != nil {
+		if err := dbwrite.RequireReference(tx.ExecContext(ctx, "INSERT INTO asset_reference_intents(id,owner_user_id,service_id,request_id,reference_set_id,expected_resource_revision,payload_sha256,state,prepared_result,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'prepared',?,?,?)", result.IntentID, owner, service, change.RequestID, set.ID, change.Expected, digest, string(encoded), now, now)); err != nil {
 			return err
 		}
 		for _, id := range available {
-			if _, err := tx.ExecContext(ctx, "INSERT INTO asset_prepared_pins(intent_id,asset_id,owner_user_id) VALUES(?,?,?)", result.IntentID, id, owner); err != nil {
+			if err := dbwrite.RequireReference(tx.ExecContext(ctx, "INSERT INTO asset_prepared_pins(intent_id,asset_id,owner_user_id) VALUES(?,?,?)", result.IntentID, id, owner)); err != nil {
 				return err
 			}
 		}
@@ -579,7 +580,7 @@ func (s *Store) CommitReferences(ctx context.Context, owner, service, id string,
 				return err
 			}
 			for _, asset := range desired {
-				if _, err := tx.ExecContext(ctx, "INSERT INTO asset_reference_pins(reference_set_id,asset_id,owner_user_id) VALUES(?,?,?)", set.ID, asset, owner); err != nil {
+				if err := dbwrite.RequireReference(tx.ExecContext(ctx, "INSERT INTO asset_reference_pins(reference_set_id,asset_id,owner_user_id) VALUES(?,?,?)", set.ID, asset, owner)); err != nil {
 					return err
 				}
 			}
@@ -603,11 +604,10 @@ func (s *Store) CommitReferences(ctx context.Context, owner, service, id string,
 			return err
 		}
 		now := refTime()
-		if _, err := tx.ExecContext(ctx, "UPDATE asset_reference_sets SET resource_revision=?,revision=?,deleted=?,updated_at=? WHERE owner_user_id=? AND id=?", set.ResourceRevision, set.Revision, set.Deleted, now, owner, set.ID); err != nil {
+		if err := dbwrite.RequireReference(tx.ExecContext(ctx, "UPDATE asset_reference_sets SET resource_revision=?,revision=?,deleted=?,updated_at=? WHERE owner_user_id=? AND id=?", set.ResourceRevision, set.Revision, set.Deleted, now, owner, set.ID)); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, "UPDATE asset_reference_intents SET state=?,committed_revision=?,committed_deleted=?,committed_result=?,updated_at=? WHERE owner_user_id=? AND service_id=? AND id=?", state, revision, deleted, string(raw), now, owner, service, id)
-		return err
+		return dbwrite.RequireReference(tx.ExecContext(ctx, "UPDATE asset_reference_intents SET state=?,committed_revision=?,committed_deleted=?,committed_result=?,updated_at=? WHERE owner_user_id=? AND service_id=? AND id=?", state, revision, deleted, string(raw), now, owner, service, id))
 	})
 	return result, err
 }
@@ -642,11 +642,10 @@ func (s *Store) AbortReferences(ctx context.Context, owner, service, id string) 
 			return err
 		}
 		now := refTime()
-		if _, err := tx.ExecContext(ctx, "UPDATE asset_reference_sets SET revision=?,updated_at=? WHERE owner_user_id=? AND id=?", set.Revision, now, owner, set.ID); err != nil {
+		if err := dbwrite.RequireReference(tx.ExecContext(ctx, "UPDATE asset_reference_sets SET revision=?,updated_at=? WHERE owner_user_id=? AND id=?", set.Revision, now, owner, set.ID)); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, "UPDATE asset_reference_intents SET state=?,aborted_result=?,updated_at=? WHERE owner_user_id=? AND service_id=? AND id=?", state, string(raw), now, owner, service, id)
-		return err
+		return dbwrite.RequireReference(tx.ExecContext(ctx, "UPDATE asset_reference_intents SET state=?,aborted_result=?,updated_at=? WHERE owner_user_id=? AND service_id=? AND id=?", state, string(raw), now, owner, service, id))
 	})
 	return result, err
 }
