@@ -45,7 +45,11 @@ test.beforeAll(async () => {
         <TextInputDialog open={dialog==="text"} label="Name" title="Edit" onCancel={close}
           onConfirm={text=>{setName(text);close()}} />
         {dialog==="drawer" && <section {...backdrop} ref={drawer}>
-          <button>First</button><button>Last</button>
+          {location.search === "?media" ? <>
+            <select disabled aria-label="unavailable"><option>unavailable</option></select>
+            <select aria-label="asset"><option>sample</option></select>
+            <button>Middle</button><audio controls/><video controls/>
+          </> : <><button>First</button><button>Last</button></>}
         </section>}
         <output>{[choice,color,name].join("/")}</output>
       </DialogLoadingContext>;
@@ -126,6 +130,24 @@ test("drawer cycles focus, ignores clicks inside and restores the opener", async
   await expect(page.getByRole("button", { name: "Last" })).toBeFocused();
   await first.click();
   await expect(first).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
+
+test("a drawer keeps native selectors and media controls in its focus order", async ({
+  page,
+}) => {
+  await page.goto(fixture.url + "?media");
+  const trigger = page.getByRole("button", { name: "Drawer" });
+  await trigger.click();
+  const first = page.getByRole("combobox", { name: "asset" });
+  await expect(first).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.locator("video")).toBeFocused();
+  await page.evaluate(() => document.querySelector("video")!.remove());
+  await first.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.locator("audio")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
 });

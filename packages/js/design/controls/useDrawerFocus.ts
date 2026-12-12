@@ -18,23 +18,24 @@ export function useDrawerFocus<T extends HTMLElement = HTMLElement>(
   useEffect(() => {
     const element = root.current;
     if (!active || !element) return;
-    const media = window.matchMedia("(max-width: 1200px)");
+    const media = compactOnly ? window.matchMedia("(max-width: 1200px)") : null;
     const previousRole = element.getAttribute("role");
     const previousModal = element.getAttribute("aria-modal");
     let release: (() => void) | undefined;
     const update = () => {
       release?.();
       release = undefined;
-      if (compactOnly && !media.matches) return;
+      if (media && !media.matches) return;
       element.setAttribute("role", "dialog");
       element.setAttribute("aria-modal", "true");
       const controls = () =>
         Array.from(
           element.querySelectorAll<HTMLElement>(
-            'button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),[tabindex="0"]',
+            'button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),select:not(:disabled),audio[controls],video[controls],[tabindex="0"]',
           ),
         ).filter(
           (item) =>
+            !item.matches(':disabled,[tabindex="-1"]') &&
             item.getClientRects().length &&
             getComputedStyle(item).visibility !== "hidden",
         );
@@ -83,10 +84,10 @@ export function useDrawerFocus<T extends HTMLElement = HTMLElement>(
       };
     };
     update();
-    if (compactOnly) media.addEventListener("change", update);
+    media?.addEventListener("change", update);
     const previous = opener.current;
     return () => {
-      if (compactOnly) media.removeEventListener("change", update);
+      media?.removeEventListener("change", update);
       release?.();
       if (previous?.isConnected) previous.focus();
     };

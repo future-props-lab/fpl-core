@@ -2,17 +2,39 @@
   "name": "@fpl/project-library",
   "version": "0.1.0",
   "type": "module",
-  "exports": { ".": "./index.ts" },
-  "files": ["*.ts", "*.tsx", "*.css"],
-  "scripts": { "typecheck": "tsc --noEmit" },
+  "exports": {
+    ".": "./index.ts",
+    "./management": "./management.ts",
+    "./collection": "./collection.ts"
+  },
+  "files": [
+    "*.ts",
+    "*.tsx",
+    "*.css"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
   "peerDependencies": {
     "@tanstack/react-query": "^5.83.0",
-    "react": "^19"
+    "react": "^19",
+    "@fpl/controls": "^0.1.0",
+    "lucide-react": "^1.28.0"
   },
   "devDependencies": {
     "@tanstack/react-query": "^5.83.0",
     "@types/react": "^19.1.0",
     "react": "^19.1.0",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "@fpl/controls": "workspace:*",
+    "lucide-react": "^1.28.0"
+  },
+  "peerDependenciesMeta": {
+    "@fpl/controls": {
+      "optional": true
+    },
+    "lucide-react": {
+      "optional": true
+    }
   }
 }
