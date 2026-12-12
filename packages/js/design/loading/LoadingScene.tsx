@@ -11,6 +11,26 @@ export type LoadingArtwork = CharacterArt & {
   props?: readonly { name: string; src: string }[];
 };
 
+/** The caller selects a local artwork directory, including its trailing slash. */
+export function workshopArtwork(root: string): LoadingArtwork {
+  return {
+    dial: root + "loading-dial.svg",
+    poster: root + "kurisu-run.png",
+    webpPoster: root + "kurisu-run.webp",
+    animation: root + "kurisu-run.webm",
+    props: [
+      "phonewave",
+      "pocket-watch",
+      "metal-upa",
+      "divergence-meter",
+      "flip-phone",
+      "gel-banana",
+      "dr-pepper",
+      "time-machine",
+    ].map((name) => ({ name, src: root + name + ".webp" })),
+  };
+}
+
 /** Decorative only: callers own request state, task progress and announcements. */
 function BrandedLoadingScene({
   art,

@@ -1,5 +1,6 @@
 export {
   createLoadingScene,
+  workshopArtwork,
   type LoadingArtwork,
   type SceneProps,
 } from "./LoadingScene";

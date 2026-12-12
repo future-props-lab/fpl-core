@@ -1,4 +1,25 @@
 export type ImageSize = 128 | 320 | 640 | 1280;
+
+/** Standard builds ship one SVG. Only local builds contain marks and cutouts. */
+export function workshopAssets(
+  application: string,
+  base: string,
+  localBrandEnabled: boolean,
+) {
+  const programAsset = (path: string) => base + path.replace(/^\//, "");
+  const icon = programAsset("app-icon.svg");
+  return {
+    programAsset,
+    localBrandEnabled,
+    brandAsset: localBrandEnabled
+      ? programAsset(`brand/${application}-mark.png`)
+      : icon,
+    cutoutAsset: localBrandEnabled
+      ? programAsset(`brand/${application}-mark-cutout.png`)
+      : icon,
+  };
+}
+
 export type ImageOptions = {
   base: string;
   programAsset: (path: string) => string;

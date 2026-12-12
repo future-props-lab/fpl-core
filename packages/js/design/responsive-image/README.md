@@ -13,6 +13,8 @@ const preview = imagePreviewSource("/v1/files/example/content", 320);
 
 ## 在宿主装配
 
+工坊用 `@fpl/responsive-image/sources` 的 `workshopAssets(application, base, localBrandEnabled)` 统一选取应用图标。`application` 是工坊目录名，`base` 使用带末尾斜杠的资源前缀。通用包的 `brandAsset` 与 `cutoutAsset` 均使用随包的 `app-icon.svg`。本机品牌包才选取 PNG 和对应缩略图，仅在提供透明图的编辑器使用 `cutoutAsset`。
+
 在模块顶层绑定应用的资源地址和预览能力。需要预览的应用再传入认证读取和加载组件。
 
 ```tsx

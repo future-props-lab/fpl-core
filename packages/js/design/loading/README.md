@@ -31,6 +31,10 @@ export function FileProgress({ loaded, total }: { loaded: number; total: number 
 
 在首屏 CSS 开头使用 `@import "@fpl/loading/styles.css";`。若宿主 HTML 已经提供 `.fpl-boot-loading .fpl-loading-scene` 和视频元素，可从 `@fpl/loading/boot` 单独导入 `startBootLoading`。该入口只使用 DOM，按页面自身的 data 属性读取资源。调用返回的清理函数移除计时器和事件监听。普通无品牌首屏没有视频时不会请求媒体。
 
+工坊使用同一入口的 `startWorkshop({loadCore, loadWorkshop, icon, rootPath})`。宿主提供两个动态导入函数，启动时只请求当前路由对应的入口。可选的 `rootPath` 仅重写根路径，保留查询参数和片段。未传入 `icon` 时保留 HTML 原有图标。导入失败会清理首屏场景并提供手动重新加载按钮。
+
+本机品牌包的场景可在 `getArtwork()` 中返回 `workshopArtwork(programAsset("/brand/loading/"))`。由宿主先检查品牌开关，嵌入式 Core 在每次渲染时读取当前应用的素材前缀。
+
 ## 验证
 
 在 Core 仓库执行 `pnpm --filter @fpl/loading typecheck` 和 `node --test tests/loading-boot.test.mjs`。使用 `pnpm --dir web exec playwright test e2e/loading.spec.ts` 检查长等待提示、进度、动效偏好、缺失图片、视频失败以及首屏清理。浏览器测试使用本地占位资源。

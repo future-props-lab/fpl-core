@@ -9,14 +9,32 @@ test.beforeAll(async () => {
  import React from "react";
  import {createRoot} from "react-dom/client";
  import {createLoadingScene,createLoadingState,ProgressBar} from "@fpl/loading";
- import {startBootLoading} from "@fpl/loading/boot";
+ import {startBootLoading, startWorkshop} from "@fpl/loading/boot";
  import "@fpl/loading/styles.css";
  import {LoadingScene as CoreScene} from "@shared/ui/LoadingScene";
  import {configureCorePlatform} from "@platform/embedded";
 
  const mode=location.search.slice(1);
  const host=document.getElementById("root");
- if (mode==="core"){
+ if (mode.startsWith("entry-")) {
+   const icon = document.createElement("link");
+   icon.rel = "icon";
+   icon.href = "/app-icon.svg";
+   document.head.append(icon);
+   history.replaceState(null, "", mode === "entry-core" ? "/core/home" : "/?tab=recent#open");
+   window.entries = [];
+   const load = async entry => {
+     window.entries.push(entry);
+     if (mode === "entry-fail") throw Error("private load failure");
+     host.textContent = entry;
+   };
+   void startWorkshop({
+     icon: mode === "entry-core" ? "/art/local.svg" : undefined,
+     rootPath: mode === "entry-default" ? undefined : "/apps/fixture",
+     loadCore: () => load("core"),
+     loadWorkshop: () => load("workshop"),
+   });
+ } else if (mode==="core"){
    const root=createRoot(host);
    window.selectBrand = enabled => {
      configureCorePlatform({localBrand:enabled,assetPrefix:"/fixture",apiPrefix:"/v1/core",routePrefix:"/core",csrfCookie:"fixture"});
@@ -48,6 +66,33 @@ test.beforeAll(async () => {
   );
 });
 test.afterAll(async () => fixture?.close());
+
+test("workshop boot picks one entry, preserving native callback and icon policy", async ({page}) => {
+  for (const [mode, path, entry, icon] of [
+    ["core", "/core/home", "core", "/art/local.svg"],
+    ["root", "/apps/fixture?tab=recent#open", "workshop", "/app-icon.svg"],
+    ["default", "/?tab=recent#open", "workshop", "/app-icon.svg"],
+  ]) {
+    await page.goto(fixture.url + "?entry-" + mode);
+    await expect(page.locator("#root")).toHaveText(entry);
+    expect(page.url()).toBe(new URL(path, fixture.url).href);
+    expect(await page.evaluate(() => Reflect.get(window, "entries"))).toEqual([entry]);
+    await expect(page.locator("link[rel=icon]")).toHaveAttribute("href", icon);
+  }
+});
+
+test("entry failure offers a manual reload without retrying the other application", async ({page}) => {
+  await page.goto(fixture.url + "?entry-fail");
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("页面资源加载失败");
+  await expect(alert).not.toContainText("private load failure");
+  expect(await page.evaluate(() => Reflect.get(window, "entries"))).toEqual(["workshop"]);
+  await page.route("**/apps/fixture?tab=recent", (route) =>
+    route.fulfill({contentType:"text/html", body:"<h1>Reloaded</h1>"}),
+  );
+  await alert.getByRole("button", { name: "重新加载" }).click();
+  await expect(page.getByRole("heading")).toHaveText("Reloaded");
+});
 
 async function monitor(page: Page, missing = false) {
   const requests: string[] = [];

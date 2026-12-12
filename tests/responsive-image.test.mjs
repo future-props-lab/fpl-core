@@ -8,10 +8,26 @@ import { build } from "esbuild";
 import {
   createPublicImageSources,
   imagePreviewSource,
+  workshopAssets,
 } from "../packages/js/design/responsive-image/sources.ts";
 import { imageVariants } from "../packages/js/design/responsive-image/imageVariants.ts";
 
 const programAsset = (path) => "/workshop" + path;
+
+test("standard workshop icons bypass local thumbnails, including editor cutouts", () => {
+  for (const base of ["/", "/workshop/"]) {
+    const assets = workshopAssets("visual-workshop", base, false);
+    const resolve = createPublicImageSources({ ...assets, base, variants: imageVariants });
+    for (const image of [assets.brandAsset, assets.cutoutAsset]) {
+      assert.deepEqual(resolve(image), { src: base + "app-icon.svg" });
+    }
+    assert.equal(assets.programAsset("/providers/example.svg"), base + "providers/example.svg");
+    const local = workshopAssets("visual-workshop", base, true);
+    assert.equal(local.brandAsset, base + "brand/visual-workshop-mark.png");
+    assert.equal(local.cutoutAsset, base + "brand/visual-workshop-mark-cutout.png");
+    assert.match(resolve(local.cutoutAsset).src, /brand\/thumbnails\/visual-workshop-mark-cutout-/);
+  }
+});
 const sources = createPublicImageSources({
   base: "/workshop/",
   programAsset,

@@ -7,9 +7,10 @@ test("the public boot and CSS entry points are independent of React, transport a
   const { metafile, outputFiles } = await build({
     stdin: {
       contents: `
-        import { startBootLoading } from "@fpl/loading/boot";
+        import { startBootLoading, startWorkshop } from "@fpl/loading/boot";
         import "@fpl/loading/styles.css";
         startBootLoading();
+        startWorkshop({ loadCore: async () => {}, loadWorkshop: async () => {} });
       `,
       resolveDir: resolve(import.meta.dirname, "../web"),
     },
