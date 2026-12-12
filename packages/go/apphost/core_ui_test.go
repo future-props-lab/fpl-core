@@ -74,6 +74,12 @@ func TestEmbeddedCoreIdentityRuntimeAndCatalogUseOnlyAppSession(t *testing.T) {
 		handler.ServeHTTP(w, r)
 		return w
 	}
+	// A workshop has no standalone Core catalog under its business routes.
+	for _, path := range []string{"/v1/model-providers", "/v1/model-categories"} {
+		if w := call("GET", path, "", true, false); w.Code != http.StatusNotFound {
+			t.Fatal("unexpected standalone catalog route", path, w.Code)
+		}
+	}
 	for _, path := range []string{"/v1/core/identity/me", "/v1/automation/runtime", "/v1/core/automation/runtime", "/v1/core/model-providers", "/v1/core/model-categories"} {
 		if w := call("GET", path, "", false, false); w.Code != 401 {
 			t.Fatal("anonymous shell data", path, w.Code)
