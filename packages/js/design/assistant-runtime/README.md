@@ -55,3 +55,9 @@ export function Conversations({ ports, ...options }: Props) {
 在组件外从 `@fpl/assistant-runtime/project-picker` 导入 `createProjectPicker`，绑定一次工坊目录、选择上限、引用键、`readPage` 和 `toProject`，将返回的组件传给助手窗口。这个入口自带样式，需要应用提供 Radix Dialog、Lucide React 和 TanStack React Query，并挂载 `QueryClientProvider`。仅使用根入口的应用可以省略这三个依赖。
 
 工坊的 `readPage` 负责操作名、认证和请求，并转发 `signal`。带有 `paginated: true` 的目录项会收到 `query`，返回 `{ items, total }` 时根据实际收到的数量计算下一页偏移量。普通来源可以直接返回数组。关闭选择器或切换账号后，最后一个观察者退出时中止未完成的查询。接入与测试见演示工坊的 `web/src/features/amadeus/ProjectPicker.ts` 和 `web/tests/shared-project-picker.test.tsx`。
+
+## 页面元素引用
+
+从 `@fpl/assistant-runtime/source-host` 导入 `createSourceHost`，在模块级绑定 `useBridge`、`elementReference`、`workshopProjects` 和 `refreshProject`。这个入口随包加载样式，并通过 `@fpl/navigation` 监听已完成的导航。每个账号使用独立的桥接实例，工坊负责权限、当前编辑器和项目刷新。
+
+默认页面选取只读取数字和范围输入的控件值，文本、密码和多行输入不采集内容。编辑器显式组装的引用及选区由应用筛选。跨项目、导航、切换账号及卸载会清理页面提示并使在途定位和刷新结果失效。演示工坊的 `web/tests/shared-source-host.test.tsx` 验证这些交互及监听注销。

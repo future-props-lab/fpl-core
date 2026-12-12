@@ -20,7 +20,6 @@
   "peerDependencies": {
     "react": "^19",
     "react-dom": "^19",
-    "@tanstack/react-query": "^5",
     "@fpl/editor-session": "^0.1.0"
   },
   "devDependencies": {

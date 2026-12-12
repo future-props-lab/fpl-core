@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
+    "./source-host": "./SourceHost.ts",
     "./project-picker": "./ProjectPicker.tsx"
   },
   "files": [
@@ -19,7 +20,8 @@
     "@fpl/core-ui": "^0.1.0",
     "@radix-ui/react-dialog": "^1.1.23",
     "@tanstack/react-query": "^5.83.0",
-    "lucide-react": "^1.28.0"
+    "lucide-react": "^1.28.0",
+    "@fpl/navigation": "^0.1.0"
   },
   "devDependencies": {
     "react": "^19",
@@ -28,7 +30,8 @@
     "typescript": "^5.9.0",
     "@radix-ui/react-dialog": "^1.1.23",
     "@tanstack/react-query": "^5.83.0",
-    "lucide-react": "^1.28.0"
+    "lucide-react": "^1.28.0",
+    "@fpl/navigation": "workspace:*"
   },
   "peerDependenciesMeta": {
     "@radix-ui/react-dialog": {
@@ -38,6 +41,9 @@
       "optional": true
     },
     "lucide-react": {
+      "optional": true
+    },
+    "@fpl/navigation": {
       "optional": true
     }
   }
