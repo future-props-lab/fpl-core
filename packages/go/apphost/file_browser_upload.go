@@ -5,11 +5,12 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"io"
+	"net/http"
+
 	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
-	"io"
-	"net/http"
 )
 
 type fileUploadAuthority interface {
@@ -30,78 +31,65 @@ func fileUploadParams[T any](raw json.RawMessage) (T, error) {
 	}
 	return out, nil
 }
-func (h *Host) installFileBrowserUploads(mux *http.ServeMux) {
-	// This is a finite file-transfer adapter. Browser callers cannot select a
-	// Core identity, arbitrary RPC, provider credential, or another app's upload.
-	mux.HandleFunc("POST /v1/core/rpc", endpoint(func(w http.ResponseWriter, r *http.Request) error {
-		p, err := h.authenticate(r)
-		if err != nil {
-			return err
+
+func (h *Host) fileUploadRPC(w http.ResponseWriter, r *http.Request, p Principal, input coreBrowserRPC) error {
+	var err error
+	core, ok := h.cfg.Core.(fileUploadAuthority)
+	if !ok {
+		return fault.New(503, "core_upload_unavailable", "Core 文件上传接口未连接")
+	}
+	if err := p.Refresh(r.Context()); err != nil {
+		return err
+	}
+	var result any
+	switch input.Method {
+	case "resource.upload.begin":
+		q, e := fileUploadParams[struct {
+			Name string           `json:"name"`
+			MIME string           `json:"mime_type"`
+			Size jsonio.Integer64 `json:"byte_size"`
+		}](input.Params)
+		if e != nil {
+			return e
 		}
-		input, err := jsonio.Decode[struct {
-			Method string          `json:"method"`
-			Params json.RawMessage `json:"params"`
-		}](w, r, 2<<20)
-		if err != nil {
-			return err
+		result, err = core.BeginUpload(r.Context(), p.Token, q.Name, q.MIME, int64(q.Size))
+	case "resource.upload.append":
+		q, e := fileUploadParams[struct {
+			ID     string           `json:"id"`
+			Offset jsonio.Integer64 `json:"offset"`
+			Data   string           `json:"data_base64"`
+		}](input.Params)
+		if e != nil {
+			return e
 		}
-		core, ok := h.cfg.Core.(fileUploadAuthority)
-		if !ok {
-			return fault.New(503, "core_upload_unavailable", "Core 文件上传接口未连接")
+		data, e := base64.StdEncoding.Strict().DecodeString(q.Data)
+		if e != nil || len(data) > 1<<20 {
+			return fault.New(422, "invalid_request", "文件分段编码或大小无效")
 		}
-		if err := p.Refresh(r.Context()); err != nil {
-			return err
+		result, err = core.AppendUpload(r.Context(), p.Token, q.ID, int64(q.Offset), data)
+	case "resource.upload.status", "resource.upload.finish", "resource.upload.abort":
+		q, e := fileUploadParams[struct {
+			ID string `json:"id"`
+		}](input.Params)
+		if e != nil {
+			return e
 		}
-		var result any
 		switch input.Method {
-		case "resource.upload.begin":
-			q, e := fileUploadParams[struct {
-				Name string           `json:"name"`
-				MIME string           `json:"mime_type"`
-				Size jsonio.Integer64 `json:"byte_size"`
-			}](input.Params)
-			if e != nil {
-				return e
-			}
-			result, err = core.BeginUpload(r.Context(), p.Token, q.Name, q.MIME, int64(q.Size))
-		case "resource.upload.append":
-			q, e := fileUploadParams[struct {
-				ID     string           `json:"id"`
-				Offset jsonio.Integer64 `json:"offset"`
-				Data   string           `json:"data_base64"`
-			}](input.Params)
-			if e != nil {
-				return e
-			}
-			data, e := base64.StdEncoding.Strict().DecodeString(q.Data)
-			if e != nil || len(data) > 1<<20 {
-				return fault.New(422, "invalid_request", "文件分段编码或大小无效")
-			}
-			result, err = core.AppendUpload(r.Context(), p.Token, q.ID, int64(q.Offset), data)
-		case "resource.upload.status", "resource.upload.finish", "resource.upload.abort":
-			q, e := fileUploadParams[struct {
-				ID string `json:"id"`
-			}](input.Params)
-			if e != nil {
-				return e
-			}
-			switch input.Method {
-			case "resource.upload.status":
-				result, err = core.UploadStatus(r.Context(), p.Token, q.ID)
-			case "resource.upload.finish":
-				result, err = core.FinishUpload(r.Context(), p.Token, q.ID)
-			default:
-				var aborted bool
-				aborted, err = core.AbortUpload(r.Context(), p.Token, q.ID)
-				result = map[string]bool{"aborted": aborted}
-			}
+		case "resource.upload.status":
+			result, err = core.UploadStatus(r.Context(), p.Token, q.ID)
+		case "resource.upload.finish":
+			result, err = core.FinishUpload(r.Context(), p.Token, q.ID)
 		default:
-			return fault.New(403, "forbidden", "此浏览器接口只允许文件分段上传操作")
+			var aborted bool
+			aborted, err = core.AbortUpload(r.Context(), p.Token, q.ID)
+			result = map[string]bool{"aborted": aborted}
 		}
-		if err != nil {
-			return err
-		}
-		jsonio.Write(w, 200, result)
-		return nil
-	}))
+	default:
+		return fault.New(403, "forbidden", "此浏览器接口只允许文件分段上传操作")
+	}
+	if err != nil {
+		return err
+	}
+	jsonio.Write(w, 200, result)
+	return nil
 }

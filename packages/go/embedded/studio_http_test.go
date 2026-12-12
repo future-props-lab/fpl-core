@@ -125,6 +125,11 @@ func TestStudioHTTPUsesEmbeddedSDKForTasksAndChunkedMedia(t *testing.T) {
 	if _, err = runtime.Core.MutateModelCatalog(ctx, login.Token, protocol.CatalogMutation{Entity: "model", Action: "create", ID: "m-web", Parent: "p-web", Input: json.RawMessage(`{"expected_catalog_revision":1,"slug":"image","label":"Image","enabled":true,"capabilities":["image_generation"]}`)}); err != nil {
 		t.Fatal(err)
 	}
+	w = call("POST", "/v1/core/rpc", strings.NewReader(`{"method":"model.generation-options","params":{}}`), "application/json", true, true)
+	var declarations protocol.GenerationOptions
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &declarations) != nil || len(declarations.Models) != 1 || declarations.Models[0].ID != "m-web" || calls.Load() != 0 || strings.Contains(w.Body.String(), "synthetic-only") || strings.Contains(w.Body.String(), upstream.URL) {
+		t.Fatal("embedded model declarations should use the local catalog only", w.Code)
+	}
 	request := protocol.Execution{RequestID: "web-original", ApplicationID: "forged-app", Kind: "model", Capability: "image_generation", ConnectionID: "p-web", Model: "image", Prompt: "standard input", ResourceIDs: []string{resource.ID}, Parameters: map[string]any{"n": 1}, Tools: []json.RawMessage{json.RawMessage(`{"name":"forbidden"}`)}}
 	raw, _ := json.Marshal(request)
 	w = call("POST", "/v1/core/tasks", bytes.NewReader(raw), "application/json", true, true)

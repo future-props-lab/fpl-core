@@ -11,7 +11,14 @@ import (
 // than inferring browser provenance from a cookie or an administrator role.
 // It also rechecks explicit owner aliases. Call again inside the write boundary.
 func (p Principal) RefreshBrowserWrite(ctx context.Context) error {
-	if p.authority == nil || p.plugin != nil || p.peer != nil || p.Actor.AuthKind != "session" || p.Actor.Purpose != "studio" || p.Actor.SessionID == nil || *p.Actor.SessionID == "" || p.Actor.UserID != p.Account.ID || p.Actor.PlatformRole != p.Account.Role || !slices.Contains(p.Actor.Scopes, "studio:private_read") || !slices.Contains(p.Actor.Scopes, "studio:write") {
+	if !slices.Contains(p.Actor.Scopes, "studio:write") {
+		return fault.New(403, "browser_session_required", "此操作需要当前账号的浏览器会话")
+	}
+	return p.refreshBrowserSession(ctx)
+}
+
+func (p Principal) refreshBrowserSession(ctx context.Context) error {
+	if p.authority == nil || p.plugin != nil || p.peer != nil || p.Actor.AuthKind != "session" || p.Actor.Purpose != "studio" || p.Actor.SessionID == nil || *p.Actor.SessionID == "" || p.Actor.UserID != p.Account.ID || p.Actor.PlatformRole != p.Account.Role || !slices.Contains(p.Actor.Scopes, "studio:private_read") {
 		return fault.New(403, "browser_session_required", "此操作需要当前账号的浏览器会话")
 	}
 	_, err := checkBackgroundSession(ctx, p.authority, p.Token, backgroundBinding{
