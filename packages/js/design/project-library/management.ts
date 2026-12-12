@@ -1,4 +1,8 @@
-export { useProjectAction, type ProjectScope } from "./useProjectAction";
+export {
+  projectHomeKey,
+  useProjectAction,
+  type ProjectScope,
+} from "./useProjectAction";
 export {
   useProjectLibraryController,
   type ProjectLibraryAdapter,
@@ -11,3 +15,9 @@ export {
   ProjectSnapshotImportButton,
   ProjectSnapshotCardActions,
 } from "./ProjectSnapshotControls";
+export {
+  useProjectHome,
+  useProjectCreate,
+  type ProjectCreation,
+} from "./useProjectCreate";
+export { ProjectCreateRecovery } from "./ProjectCreateRecovery";

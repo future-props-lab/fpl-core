@@ -1,0 +1,52 @@
+.project-create-recovery,
+.project-create-recovery > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.project-create-recovery {
+  margin-block: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.project-create-recovery > p {
+  flex: 1 1 20rem;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.project-create-recovery button {
+  padding: 7px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  font: inherit;
+  color: inherit;
+}
+
+.project-create-recovery button:first-child {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.project-create-recovery button:hover:enabled {
+  background: var(--accent-soft);
+}
+
+.project-create-recovery button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+@media (pointer: coarse) {
+  .project-create-recovery button {
+    min-height: 44px;
+  }
+}

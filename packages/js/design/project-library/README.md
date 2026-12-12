@@ -1,6 +1,6 @@
 # @fpl/project-library
 
-录音标注、Galgame、思绪、剪辑与视觉工坊共用的项目卡片和封面预览。提供 React 19 和 TanStack Query 5 的同一实例，使用支持 TSX 和 CSS 的构建工具。演示工坊自行展示文稿。
+录音标注、Galgame、思绪、剪辑与视觉工坊共用的项目卡片和封面预览。提供 React 19 和 TanStack Query 5 的同一实例，使用支持 TSX 和 CSS 的构建工具。演示工坊自行展示文稿，新建和失败恢复复用管理入口。
 
 在宿主模块顶层绑定一次，组件在应用的 QueryClientProvider 和账号上下文内渲染。
 
@@ -60,8 +60,46 @@ return <>
 ```
 
 - 每个项目需包含 `id`、`title` 和递增的 `revision`。宿主的 `renameProject(project, title)` 与可选的 `deleteProject(project)` 用传入的版本发起条件写入。列表版本变化或服务报告冲突后保留名称草稿。用户核对新标题与版本，选择“使用最新版本”，再主动保存或确认删除。无法加载新版本时不能重放旧请求。
-- 账号与服务切换时，宿主负责隔离查询键或清除旧缓存并按身份重挂项目页。不要把旧列表作为新账号初始数据。单项操作通过 `useProjectAction({ owner, queryKey }, { mutationFn, onSuccess, onError })` 绑定已存在的查询条目。同一动作在途时忽略重复触发。页面卸载、账号或查询键改变、清空并替换缓存条目后，迟到的结果无法写回、跳转或下载。已发出的写请求不会自动取消或重试。
+- 账号与服务切换时，宿主负责隔离查询键或清除旧缓存并按身份重挂项目页。不要把旧列表作为新账号初始数据。单项操作通过 `useProjectAction({ owner, queryKey }, { mutationFn, onSuccess, onError })` 绑定已存在的查询条目。写操作传入 `enabled: writable`，失去权限后不再发起请求，恢复权限也不会重新接受旧结果。同一动作在途时忽略重复触发。页面卸载、账号或查询键改变、清空并替换缓存条目后，迟到的结果无法写回、跳转或下载。已发出的写请求不会自动取消或重试。
 - 可以省略 `openFolder` 与文件夹按钮。视觉工坊自行管理复制票据和提示，删除时单独展示关联卡片、原件和主卡替换确认，无需提供通用删除请求。导出进度由各应用的传输层管理。
 - `@fpl/project-library/collection` 提供 `upsertProject`、`removeProject` 和 `downloadProjectSnapshot`，无需 React。新增或更新时按 ID 去重并置顶。下载函数接收宿主已获授权的 Blob 和可选文件名，浏览器点击下载后释放临时地址，异常路径也会清理。
 
-在 Core 根目录运行 `pnpm --dir web exec playwright test e2e/project-management.spec.ts`，验证键盘操作、重复提交、版本确认、切号与下载清理。
+## 首页与新建恢复
+
+剪辑、视觉、Galgame、演示和思绪的首页使用 `useProjectHome`。该接口用 `projectHomeKey(queryKey, owner)` 把首页列表按账号隔离。宿主负责判断写权限、提供列表和详情读取、生成请求内容并打开编辑器。列表尚未返回时也可以新建。成功或结果未确认时会取消旧列表读取，按原列表前缀刷新。
+
+```tsx
+import {
+  ProjectCreateRecovery,
+  useProjectHome,
+  type ProjectCreation,
+} from "@fpl/project-library/management";
+
+const creation: ProjectCreation<Project> = {
+  prepare: (_, operationId) => {
+    const body = initialProject();
+    return () => postProject(body, operationId);
+  },
+  reload: (id) => getProject(id),
+};
+
+// 在首页组件中调用。只读模式保留列表，隐藏所有写入入口。
+const { projects, create } = useProjectHome({
+  ...creation, owner, enabled: writable, queryKey,
+  listProjects: (signal) => listProjects({ signal }),
+  onOpen, onError,
+});
+return <>
+  {writable && <button disabled={create.isPending || create.needsReview}
+    onClick={() => create.mutate()}>新建项目</button>}
+  <ProjectCreateRecovery create={create} />
+  <ProjectList items={projects.data?.items ?? []} />
+</>;
+```
+
+- 用 `prepare` 固定首次提交的请求体，包含随机生成的文稿元素 ID。宿主将操作编号发在 `X-FPL-Operation-ID` 请求头。只在服务支持同号重放时提供这个适配器。带名称输入框时可传入 `ProjectCreation<Project, string>` 并调用 `create.mutate(name)`。
+- `useProjectLibraryController` 也接受同一个 `createProject: creation`。把 `createMutation` 传给恢复组件，工具栏和空状态共用一个对象。完整列表不应在查询函数中按搜索词截断。读详情期间若清单移除了该项目，迟到的结果不会恢复项目或触发跳转。旧的单次函数形式没有同号重试。
+- 结果不确定时由用户核对列表后选择 `retry()`。首次重试可以重放原请求，拿到回执后再读最新详情。详情读取失败后只重试读取。同号请求不会自动提交。已删除、回执失效或明确的请求错误需要重新核对。
+- `abandon()` 只丢弃当前页面的尝试，不撤回已发出的请求。退出页面、账号切换、撤销写权限或原查询被替换后，旧尝试失效。刷新或重新登录后请先检查列表再决定是否新建。
+
+在 Core 根目录运行 `pnpm --dir web exec playwright test e2e/project-management.spec.ts e2e/project-creation.spec.ts`，验证键盘操作、版本冲突、重复提交、读取竞争、账号切换、触屏操作与下载清理。

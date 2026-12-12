@@ -1,47 +1,92 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { hashKey, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 
-export type ProjectScope = { owner: string | null; queryKey: QueryKey };
+export type ProjectScope = {
+  owner: string | null;
+  queryKey: QueryKey;
+  enabled?: boolean;
+};
 
-/** One operation per action. An issued write may complete, but an expired
- * page, account or cache entry can no longer consume its completion. */
-export function useProjectAction<R, V = void>(
-  { owner, queryKey }: ProjectScope,
-  action: {
-    mutationFn: (value: V) => Promise<R>;
-    onSuccess?: (result: R, value: V) => void;
-    onError: (error: unknown, value: V) => void;
-  },
-) {
+export function projectHomeKey(queryKey: QueryKey, owner: string | null) {
+  return [...queryKey, "home", owner] as const;
+}
+
+type Action<R, V> = {
+  mutationFn: (value: V) => Promise<R>;
+  onSuccess?: (result: R, value: V) => void;
+  onError: (error: unknown, value: V) => void;
+};
+
+/** The lifetime is shared by a write and any follow-up reads it starts. */
+export function useProjectScope({
+  owner,
+  queryKey,
+  enabled = true,
+}: ProjectScope) {
   const client = useQueryClient();
-  const key = hashKey(queryKey);
-  const scope = useMemo(() => ({ active: false }), [client, owner, key]);
-  const lock = useRef<typeof scope | null>(null);
-  const [pending, setPending] = useState<{
-    scope: typeof scope;
-    value: V;
-  } | null>(null);
+  const cache = client.getQueryCache();
+  const key = client.defaultQueryOptions({ queryKey }).queryHash;
+  const entry = () => cache.get(key);
+  // A refetch updates the same query. Clearing the cache and creating a new
+  // query for the same key must retire both the old callbacks and their lock.
+  const original = useSyncExternalStore(cache.subscribe, entry, entry);
+  const scope = useMemo(
+    () => ({
+      active: false,
+      current() {
+        return this.active && enabled && !!original && original === entry();
+      },
+    }),
+    [client, owner, key, enabled, original],
+  );
   useLayoutEffect(() => {
     scope.active = true;
     return () => {
       scope.active = false;
     };
   }, [scope]);
+  return scope;
+}
+
+/** One operation per action. An issued write may complete, but an expired
+ * page, account or cache entry can no longer consume its completion. */
+export function useProjectAction<R, V = void>(
+  options: ProjectScope,
+  action: Action<R, V>,
+) {
+  return useScopedAction(useProjectScope(options), action);
+}
+
+export function useScopedAction<R, V>(
+  scope: ReturnType<typeof useProjectScope>,
+  action: Action<R, V>,
+) {
+  const lock = useRef<typeof scope | null>(null);
+  const [pending, setPending] = useState<{
+    scope: typeof scope;
+    value: V;
+  } | null>(null);
+  useLayoutEffect(() => {
+    // Release retained drafts when the list or identity is replaced.
+    setPending((prior) => (prior?.scope === scope ? prior : null));
+  }, [scope]);
   const running = () => lock.current === scope;
   const mutate = (value: V) => {
-    if (!scope.active || running()) return;
-    const entry = () => client.getQueryCache().find({ queryKey, exact: true });
-    const original = entry();
-    if (!original) return;
-    const current = () => scope.active && original === entry();
+    if (!scope.current() || running()) return;
     lock.current = scope;
     setPending({ scope, value });
     async function run() {
       try {
         const result = await action.mutationFn(value);
-        if (current()) action.onSuccess?.(result, value);
+        if (scope.current()) action.onSuccess?.(result, value);
       } catch (error) {
-        if (current()) action.onError(error, value);
+        if (scope.current()) action.onError(error, value);
       } finally {
         if (running()) {
           lock.current = null;

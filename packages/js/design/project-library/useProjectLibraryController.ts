@@ -8,13 +8,16 @@ import {
   type ProjectDownload,
 } from "./collection";
 import { useProjectAction, type ProjectScope } from "./useProjectAction";
+import { useProjectCreate, type ProjectCreation } from "./useProjectCreate";
 import type { ProjectEditorState } from "./ProjectEditorDialog";
 
 type ProjectRecord = { id: string; title: string; revision: number };
 type Imported<T> = { project: T; warnings?: { message: string }[] };
 export type ProjectLibraryAdapter<T extends ProjectRecord> = ProjectScope & {
-  listProjects: () => Promise<ProjectCollection<T>>;
-  createProject: () => Promise<T>;
+  listProjects: (context: {
+    signal: AbortSignal;
+  }) => Promise<ProjectCollection<T>>;
+  createProject: (() => Promise<T>) | ProjectCreation<T>;
   renameProject: (project: T, title: string) => Promise<T>;
   deleteProject?: (project: T) => Promise<unknown>;
   importSnapshot: (file: File) => Promise<Imported<T>>;
@@ -44,19 +47,30 @@ export function useProjectLibraryController<T extends ProjectRecord>(
       ?.items.find((item) => item.id === id);
   const report = (error: unknown) => setNotice(adapter.errorMessage(error));
   const put = (project: T) => {
-    if (client.getQueryData(queryKey))
-      void client.cancelQueries({ queryKey, exact: true });
+    void client.cancelQueries({ queryKey, exact: true });
     client.setQueryData<ProjectCollection<T>>(queryKey, (current) =>
-      upsertProject(current, project),
+      current?.items.some(
+        (item) => item.id === project.id && item.revision > project.revision,
+      )
+        ? current
+        : upsertProject(current, project),
     );
   };
   const open = (project: T) => {
     put(project);
     adapter.onOpenProject(project.id);
   };
-  const createMutation = useProjectAction(adapter, {
-    mutationFn: adapter.createProject,
-    onSuccess: open,
+  const createMutation = useProjectCreate<T>(adapter, adapter.createProject, {
+    isListed: (id) => !!cachedProject(id),
+    onSuccess: (project) => {
+      setNotice("");
+      open(project);
+    },
+    onUnconfirmed: () => {
+      setNotice("");
+      void client.cancelQueries({ queryKey, exact: true });
+      refresh();
+    },
     onError: report,
   });
   const importMutation = useProjectAction(adapter, {
@@ -115,8 +129,7 @@ export function useProjectLibraryController<T extends ProjectRecord>(
         const cached = cachedProject(project.id);
         if (cached && cached.revision < project.revision) put(project);
       } else {
-        if (client.getQueryData(queryKey))
-          void client.cancelQueries({ queryKey, exact: true });
+        void client.cancelQueries({ queryKey, exact: true });
         client.setQueryData<ProjectCollection<T>>(queryKey, (current) =>
           removeProject(current, input.project.id),
         );

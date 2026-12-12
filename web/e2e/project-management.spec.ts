@@ -28,7 +28,7 @@ test.beforeAll(async () => {
     HTMLAnchorElement.prototype.click=()=>{throw Error("blocked")};
     try{downloadProjectSnapshot({blob:new Blob()})}catch(e){return [e.message,document.links.length,revoked.length]}
  };
- function Projects({owner}){
+ function Projects({owner,enabled}){
    const edit=async(project,title)=>{
      log.push([title||"delete",project.revision]);
      if(location.search==="?conflict"&&project.revision===1){
@@ -38,7 +38,7 @@ test.beforeAll(async () => {
      return defer("edit",{...project,title,revision:project.revision+1})
    };
    const c=useProjectLibraryController({
-      owner,queryKey:key,listProjects:async()=>({items:[data]}),
+      owner,enabled,queryKey:key,listProjects:async()=>({items:[data]}),
       renameProject:edit,deleteProject:edit,
       createProject:()=>{log.push("create");return defer("create",data)},
       importSnapshot:file=>{log.push(file.name);return defer("import",{project:data,warnings:[{message:"导入提示"}]})},
@@ -49,6 +49,7 @@ test.beforeAll(async () => {
    window.actions=c;
    const item=c.projectsQuery.data?.items[0];
    return item?<main>
+    <button disabled={!enabled} onClick={()=>c.createMutation.mutate()}>新建</button>
     <button onClick={()=>c.setEditor({mode:"rename",project:item,title:item.title})}>改名</button>
     <button onClick={()=>c.setEditor({mode:"delete",project:item})}>删除</button>
     <p>{owner} {item.title}</p>
@@ -58,7 +59,9 @@ test.beforeAll(async () => {
     {c.editorProps&&<ProjectEditorDialog {...c.editorProps} noun="工程" deleteDescription="删除不可恢复"/>}
     </main>:<p>载入</p>;
  }
- const show=owner=>root.render(<QueryClientProvider client={client}><Projects key={owner} owner={owner}/></QueryClientProvider>);
+ const show=(owner,enabled=true)=>root.render(<QueryClientProvider client={client}><Projects key={owner} owner={owner} enabled={enabled}/></QueryClientProvider>);
+ window.toggleWrite=enabled=>show("A",enabled);
+ window.replaceCache=()=>{client.clear();client.setQueryData(key,{items:[data]})};
  window.switchOwner=()=>{
     client.clear();data={id:"b",title:"第二账号",revision:1};show("B");
  };
@@ -73,10 +76,12 @@ type Fixture = {
   advance: () => void;
   forget: () => void;
   log: unknown[];
+  toggleWrite: (enabled: boolean) => void;
+  replaceCache: () => void;
   switchOwner: () => void;
   failDownload: () => unknown[];
   actions: {
-    createMutation: { mutate: () => void };
+    createMutation: { mutate: () => void; isPending: boolean };
     exportMutation: { mutate: (item: unknown) => void };
     setEditor: (editor: unknown) => void;
   };
@@ -242,4 +247,49 @@ test("same-file import resets input and de-duplicates, failed download releases 
   expect(
     await page.evaluate(() => (window as unknown as Fixture).failDownload()),
   ).toEqual(["blocked", 0, 1]);
+});
+
+test("revocation invalidates a pending action, including stale handlers after access returns", async ({
+  page,
+}) => {
+  await page.goto(fixture.url);
+  const create = button(page, "新建");
+  await create.click();
+  await page.evaluate(() => {
+    const app = window as unknown as Fixture;
+    app.toggleWrite(false);
+  });
+  await expect(create).toBeDisabled();
+  await page.evaluate(() => {
+    const app = window as unknown as Fixture;
+    app.actions.createMutation.mutate();
+    app.toggleWrite(true);
+  });
+  await expect(create).toBeEnabled();
+  await complete(page, "create");
+  expect(await log(page)).toEqual(["create"]);
+  await create.click();
+  await complete(page, "create");
+  expect(await log(page)).toEqual(["create", "create", "open a"]);
+});
+
+test("replacing the list in the same client retires the pending action before completion", async ({
+  page,
+}) => {
+  await page.goto(fixture.url);
+  const create = button(page, "新建");
+  await create.click();
+  await page.evaluate(() => (window as unknown as Fixture).replaceCache());
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as unknown as Fixture).actions.createMutation.isPending,
+      ),
+    )
+    .toBe(false);
+  await complete(page, "create");
+  expect(await log(page)).toEqual(["create"]);
+  await create.click();
+  await complete(page, "create");
+  expect(await log(page)).toEqual(["create", "create", "open a"]);
 });

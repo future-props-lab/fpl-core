@@ -435,6 +435,7 @@
 @media (pointer: coarse) {
   .workshop-projects-page :is(button, .custom-select-trigger),
   .workshop-projects-page .workshop-project-secondary-actions button {
-    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
   }
 }
