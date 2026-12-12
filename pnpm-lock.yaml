@@ -434,6 +434,9 @@ importers:
         specifier: 1.3.0
         version: 1.3.0
     devDependencies:
+      '@fpl/account-ui':
+        specifier: workspace:*
+        version: link:../packages/js/design/account-ui
       '@fpl/project-library':
         specifier: workspace:*
         version: link:../packages/js/design/project-library

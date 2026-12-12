@@ -6,7 +6,9 @@
     ".": "./index.ts",
     "./source-host": "./SourceHost.ts",
     "./project-picker": "./ProjectPicker.tsx",
-    "./avatar": "./Avatar.tsx"
+    "./avatar": "./Avatar.tsx",
+    "./page-bridge": "./pageBridge.ts",
+    "./page": "./page.ts"
   },
   "files": [
     "*.ts",

@@ -86,3 +86,32 @@ import "react-dom";
 ```
 
 已在独立应用中验证上述开发方式。生产构建无需为此添加这两行导入，开发和生产均无需设置全局 `React`。
+
+## 页面桥接与项目选择
+
+`@fpl/assistant-runtime/page-bridge` 提供纯 TypeScript 的 `createPageBridge(owner, close, elementReference)`、`AmadeusPageBridge<Source>` 和 `ReferenceLocation`。这个入口运行时不加载 React、样式或渲染器。每次调用创建独立事件通道，页面发布的上下文不能改写所属账号。注册新的编辑器来源会结束当前选取。解除旧注册不会移除新来源或定位器，替换期间未完成的定位返回 `wrong-project`。
+
+React 工坊在模块顶层分别装配页面上下文和项目选择。下面的 `elementReference` 与 `workshopProjects` 来自宿主。
+
+```ts
+import {
+  createAssistantPageContext,
+  createProjectSelection,
+} from "@fpl/assistant-runtime/page";
+
+export const { AmadeusPageContext, useAmadeusBridge, createPageBridge } =
+  createAssistantPageContext(elementReference);
+
+export const {
+  useProjectSelection,
+  selectedProjectContexts,
+  projectKey,
+  maxSelectedProjects,
+} = createProjectSelection(workshopProjects);
+```
+
+六个工坊的 `PageContext.tsx` 与 `projectScope.ts` 负责以上绑定。`PageProvider.tsx` 在账号切换时重新创建 `createPageBridge(owner, close)` 的实例，沿用宿主的焦点、分栏与编辑器注册逻辑。目录提供 `resource`、`app` 和 `title`，查询操作名、分页和访问权限由工坊管理。
+
+选择记录继续使用 `sessionStorage` 中的 `amadeus-projects:<owner>:<conversationId>`，新会话使用 `new`。手动选择优先，自动项目可单独排除，按资源与项目 ID 去重，最多保留 20 项。没有手动记录时，侧栏从上一轮上下文恢复显式选择的项目（`windowId === 0`），独立窗口还可恢复上一轮的页面项目。明确属于其他账号的上下文会被忽略。切换账号或会话以及卸载后，旧选择回调无法再写入。存储不可用时仍可在当前页面选择。
+
+演示工坊 `web/tests/assistant-page.test.tsx` 验证上述行为。`web/tests/shared-source-host.test.tsx` 覆盖导航、定位、编辑器刷新和私密输入过滤。
