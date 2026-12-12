@@ -50,6 +50,16 @@ function ScopedEditorSession({
   identity,
 }: EditorSessionProviderProps) {
   const registry = useMemo(() => new EditorSaveRegistry(), []);
+  // An animation frame may run before React cleans up a saved editor's
+  // beforeunload effect. Wait for a passive effect in this same React root.
+  const sequence = useRef(0);
+  const pending = useRef(new Map<number, () => void>());
+  const [ticket, setTicket] = useState(0);
+  useEffect(() => {
+    for (const [id, complete] of pending.current) {
+      if (id <= ticket) complete();
+    }
+  }, [ticket]);
   const [state, setState] = useState<EditorConnectionState>({
     connected: false,
     phase: "idle",
@@ -71,6 +81,21 @@ function ScopedEditorSession({
       confirmClose: identity ? undefined
         : (service, id) => confirmEditorSessionClose(scope, service, id),
       interaction: browserEditorInteraction(),
+      committed: (signal) => new Promise<void>((resolve, reject) => {
+        signal.throwIfAborted();
+        const id = ++sequence.current;
+        const cancel = () => {
+          pending.current.delete(id);
+          reject(signal.reason);
+        };
+        pending.current.set(id, () => {
+          pending.current.delete(id);
+          signal.removeEventListener("abort", cancel);
+          resolve();
+        });
+        signal.addEventListener("abort", cancel, { once: true });
+        setTicket(id);
+      }),
       changed: setState,
       releaseIdleLeases: false,
     });

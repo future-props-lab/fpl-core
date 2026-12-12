@@ -18,6 +18,8 @@ export type EditorSessionControllerOptions = {
   confirmClose?(service: string, id: string): void;
   registry: EditorSaveRegistry;
   interaction: EditorInteraction;
+  /** Wait until React effects have observed the completed persistence queue. */
+  committed?(signal: AbortSignal): Promise<void>;
   changed(state: EditorConnectionState): void;
   interval?: number;
   saveTimeoutMs?: number;
@@ -94,6 +96,9 @@ export class EditorSessionController {
             }
             await this.options.interaction.settled();
             signal.throwIfAborted();
+            if (!this.requests && this.options.committed) {
+              await this.options.committed(signal);
+            }
           } while (this.requests);
           signal.throwIfAborted();
           this.options.interaction.verify();

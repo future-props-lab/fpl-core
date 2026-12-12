@@ -16,8 +16,11 @@ Applications expose pending edits through `beforeunload`. The default provider
 keeps one window identity registered while the page is mounted, including idle
 periods. Writes reuse that identity, so stopping immediately after an input event
 still notifies the editor before its autosave timer runs. Explicit close drains
-the application's save queue and writes. A clean page refresh retires its old
-identity; dirty or saving pages retain it for recovery.
+the application's save queue and writes. The provider waits for a React passive
+effect in the same root so the saved render can remove its unload guard before
+verification. Any remaining guard still blocks shutdown. This wait shares the
+original deadline and never resubmits the save. A clean page refresh retires
+its old identity. Dirty or saving pages retain it for recovery.
 
 A failed stop resumes every window. A native window's discard decision closes
 only that window's identity before requesting an ordinary service stop; other

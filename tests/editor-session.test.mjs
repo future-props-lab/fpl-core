@@ -253,3 +253,66 @@ test('explicit discard retires only its controller without running failed persis
   assert(!second.calls.some(c=>c.input.close));
  }finally{first.controller.dispose();second.controller.dispose();}
 });
+test('a settled frame cannot acknowledge before the saved render removes its unload guard',async()=>{
+ const commit=deferred();let saves=0,commits=0;
+ const f=fixture({committed:async()=>{commits++;await commit.promise;}});
+ f.setClean(false);f.registry.register(async()=>{saves++;});
+ try{
+  await f.controller.tick();f.setState({phase:'saving',operation:'pending-render'});
+  const flight=f.controller.tick();await new Promise(setImmediate);
+  assert.equal(commits,1);assert(f.locked());assert(!f.calls.some(c=>c.input.saved!==undefined));
+  f.setClean(true);commit.resolve();await flight;
+  assert.equal(f.calls.at(-1).input.saved,true);assert.equal(saves,1);
+ }finally{commit.resolve();f.controller.dispose();}
+});
+test('a committed render cannot bypass an unsaved draft or retry its save',async()=>{
+ let saves=0,commits=0;
+ const f=fixture({committed:async()=>{commits++;}});
+ f.setClean(false);f.registry.register(async()=>{saves++;});
+ try{
+  await f.controller.tick();f.setState({phase:'saving',operation:'dirty'});await f.controller.tick();
+  assert.equal(commits,1);assert.equal(saves,1);assert.equal(f.calls.at(-1).input.saved,false);
+  assert.match(f.calls.at(-1).input.error,/unsaved/);assert(!f.locked());
+ }finally{f.controller.dispose();}
+});
+test('an explicit revision conflict fails immediately without a render wait or second save',async()=>{
+ let saves=0,commits=0;
+ const f=fixture({committed:async()=>{commits++;}});
+ f.registry.register(async()=>{saves++;throw Error('409 revision conflict');});
+ try{
+  await f.controller.tick();f.setState({phase:'saving',operation:'conflict'});await f.controller.tick();
+  assert.equal(commits,0);assert.equal(saves,1);assert.equal(f.calls.at(-1).input.saved,false);
+  assert.equal(f.calls.at(-1).input.error,'409 revision conflict');assert(!f.locked());
+ }finally{f.controller.dispose();}
+});
+test('a stalled render shares the save deadline and cannot acknowledge after timeout',async()=>{
+ let signal;const commit=deferred();
+ const f=fixture({saveTimeoutMs:30,committed:s=>{signal=s;return commit.promise;}});
+ f.registry.register(async()=>{});
+ try{
+  await f.controller.tick();f.setState({phase:'saving',operation:'stalled'});await f.controller.tick();
+  assert.equal(f.calls.at(-1).input.saved,false);assert.match(f.calls.at(-1).input.error,/保存响应超时/);
+  assert(signal.aborted);assert(!f.locked());
+  commit.resolve();await new Promise(setImmediate);assert(!f.calls.some(c=>c.input.saved===true));
+ }finally{commit.resolve();f.controller.dispose();}
+});
+test('a write started by the saved render is drained without resubmitting persistence',async()=>{
+ let release,saves=0,commits=0;
+ const f=fixture({committed:async()=>{if(++commits===1)release=await f.controller.beginRequest();}});
+ f.registry.register(async()=>{saves++;});
+ try{
+  await f.controller.tick();const flight=f.controller.close();await new Promise(setImmediate);
+  assert(release);assert(!f.calls.some(c=>c.input.close));release();await flight;
+  assert.equal(commits,2);assert.equal(saves,1);assert(f.calls.at(-1).input.close);
+ }finally{release?.();f.controller.dispose();}
+});
+test('retiring the scope cancels its outstanding render wait without acknowledging',async()=>{
+ const commit=deferred();let signal;
+ const f=fixture({committed:s=>{signal=s;return commit.promise;}});
+ try{
+  await f.controller.tick();f.setState({phase:'saving',operation:'old-scope'});
+  const flight=f.controller.tick();await new Promise(setImmediate);assert(signal);
+  f.controller.dispose();assert(signal.aborted);commit.resolve();await flight;
+  assert(!f.calls.some(c=>c.input.saved!==undefined));assert(!f.locked());
+ }finally{commit.resolve();f.controller.dispose();}
+});
