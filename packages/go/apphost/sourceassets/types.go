@@ -10,7 +10,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/future-props-lab/fpl-core/packages/go/apphost/assets"
-	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 
 	"github.com/google/uuid"
 )
@@ -58,8 +57,6 @@ type SourceOriginalImportResult struct {
 	ReceiptIDs         []string
 }
 
-const sourceOriginalReceiptKind = "fpl-source-original-binding-v1"
-
 type sourceOriginalReceipt struct {
 	Schema int
 	Kind   string
@@ -67,8 +64,8 @@ type sourceOriginalReceipt struct {
 	Item   SourceOriginalImportItem
 }
 
-func sourceOriginalReceiptID(owner, id string) string {
-	return uuid.NewSHA1(uuid.NameSpaceURL, []byte(sourceOriginalReceiptKind+"\x00"+owner+"\x00"+id)).String()
+func (s SourceOriginalBindings) receiptID(owner, id string) string {
+	return uuid.NewSHA1(uuid.NameSpaceURL, []byte(s.receiptFormat().Kind+"\x00"+owner+"\x00"+id)).String()
 }
 func sourceOriginalHashValid(s string) bool {
 	return len(s) == 64 && s == strings.ToLower(s) && strings.Trim(s, "0123456789abcdef") == ""
@@ -90,7 +87,7 @@ func validateSourceOriginalItem(item SourceOriginalImportItem) error {
 			return sourceOriginalConflict()
 		}
 	}
-	m := protocol.SourceOriginal{Schema: 1, AssetID: b.AssetID, ApplicationID: b.Application, Filename: b.Filename, MIME: b.MIME, ByteSize: b.ByteSize, SHA256: b.SHA256, ResourceKind: protocol.SourceOriginalKind, Mode: "historical"}
+	m := b.metadata()
 	if m.Validate(b.Application, b.AssetID, math.MaxInt64-1) != nil {
 		return sourceOriginalConflict()
 	}

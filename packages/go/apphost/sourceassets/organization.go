@@ -56,11 +56,125 @@ func insertOrganizationFact(ctx context.Context, tx *sql.Tx, d coreoriginals.Org
 	return verifyOrganizationFact(ctx, tx, d)
 }
 
-type organizationQuery interface {
-	QueryRowContext(context.Context, string, ...any) *sql.Row
+// Counts prove completeness only after every requested row has a distinct
+// physical key and belongs to the selected account and service. Pins use a
+// composite key, so two different assets in the same set remain valid.
+type organizationKey struct{ table, id, assetID string }
+type organizationKeys map[organizationKey]bool
+
+func (seen organizationKeys) add(owner, service string, d coreoriginals.OrganizationSnapshot) bool {
+	key := organizationKey{table: d.Table}
+	var actualOwner string
+	switch {
+	case d.Folder != nil && d.Table == "visual_asset_folders":
+		actualOwner, key.id = d.Folder.OwnerID, d.Folder.ID
+	case d.VisualLink != nil && d.Table == "asset_visual_project_links" && service == "visual":
+		actualOwner, key.id = d.VisualLink.OwnerID, d.VisualLink.ID
+	case d.ReferenceSet != nil && d.Table == "asset_reference_sets" && service != "" && d.ReferenceSet.ServiceID == service:
+		actualOwner, key.id = d.ReferenceSet.OwnerID, d.ReferenceSet.ID
+	case d.ReferencePin != nil && d.Table == "asset_reference_pins":
+		actualOwner, key.id, key.assetID = d.ReferencePin.OwnerID, d.ReferencePin.ReferenceSetID, d.ReferencePin.AssetID
+	default:
+		return false
+	}
+	if actualOwner != owner || key.id == "" || seen[key] {
+		return false
+	}
+	seen[key] = true
+	return true
 }
 
-func verifyOrganizationFact(ctx context.Context, q organizationQuery, d coreoriginals.OrganizationSnapshot) error {
+// Every edge must resolve in this selection. Database foreign keys alone
+// can point to another account's rows. Order parents before children without
+// recursing through an untrusted folder hierarchy.
+type organizationPlan struct {
+	order   []int
+	folders map[string]*coreoriginals.FolderSnapshot
+}
+
+func planOrganization(owner, service string, facts []coreoriginals.OrganizationSnapshot, ids []string) (*organizationPlan, error) {
+	seen := organizationKeys{}
+	for _, id := range ids {
+		key := organizationKey{table: "visual_assets", id: id}
+		if id == "" || seen[key] {
+			return nil, sourceOriginalConflict()
+		}
+		seen[key] = true
+	}
+	plan := &organizationPlan{order: make([]int, 0, len(facts)), folders: map[string]*coreoriginals.FolderSnapshot{}}
+	children := map[string][]int{}
+	groups := map[string][]int{}
+	for i, d := range facts {
+		if !seen.add(owner, service, d) {
+			return nil, sourceOriginalConflict()
+		}
+		if d.Table != "visual_asset_folders" {
+			groups[d.Table] = append(groups[d.Table], i)
+			continue
+		}
+		f := d.Folder
+		plan.folders[f.ID] = f
+		if f.ParentID.Valid {
+			children[f.ParentID.String] = append(children[f.ParentID.String], i)
+		} else {
+			plan.order = append(plan.order, i)
+		}
+	}
+	for i := 0; i < len(plan.order); i++ {
+		parent := facts[plan.order[i]].Folder
+		for _, child := range children[parent.ID] {
+			if facts[child].Folder.ProjectID != parent.ProjectID {
+				return nil, sourceOriginalConflict()
+			}
+			plan.order = append(plan.order, child)
+		}
+	}
+	// Missing parents and cycles both leave unreachable folders.
+	if len(plan.order) != len(plan.folders) {
+		return nil, sourceOriginalConflict()
+	}
+	for _, i := range groups["asset_visual_project_links"] {
+		link := facts[i].VisualLink
+		if link.ProjectID == "" || !seen[organizationKey{table: "visual_assets", id: link.AssetID}] {
+			return nil, sourceOriginalConflict()
+		}
+		if link.FolderID.Valid {
+			folder := plan.folders[link.FolderID.String]
+			if folder == nil || !folder.ProjectID.Valid || folder.ProjectID.String != link.ProjectID {
+				return nil, sourceOriginalConflict()
+			}
+		}
+	}
+	for _, i := range groups["asset_reference_pins"] {
+		pin := facts[i].ReferencePin
+		if !seen[organizationKey{table: "asset_reference_sets", id: pin.ReferenceSetID}] || !seen[organizationKey{table: "visual_assets", id: pin.AssetID}] {
+			return nil, sourceOriginalConflict()
+		}
+	}
+	for _, table := range []string{"asset_reference_sets", "asset_visual_project_links", "asset_reference_pins"} {
+		plan.order = append(plan.order, groups[table]...)
+	}
+	return plan, nil
+}
+
+// A provider may deliberately omit an original's historical folder. In that
+// case leave the staged projection untouched.
+func (p *organizationPlan) placement(receipt *sourceOriginalReceipt) (sql.NullString, error) {
+	if receipt == nil {
+		return sql.NullString{}, sourceOriginalConflict()
+	}
+	id := receipt.Item.Original.FolderID
+	f := p.folders[id.String]
+	if !id.Valid || f == nil {
+		return sql.NullString{}, nil
+	}
+	if f.ProjectID.Valid && f.ProjectID != receipt.Item.Projection.ProjectID {
+		return sql.NullString{}, sourceOriginalConflict()
+	}
+	return id, nil
+}
+
+func verifyOrganizationFact(ctx context.Context, q query, d coreoriginals.OrganizationSnapshot) error {
 	table, columns, values, err := organizationValues(d)
 	if err != nil {
 		return err
@@ -91,11 +205,11 @@ func verifyOrganizationFact(ctx context.Context, q organizationQuery, d coreorig
 }
 
 // ImportSourceOrganization retains original IDs/revisions with trusted Core
-// inventory evidence and Visual-owned scope checks. It creates no jobs or pins
+// inventory evidence and application-owned scope checks. It creates no jobs or pins
 // for another service. A surrounding durable provider intent must precede this
 // transaction; an interrupted retry verifies every existing row exactly.
 func (s SourceOriginalBindings) ImportSourceOrganization(ctx context.Context, owner string, facts []coreoriginals.OrganizationEvidence, assetIDs []string, checks SourceOrganizationChecks) (result SourceOrganizationResult, resultErr error) {
-	if s.DB == nil || !validApplication(s.Application) || owner == "" || checks.CheckStaging == nil || checks.VerifyScope == nil || len(facts) > 100_000 || len(assetIDs) > 100_000 {
+	if !s.ready() || owner == "" || checks.CheckStaging == nil || checks.VerifyScope == nil || len(facts) > 100_000 || len(assetIDs) > 100_000 {
 		return result, sourceOriginalConflict()
 	}
 	if err := assets.Check(ctx, s.DB); err != nil {
@@ -104,8 +218,7 @@ func (s SourceOriginalBindings) ImportSourceOrganization(ctx context.Context, ow
 	if err := checks.CheckStaging(ctx); err != nil {
 		return result, err
 	}
-	groups := map[string][]coreoriginals.OrganizationSnapshot{}
-	folders := map[string]coreoriginals.OrganizationSnapshot{}
+	rows := make([]coreoriginals.OrganizationSnapshot, 0, len(facts))
 	for _, e := range facts {
 		if err := e.Check(ctx); err != nil {
 			return result, err
@@ -114,71 +227,15 @@ func (s SourceOriginalBindings) ImportSourceOrganization(ctx context.Context, ow
 		if err := checks.VerifyScope(ctx, d); err != nil {
 			return result, err
 		}
-		if _, _, _, err := organizationValues(d); err != nil {
-			return result, err
-		}
-		actualOwner := ""
-		switch {
-		case d.Folder != nil:
-			actualOwner = d.Folder.OwnerID
-		case d.VisualLink != nil:
-			actualOwner = d.VisualLink.OwnerID
-		case d.ReferenceSet != nil:
-			actualOwner = d.ReferenceSet.OwnerID
-			if d.ReferenceSet.ServiceID != s.Service {
-				return result, sourceOriginalConflict()
-			}
-		case d.ReferencePin != nil:
-			actualOwner = d.ReferencePin.OwnerID
-		}
-		if actualOwner != owner {
-			return result, sourceOriginalConflict()
-		}
-		if d.Folder != nil {
-			if _, ok := folders[d.Folder.ID]; ok {
-				return result, sourceOriginalConflict()
-			}
-			folders[d.Folder.ID] = d
-		} else {
-			groups[d.Table] = append(groups[d.Table], d)
-		}
+		rows = append(rows, d)
 	}
-	ordered := []coreoriginals.OrganizationSnapshot{}
-	visited := map[string]bool{}
-	visiting := map[string]bool{}
-	var visit func(string) error
-	visit = func(id string) error {
-		if visited[id] {
-			return nil
-		}
-		if visiting[id] {
-			return sourceOriginalConflict()
-		}
-		d, ok := folders[id]
-		if !ok {
-			return sourceOriginalConflict()
-		}
-		visiting[id] = true
-		if d.Folder.ParentID.Valid {
-			if err := visit(d.Folder.ParentID.String); err != nil {
-				return err
-			}
-		}
-		visiting[id] = false
-		visited[id] = true
-		ordered = append(ordered, d)
-		return nil
+	plan, err := planOrganization(owner, s.Service, rows, assetIDs)
+	if err != nil {
+		return result, err
 	}
-	for id := range folders {
-		if err := visit(id); err != nil {
-			return result, err
-		}
-	}
-	for _, table := range []string{"asset_reference_sets", "asset_visual_project_links", "asset_reference_pins"} {
-		ordered = append(ordered, groups[table]...)
-	}
-	err := sqlite.Transaction(ctx, s.DB, func(tx *sql.Tx) error {
-		for _, d := range ordered {
+	err = sqlite.Transaction(ctx, s.DB, func(tx *sql.Tx) error {
+		for _, i := range plan.order {
+			d := rows[i]
 			if err := insertOrganizationFact(ctx, tx, d); err != nil {
 				return err
 			}
@@ -194,25 +251,16 @@ func (s SourceOriginalBindings) ImportSourceOrganization(ctx context.Context, ow
 			}
 		}
 		for _, id := range assetIDs {
-			receipt, err := loadSourceOriginal(ctx, tx, owner, id)
+			receipt, err := s.loadSourceOriginal(ctx, tx, owner, id)
 			if err != nil {
 				return err
 			}
-			if receipt == nil {
-				return sourceOriginalConflict()
+			folder, err := plan.placement(receipt)
+			if err != nil {
+				return err
 			}
-			original := receipt.Item.Original
-			folder := original.FolderID
 			if !folder.Valid {
 				continue
-			}
-			d, ok := folders[folder.String]
-			if !ok {
-				continue
-			}
-			projection := receipt.Item.Projection
-			if d.Folder.OwnerID != owner || d.Folder.ProjectID.Valid && (!projection.ProjectID.Valid || d.Folder.ProjectID.String != projection.ProjectID.String) {
-				return sourceOriginalConflict()
 			}
 			var current sql.NullString
 			if err = tx.QueryRowContext(ctx, `SELECT folder_id FROM visual_assets WHERE owner_user_id=? AND id=?`, owner, id).Scan(&current); err != nil {
@@ -221,7 +269,7 @@ func (s SourceOriginalBindings) ImportSourceOrganization(ctx context.Context, ow
 			if current.Valid && current != folder {
 				return sourceOriginalConflict()
 			}
-			if _, err = tx.ExecContext(ctx, `UPDATE visual_assets SET folder_id=? WHERE owner_user_id=? AND id=?`, folder.String, owner, id); err != nil {
+			if err = sourceOriginalWriteOne(ctx, tx, `UPDATE visual_assets SET folder_id=? WHERE owner_user_id=? AND id=?`, folder.String, owner, id); err != nil {
 				return err
 			}
 			result.Placements++
@@ -248,22 +296,22 @@ func (s SourceOriginalBindings) ImportSourceOrganization(ctx context.Context, ow
 // application is published these organization rows remain normally editable;
 // this exact-source comparison is deliberately an offline import check.
 func (s SourceOriginalBindings) VerifySourceOrganization(ctx context.Context, owner string, facts []coreoriginals.OrganizationSnapshot, assetIDs []string) error {
-	if s.DB == nil || !validApplication(s.Application) || owner == "" {
+	if !s.ready() || owner == "" {
 		return sourceOriginalConflict()
 	}
 	if err := assets.Check(ctx, s.DB); err != nil {
 		return err
 	}
+	plan, err := planOrganization(owner, s.Service, facts, assetIDs)
+	if err != nil {
+		return err
+	}
 	counts := map[string]int{}
-	folders := map[string]bool{}
 	for _, d := range facts {
 		if err := verifyOrganizationFact(ctx, s.DB, d); err != nil {
 			return err
 		}
 		counts[d.Table]++
-		if d.Folder != nil {
-			folders[d.Folder.ID] = true
-		}
 	}
 	for _, table := range []string{"visual_asset_folders", "asset_visual_project_links", "asset_reference_sets", "asset_reference_pins"} {
 		var count int
@@ -272,16 +320,16 @@ func (s SourceOriginalBindings) VerifySourceOrganization(ctx context.Context, ow
 		}
 	}
 	for _, id := range assetIDs {
-		receipt, err := loadSourceOriginal(ctx, s.DB, owner, id)
+		receipt, err := s.loadSourceOriginal(ctx, s.DB, owner, id)
 		if err != nil {
 			return err
 		}
-		if receipt == nil {
-			return sourceOriginalConflict()
+		expected, err := plan.placement(receipt)
+		if err != nil {
+			return err
 		}
-		expected := receipt.Item.Projection.FolderID
-		if original := receipt.Item.Original.FolderID; original.Valid && folders[original.String] {
-			expected = original
+		if !expected.Valid {
+			expected = receipt.Item.Projection.FolderID
 		}
 		var actual sql.NullString
 		if s.DB.QueryRowContext(ctx, `SELECT folder_id FROM visual_assets WHERE owner_user_id=? AND id=?`, owner, id).Scan(&actual) != nil || actual != expected {

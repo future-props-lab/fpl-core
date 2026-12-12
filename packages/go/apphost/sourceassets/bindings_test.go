@@ -78,7 +78,7 @@ func TestSourceOriginalBindingsAtomicImportExactSnapshotsAndMutableOrganization(
 		if e != nil || binding != item.Binding {
 			t.Fatal(binding, e)
 		}
-		receipt, e := loadSourceOriginal(ctx, db, binding.Owner, binding.AssetID)
+		receipt, e := store.loadSourceOriginal(ctx, db, binding.Owner, binding.AssetID)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -303,7 +303,7 @@ func TestSourceOriginalBindingsFrozenCallbackInputsBatchLimitsAndReadNeverImport
 	if _, e := store.ImportSourceOriginals(context.Background(), input, checks); e != nil {
 		t.Fatal(e)
 	}
-	r, e := loadSourceOriginal(context.Background(), db, input.Items[0].Binding.Owner, input.Items[0].Binding.AssetID)
+	r, e := store.loadSourceOriginal(context.Background(), db, input.Items[0].Binding.Owner, input.Items[0].Binding.AssetID)
 	if e != nil || !bytes.Equal(r.Item.SourceRow, input.Items[0].SourceRow) {
 		t.Fatal("callback mutated canonical evidence", e)
 	}

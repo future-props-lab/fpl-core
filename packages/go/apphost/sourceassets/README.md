@@ -7,9 +7,13 @@ reader. Startup requires an existing private cache root and a positive byte
 limit. The resolver never searches historical paths or another application's
 database.
 
-- Supply the owning application's verified `SourceBindings` lookup. For
-  example, Visual keeps its own `visual-source-original-binding-v1` receipts,
-  projections and checks. Sharing the reader does not migrate receipt keys.
+- Supply the owning application's verified `SourceBindings` lookup. The
+  shared `SourceOriginalBindings` store uses the application's own Assets
+  connection, application ID and service. The default receipt kind is
+  `fpl-source-original-binding-v1`. Visual sets both fields of `ReceiptFormat`
+  to retain its `visual-source-original-binding-v1` namespace and UTC
+  microsecond layout. Configure the same format at import, publication and
+  runtime. Never choose it from a request or fall back to another namespace.
 - Bind `SubjectProvider` to the host's fixed application, current account,
   verified historical owner, original user session and fresh authorization
   check. Pass the Core SDK as `CoreOriginals`. Never derive the application
@@ -32,5 +36,14 @@ check. A concurrent winner must verify before reuse. An unsafe or corrupt
 prior file stays untouched and the read fails. Cleanup removes only the
 current call's preparation file.
 
-Resolver tests use private temporary files and a simulated SDK. The owner
-tests its own receipt lookup and service assembly separately.
+The offline importer retains the provider's original row and projection.
+The application supplies its staging and source checks. Initial publication
+checks the distinct folder, link, reference set, pin and asset keys against
+the owning account. An existing pin is identified by both set and asset.
+Organization changes after publication may advance the revision, rename a
+file or move it to a folder. A revision rollback or a change of project,
+owner, application or physical content invalidates the binding.
+
+Resolver tests use private temporary files and a simulated SDK. The storage
+tests include synthetic, frozen v1 bytes. Each application verifies its
+receipt namespace and service assembly separately.
