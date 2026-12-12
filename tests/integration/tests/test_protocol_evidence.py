@@ -1,6 +1,8 @@
 """Only complete, successful TAP summaries can prove provider protocol coverage."""
 
+from pathlib import Path
 import subprocess
+import tempfile
 import sys
 import unittest
 from unittest.mock import patch
@@ -8,7 +10,7 @@ from unittest.mock import patch
 from suite_paths import SUITE
 
 with patch.object(sys, "path", [str(SUITE / "tests/integration"), *sys.path]):
-    from node_evidence import verified_tap
+    from node_evidence import require_connector, verified_tap
 
 
 class ProtocolEvidenceTests(unittest.TestCase):
@@ -16,6 +18,21 @@ class ProtocolEvidenceTests(unittest.TestCase):
 
     def count(self, output, minimum=1, code=0):
         return verified_tap(subprocess.CompletedProcess([], code, output, b"private"), minimum)
+
+    def test_missing_connector_names_the_correct_local_build(self):
+        with tempfile.TemporaryDirectory() as root:
+            for name, files in (("fpl-core", ("index.js", "app-distribution.js")),
+                                ("visual-workshop", ("visual/client.js", "visual/index.js"))):
+                repo = Path(root) / name
+                for file in files:
+                    target = repo / "lib" / file
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.touch()
+                    with self.assertRaisesRegex(RuntimeError, f"repos/{name} .*pnpm build:connector"):
+                        require_connector(repo)
+                    target.write_text("export {};")
+                require_connector(repo)
+            require_connector(Path(root) / "video-editor")
 
     def test_receipt_exposes_count_only(self):
         self.assertEqual(self.count(b"# private diagnostics\n" + self.summary, 6), 6)

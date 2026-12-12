@@ -49,10 +49,12 @@ twp --project "$PWD" --json run --feature current-go-boundaries
 | 场景 | 运行输入与覆盖范围 |
 | --- | --- |
 | `current-go-boundaries`、`local-authorization` | 用本地测试身份核对事务、授权和各工坊独立会话。前者运行选定 Go 用例，后者还需工坊 Web 构建和媒体环境。 |
-| `protocol-regression` | 七个提供方的 Go 存储与 Node 插件测试、工坊本地 Git 选库、Core 公开消费示例的严格类型检查。先在 Core 和工坊安装冻结依赖，并在 Core 执行 `pnpm build:connector`。部分宿主和传输为合成输入。 |
+| `project-create-recovery` | 通过 `FPL_TEST_WEB_ROOT` 指定六个工坊的前端产物，提供媒体引擎、Chrome 和演示工坊的 Playwright。用当前 Go 工作树、临时账号和合成数据走六个首页、六个列表、演示的文稿复制、模板、示例和冲突另存，以及录音的项目 JSON 和识别 JSON 导入。Chrome 丢弃第一次成功创建的响应，核对手动重试同号同内容且仅新增一次。录音使用一秒合成 WAV，重试不重复上传，确认后进入编辑器再读取详情。识别导入仅提交 JSON 约定的片段字段，不发起识别。其他工坊的非首页入口另丢弃第一次详情响应，确认只重读，并检查演示来源删除或更新后副本仍然独立。 |
+| `protocol-regression` | 七个提供方的 Go 存储与 Node 插件测试、工坊本地 Git 选库、Core 公开消费示例的严格类型检查。先在 Core 和工坊安装冻结依赖，并在当前组合的 `repos/fpl-core` 和 `repos/visual-workshop` 分别执行 `pnpm build:connector`。部分宿主和传输为合成输入。 |
+| `file-browser` | 以当前组合已提交的 Go 源码启动六个工坊，准备配套的 Web、媒体引擎和 Chrome。演示和思绪须包含 `GET /v1/app/file-projects/{project}/references`。检查从引用到解除引用的编号清单、原件保留和匿名拒绝，并验证文件页没有下载文稿或笔记全文。`FPL_TEST_WEB_ROOT` 只选择前端，不能用它切换后端版本。 |
 | `four-*` 中的页面与编辑器、`six-editor-shutdown` | 安装 Node、演示工坊 Web 内的 Playwright、Core 依赖及本机 Chrome。页面默认取当前组合已提交的 Go 源码，六端关停使用当前工作树。页面证据含所选源码及 Web 文件摘要。 |
 | `independent-workflows`、`native-video-export` | 提供实际的 FFmpeg、ffprobe、媒体和剪辑引擎。业务回归用可控的外部依赖。导出页用 Chrome 保存时间线并下载 MP4，核对原片摘要、编码、帧数和像素。 |
-| `distribution`、`unified-hub` | 先用选定提交构建七份原生连接器。默认回执在 `.runtime/plugin-builds/native-connectors.json`，可用 `FPL_DSH_RECEIPTS` 指向实际文件。分发校验读取同目录另外两份回执并比对当前提交。生命周期还需真实 DSH CLI，可指定 `FPL_DSH_BIN`。它使用回环合成 HTTP，截图为调用结果报告。 |
+| `distribution`、`unified-hub` | 先用选定提交构建七份原生连接器。默认回执在 `.runtime/plugin-builds/native-connectors.json`，可用 `FPL_DSH_RECEIPTS` 指向实际文件。分发校验读取同目录另外两份回执并比对当前提交。`unified-hub` 还要在本组合 `repos/fpl-core` 执行 `pnpm build:connector`，归档构建不会在源码目录留下产物。生命周期还需真实 DSH CLI，可指定 `FPL_DSH_BIN`。它使用回环合成 HTTP，截图为调用结果报告。 |
 
 浏览器验收可显式设置 `FPL_TEST_WEB_ROOT`，其下应有 `<工坊>/.runtime/web/index.html`。预构建页面复制到本次验收的私有目录，核对逐文件摘要后启动服务。工作树模式记录 Go 源码及内嵌目录的摘要，并对本次实际编译的程序单独计算 SHA-256。Skill 与剪辑导出在未指定页面根时从固定版本构建。显式使用测试输入后，浏览器夹具不会回读个人启动配置。按场景提供以下绝对路径，避免混用其他工坊的引擎。
 

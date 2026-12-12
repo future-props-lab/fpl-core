@@ -157,7 +157,45 @@ export async function exerciseProject(
     project = await get(projectPath + created.id);
   }
   const projectScope = origin + "/core/files?project=" + project.id;
-  await page.goto(projectScope);
+  const linked = browserRoot.locator(
+    '[data-file-key^="project:' + project.id + ':"].file-asset-item',
+  );
+  const openFiles = async (count) => {
+    if (!thought && !presentation) return page.goto(projectScope);
+    const projectUrl = origin + "/v1/app/file-projects/" + project.id;
+    // Detect full reads even when their responses are still in flight.
+    let requestedDocument = false;
+    const observe = (request) => {
+      if (request.method() !== "GET") return;
+      const path = new URL(request.url()).pathname;
+      if (
+        path === projectPath + project.id ||
+        path === "/v1/thought-workshop/knowledge-bases/" + project.id ||
+        /^\/v1\/thought-workshop\/notes(?:\/|$)/.test(path)
+      )
+        requestedDocument = true;
+    };
+    page.on("request", observe);
+    try {
+      const [response] = await Promise.all([
+        page.waitForResponse((res) => res.url() === projectUrl + "/references"),
+        page.goto(projectScope),
+      ]);
+      assert.equal(response.status(), 200);
+      const payload = await response.json();
+      assert.deepEqual(Object.keys(payload), ["asset_ids"]);
+      assert(Array.isArray(payload.asset_ids));
+      assert.equal(payload.asset_ids.length, count);
+      await expect(
+        count ? linked : browserRoot.locator(".file-empty"),
+      ).toBeVisible();
+      assert(!requestedDocument);
+    } finally {
+      page.off("request", observe);
+    }
+    record(`文件页从工坊读取 ${count} 个当前素材编号，无需下载文稿或笔记全文`);
+  };
+  await openFiles(1);
   await expect(page).toHaveURL(projectScope);
   if (galgame) {
     const [asset] = (await get(assetsPath)).items;
@@ -169,9 +207,6 @@ export async function exerciseProject(
         .getByRole("button", { name: "打开文件夹 " + folder, exact: true })
         .click();
   }
-  const linked = browserRoot.locator(
-    '[data-file-key^="project:' + project.id + ':"].file-asset-item',
-  );
   await expect(linked).toHaveCount(1);
   await expect(linked).toBeVisible();
   await page.screenshot({ path: resolve(evidence, "project-files.png") });
@@ -186,6 +221,25 @@ export async function exerciseProject(
         : ".presentation-canvas [data-element-id]",
     );
     await item.click();
+    if (thought) {
+      // A highlighted card alone does not guarantee a real editor selection.
+      await expect(item).toHaveClass(/is-selected/);
+      await expect(
+        page.locator(".thought-rich-editor .ProseMirror"),
+      ).toBeFocused();
+      await expect
+        .poll(() =>
+          item.evaluate((node) => {
+            const selection = node.ownerDocument.getSelection();
+            return (
+              !!selection &&
+              !selection.isCollapsed &&
+              selection.getRangeAt(0).intersectsNode(node)
+            );
+          }),
+        )
+        .toBe(true);
+    }
     await page.keyboard.press("Backspace");
     await expect(item).toHaveCount(0);
     if (thought) {
@@ -250,7 +304,7 @@ export async function exerciseProject(
     await expect.poll(async () => (await get(assetsPath)).items.length).toBe(0);
   }
   if (!annotation) {
-    await page.goto(projectScope);
+    await openFiles(0);
     await expect(
       browserRoot.getByText("文件库验收", { exact: true }).first(),
     ).toBeVisible();

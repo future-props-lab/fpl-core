@@ -10,7 +10,7 @@ import pytest
 from acceptance_paths import ROOT, SUITE
 from go_environment import isolated_go
 from go_evidence import verified_tests
-from node_evidence import verified_tap
+from node_evidence import require_connector, verified_tap
 
 CORE = ROOT / "repos/fpl-core"
 APPS = {"visual-workshop", "video-editor", "presentation-workshop", "thought-workshop",
@@ -63,6 +63,7 @@ def test_core_hub_lifecycle(request, tmp_path):
 
 @pytest.mark.twp("unified-hub.safety")
 def test_core_hub_safety(request):
+    require_connector(CORE)
     evidence = evidence_for(request)
     with tempfile.TemporaryDirectory(prefix="fpl-safety-") as home:
         go, env = isolated_go(ROOT, home)

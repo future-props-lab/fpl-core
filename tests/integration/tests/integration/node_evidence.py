@@ -1,6 +1,19 @@
 """Count completed Node TAP tests without publishing tool output or credentials."""
 
+from pathlib import Path
 import re
+
+
+def require_connector(repo: Path):
+    """Direct Node entry points use these local build outputs before any test starts."""
+    files = {
+        "fpl-core": ("lib/index.js", "lib/app-distribution.js"),
+        "visual-workshop": ("lib/visual/client.js", "lib/visual/index.js"),
+    }
+    for name in files.get(repo.name, ()):
+        path = repo / name
+        if not path.is_file() or not path.stat().st_size:
+            raise RuntimeError(f"缺少 {repo.name}/{name}，请先在组合的 repos/{repo.name} 执行 pnpm build:connector。")
 
 
 def verified_tap(result, minimum=1):

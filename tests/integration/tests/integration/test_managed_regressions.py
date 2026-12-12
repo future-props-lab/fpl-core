@@ -12,7 +12,7 @@ import pytest
 
 from acceptance_paths import ROOT
 from go_evidence import run_go_checks
-from node_evidence import verified_tap
+from node_evidence import require_connector, verified_tap
 
 CORE = "fpl-core"
 STORAGE = {
@@ -22,31 +22,55 @@ STORAGE = {
         "TestQueueOnlyCancellationRequiresSameTransactionNativeUnissuedProof",
     ],
     "visual-workshop": [
+        "TestCreateReceiptAfterRevisionAndRemoval",
+        "TestCreateRejectsMismatchedLegacyReceipt",
         "TestTextCanvasWritePersistsCASOwnerAndReferenceOutcome",
         "TestArchiveCardsAtomicCASOwnershipAndRetainedMedia",
     ],
     "video-editor": [
+        "TestCreateReceiptAfterRevisionAndRemoval",
+        "TestCreateCannotReplayLegacyReceiptAfterDeletion",
+        "TestCreateRejectsMismatchedLegacyReceipt",
         "TestTimelinePersistsOperationReceiptAndReplayReturnsCurrentSnapshot",
         "TestTimelineRevocationAfterPreparationRollsBackRowsAndPins",
     ],
     "presentation-workshop": [
+        "TestConcurrentCreationAndSceneEditingHaveOneAtomicResult",
+        "TestProjectCreationRequiresAuthorization",
+        "TestDeletedProjectCannotReplaySaveOrTemplate",
+        "TestDerivedCreateReplaysAfterSourceChanges",
+        "TestProjectEditRollbackAndRetry",
+        "TestPublishedArchiveWithoutReceiptChecksProject",
         "TestBundlePublicationIsAtomicAndReplayRetainsBothSnapshots",
         "TestRejectedSourceTransactionRollsBackBusinessAndDoesNotCommitReferences",
     ],
     "thought-workshop": [
+        "TestFileProjectReferencesActivityAndRevision",
+        "TestFileProjectReferencesCurrentTableOnly",
+        "TestFileProjectReferencesStoredDocuments",
+        "TestKnowledgeCreationReplaysOnceAndPreservesHomeHistory",
         "TestDuplicateRollbackRetryAndPerDocumentSourceGuard",
         "TestTemplateCopyIsAtomicIndependentAndRetainsOriginals",
     ],
     "galgame-workshop": [
+        "TestCreateProjectReceiptOwnerVersionAndExpiry",
+        "TestCreateProjectReceiptRollsBackWithStory",
+        "TestProjectIgnoredUpdateConflicts",
+        "TestProjectDeletionRollsBackReceiptsAndOriginals",
         "TestStoryFormatBatchFailureRollsBackEveryDocumentAndPreparedPin",
         "TestASRHistoryIsOwnerScopedAndBoundedWithoutRewritingLegacyRows",
     ],
     "audio-annotation": [
         "TestConcurrentIdempotentEditingAndOwnerIsolation",
         "TestReceiptFailureRollsBackDocument",
+        "TestCreateRequiresAllRowsAndCanRetryAnAbortedAttempt",
+        "TestDeletedAndDamagedProjectReceipts",
+        "TestIgnoredDocumentWritesNeverPublish",
+        "TestAnnotationEditSessionAndHardDelete",
     ],
 }
 CORE_SUITES = {
+    "tests/file-browser-projects.test.mjs": 6,
     "tests/dsh-runtime.test.mjs": 1,
     "tests/embedded-dsh-runtime.test.mjs": 4,
     "tests/app-distribution.test.mjs": 2,
@@ -63,6 +87,7 @@ def package(provider):
 
 def check_inputs():
     for provider in STORAGE:
+        require_connector(ROOT / "repos" / provider)
         files = [*CORE_SUITES, TSC, CONSUMER] if provider == CORE else ["tests/plugin.test.mjs", DEPENDENCY]
         for name in files:
             path = ROOT / "repos" / provider / name

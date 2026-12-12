@@ -23,6 +23,19 @@ features:
         tests: [ { executor: threeGoEmbedded, id: three-go-embedded.independence } ]
         evidence: [ steps, screenshot, trace, file ]
         reviewRequired: true
+  - id: project-create-recovery
+    title: 新建项目应答丢失后的手动恢复
+    criteria:
+      - id: project-create-recovery.all
+        title: 六个工坊的首页、项目列表、演示副本与录音导入恢复
+        expected: >-
+          在隔离 Go 服务、合成账号和项目中，Chrome 拦截第一次成功创建的应答。六个工坊的首页、列表、四个额外演示入口和两个录音 JSON 导入入口均应等待手动重试，
+          复用原操作编号与请求体，各只新增一项。录音重试不重复上传合成 WAV，确认后进入编辑器再读取详情。识别 JSON 只导入已有片段，不发起识别。
+          其他工坊的列表、复制、模板、示例和冲突另存入口丢失第一次详情响应后只重读，
+          不再提交创建。删除来源后独立文稿仍可打开，冲突副本不覆盖原稿，十八个入口均打开正确的项目。
+        tests: [ { executor: projectCreateRecovery, id: project-create-recovery.all } ]
+        evidence: [ steps, file, screenshot ]
+        reviewRequired: true
   - id: file-browser
     title: 六工坊文件管理与编辑器素材选择
     criteria:

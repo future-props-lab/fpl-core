@@ -1,3 +1,4 @@
+import { syntheticWav } from "./synthetic-audio.mjs";
 import { reopenEditor } from "./browser-scenarios/editors.mjs";
 import { assertEditorFixture, editorEnvironment } from "./editor-fixture.mjs";
 import { browserTools } from "./browser-dependencies.mjs";
@@ -53,19 +54,7 @@ try {
                 await p.locator('.galgame-narration-card').first().dblclick();
             }
             else {
-                const wav = Buffer.alloc(16044);
-                wav.write('RIFF');
-                wav.writeUInt32LE(wav.length - 8, 4);
-                wav.write('WAVEfmt ', 8);
-                wav.writeUInt32LE(16, 16);
-                wav.writeUInt16LE(1, 20);
-                wav.writeUInt16LE(1, 22);
-                wav.writeUInt32LE(8000, 24);
-                wav.writeUInt32LE(16000, 28);
-                wav.writeUInt16LE(2, 32);
-                wav.writeUInt16LE(16, 34);
-                wav.write('data', 36);
-                wav.writeUInt32LE(16000, 40);
+                const wav = syntheticWav();
                 const headers = { Origin: f.origin, 'X-CSRF-Token': Object.entries(f.cookies).find(([k]) => k.endsWith('_csrf'))[1] };
                 const uploaded = await ctx.request.post(f.origin + '/v1/files', { headers, multipart: { upload: { name: 'synthetic.wav', mimeType: 'audio/wav', buffer: wav } } });
                 expect(uploaded.ok()).toBe(true);

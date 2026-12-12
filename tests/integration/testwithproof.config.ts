@@ -56,6 +56,7 @@ export function acceptanceConfig(prefix = "") {
       fourGoPages: pytest("four_app_go_pages", 600),
       fourHarness: pytest("four_app_harness", 240, { mocked: true }),
       unifiedHub: pytest("core_hub_lifecycle", 900),
+      projectCreateRecovery: pytest("project_create_recovery", 1200, { mocked: true }),
       fileBrowser: pytest("file_browser_redesign", 1800),
       cacheUpgrade: pytest("desktop_recovery", 240, { filter: "http_cache_upgrade" }),
       recoveryUi: pytest("desktop_recovery", 1200, { filter: "updated_desktop_ui" }),

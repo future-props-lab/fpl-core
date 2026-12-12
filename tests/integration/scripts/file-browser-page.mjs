@@ -181,7 +181,10 @@ try {
   assert.equal(errors.length, 0, "Unexpected uncaught browser errors");
   const unauthorized = await browser.newContext();
   try {
-    for (const path of ["/v1/app/file-projects", sourcePath]) {
+    const paths = ["/v1/app/file-projects", sourcePath];
+    if (["presentation-workshop", "thought-workshop"].includes(product))
+      paths.push("/v1/app/file-projects/" + seed.project.id + "/references");
+    for (const path of paths) {
       const denied = await unauthorized.request.get(origin + path, {
         maxRedirects: 0,
       });
