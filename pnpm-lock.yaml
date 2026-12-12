@@ -276,6 +276,33 @@ importers:
         specifier: ^7.0.0
         version: 7.3.8(@types/node@24.19.2)
 
+  packages/js/design/frame-export:
+    devDependencies:
+      '@fpl/controls':
+        specifier: workspace:*
+        version: link:../controls
+      '@radix-ui/react-tooltip':
+        specifier: ^1.2.16
+        version: 1.4.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/react':
+        specifier: ^19.1.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.1.0
+        version: 19.3.0(@types/react@19.3.0)
+      lucide-react:
+        specifier: ^1.28.0
+        version: 1.77.0(@types/react@19.3.0)(react@19.3.1)
+      react:
+        specifier: ^19
+        version: 19.3.1
+      react-dom:
+        specifier: ^19
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+
   packages/js/design/layout:
     dependencies:
       lucide-react:
@@ -450,6 +477,9 @@ importers:
       '@fpl/account-ui':
         specifier: workspace:*
         version: link:../packages/js/design/account-ui
+      '@fpl/frame-export':
+        specifier: workspace:*
+        version: link:../packages/js/design/frame-export
       '@fpl/project-library':
         specifier: workspace:*
         version: link:../packages/js/design/project-library

@@ -37,6 +37,7 @@
     "openapi-typescript": "^7.10.0",
     "@fpl/project-library": "workspace:*",
     "@fpl/responsive-image": "workspace:*",
-    "@fpl/account-ui": "workspace:*"
+    "@fpl/account-ui": "workspace:*",
+    "@fpl/frame-export": "workspace:*"
   }
 }

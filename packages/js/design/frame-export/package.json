@@ -1,0 +1,35 @@
+{
+  "name": "@fpl/frame-export",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./dialog": "./FrameExportDialog.tsx"
+  },
+  "files": ["*.ts", "*.tsx", "*.css"],
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "peerDependencies": {
+    "@fpl/controls": "^0.1.0",
+    "@radix-ui/react-tooltip": "^1.2.16",
+    "lucide-react": "^1.28.0",
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "peerDependenciesMeta": {
+    "@fpl/controls": { "optional": true },
+    "@radix-ui/react-tooltip": { "optional": true },
+    "lucide-react": { "optional": true },
+    "react": { "optional": true },
+    "react-dom": { "optional": true }
+  },
+  "devDependencies": {
+    "@fpl/controls": "workspace:*",
+    "@radix-ui/react-tooltip": "^1.2.16",
+    "lucide-react": "^1.28.0",
+    "react": "^19",
+    "react-dom": "^19",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "typescript": "^5.9.0"
+  }
+}

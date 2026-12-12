@@ -79,8 +79,33 @@ export const { ReadOnlyPage, ReadOnlyCollection, ReadOnlyWorkshopLibrary } =
 
 `ReadOnlyWorkshopLibrary` 组合工具栏搜索和列表，`ReadOnlyCollection` 默认提供内联搜索。加载时调用传入的 `LoadingState` 并指定 `variant="region"`。宿主负责权限判断、读取和下载媒体、打开项目和返回导航。只读组件本身不执行授权。视频工坊的时间线与预览尺寸规则由视频页面加载。
 
+## 可搜索的选择器
+
+`@fpl/controls/searchable-picker` 需要 React 19 和 Lucide，自带选择器样式。请在模块顶层绑定宿主组件和错误转换函数。
+
+```tsx
+import { createSearchablePicker, type PickerItem } from "@fpl/controls/searchable-picker";
+import { ImagePreview } from "./ImagePreview";
+import { LoadingState } from "./LoadingState";
+import { apiErrorMessage } from "./errors";
+
+export const { SearchablePickerDialog, SearchablePickerField } =
+  createSearchablePicker({ ImagePreview, LoadingState, apiErrorMessage });
+
+const items: PickerItem[] = [{ id: "music", label: "片头曲", icon: "audio" }];
+export function MusicField({ choose }: { choose: (id: string) => Promise<void> }) {
+  return <SearchablePickerField title="选择音乐" items={items} onChange={choose} />;
+}
+```
+
+- `items` 是当前候选集，每项 ID 在集合内唯一。按名称、详情和关键词本地过滤，每次显示 48 项。媒体授权读取、预览和宿主操作由应用负责。
+- 单选确认时传入最新候选，清除时传入 `null`。多选用 `multi.onChoose`，并在确认前复核禁用状态和 `multi.max`。本地搜索不会丢弃已选项。
+- 默认不允许提交已从候选集中消失的项。若工坊工具栏切换类别只提供部分候选，可设置 `multi.allowHiddenSelection`，此时宿主必须按完整可用集合复验。视觉工坊在设定卡选择时采用此模式。
+- 确认回调可以返回 Promise。等待期间禁止再次提交或关闭，失败保留选择并显示错误。账号、项目或来源切换时宿主应通过 `key` 或卸载隔离对话框。旧异步完成不会关闭新实例，已经提交的业务请求由宿主管理。
+- 原生弹窗打开时聚焦搜索框，关闭时尝试将焦点还给触发器。嵌入 Radix Dialog 时将 `@fpl/controls/picker-keyboard` 的 `keepPickerEscapeLocal` 传给父层 `onEscapeKeyDown`，组合输入期间保留输入，其他情况下先关闭内层选择器。键盘入口不加载组件或 CSS。
+
 ## 验证
 
-在 Core 仓库执行 `pnpm --filter @fpl/controls typecheck` 和 `pnpm --dir web exec playwright test controls.spec.ts workshop-chrome.spec.ts`。使用本机 Chrome 时可设置 `CORE_TEST_BROWSER_CHANNEL=chrome`。
+在 Core 仓库执行 `pnpm --filter @fpl/controls typecheck` 和 `pnpm --dir web exec playwright test controls.spec.ts workshop-chrome.spec.ts searchable-picker.spec.ts`。使用本机 Chrome 时可设置 `CORE_TEST_BROWSER_CHANNEL=chrome`。
 
 子入口按实际依赖选择。`read-only` 只需要 React 和宿主组件；`workshop-chrome` 需要 React 与 Lucide。React DOM、Radix Tooltip 和 Lucide 标为可选 peer，以允许不使用相关控件的消费方省略安装。使用根入口及依赖这些库的控件仍须安装对应 peer，已安装版本仍按声明范围检查。
