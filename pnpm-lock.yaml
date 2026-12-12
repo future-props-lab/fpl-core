@@ -341,6 +341,9 @@ importers:
 
   packages/js/design/navigation:
     devDependencies:
+      '@types/react':
+        specifier: ^19.1.0
+        version: 19.3.0
       react:
         specifier: ^19.1.0
         version: 19.3.1

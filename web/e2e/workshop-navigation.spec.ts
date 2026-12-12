@@ -8,7 +8,7 @@ test.beforeAll(async () => {
     `
     import React from "react";
     import { createRoot } from "react-dom/client";
-    import { NavigationProtection, useNavigationGuard, useWorkshopNavigation } from "@fpl/navigation";
+    import { NavigationProtection, recoverPage, useNavigationGuard, useWorkshopNavigation } from "@fpl/navigation";
     import { WorkshopShell } from "@shared/shell";
     import "@shared/shell/style.css";
     const base="/apps/demo";
@@ -34,7 +34,8 @@ test.beforeAll(async () => {
       }
     };
     function App(){
-      const {route,navigate,go}=useWorkshopNavigation(workshop,"/v1/app/core?target=home");
+      const [catalog,setCatalog]=React.useState(undefined);
+      const {route,navigate,go}=useWorkshopNavigation(workshop,catalog);
       const [dirty,edit]=React.useState(false);
       const [resume,ask]=React.useState(null);
       useNavigationGuard(next=>{
@@ -47,6 +48,9 @@ test.beforeAll(async () => {
         <button onClick={()=>navigate("editor","A/B","item")}>editor</button>
         <button onClick={()=>navigate("unknown")}>unknown</button>
         <button onClick={()=>navigate("apps")}>apps</button>
+        <button onClick={()=>setCatalog("/catalog/demo")}>override</button>
+        <button onClick={()=>recoverPage(true)}>recover home</button>
+        <button onClick={()=>recoverPage()}>reload</button>
         <button onClick={()=>edit(true)}>dirty</button>
         <button onClick={()=>go("/apps/demo-other")}>sibling</button>
         <button onClick={()=>go("/apps/demo/missing")}>unmatched</button>
@@ -123,7 +127,8 @@ test("encoded IDs, history ownership, unknown page and a deferred Back", async (
 });
 
 for (const [name, target] of [
-  ["apps", "/v1/app/core?target=home"],
+  ["apps", "/core/"],
+  ["recover home", "/core/"],
   ["返回首页", "/core/"],
   ["sibling", "/apps/demo-other"],
   ["unmatched", "/apps/demo/missing"],
@@ -152,3 +157,32 @@ for (const [name, target] of [
     },
   );
 }
+
+test("an explicit host directory still overrides the default", async ({ page }) => {
+  const destination = new URL("/catalog/demo", fixture.url).href;
+  await page.route(destination, request => request.fulfill({ body: "catalog" }));
+  await button(page, "override").click();
+  await button(page, "apps").click();
+  await expect(page).toHaveURL(destination);
+});
+
+test("recovery refreshes the exact editor deep link only after approval", async ({ page }) => {
+  await button(page, "editor").click();
+  await expect(page.locator("output")).toHaveText("editor A/B");
+  const deepLink = new URL(page.url());
+  expect(deepLink.search + deepLink.hash).toBe("?doc=item#current");
+  let reloads = 0;
+  await page.route(url => url.pathname === deepLink.pathname, request => {
+    reloads++;
+    return request.fulfill({ contentType: "text/html", body: "<main>reloaded</main>" });
+  });
+  await button(page, "dirty").click();
+  await button(page, "reload").click();
+  await button(page, "stay").click();
+  expect(reloads).toBe(0);
+  await button(page, "reload").click();
+  await button(page, "leave").click();
+  await expect(page.locator("main")).toHaveText("reloaded");
+  await expect(page).toHaveURL(deepLink.href);
+  expect(reloads).toBe(1);
+});

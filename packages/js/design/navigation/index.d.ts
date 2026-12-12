@@ -10,6 +10,7 @@ export type Protection = {
 export const NAVIGATION_COMMITTED: "future-props:navigation-committed";
 export const ProtectionContext: Context<Protection | null>;
 export function NavigationProtection(props: { children: ReactNode }): ReactElement;
+export function recoverPage(home?: boolean): void;
 export function guardedNavigation(proceed: () => void, documentNavigation?: boolean): boolean;
 export function useNavigationProtection(): Protection | null;
 export function useNavigationGuard(guard: Guard): void;
@@ -54,7 +55,7 @@ export type WorkshopModule<Definition extends WorkshopIdentity & { icon: unknown
 
 export function useWorkshopNavigation<Route extends WorkshopRoute>(
   module: WorkshopPaths<Route> & { definition: WorkshopIdentity },
-  appsPath: string,
+  appsPath?: string,
 ): {
   route: (Route & WorkshopRoute) | undefined;
   navigate: (page: string, projectId?: string, documentId?: string) => void;

@@ -22,23 +22,23 @@ function Draft({ dirty, askToLeave }) {
 
 ## 工坊页面
 
-工坊可把现有路由模块和应用目录地址传入 `useWorkshopNavigation`。在模块顶层定义路由对象，确保其身份在导航期间保持稳定。
+工坊可把现有路由模块传入 `useWorkshopNavigation`。在模块顶层定义路由对象，确保其身份在导航期间保持稳定。
 
 ```tsx
 import { useWorkshopNavigation } from "@fpl/navigation";
 
 function Projects() {
-  const { route, navigate, go } = useWorkshopNavigation(workshop, "/v1/app/core?target=home");
+  const { route, navigate, go } = useWorkshopNavigation(workshop);
   return <>
     <p>{route?.page}</p>
     <button onClick={() => navigate("editor", "project-id")}>编辑</button>
-    <button onClick={() => navigate("apps")}>应用目录</button>
+    <button onClick={() => navigate("apps")}>回到工坊首页</button>
     <button onClick={() => go("/core/")}>返回首页</button>
   </>;
 }
 ```
 
-`definition.id` 隔离历史记录，`definition.path` 和 `matchPath(pathname)` 共同限定同文档导航。应用提供 `pathFor(page, projectId?, documentId?)`，无法构造目标时返回空值。特殊页名 `apps` 使用传入的目录地址。宿主可用 `go` 传入其他明确地址。两种调用均沿用已有离开保护，页面读写权限、草稿与退出确认仍由宿主管理。
+`definition.id` 隔离历史记录，`definition.path` 和 `matchPath(pathname)` 共同限定同文档导航。应用提供 `pathFor(page, projectId?, documentId?)`，无法构造目标时返回空值。特殊页名 `apps` 默认打开同源的 `/core/`，宿主可以通过第二个参数指定其他目录地址。宿主可用 `go` 传入其他明确地址。两种调用均沿用已有离开保护，页面读写权限、草稿与退出确认仍由宿主管理。
 
 ### 草稿离开确认
 
@@ -58,3 +58,5 @@ return <ConfirmDialog {...confirmation} />;
 ```
 
 账号切换时应重挂编辑器或将账号纳入 `scope`。切换范围、卸载、取消或发起新的跳转都会使旧确认失效。写入中禁止放弃，等待结束后仍需手动确认。刷新和关闭页面沿用浏览器的 `beforeunload` 提醒，已通过文档离开确认的跳转除外。
+
+页面异常时，`recoverPage(true)` 返回当前工坊的 `/core/`，`recoverPage()` 重新加载原有深链，保留查询参数和片段。两者均通过文档级离开保护，不会重放写请求。

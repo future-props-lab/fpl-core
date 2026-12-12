@@ -12,6 +12,16 @@ import {
 
 const BEFORE_NAVIGATION = "future-props:before-navigation";
 export const NAVIGATION_COMMITTED = "future-props:navigation-committed";
+const workshopHome = "/core/";
+
+/** Page recovery only navigates. Refresh keeps the current query and fragment. */
+export function recoverPage(home = false) {
+  guardedNavigation(() => {
+    if (home) window.location.assign(workshopHome);
+    else window.location.reload();
+  }, true);
+}
+
 /** Return true when a draft owner deferred the supplied continuation. */
 export function guardedNavigation(proceed, documentNavigation = false) {
   const event = Object.assign(
@@ -275,7 +285,7 @@ export function useApplicationNavigation(
 }
 
 /** Adapt a workshop's route catalog without taking ownership of its pages or access rules. */
-export function useWorkshopNavigation(module, appsPath) {
+export function useWorkshopNavigation(module, appsPath = workshopHome) {
   const ownsPath = useCallback(
     (path) =>
       (path === module.definition.path ||
