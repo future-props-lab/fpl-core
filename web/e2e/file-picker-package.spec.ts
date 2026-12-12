@@ -15,7 +15,11 @@ async function consumer() {
   try {
     for (const name of ["editor-session", "file-picker"]) {
       const cwd = resolve(web, "../packages/js/design", name);
-      execFileSync("npm", ["run", "build"], { cwd });
+      // The test runner sets NODE_ENV=test, but the independent consumer loads production React.
+      execFileSync("npm", ["run", "build"], {
+        cwd,
+        env: { ...process.env, NODE_ENV: "production" },
+      });
       const archive = execFileSync(
         "npm",
         [
@@ -107,6 +111,20 @@ test("打包后的选择器在 onChoose 等待时阻止编辑会话关闭，取�
   await page.goto("http://127.0.0.1:19885/");
   await page.addScriptTag({ content: script });
   await page.getByRole("button", { name: "选择素材", exact: true }).click();
+  // The package must carry the base layout and picker overrides without host CSS.
+  await expect(page.locator(".file-items article")).toHaveCSS(
+    "display",
+    "flex",
+  );
+  await expect(page.locator(".file-asset-collection")).toHaveCSS(
+    "display",
+    "grid",
+  );
+  await expect(page.locator(".file-browser-controls")).toHaveCSS(
+    "border-radius",
+    "9px",
+  );
+  await expect(page.locator(".file-browser")).toHaveCSS("box-shadow", "none");
   await page.getByRole("button", { name: "选择 sample.txt" }).click();
   await page.getByRole("button", { name: "使用所选素材" }).click();
   const state = () => page.evaluate(() => (window as any).state);

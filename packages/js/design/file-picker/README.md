@@ -60,3 +60,7 @@ pnpm --dir web exec playwright test file-browser-selectors.spec.ts file-picker-p
 ```
 
 选择器用例通过 Vite 使用公开源码入口。独立消费用例将两个包实际打包、解包，在临时消费者目录中解析其公开入口并验证等待、阻止关闭、取消和再次关闭。
+
+## 样式顺序
+
+构建时内联 `@fpl/controls/asset-browser.css` 的基础布局、卡片和集合规则，随后依次拼接选择器的文件库样式、下拉控件和浏览器局部样式。宿主不需要额外加载 CSS 或运行 Core 服务。项目文件的读取和写入仍通过宿主提供的适配器完成。

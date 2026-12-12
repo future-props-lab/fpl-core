@@ -15,8 +15,7 @@ import type {
   FileBrowserPage,
   FileBrowserProject,
 } from "./fileBrowserTypes";
-import foundation from "./styles/asset-browser-foundation.css?inline";
-import components from "./styles/asset-browser-components.css?inline";
+import assetBrowser from "@fpl/controls/asset-browser.css?inline";
 import library from "./styles/file-library.css?inline";
 import styles from "./file-browser.css?inline";
 
@@ -370,7 +369,7 @@ function FileBrowserSession({
       className={`file-management-page shared-file-browser${picker ? " browser-picker" : ""}${compact ? " browser-compact" : ""}`}
       aria-label={picker ? "选择文件素材" : "文件管理"}
     >
-      <style>{foundation + components + library + selectStyles + styles}</style>
+      <style>{assetBrowser + library + selectStyles + styles}</style>
       <section className={`file-browser${compact ? " is-compact" : ""}`}>
         <div className="file-browser-controls">{toolbar}</div>
         <input

@@ -5,6 +5,7 @@
   "exports": {
     ".": "./index.ts",
     "./page-recovery": "./PageErrorBoundary.tsx",
+    "./asset-browser.css": "./asset-browser.css",
     "./workshop-shell.css": "./workshop-shell.css",
     "./workshop-chrome": "./WorkshopAppChrome.tsx",
     "./read-only": "./ReadOnlyPage.tsx",

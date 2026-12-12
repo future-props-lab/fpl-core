@@ -133,3 +133,7 @@ export function MusicField({ choose }: { choose: (id: string) => Promise<void> }
 ## 工坊内容区
 
 在需要项目卡片、状态提示、编辑弹窗和内容布局的应用入口显式导入 `@fpl/controls/workshop-shell.css`。它包含动作区规则，不自动引入主题、重置或响应式侧栏。侧栏继续使用 `@fpl/core-ui/shell.css`。两者的导入顺序沿用宿主原有布局。单独导入控件不会带入整套页面布局。素材来源选择和画布网格属于视觉工坊。
+
+## 素材浏览器
+
+需要文件工具栏、网格和列表的页面可显式引入 `@fpl/controls/asset-browser.css`，再加载宿主的弹窗、预览与响应式规则。此入口仅提供样式，不读取文件或注册路由。只使用 `@fpl/file-picker` 时无需再次引入，选择器已包含这些规则。

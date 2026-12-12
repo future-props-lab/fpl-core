@@ -1,8 +1,3 @@
-/* Collection boundaries keep short folders out of thumbnail grid rows. */
-.file-folder-collection,
-.file-asset-collection {
-  display: contents;
-}
 .file-library-menu {
   z-index: 1200;
   min-width: 188px;
