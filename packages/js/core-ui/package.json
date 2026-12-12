@@ -55,6 +55,7 @@
     "application-build.d.ts"
   ],
   "peerDependencies": {
+    "@fpl/navigation": "^0.1.0",
     "react": "^19",
     "react-dom": "^19",
     "@tanstack/react-query": "^5"

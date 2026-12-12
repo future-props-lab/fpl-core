@@ -81,12 +81,21 @@ def web_dependencies(target, source, core_ui=None):
             )
     scope = destination / "@fpl"
     scope.mkdir()
+    # Local file dependencies must come from the selected Core revision.
+    # Linking the developer's installed navigation package can mask a stale pin.
+    manifest = json.loads((target / "web/package.json").read_text())
+    selected = {"core-ui": "packages/js/core-ui"}
+    for package, path in (("navigation", "packages/js/design/navigation"),
+                          ("http-errors", "packages/js/sdk/http-errors")):
+        if manifest.get("dependencies", {}).get("@fpl/" + package) == "file:../.runtime/core-source/" + path:
+            selected[package] = path
     for item in (source / "web/node_modules/@fpl").iterdir():
-        if item.name != "core-ui":
+        if item.name not in selected and item.name != "navigation":
             (scope / item.name).symlink_to(
                 item.resolve(), target_is_directory=item.is_dir()
             )
-    shutil.copytree(core_ui / "packages/js/core-ui", scope / "core-ui")
+    for package, path in selected.items():
+        shutil.copytree(core_ui / path, scope / package, ignore=shutil.ignore_patterns("node_modules"))
 
 
 def node_dependencies(target, source):

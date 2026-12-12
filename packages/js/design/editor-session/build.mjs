@@ -103,7 +103,7 @@ export function coreUISource({ root }) {
                 resolve(core, "web/src/features/assistant/ui") + "/$1",
             },
           ],
-          dedupe: ["react", "react-dom", "@tanstack/react-query"],
+          dedupe: ["react", "react-dom", "@tanstack/react-query", "@fpl/navigation"],
         },
         server: {
           fs: {

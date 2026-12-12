@@ -1,5 +1,5 @@
 import {useEffect} from 'react';
-import type {Guard} from '@shared/ui/navigationGuards';
+import type {Guard} from '@fpl/navigation';
 import {ResourceLibraryPage} from './ResourceLibraryPage';
 
 export function ConnectedWorkshop({path, navigate}: {

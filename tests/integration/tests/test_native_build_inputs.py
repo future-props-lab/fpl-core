@@ -10,11 +10,31 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from build_native_connectors import archive, node_dependencies
+from build_native_connectors import archive, node_dependencies, web_dependencies
 from go_sources import PROVIDERS, snapshot_go_sources, validate_source_revisions
 
 
 class NativeBuildInputsTest(unittest.TestCase):
+    def test_navigation_comes_from_selected_core_not_installed_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            core, app, source = root / "core", root / "app", root / "source"
+            installed = source / "web/node_modules/@fpl/navigation"
+            installed.mkdir(parents=True)
+            (installed / "index.js").write_text("working tree")
+            (app / "web").mkdir(parents=True)
+            (app / "web/package.json").write_text(json.dumps({"dependencies": {
+                "@fpl/navigation": "file:../.runtime/core-source/packages/js/design/navigation",
+            }}))
+            (core / "packages/js/core-ui").mkdir(parents=True)
+            package = core / "packages/js/design/navigation"
+            (package / "node_modules").mkdir(parents=True)
+            (package / "index.js").write_text("pinned")
+            web_dependencies(app, source, core)
+            selected = app / "web/node_modules/@fpl/navigation"
+            self.assertEqual((selected / "index.js").read_text(), "pinned")
+            self.assertFalse((selected / "node_modules").exists())
+
     def test_revisions_reject_partial_and_non_mapping_input(self):
         valid = dict.fromkeys(PROVIDERS, "a" * 40)
         validate_source_revisions(valid)

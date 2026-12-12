@@ -8,6 +8,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fpl/navigation": "workspace:*",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "lucide-react": "^1.28.0",

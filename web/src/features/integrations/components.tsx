@@ -1,6 +1,6 @@
 import { useEditorSave } from "@shared/lifecycle";
 import { ConfirmDialog } from "@shared/ui/ConfirmDialog";
-import { useNavigationProtection } from "@shared/ui/navigationGuards";
+import { useNavigationProtection } from "@fpl/navigation";
 import { useIntegrationInteraction } from "./interaction";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
