@@ -72,6 +72,7 @@ function Projects({enabled}) {
   </main>;
 }
 window.replace=()=>{client.clear();client.setQueryData(key,{items:[]})};
+window.clearCache=()=>client.clear();
 window.advance=()=>client.setQueryData(key,{items:[{...row,revision:3,title:"newer"}]});
 window.show=enabled=>root.render(<QueryClientProvider client={client}><Projects enabled={enabled}/></QueryClientProvider>);
 window.show(true);
@@ -86,6 +87,7 @@ type App = {
   write: () => void;
   read: () => void;
   replace: () => void;
+  clearCache: () => void;
   advance: () => void;
   show: (enabled: boolean) => void;
   create: { retry: () => void; abandon: () => void };
@@ -177,6 +179,32 @@ test("replacing a query while reloading retires the pending result", async ({
   await expect(button(page, "新建")).toBeEnabled();
   await expect(page.getByRole("listitem")).toHaveCount(0);
   expect(await calls(page)).not.toContain("open p");
+});
+
+test("clearing the cache during recovery retires the read without a render-phase update", async ({
+  page,
+}) => {
+  const warnings: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" || message.type() === "warning")
+      warnings.push(message.text());
+  });
+  await start(page, "delayed-read");
+  await button(page, "重试上次创建").click();
+  await expect.poll(() => calls(page)).toContain("read p");
+  await page.evaluate(() => {
+    const app = window as unknown as App;
+    app.clearCache();
+    app.read();
+  });
+  await expect(button(page, "新建")).toBeEnabled();
+  await expect(button(page, "放弃重试")).toHaveCount(0);
+  expect(await calls(page)).not.toContain("open p");
+  await button(page, "新建").click();
+  await expect(button(page, "重试上次创建")).toBeEnabled();
+  expect(
+    warnings.filter((text) => /while rendering|update depth/i.test(text)),
+  ).toEqual([]);
 });
 
 test("navigation errors after confirmed writes never turn into a replay", async ({

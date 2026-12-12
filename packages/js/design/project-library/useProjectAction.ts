@@ -1,11 +1,16 @@
 import {
+  useCallback,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
-import { useQueryClient, type QueryKey } from "@tanstack/react-query";
+import {
+  notifyManager,
+  useQueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 
 export type ProjectScope = {
   owner: string | null;
@@ -35,7 +40,19 @@ export function useProjectScope({
   const entry = () => cache.get(key);
   // A refetch updates the same query. Clearing the cache and creating a new
   // query for the same key must retire both the old callbacks and their lock.
-  const original = useSyncExternalStore(cache.subscribe, entry, entry);
+  // A query can be added during another component's render. Defer the React
+  // notification, but keep the identity check in current() synchronous.
+  const subscribe = useCallback(
+    (update: () => void) => {
+      const notify = notifyManager.batchCalls(update);
+      return cache.subscribe(({ query, type }) => {
+        if (query.queryHash === key && (type === "added" || type === "removed"))
+          notify();
+      });
+    },
+    [cache, key],
+  );
+  const original = useSyncExternalStore(subscribe, entry, entry);
   const scope = useMemo(
     () => ({
       active: false,
