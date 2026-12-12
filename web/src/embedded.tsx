@@ -19,7 +19,7 @@ export type {
   CoreHomeProps,
   CoreWorkspaceProps,
 } from "./features/home/homeExtension";
-import "@shared/ui/theme.css";
+import "@fpl/theme/base.css";
 import "@app/styles.css";
 import "./core.css";
 

@@ -6,7 +6,7 @@ let fixture: Awaited<ReturnType<typeof startComponentFixture>>;
 test.beforeAll(async () => {
   fixture = await startComponentFixture(
     "standard-catalog",
-    `import React from 'react';import{createRoot}from'react-dom/client';import{QueryClient,QueryClientProvider}from'@tanstack/react-query';import{ModelServicePage}from'@features/models/catalog/ModelServicePage';import '@shared/ui/theme.css';import '@app/styles.css';import '../../../src/core.css';createRoot(document.getElementById('root')).render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><ModelServicePage canTest/></QueryClientProvider>);`,
+    `import React from 'react';import{createRoot}from'react-dom/client';import{QueryClient,QueryClientProvider}from'@tanstack/react-query';import{ModelServicePage}from'@features/models/catalog/ModelServicePage';import '@fpl/theme/base.css';import '@app/styles.css';import '../../../src/core.css';createRoot(document.getElementById('root')).render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><ModelServicePage canTest/></QueryClientProvider>);`,
   );
   await mkdir(
     resolve("../.local/core-standard-protocol-20261209/screenshots"),

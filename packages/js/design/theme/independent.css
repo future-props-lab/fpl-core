@@ -1,0 +1,15 @@
+.independent-not-found {
+  padding: 32px;
+}
+
+.independent-update {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 16px;
+  flex: none;
+  background: var(--warning-soft);
+  color: var(--warning);
+}

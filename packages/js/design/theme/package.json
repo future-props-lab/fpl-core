@@ -7,6 +7,10 @@
     "*.tsx"
   ],
   "exports": {
+    "./base.css": "./base.css",
+    "./studio.css": "./studio.css",
+    "./independent.css": "./independent.css",
+    "./workshop-utilities": "./WorkshopUtilities.tsx",
     "./tokens.css": "./tokens.css",
     "./preference": "./preference.ts",
     "./react": "./react.ts"

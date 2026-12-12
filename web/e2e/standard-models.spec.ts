@@ -6,7 +6,7 @@ let fixture: Awaited<ReturnType<typeof startComponentFixture>>;
 test.beforeAll(async () => {
   fixture = await startComponentFixture(
     "standard-models",
-    `import React from 'react';import{createRoot}from'react-dom/client';import{QueryClient,QueryClientProvider}from'@tanstack/react-query';import{CoreOwnerAccess}from'@platform/auth/AccountAccess';import{ModelTestPage}from'@features/models/conversation/ModelTestPage';import '@shared/ui/theme.css';import '@app/styles.css';import '../../../src/core.css';createRoot(document.getElementById('root')).render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><CoreOwnerAccess profile={{id:"test",username:"test",display_name:"Test",role:"admin",revision:1,active:true,legacy:false}} permissions={[]}><ModelTestPage/></CoreOwnerAccess></QueryClientProvider>);`,
+    `import React from 'react';import{createRoot}from'react-dom/client';import{QueryClient,QueryClientProvider}from'@tanstack/react-query';import{CoreOwnerAccess}from'@platform/auth/AccountAccess';import{ModelTestPage}from'@features/models/conversation/ModelTestPage';import '@fpl/theme/base.css';import '@app/styles.css';import '../../../src/core.css';createRoot(document.getElementById('root')).render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><CoreOwnerAccess profile={{id:"test",username:"test",display_name:"Test",role:"admin",revision:1,active:true,legacy:false}} permissions={[]}><ModelTestPage/></CoreOwnerAccess></QueryClientProvider>);`,
   );
   await mkdir(
     resolve("../.local/core-standard-protocol-20261209/screenshots"),

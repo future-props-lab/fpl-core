@@ -5,7 +5,7 @@ import type {
   FileBrowserItem,
   FileBrowserLocation,
 } from "@fpl/file-picker";
-import theme from "../../src/shared/ui/theme.css?inline";
+import theme from "@fpl/theme/base.css?inline";
 
 const host = document.createElement("div");
 document.body.append(host);

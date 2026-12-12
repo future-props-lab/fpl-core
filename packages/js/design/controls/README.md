@@ -129,3 +129,7 @@ export function MusicField({ choose }: { choose: (id: string) => Promise<void> }
 从 `@fpl/controls/page-recovery` 导入 `PageErrorBoundary`，入口自带恢复页样式。将它放在页面外层，以 `<PageErrorBoundary onRecover={recoverPage}>{children}</PageErrorBoundary>` 包裹应用。抛出空值也能显示恢复页，错误摘要以纯文本显示，最多 500 个字符。
 
 用户选择操作并再次确认后，组件才调用 `onRecover(home)`。宿主负责用受保护的文档导航执行刷新（false）或返回首页（true），不重放写请求。出错子树卸载后，其中的草稿守卫可能已注销，须保留独立的放弃修改确认。
+
+## 工坊内容区
+
+在需要项目卡片、状态提示、编辑弹窗和内容布局的应用入口显式导入 `@fpl/controls/workshop-shell.css`。它包含动作区规则，不自动引入主题、重置或响应式侧栏。侧栏继续使用 `@fpl/core-ui/shell.css`。两者的导入顺序沿用宿主原有布局。单独导入控件不会带入整套页面布局。素材来源选择和画布网格属于视觉工坊。
