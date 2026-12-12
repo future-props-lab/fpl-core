@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
-    "./react": "./useTransferProgress.ts"
+    "./react": "./react.ts",
+    "./sse": "./sse.ts"
   },
   "files": ["*.ts"],
   "scripts": { "typecheck": "tsc --noEmit" },
