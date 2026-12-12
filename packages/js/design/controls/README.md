@@ -79,6 +79,20 @@ export const { ReadOnlyPage, ReadOnlyCollection, ReadOnlyWorkshopLibrary } =
 
 `ReadOnlyWorkshopLibrary` 组合工具栏搜索和列表，`ReadOnlyCollection` 默认提供内联搜索。加载时调用传入的 `LoadingState` 并指定 `variant="region"`。宿主负责权限判断、读取和下载媒体、打开项目和返回导航。只读组件本身不执行授权。视频工坊的时间线与预览尺寸规则由视频页面加载。
 
+### 只读媒体与素材列表
+
+同一子入口提供 `createReadOnlyMedia`。图片调用宿主的原图预览组件，保留 1280 预览尺寸和原图下载地址。其他媒体用宿主的授权 Blob hook 显示进度、错误、音视频控件和下载链接。宿主决定能否读取资源，并负责在 hook 清理时中止请求和释放对象 URL。
+
+```tsx
+import { createReadOnlyMedia } from "@fpl/controls/read-only";
+
+export const { ReadOnlyMedia, ReadOnlyAssetList } = createReadOnlyMedia({
+  useAccountId, useApiBlobUrl, ImagePreview, LoadingState,
+});
+```
+
+单项传入 `path`、`kind`、`name`，列表的 `items` 还需稳定的 `id`。没有当前账号时不渲染。切换账号、移除选中项或更换其路径或类型时清除预览。浏览器回归见 Core 的 `web/e2e/library-attachments.spec.ts`。
+
 ## 可搜索的选择器
 
 `@fpl/controls/searchable-picker` 需要 React 19 和 Lucide，自带选择器样式。请在模块顶层绑定宿主组件和错误转换函数。
@@ -109,3 +123,9 @@ export function MusicField({ choose }: { choose: (id: string) => Promise<void> }
 在 Core 仓库执行 `pnpm --filter @fpl/controls typecheck` 和 `pnpm --dir web exec playwright test controls.spec.ts workshop-chrome.spec.ts searchable-picker.spec.ts`。使用本机 Chrome 时可设置 `CORE_TEST_BROWSER_CHANNEL=chrome`。
 
 子入口按实际依赖选择。`read-only` 只需要 React 和宿主组件；`workshop-chrome` 需要 React 与 Lucide。React DOM、Radix Tooltip 和 Lucide 标为可选 peer，以允许不使用相关控件的消费方省略安装。使用根入口及依赖这些库的控件仍须安装对应 peer，已安装版本仍按声明范围检查。
+
+### 页面错误恢复
+
+从 `@fpl/controls/page-recovery` 导入 `PageErrorBoundary`，入口自带恢复页样式。将它放在页面外层，以 `<PageErrorBoundary onRecover={recoverPage}>{children}</PageErrorBoundary>` 包裹应用。抛出空值也能显示恢复页，错误摘要以纯文本显示，最多 500 个字符。
+
+用户选择操作并再次确认后，组件才调用 `onRecover(home)`。宿主负责用受保护的文档导航执行刷新（false）或返回首页（true），不重放写请求。出错子树卸载后，其中的草稿守卫可能已注销，须保留独立的放弃修改确认。

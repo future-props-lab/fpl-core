@@ -6,9 +6,13 @@
     ".": {
       "types": "./index.d.ts",
       "import": "./index.js"
+    },
+    "./draft": {
+      "types": "./draft.d.ts",
+      "import": "./draft.js"
     }
   },
-  "files": ["index.js", "index.d.ts"],
+  "files": ["index.js", "index.d.ts", "draft.js", "draft.d.ts"],
   "devDependencies": { "react": "^19.1.0" },
   "peerDependencies": { "react": "^19" }
 }

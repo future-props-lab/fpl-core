@@ -3,27 +3,44 @@ import {
   ResponsiveSidebarPanel,
   ResponsiveSidebarProvider,
 } from "./ResponsiveSidebar";
-import type { ReactNode, ElementType } from "react";
+import type {
+  ReactNode,
+  ElementType,
+  ComponentType,
+  ImgHTMLAttributes,
+} from "react";
 export type WorkshopShellModule = {
-  definition: { id: string; name: string; icon: ElementType; brandImage?: string };
-  shellConfig: { className?: string; subtitle: string; brandClassName?: string;
-    backSubtitle?: string; navigation: readonly {page:string;label:string;icon:ElementType;activePages:readonly string[]}[] };
+  definition: {
+    id: string;
+    name: string;
+    icon: ElementType;
+    brandImage?: string;
+  };
+  shellConfig: {
+    className?: string;
+    subtitle: string;
+    brandClassName?: string;
+    backSubtitle?: string;
+    navigation: readonly {
+      page: string;
+      label: string;
+      icon: ElementType;
+      activePages: readonly string[];
+    }[];
+  };
 };
-import {
-  WorkshopSidebar,
-  WorkshopNavigation,
-} from "./WorkshopSidebar";
-
-
+import { WorkshopSidebar, WorkshopNavigation } from "./WorkshopSidebar";
 
 export function WorkshopShell({
   module,
+  BrandImage,
   page,
   navigate,
   onBack,
   children,
 }: {
   module: WorkshopShellModule;
+  BrandImage?: ComponentType<ImgHTMLAttributes<HTMLImageElement>>;
   page: string;
   navigate: (page: string) => void;
   onBack: () => void;
@@ -51,6 +68,7 @@ export function WorkshopShell({
             brand={
               definition.brandImage ? (
                 <ResponsiveImage
+                  image={BrandImage}
                   src={definition.brandImage}
                   fallback={<BrandIcon aria-hidden />}
                   width={34}
@@ -78,9 +96,7 @@ export function WorkshopShell({
             />
           </WorkshopSidebar>
         </ResponsiveSidebarPanel>
-        <main className="workshop-main">
-          {children}
-        </main>
+        <main className="workshop-main">{children}</main>
       </div>
     </ResponsiveSidebarProvider>
   );

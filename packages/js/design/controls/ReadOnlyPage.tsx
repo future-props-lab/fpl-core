@@ -1,6 +1,7 @@
 /** @jsxRuntime automatic */
 import { useState, type ComponentType, type ReactNode } from "react";
 import "./read-only-page.css";
+export { createReadOnlyMedia } from "./ReadOnlyMedia";
 
 type Bindings = {
   WorkshopAppChrome: ComponentType<{

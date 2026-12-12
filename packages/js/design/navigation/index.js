@@ -273,3 +273,31 @@ export function useApplicationNavigation(
 
   return { path, navigate };
 }
+
+/** Adapt a workshop's route catalog without taking ownership of its pages or access rules. */
+export function useWorkshopNavigation(module, appsPath) {
+  const ownsPath = useCallback(
+    (path) =>
+      (path === module.definition.path ||
+        path.startsWith(module.definition.path + "/")) &&
+      Boolean(module.matchPath(path)),
+    [module],
+  );
+  const { path, navigate: go } = useApplicationNavigation(
+    module.definition.id,
+    ownsPath,
+  );
+  const navigate = useCallback(
+    (page, projectId, documentId) => {
+      const target =
+        page === "apps" ? appsPath : module.pathFor(page, projectId, documentId);
+      if (target) go(target);
+    },
+    [appsPath, go, module],
+  );
+  return {
+    route: module.matchPath(new URL(path, location.origin).pathname),
+    navigate,
+    go,
+  };
+}

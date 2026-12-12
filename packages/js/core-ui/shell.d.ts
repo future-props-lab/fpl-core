@@ -1,10 +1,10 @@
-import type { ReactNode, ElementType, ReactElement, Ref, Context } from "react";
+import type { ReactNode, ComponentType, ImgHTMLAttributes, ElementType, ReactElement, Ref, Context } from "react";
 export type WorkshopShellModule = {
  definition: {id:string;name:string;icon:ElementType;brandImage?:string};
  shellConfig: {className?:string;subtitle:string;brandClassName?:string;backSubtitle?:string;
  navigation:readonly {page:string;label:string;icon:ElementType;activePages:readonly string[]}[]};
 };
-export function WorkshopShell(props:{module:WorkshopShellModule;page:string;navigate:(page:string)=>void;onBack:()=>void;children:ReactNode}):ReactElement;
+export function WorkshopShell(props:{module:WorkshopShellModule;BrandImage?:ComponentType<ImgHTMLAttributes<HTMLImageElement>>;page:string;navigate:(page:string)=>void;onBack:()=>void;children:ReactNode}):ReactElement;
 export type SidebarLayoutContextValue = {collapsed:boolean;railCompact:boolean;narrow:boolean;collapsible:boolean;label:string;expand:()=>void;toggleCollapsed:()=>void};
 export const SidebarLayoutContext:Context<SidebarLayoutContextValue|null>;
 export function useSidebarLayout():SidebarLayoutContextValue|null;
