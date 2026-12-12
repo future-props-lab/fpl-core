@@ -14,6 +14,9 @@ test.beforeAll(async () => {
     import { ConfirmDialog } from "@shared/ui/ConfirmDialog";
     import { TextInputDialog } from "@shared/ui/TextInputDialog";
     import { CustomSelect } from "@shared/ui/CustomSelect";
+    import "@features/models/logs/call-logs.css";
+    import { LogFilterDrawer } from "@features/models/logs/LogFilters";
+    import { emptyLogFilters } from "@features/models/logs/modelCallLogPresentation";
     import { CatalogDialog } from "@features/models/catalog/CatalogDialog";
     import { UsageIndicators } from "@features/assistant/ui/UsageIndicators";
 
@@ -21,11 +24,16 @@ test.beforeAll(async () => {
       const [active, open] = useState("");
       const [pending, save] = useState(false);
       const [value, change] = useState("a");
+      const [filters, apply] = useState({ ...emptyLogFilters, page: 4 });
       const close = () => open("");
       return <>
         <button onClick={() => open("confirm")}>操作</button>
         <button onClick={() => open("password")}>连接</button>
         <button onClick={() => open("catalog")}>目录</button>
+        <button onClick={() => open("dates")}>日期范围</button>
+        {active === "dates" && <LogFilterDrawer filters={filters} models={[]}
+          onChange={apply} onClose={close} onReset={() => apply(emptyLogFilters)} />}
+        <output>{[filters.from, filters.to, filters.page].join("/")}</output>
         <section id="assistant" />
         <ConfirmDialog open={active === "confirm"} title="删除对话" description="此操作不可撤销"
           className="assistant-delete" portalContainer={document.getElementById("assistant")}
@@ -153,5 +161,37 @@ test("narrow assistant usage popover remains on screen and returns focus", async
   await expect(panel).toBeInViewport({ ratio: 1 });
   await expect(panel.getByRole("table", { name: "Token 用量" })).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
+
+test("date fields keep partial keyboard input and let the drawer validate the range", async ({
+  page,
+}) => {
+  const trigger = page.getByRole("button", { name: "日期范围" });
+  await trigger.click();
+  const from = page.getByRole("textbox", { name: "开始日期" });
+  const to = page.getByRole("textbox", { name: "结束日期" });
+  const apply = page.getByRole("button", { name: "应用筛选" });
+  await expect(from).toHaveAttribute("placeholder", "YYYY-MM-DD");
+  await expect(from).toHaveAttribute("inputmode", "numeric");
+  await expect(from).toHaveAttribute("maxlength", "10");
+  await expect(from.locator("..")).toHaveCSS("min-height", "40px");
+  await expect(from.locator("..").locator("svg")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+  await from.pressSequentially("x20a26/--");
+  await expect(from).toHaveValue("2026--");
+  await from.clear();
+  await from.pressSequentially("2026-01-021");
+  await expect(from).toHaveValue("2026-01-02");
+  await from.press("Tab");
+  await expect(to).toBeFocused();
+  await to.fill("2026-01-01");
+  await expect(page.getByRole("alert")).toHaveText("开始日期不能晚于结束日期");
+  await expect(apply).toBeDisabled();
+  await to.fill("2026-01-03");
+  await apply.click();
+  await expect(page.locator("output")).toHaveText("2026-01-02/2026-01-03/1");
   await expect(trigger).toBeFocused();
 });

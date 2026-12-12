@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import type { LogFilters as Filters } from "@features/models/api";
 import { CustomSelect } from "@shared/ui/CustomSelect";
-import { CustomDateInput } from "@shared/ui/CustomDateInput";
+import { CustomDateInput } from "@fpl/controls/date-input";
 import { useDrawerFocus } from "@fpl/controls/dialog-focus";
 import { logProviderKindOptions } from "./logOptions";
 import { sourceLabels } from "./modelCallLogPresentation";

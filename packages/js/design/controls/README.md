@@ -37,6 +37,8 @@ export function Palette() {
 
 下拉框可选 `tooltip` 和 `ariaInvalid`。方向键跳过禁用选项。选色器接受六位十六进制颜色，可用 `open` 与 `onOpenChange` 控制开关。自定义浮层可用 `useSelectPopover` 跟随锚点及视口变化。
 
+日期输入框从 `@fpl/controls/date-input` 单独导入，自带局部样式。传入 `value`、`onChange` 和 `ariaLabel`。输入时只保留数字和半角连字符，最多 10 位，允许暂未填完的日期。调用方决定何时校验日期和范围，以及如何保存空值。
+
 ## 弹窗与交互
 
 - `ConfirmDialog` 和 `TextInputDialog` 由应用控制 `open`、`pending`、确认和取消回调。等待期间禁止取消，空闲后由调用方决定是否关闭。文本输入会去掉首尾空格，密码输入保留原值。

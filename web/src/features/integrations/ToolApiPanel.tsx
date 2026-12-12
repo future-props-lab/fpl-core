@@ -25,11 +25,14 @@ import {
   IntegrationModal,
   PanelMessage,
   StatusBadge,
-  ToggleButton,
 } from "@features/integrations/components";
 import { ConfirmDialog } from "@shared/ui/ConfirmDialog";
 import { CustomSelect } from "@shared/ui/CustomSelect";
-import { ApiError } from "@platform/api/client";
+import { ToolFormOptions } from "./ToolFormOptions";
+import {
+  isRevisionConflict,
+  toolConfigurationError,
+} from "./toolConfigurationErrors";
 
 const KEY = integrationKeys.catalog("tool-apis");
 const EMPTY: ToolApiInput = {
@@ -48,13 +51,6 @@ const EMPTY: ToolApiInput = {
   enabled: true,
   sensitive_result: false,
 };
-
-function message(error: unknown) {
-  if (error instanceof ApiError && error.problem.code === "revision_conflict") {
-    return "配置已被其他操作更新，当前输入已保留。请关闭后重新打开最新配置再合并修改。";
-  }
-  return error instanceof Error ? error.message : "操作失败，请稍后重试。";
-}
 
 function apiToInput(item: ToolApi): ToolApiInput {
   return {
@@ -129,7 +125,6 @@ function ToolApiForm({
   const [value, setValue] = useState<ToolApiInput>(() =>
     current ? apiToInput(current) : { ...EMPTY },
   );
-  const [tags, setTags] = useState(value.tags?.join(", ") ?? "");
   return (
     <form
       className="integration-form"
@@ -260,43 +255,12 @@ function ToolApiForm({
         value={value.body_template}
         onChange={(body_template) => setValue({ ...value, body_template })}
       />
-      <label className="integration-field full">
-        <span>标签（逗号分隔）</span>
-        <input
-          value={tags}
-          onChange={(e) => {
-            setTags(e.target.value);
-            setValue({
-              ...value,
-              tags: e.target.value
-                .split(",")
-                .map((tag) => tag.trim())
-                .filter(Boolean),
-            });
-          }}
-        />
-      </label>
-      <label className="integration-field full">
-        <span>敏感工具结果</span>
-        <ToggleButton
-          value={value.sensitive_result || false}
-          onChange={(sensitive_result) =>
-            setValue({ ...value, sensitive_result })
-          }
-        />
-      </label>
-      <ToggleButton
-        value={value.enabled}
-        onChange={(enabled) => setValue({ ...value, enabled })}
+      <ToolFormOptions
+        value={value}
+        onChange={(patch) => setValue({ ...value, ...patch })}
+        pending={pending}
+        onCancel={onCancel}
       />
-      <footer className="integration-form-actions">
-        <button type="button" className="btn" onClick={onCancel}>
-          取消
-        </button>
-        <button type="submit" className="btn primary" disabled={pending}>
-          {pending ? <LoadingState variant="inline" label="保存中…" /> : "保存"}
-        </button>
-      </footer>
     </form>
   );
 }
@@ -336,13 +300,8 @@ export function ToolApiPanel({
       void refresh();
     },
     onError: (error) => {
-      setNotice(message(error));
-      if (
-        error instanceof ApiError &&
-        error.problem.code === "revision_conflict"
-      ) {
-        void refresh();
-      }
+      setNotice(toolConfigurationError(error));
+      if (isRevisionConflict(error)) void refresh();
     },
   });
   const validate = useMutation({
@@ -355,7 +314,8 @@ export function ToolApiPanel({
       });
       void refresh();
     },
-    onError: (error) => setResult({ ok: false, text: message(error) }),
+    onError: (error) =>
+      setResult({ ok: false, text: toolConfigurationError(error) }),
     onSettled: () => {
       void client.invalidateQueries({
         queryKey: integrationKeys.validationAttemptsRoot,
@@ -369,12 +329,8 @@ export function ToolApiPanel({
       void refresh();
     },
     onError: (error) => {
-      setNotice(message(error));
-      if (
-        error instanceof ApiError &&
-        error.problem.code === "revision_conflict"
-      )
-        void refresh();
+      setNotice(toolConfigurationError(error));
+      if (isRevisionConflict(error)) void refresh();
     },
   });
   useEffect(() => {

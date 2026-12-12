@@ -12,6 +12,7 @@
     "./dialog-focus": "./useDrawerFocus.ts",
     "./dialogs": "./dialogs.ts",
     "./compact-panel-tabs": "./CompactPanelTabs.tsx",
+    "./date-input": "./CustomDateInput.tsx",
     "./select": "./CustomSelect.tsx",
     "./searchable-picker": "./SearchablePickerDialog.tsx",
     "./picker-keyboard": "./pickerKeyboard.ts",

@@ -1,4 +1,4 @@
-import "@shared/ui/custom-date-input.css";
+import "./custom-date-input.css";
 
 export function CustomDateInput({
   value,

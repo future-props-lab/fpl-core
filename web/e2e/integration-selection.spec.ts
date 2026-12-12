@@ -9,12 +9,15 @@ test.beforeAll(async () => {
 import React from "react";
 import {createRoot} from "react-dom/client";
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
+import {ToolApiPanel} from "@features/integrations/ToolApiPanel";
 import {McpPanel} from "@features/integrations/McpPanel";
 const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
 Reflect.set(window,"integrationClient",client);
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={client}>
-    <McpPanel canManage search="" transport="all" onSearchChange={()=>{}} onTransportChange={()=>{}} />
+    {location.search === "?tool-apis"
+      ? <ToolApiPanel canManage search="" status="all" onSearchChange={()=>{}} onStatusChange={()=>{}} />
+      : <McpPanel canManage search="" transport="all" onSearchChange={()=>{}} onTransportChange={()=>{}} />}
   </QueryClientProvider>);
 `,
   );
@@ -182,3 +185,76 @@ test("current MCP validation still opens its confirmed tools", async ({
     selected.getByRole("heading", { name: "confirmed-A", exact: true }),
   ).toBeVisible();
 });
+
+for (const kind of ["mcp", "tool-apis"]) {
+  test(`${kind} keeps the tag draft, flags and original revision after a save conflict`, async ({
+    page,
+  }) => {
+    const path = `**/v1/integrations/${kind}`;
+    const item = {
+      ...server("example"),
+      tags: ["alpha", "beta"],
+      revision: 7,
+      method: "POST",
+      auth_kind: "none",
+      parameters_schema: {},
+      query_template: {},
+      body_template: null,
+    };
+    let reads = 0;
+    await page.route(path, (route) => {
+      reads++;
+      return route.fulfill({
+        json: { items: [item], overview: { recent: [] } },
+      });
+    });
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(path + "/example", async (route) => {
+      await pending;
+      await route.fulfill({ status: 409, json: { code: "revision_conflict" } });
+    });
+    await page.goto(fixture.url + "?" + kind);
+    await page.getByRole("button", { name: "编辑 example" }).click();
+    const dialog = page.getByRole("dialog");
+    const save = dialog.getByRole("button", { name: "保存", exact: true });
+    const tags = dialog.getByLabel("标签（逗号分隔）");
+    await expect(tags).toHaveValue("alpha, beta");
+    const draft = " alpha, , gamma,alpha, ";
+    await tags.fill(draft);
+    await dialog.getByRole("switch").first().click();
+    await dialog.getByRole("switch").last().click();
+    if (kind === "mcp") {
+      const headers = dialog.getByLabel(/请求头 JSON/);
+      await headers.fill("[");
+      await expect(save).toBeDisabled();
+      await headers.fill("{}");
+    }
+    await expect(tags).toHaveValue(draft);
+    const request = page.waitForRequest(path + "/example");
+    await save.click();
+    try {
+      const update = await request;
+      expect(update.method()).toBe("PATCH");
+      expect(update.postDataJSON()).toMatchObject({
+        tags: ["alpha", "gamma", "alpha"],
+        sensitive_result: true,
+        enabled: false,
+        expected_revision: 7,
+        ...(kind === "mcp"
+          ? { transport: "streamable_http" }
+          : { method: "POST" }),
+      });
+      await expect(tags).toBeDisabled();
+      await expect(dialog.getByRole("status")).toContainText("保存中");
+    } finally {
+      release();
+    }
+    await expect(dialog.getByRole("alert")).toContainText("当前输入已保留");
+    await expect.poll(() => reads).toBe(2);
+    await expect(tags).toHaveValue(draft);
+    await expect(save).toBeEnabled();
+  });
+}
