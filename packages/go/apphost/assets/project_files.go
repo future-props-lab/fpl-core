@@ -2,6 +2,7 @@ package assets
 
 import (
 	"context"
+
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 )
 
@@ -54,4 +55,42 @@ func (s *Store) ProjectFiles(ctx context.Context, owner, project string, scope P
 		out = append(out, asset)
 	}
 	return out, rows.Err()
+}
+
+const fileProjectionSet = ` FROM asset_reference_sets
+ WHERE owner_user_id=? AND service_id=? AND resource_kind=? AND resource_id=?`
+
+const pendingExistingIntents = ` FROM asset_reference_intents
+ WHERE owner_user_id=? AND reference_set_id=? AND state='prepared' AND expected_resource_revision>=0`
+
+// ProjectFileGuard is the publication fence, not a project revision or permission.
+type ProjectFileGuard struct {
+	Deleted bool
+	Pending bool
+}
+
+// ReadProjectFileGuard reads the provider's own Assets database. A DB is
+// sufficient for preflight only. Before publishing, pass the writing transaction
+// and independently revalidate access. Missing sets return sql.ErrNoRows.
+// A deleted set takes precedence and its intents are never queried.
+func ReadProjectFileGuard(ctx context.Context, q rowQuery, owner, project string, scope ProjectScope) (ProjectFileGuard, error) {
+	var service, kind string
+	switch scope {
+	case VisualProject:
+		service, kind = "visual", "canvas"
+	case VideoProject:
+		service, kind = "video", "project"
+	default:
+		return ProjectFileGuard{}, fault.New(422, "invalid_project_scope", "素材项目范围无效")
+	}
+	var guard ProjectFileGuard
+	var set string
+	err := q.QueryRowContext(ctx, "SELECT id,deleted"+fileProjectionSet, owner, service, kind, project).Scan(&set, &guard.Deleted)
+	if err != nil || guard.Deleted {
+		return guard, err
+	}
+	// A mismatched historical intent label must not unblock publication
+	// on this owner's set. Disclose only the presence of a pending update.
+	err = q.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1"+pendingExistingIntents+")", owner, set).Scan(&guard.Pending)
+	return guard, err
 }

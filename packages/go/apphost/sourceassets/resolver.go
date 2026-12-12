@@ -22,6 +22,8 @@ import (
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 )
 
+// Binding is the schema-1 physical descriptor. Field names and order are part
+// of canonical receipt JSON and the cache key. Changing them requires a new schema.
 type Binding struct {
 	Schema                                                                                int
 	Owner, AssetID, Application, Locator, Filename, Kind, MIME, SHA256, SourceFingerprint string

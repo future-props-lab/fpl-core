@@ -52,18 +52,20 @@ type fileMutationFacts struct {
 }
 
 func (f fileMutationFacts) Projection(ctx context.Context, kind, id string) (FileProjection, error) {
+	if !referenceID.MatchString(kind) || !referenceID.MatchString(id) {
+		return FileProjection{}, referenceError("reference_policy_required", "引用范围无效")
+	}
 	var p FileProjection
 	var set string
-	if !referenceID.MatchString(kind) || !referenceID.MatchString(id) {
-		return p, referenceError("reference_policy_required", "引用范围无效")
+	err := f.tx.QueryRowContext(ctx, "SELECT id,resource_revision,deleted"+fileProjectionSet, f.owner, f.service, kind, id).Scan(&set, &p.ResourceRevision, &p.Deleted)
+	if err != nil {
+		return p, err
 	}
-	e := f.tx.QueryRowContext(ctx, "SELECT id,resource_revision,deleted FROM asset_reference_sets WHERE owner_user_id=? AND service_id=? AND resource_kind=? AND resource_id=?", f.owner, f.service, kind, id).Scan(&set, &p.ResourceRevision, &p.Deleted)
-	if e != nil {
-		return p, e
-	}
-	e = f.tx.QueryRowContext(ctx, "SELECT count(*) FROM asset_reference_intents WHERE owner_user_id=? AND service_id=? AND reference_set_id=? AND state='prepared' AND expected_resource_revision>=0", f.owner, f.service, set).Scan(&p.PendingExisting)
-	return p, e
+	// A mutation policy can only inspect intents owned by its service.
+	err = f.tx.QueryRowContext(ctx, "SELECT count(*)"+pendingExistingIntents+" AND service_id=?", f.owner, set, f.service).Scan(&p.PendingExisting)
+	return p, err
 }
+
 func (f fileMutationFacts) WriteReceipt(ctx context.Context, scope ProjectScope, request string) (FileWriteReceipt, error) {
 	var out FileWriteReceipt
 	table := ""
