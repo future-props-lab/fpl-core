@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/google/uuid"
 )
 
 // ProjectRequestID returns an empty string only when the optional creation
@@ -23,4 +24,14 @@ func ProjectRequestID(header http.Header) (string, error) {
 		return "", err
 	}
 	return values[0], nil
+}
+
+// ProjectRequestIDOrNew is for providers that allocate an ID only when the
+// header is absent. An invalid or duplicated header is never replaced.
+func ProjectRequestIDOrNew(header http.Header) (string, error) {
+	id, err := ProjectRequestID(header)
+	if id == "" && err == nil {
+		id = uuid.NewString()
+	}
+	return id, err
 }

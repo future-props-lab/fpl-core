@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/google/uuid"
 )
 
 func TestOptionalProjectRequestID(t *testing.T) {
@@ -39,13 +40,26 @@ func TestOptionalProjectRequestID(t *testing.T) {
 				t.Fatal(err)
 			}
 			got, err := ProjectRequestID(req.Header)
+			chosen, chooseErr := ProjectRequestIDOrNew(req.Header)
 			if tt.valid {
 				if err != nil || got != req.Header.Get(name) {
 					t.Fatal("changed valid header", got, err)
 				}
+				if chooseErr != nil || (got != "" && chosen != got) {
+					t.Fatal("changed supplied operation ID", chosen, chooseErr)
+				}
+				if got == "" {
+					another, err := ProjectRequestIDOrNew(req.Header)
+					if err != nil || another == chosen || uuid.Validate(chosen) != nil || req.Header.Get(name) != "" {
+						t.Fatal("missing header must allocate independent IDs without changing the request")
+					}
+				}
 				return
 			}
 			var problem *fault.Error
+			if chosen != "" || !errors.As(chooseErr, &problem) || problem.Status != 422 {
+				t.Fatalf("replaced invalid creation header: %q %v", chosen, chooseErr)
+			}
 			if got != "" || !errors.As(err, &problem) || problem.Status != 422 || problem.Code != "validation_error" {
 				t.Fatalf("expected invalid creation header: %q %v", got, err)
 			}
