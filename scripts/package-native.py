@@ -1,11 +1,13 @@
 """Build one independent Go application payload with its declared private engines."""
 from __future__ import annotations
-import argparse,hashlib,json,os,platform,shutil,subprocess,tempfile,zipfile
+import argparse,hashlib,json,os,platform,runpy,shutil,subprocess,tempfile,zipfile
 from pathlib import Path
 CORE=Path(__file__).resolve().parents[1]
-COMMANDS={'visual-workshop':'fpl-visual','video-editor':'fpl-video','presentation-workshop':'fpl-presentation','thought-workshop':'fpl-thought','galgame-workshop':'fpl-galgame','audio-annotation':'fpl-annotation'}
+MODULES = runpy.run_path(str(CORE / "scripts/workshop_modules.py"))
+COMMANDS = MODULES["COMMANDS"]
 
 def tree(source,prefix,files):
+    if source.is_symlink():raise ValueError('Payload refuses symlinks: '+str(source))
     if not source.is_dir():raise ValueError('Missing package input: '+str(source))
     for path in sorted(source.rglob('*')):
         relative=path.relative_to(source)
@@ -23,13 +25,11 @@ def build_application(core, app, web, output, revisions, media_tools, environmen
     pkg=json.loads((app/'package.json').read_text())
     if not (web/'index.html').is_file():raise ValueError('Build the application frontend first')
     output.mkdir(parents=True,exist_ok=True)
-    go=os.environ.get('FPL_GO') or shutil.which('go')
+    go=(environment or {}).get('FPL_GO') or os.environ.get('FPL_GO') or shutil.which('go')
     if not go:raise ValueError('Go toolchain is required')
     with tempfile.TemporaryDirectory(prefix='native-build-',dir=output) as tmp:
         build=Path(tmp);work=build/'go.work'
-        toolversion=next(line for line in (core/'go.mod').read_text().splitlines() if line.startswith('go '))
-        toolkit=next(line.strip() for line in (core/'go.mod').read_text().splitlines() if line.strip().startswith('github.com/future-props-lab/fpl-core/packages/go/toolkit '))
-        work.write_text(toolversion+'\nuse (\n'+str(core)+'\n'+str(core/'packages/go/toolkit')+'\n'+str(app)+'\n)\nreplace github.com/future-props-lab/fpl-core v0.6.0 => '+str(core)+'\nreplace '+toolkit+' => '+str(core/'packages/go/toolkit')+'\n')
+        MODULES["write_workspace"](work, core, [app])
         binary=build/COMMANDS[name]
         subprocess.run([go,'build','-trimpath','-buildvcs=false','-o',str(binary),'./cmd/'+COMMANDS[name]],cwd=app,env={**os.environ,**(environment or {}),'GOWORK':str(work)},check=True)
         files={'bin/'+COMMANDS[name]:binary.read_bytes()};tree(web,'web',files)

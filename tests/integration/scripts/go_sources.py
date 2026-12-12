@@ -6,15 +6,9 @@ import subprocess
 import tarfile
 from pathlib import Path
 
-PROVIDERS = (
-    "fpl-core",
-    "visual-workshop",
-    "video-editor",
-    "presentation-workshop",
-    "thought-workshop",
-    "galgame-workshop",
-    "audio-annotation",
-)
+from go_environment import COMMANDS, write_workspace
+
+PROVIDERS = ("fpl-core", *COMMANDS)
 
 
 def validate_source_revisions(revisions):
@@ -66,7 +60,7 @@ def snapshot_go_sources(
         if repo == "fpl-core":
             selected.difference_update({"packages", "compat", "tests"})
             selected.update({"packages/go", "contracts"})
-            selected.update(path for path in ("scripts/package-native.py", "scripts/bundle-media.py") if path in paths)
+            selected.update(path for path in ("scripts/package-native.py", "scripts/bundle-media.py", "scripts/workshop_modules.py") if path in paths)
         selected.update(path for path in ("go.mod", "go.sum", "package.json") if path in paths)
         for engine in (
             "engines/video",
@@ -88,15 +82,11 @@ def snapshot_go_sources(
             bundle.extractall(destination, filter="data")
         versions[repo] = revision
         modules.append(repo)
-    modules.append("fpl-core/packages/go/toolkit")
-    work = (
-        "go 1.27.4\n\nuse (\n"
-        + "".join("./" + name + "\n" for name in modules)
-        + ")\n"
-    )
-    work += "replace github.com/future-props-lab/fpl-core v0.6.0 => ./fpl-core\n"
-    dependency = next(line.strip() for line in (target / "fpl-core/go.mod").read_text().splitlines()
-                          if line.strip().startswith("github.com/future-props-lab/fpl-core/packages/go/toolkit "))
-    work += f"replace {dependency} => ./fpl-core/packages/go/toolkit\n"
-    (target / "go.work").write_text(work)
+    write_go_workspace(target, target, modules)
     return versions
+
+
+def write_go_workspace(root: Path, sources: Path, modules):
+    """Derive the same Go workspace from selected sources in either suite layout."""
+    write_workspace(root / "go.work", sources / "fpl-core",
+                    [sources / name for name in modules if name in COMMANDS])

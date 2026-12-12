@@ -1,214 +1,196 @@
-"""Presentation and common image engine closures use fixed source snapshots."""
+"""Exercise the pinned native builder with real Git archives and ZIPs."""
 
+import argparse
+from contextlib import redirect_stdout
 import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
 import unittest
-from pathlib import Path
+from unittest.mock import patch
+import zipfile
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from build_go_payloads import tree
-from go_sources import PROVIDERS, snapshot_go_sources
+from suite_paths import CORE, SUITE
+
+with patch.object(sys, "path", [str(SUITE / "scripts"), *sys.path]):
+    import build_go_payloads as builder
+    from go_sources import PROVIDERS
+
+# Only the Go compiler and Mach-O relocation are substituted in this portable test.
+GO = '''#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+work = Path(os.environ["GOWORK"]).read_text().splitlines()
+if os.environ["GOPROXY"] != "off" or os.environ["GOTOOLCHAIN"] != "local":
+    raise RuntimeError("online toolchain")
+paths = [Path(json.loads(line)) for line in work if line.startswith('"')]
+replacements = [Path(json.loads(line.split("=> ")[1])) for line in work if line.startswith("replace ")]
+if Path.cwd() not in paths or len(paths) != 3 or replacements != paths[:2]:
+    raise RuntimeError("workspace path with spaces was not quoted")
+Path(sys.argv[sys.argv.index("-o") + 1]).write_bytes(b"synthetic Go binary")
+'''
+
+BUNDLE = '''
+from pathlib import Path
+import sys
+output = Path(sys.argv[1])
+source = Path(sys.argv[3])
+if sys.argv[2] != "--tool-directory" or not source.is_absolute():
+    raise RuntimeError("missing explicit tools")
+output.mkdir(parents=True)
+for tool in ("ffmpeg", "ffprobe", "libsynthetic.dylib"):
+    (output / tool).write_bytes((source / tool).read_bytes())
+(output.parent / "manifest.json").write_text("{}")
+'''
+
+
+def write(path, content):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content)
+
+
+def git(repo, *args):
+    return subprocess.check_output([
+        "git", "-c", "user.name=Payload Fixture", "-c", "user.email=fixture@example.invalid",
+        "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args,
+    ], cwd=repo, text=True).strip()
 
 
 class PresentationPayloadTest(unittest.TestCase):
-    def test_pinned_complete_codec_tree_not_head_or_live_python_backend(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            revisions = {}
-            for name in PROVIDERS:
-                repo = root / "repos" / name
-                repo.mkdir(parents=True)
-                self.git(repo, "init", "-q")
-                (repo / "source.go").write_text("package source\n")
-                if name == "presentation-workshop":
-                    for path in [
-                        "engine.py",
-                        "pyproject.toml",
-                        "uv.lock",
-                        "source-manifest.json",
-                        "fpl_presentation_codec/business/pptx_export.py",
-                    ]:
-                        target = repo / "engines/presentation" / path
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                        target.write_text("# committed codec A " + path)
-                    archived = repo / "python/fpl_presentation/business.py"
-                    archived.parent.mkdir(parents=True)
-                    archived.write_text("# old backend must not be an engine")
-                if name == "fpl-core":
-                    for path in ["engine.py", "pyproject.toml", "uv.lock"]:
-                        shared = repo / "engines/media" / path
-                        shared.parent.mkdir(parents=True, exist_ok=True)
-                        shared.write_text("# committed shared A " + path)
-                self.git(repo, "add", ".")
-                self.git(repo, "commit", "-qm", "A")
-                revisions[name] = self.git(repo, "rev-parse", "HEAD").strip()
-                if name == "presentation-workshop":
-                    target.write_text("# changed live codec B")
-                    self.git(repo, "add", ".")
-                    self.git(repo, "commit", "-qm", "B")
-            destination = root / "snapshot"
-            snapshot_go_sources(root, destination, revisions)
-            engine = destination / "presentation-workshop/engines/presentation"
-            payload = {}
-            tree(engine, "engines/presentation", payload)
-            self.assertEqual(len(payload), 5)
-            self.assertTrue(
-                all(b"committed codec A" in value for value in payload.values())
-            )
-            self.assertFalse((destination / "presentation-workshop/python").exists())
-            shared_files = {}
-            tree(destination / "fpl-core/engines/media", "engines/media", shared_files)
-            self.assertEqual(len(shared_files), 3)
-            self.assertTrue(
-                all(b"committed shared A" in value for value in shared_files.values())
-            )
-            (engine / "linked.py").symlink_to(engine / "engine.py")
-            with self.assertRaisesRegex(ValueError, "symlinks"):
-                tree(engine, "engines/presentation", {})
+    @classmethod
+    def setUpClass(cls):
+        base = SUITE / ".local"
+        base.mkdir(exist_ok=True)
+        temp = tempfile.TemporaryDirectory(dir=base, prefix="payload 有空格 ")
+        cls.addClassCleanup(temp.cleanup)
+        cls.root = root = Path(temp.name)
+        cls.tools = root / "installed tools"
+        cls.web = root / "frontend inputs"
+        cls.go = root / "offline go"
+        write(cls.go, GO)
+        cls.go.chmod(0o700)
+        for name in ("ffmpeg", "ffprobe", "libsynthetic.dylib"):
+            write(cls.tools / name, "synthetic " + name)
+            (cls.tools / name).chmod(0o700)
+        write(root / "go.work", "go 1.27.4\n")
+        cls.revisions = {}
+        for name in PROVIDERS:
+            repo = root / "repos" / name
+            repo.mkdir(parents=True)
+            git(repo, "init", "-q")
+            write(repo / "source.go", "package source\n")
+            write(repo / "package.json", json.dumps({"name": name, "version": "1.0.0"}))
+            module = f"module github.com/future-props-lab/{name}\n\ngo 1.27.4\n"
+            if name == "fpl-core":
+                module += "require (\n github.com/future-props-lab/fpl-core/packages/go/toolkit v0.0.1\n)\n"
+                write(repo / "packages/go/toolkit/go.mod", "module github.com/future-props-lab/fpl-core/packages/go/toolkit\ngo 1.27.4\n")
+                write(repo / "contracts/README.md", "public contracts")
+                write(repo / "scripts/package-native.py", (CORE / "scripts/package-native.py").read_text())
+                write(repo / "scripts/workshop_modules.py", (CORE / "scripts/workshop_modules.py").read_text())
+                write(repo / "scripts/bundle-media.py", BUNDLE)
+                engines = ["media", "agent"]
+            else:
+                module += "require (\n github.com/future-props-lab/fpl-core v0.6.0\n)\n"
+                engines = ["presentation"] if name == "presentation-workshop" else []
+                write(repo / ".runtime/web/index.html", "wrong working version")
+                write(cls.web / name / ".runtime/web/index.html", "selected frontend")
+            write(repo / "go.mod", module)
+            for kind in engines:
+                engine = repo / "engines" / kind
+                for item in ("engine.py", "pyproject.toml", "uv.lock"):
+                    write(engine / item, f"committed {kind} {item}")
+                write(engine / ".venv/bin/python", "not shipped")
+            if name == "presentation-workshop":
+                write(engine / "source-manifest.json", "{}")
+                write(engine / "fpl_presentation_codec/business/pptx_export.py", "committed codec A")
+                write(repo / "python/fpl_presentation/business.py", "retired backend")
+            git(repo, "add", "-f", ".")
+            git(repo, "commit", "-qm", "A")
+            cls.revisions[name] = git(repo, "rev-parse", "HEAD")
+            if name == "presentation-workshop":
+                write(engine / "fpl_presentation_codec/business/pptx_export.py", "codec B")
+            elif name == "fpl-core":
+                write(repo / "scripts/package-native.py", 'raise RuntimeError("unselected HEAD")')
+                write(repo / "engines/media/engine.py", "media B")
+            else:
+                continue
+            git(repo, "commit", "-qam", "B")
+        write(root / "pins.json", json.dumps(cls.revisions))
 
-    @staticmethod
-    def git(repo, *arguments):
-        return subprocess.check_output(
-            [
-                "git",
-                "-c",
-                "user.name=Payload Fixture",
-                "-c",
-                "user.email=fixture@example.invalid",
-                *arguments,
-            ],
-            cwd=repo,
-            text=True,
-        )
+    def test_pinned_engine_closures_and_explicit_web_and_tools(self):
+        cli = ["build", "--workspace", str(self.root), "--web-input-root", str(self.web),
+               "--source-revisions-file", str(self.root / "pins.json"), "--stage-connectors",
+               "--media-tool-directory", str(self.tools), "--application", "presentation-workshop",
+               "--application", "thought-workshop"]
+        with (patch.dict(os.environ, {"FPL_GO": str(self.go), "GOPROXY": "direct"}),
+              patch.object(builder.platform, "system", return_value="Darwin"),
+              patch.object(sys, "argv", cli), redirect_stdout(io.StringIO())):
+            builder.main()
+            self.assertEqual(os.environ["GOPROXY"], "direct")
+        receipts = json.loads((self.root / ".runtime/plugin-builds/native-services.json").read_text())
+        self.assertEqual([r["application"] for r in receipts], ["presentation-workshop", "thought-workshop"])
+        for receipt in receipts:
+            with self.subTest(app=receipt["application"]):
+                self.check_archive(receipt)
 
+    def check_archive(self, receipt):
+        app = receipt["application"]
+        manifest = Path(receipt["manifest"])
+        package = json.loads(manifest.read_text())
+        expected = ["agent", "media"] + (["presentation"] if app == "presentation-workshop" else [])
+        self.assertEqual([entry["kind"] for entry in package["engines"]], expected)
+        self.assertEqual(package["source_revisions"], self.revisions)
+        self.assertEqual(receipt["source_revisions"], self.revisions)
+        self.assertEqual(package["media"], {"directory": "media/bin", "tools": ["ffmpeg", "ffprobe"]})
+        self.assertEqual(receipt["web_input_sha256"], hashlib.sha256(
+            b"web/index.html\0" + hashlib.sha256(b"selected frontend").digest()
+        ).hexdigest())
+        archive = manifest.with_name("service.zip")
+        self.assertEqual(receipt["sha256"], hashlib.sha256(archive.read_bytes()).hexdigest())
+        for file in (manifest, archive):
+            staged = self.root / "repos" / app / "src/runtime" / file.name
+            self.assertEqual(file.read_bytes(), staged.read_bytes())
+        contents = {package["executable"]: b"synthetic Go binary", "web/index.html": b"selected frontend",
+                    "media/manifest.json": b"{}"}
+        for name in ("ffmpeg", "ffprobe", "libsynthetic.dylib"):
+            contents["media/bin/" + name] = ("synthetic " + name).encode()
+        for kind in expected:
+            for item in ("engine.py", "pyproject.toml", "uv.lock"):
+                contents[f"engines/{kind}/{item}"] = f"committed {kind} {item}".encode()
+        if app == "presentation-workshop":
+            contents["engines/presentation/source-manifest.json"] = b"{}"
+            contents["engines/presentation/fpl_presentation_codec/business/pptx_export.py"] = b"committed codec A"
+        with zipfile.ZipFile(archive) as bundle:
+            self.assertEqual(bundle.namelist(), sorted(contents))
+            for name, data in contents.items():
+                self.assertEqual(bundle.read(name), data)
+                self.assertEqual(package["files"][name], hashlib.sha256(data).hexdigest())
+        self.assertEqual(package["expanded_size"], sum(map(len, contents.values())))
 
-class PresentationMediaSelectionTest(unittest.TestCase):
-    def test_shared_media_engine_gets_complete_explicit_tool_closure(self):
-        for app in ["presentation-workshop", "thought-workshop"]:
-            for with_tools in [True, False]:
-                with self.subTest(app=app, with_tools=with_tools):
-                    self.check_shared_media(app, with_tools)
+    def test_rejects_both_linked_web_root_and_nested_links(self):
+        package = runpy.run_path(str(CORE / "scripts/package-native.py"))["build_application"]
+        app = self.root / "repos/presentation-workshop"
+        web = self.root / "web"
+        write(web / "index.html", "page")
+        linked = self.root / "linked"
+        linked.symlink_to(web, target_is_directory=True)
+        with patch.dict(os.environ, {"FPL_GO": "missing-host-go"}):
+            for source in (linked, web):
+                if source == web:
+                    (app / "engines/presentation/linked.py").symlink_to("engine.py")
+                with self.subTest(source=source.name), self.assertRaisesRegex(ValueError, "symlinks"):
+                    package(self.root / "repos/fpl-core", app, source, self.root / "rejected",
+                            self.revisions, self.tools, {"FPL_GO": str(self.go), "GOTOOLCHAIN": "local", "GOPROXY": "off"})
 
-    def check_shared_media(self, app, with_tools):
-        import json
-        from unittest.mock import patch
-
-        import build_go_payloads as builder
-
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            repo = root / "repos" / app
-            web = repo / ".runtime/web"
-            web.mkdir(parents=True)
-            (web / "index.html").write_text("<main>synthetic builder</main>")
-            versions = dict.fromkeys(PROVIDERS, "a" * 40)
-
-            def snapshot(_root, destination, _fixed):
-                engine = destination / "presentation-workshop/engines/presentation"
-                engine.mkdir(parents=True)
-                for name in ["engine.py", "uv.lock", "pyproject.toml"]:
-                    (engine / name).write_text("# owned presentation " + name)
-                shared = destination / "fpl-core/engines/media"
-                shared.mkdir(parents=True)
-                for name in ["engine.py", "uv.lock", "pyproject.toml"]:
-                    (shared / name).write_text("# shared image " + name)
-                return versions
-
-            def output(arguments, **_kwargs):
-                path = arguments[-1]
-                if path.endswith(":service.config.json"):
-                    return json.dumps(
-                        {
-                            "id": "dsh-" + app,
-                            "name": "Presentation",
-                            "port": 9364,
-                        }
-                    )
-                if path.endswith(":package.json"):
-                    return json.dumps(
-                        {
-                            "name": "@dsh-plugin-fpl/dsh-" + app,
-                            "version": "fixture",
-                        }
-                    )
-                if path.endswith(":scripts/bundle-media.py"):
-                    return b"# explicit builder input"
-                raise AssertionError(arguments)
-
-            def execute(arguments, **_kwargs):
-                if "-o" in arguments:
-                    Path(arguments[arguments.index("-o") + 1]).write_bytes(
-                        b"synthetic Go binary"
-                    )
-                else:
-                    media = Path(arguments[2])
-                    media.mkdir(parents=True)
-                    (media / "ffmpeg").write_bytes(b"synthetic media")
-                    (media / "ffprobe").write_bytes(b"synthetic probe")
-                    (media / "libsynthetic.dylib").write_bytes(b"synthetic dependency")
-                    (media.parent / "manifest.json").write_text("{}")
-
-            with (
-                patch.object(builder, "ROOT", root),
-                patch.object(builder.platform, "system", return_value="Darwin"),
-                patch.object(builder.platform, "machine", return_value="arm64"),
-                patch.object(builder, "snapshot_go_sources", side_effect=snapshot),
-                patch.object(builder.subprocess, "check_output", side_effect=output),
-                patch.object(builder.subprocess, "run", side_effect=execute),
-                patch.object(
-                    sys,
-                    "argv",
-                    [
-                        "build",
-                        "--application",
-                        app,
-                        *(
-                            ["--media-tool-directory", str(root / "explicit-media")]
-                            if with_tools
-                            else []
-                        ),
-                    ],
-                ),
-            ):
-                builder.main()
-            manifest = json.loads(
-                (
-                    repo / ".runtime/native-service-package/darwin-arm64/service.json"
-                ).read_text()
-            )
-            self.assertEqual(
-                [e["kind"] for e in manifest["engines"]],
-                (
-                    ["presentation", "media"]
-                    if app == "presentation-workshop"
-                    else ["media"]
-                ),
-            )
-            self.assertEqual(
-                manifest["files"]["engines/media/engine.py"],
-                hashlib.sha256(b"# shared image engine.py").hexdigest(),
-            )
-            if not with_tools:
-                self.assertNotIn("media", manifest)
-                self.assertFalse(
-                    any(name.startswith("media/") for name in manifest["files"])
-                )
-                return
-            self.assertEqual(
-                manifest["media"],
-                {"directory": "media/bin", "tools": ["ffmpeg", "ffprobe"]},
-            )
-            for name, data in {
-                "media/bin/ffmpeg": b"synthetic media",
-                "media/bin/ffprobe": b"synthetic probe",
-                "media/bin/libsynthetic.dylib": b"synthetic dependency",
-                "media/manifest.json": b"{}",
-            }.items():
-                self.assertEqual(
-                    manifest["files"][name], hashlib.sha256(data).hexdigest()
-                )
+    def test_relative_and_missing_tools_are_rejected_before_staging(self):
+        for tools, message in ((Path("relative"), "absolute"), (self.root / "no tools", "ffmpeg")):
+            with self.subTest(tools=tools), self.assertRaisesRegex(ValueError, message):
+                builder.build(argparse.Namespace(workspace=self.root, media_tool_directory=tools))
 
 
 if __name__ == "__main__":

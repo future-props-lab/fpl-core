@@ -4,7 +4,11 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "scripts"))
+from go_sources import write_go_workspace
 
 SUITE = Path(__file__).resolve().parent
 CORE = SUITE.parents[1]
@@ -16,20 +20,18 @@ def checkout(source, revision, dest):
 
 
 def prepare(target, providers):
-    pins = json.loads((SUITE / "workshops.lock.json").read_text())
-    pins["fpl-core"] = subprocess.check_output(["git", "-C", str(CORE), "rev-parse", "HEAD"], text=True).strip()
+    revision = subprocess.check_output(
+        ["git", "-C", str(CORE), "rev-parse", "HEAD"], text=True).strip()
+    pins = json.loads(subprocess.check_output(
+        ["git", "-C", str(CORE), "show", f"{revision}:tests/integration/workshops.lock.json"]
+    ))
+    pins["fpl-core"] = revision
     if target.exists():
         raise FileExistsError(f"Choose a new directory: {target}")
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as staging:
         root = Path(staging) / "workspace"
         root.mkdir()
-        for name in ("scripts", "tests", ".testwithproof", "testwithproof.config.ts"):
-            source = SUITE / name
-            if source.is_dir():
-                shutil.copytree(source, root / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-            else:
-                shutil.copy2(source, root / name)
         (root / "repos").mkdir()
         for name, revision in pins.items():
             source = CORE if name == "fpl-core" else providers / name if providers else None
@@ -37,15 +39,16 @@ def prepare(target, providers):
                 remote = "dsh-fpl-visual-workshop" if name == "dsh-fpl" else name
                 source = f"https://github.com/future-props-lab/{remote}.git"
             checkout(source, revision, root / "repos" / name)
-        modules = ["repos/" + name for name in pins if (root / "repos" / name / "go.mod").exists()]
-        modules.extend(("repos/fpl-core/packages/go/toolkit",))
-        core_mod = (root / "repos/fpl-core/go.mod").read_text().splitlines()
-        go = next(line for line in core_mod if line.startswith("go "))
-        toolkit = next(line.strip() for line in core_mod if line.strip().startswith("github.com/future-props-lab/fpl-core/packages/go/toolkit "))
-        work = go + "\n\nuse (\n" + "".join("\t./" + path + "\n" for path in modules) + ")\n\n"
-        work += "replace github.com/future-props-lab/fpl-core v0.6.0 => ./repos/fpl-core\n"
-        work += f"replace {toolkit} => ./repos/fpl-core/packages/go/toolkit\n"
-        (root / "go.work").write_text(work)
+        # Use the detached provider's suite, not uncommitted launchers, caches
+        # or scratch files that happen to exist next to this prepare script.
+        suite = root / "repos/fpl-core/tests/integration"
+        for name in ("scripts", "tests", ".testwithproof", "testwithproof.config.ts"):
+            source = suite / name
+            if source.is_dir():
+                shutil.copytree(source, root / name)
+            else:
+                shutil.copy2(source, root / name)
+        write_go_workspace(root, root / "repos", pins)
         (root / "revisions.json").write_text(json.dumps(pins, indent=2) + "\n")
         root.rename(target)
 

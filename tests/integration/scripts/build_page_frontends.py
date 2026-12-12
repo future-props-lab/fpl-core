@@ -4,61 +4,39 @@ import hashlib
 import json
 import subprocess
 import uuid
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 
-from build_go_payloads import COMMANDS, ROOT
-from build_native_connectors import archive, command, web_dependencies
+from build_inputs import archive, bind_workshop, build_core_ui, command, node_dependencies, web_dependencies
+from go_environment import COMMANDS
 
 
-def build_page_frontends(applications):
+def build_page_frontends(applications, *, root=Path(__file__).resolve().parents[1]):
     if any(app not in COMMANDS or app == "fpl-core" for app in applications):
         raise ValueError("Unsupported page frontend provider")
-    build = ROOT / ".runtime/page-frontend-builds" / str(uuid.uuid4())
+    build = root / ".runtime/page-frontend-builds" / str(uuid.uuid4())
     build.mkdir(parents=True)
     sources = build / "sources"
     revisions = {}
     libraries = {}
     for app in applications:
-        repo = ROOT / "repos" / app
+        repo = root / "repos" / app
         revision = subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=repo, text=True
         ).strip()
         target = sources / app
         archive(repo, revision, target)
-        (target / "node_modules").symlink_to(
-            repo / "node_modules", target_is_directory=True
-        )
+        node_dependencies(target, repo)
         pin = json.loads((target / "fpl-core.lock.json").read_text())["revision"]
         if pin not in libraries:
             ui = build / ("core-ui-" + pin)
-            core = ROOT / "repos/fpl-core"
+            core = root / "repos/fpl-core"
             archive(core, pin, ui)
-            (ui / "node_modules").symlink_to(
-                core / "node_modules", target_is_directory=True
-            )
+            node_dependencies(ui, core)
             web_dependencies(ui, core)
-            command(
-                ["node", "node_modules/typescript/bin/tsc", "--noEmit"],
-                ui / "web",
-                build / "core-ui.log",
-            )
-            command(
-                [
-                    "node",
-                    "node_modules/vite/bin/vite.js",
-                    "build",
-                    "--config",
-                    "vite.library.config.ts",
-                ],
-                ui / "web",
-                build / "core-ui.log",
-            )
+            build_core_ui(ui, build / "core-ui.log")
             libraries[pin] = ui
-        web_dependencies(target, repo, libraries[pin])
-        (target / ".runtime").mkdir(exist_ok=True)
-        (target / ".runtime/core-source").symlink_to(
-            libraries[pin], target_is_directory=True
-        )
+        bind_workshop(target, repo, libraries[pin])
         revisions[app] = {"source": revision, "core_ui": pin}
 
     def build_one(app):
