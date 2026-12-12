@@ -84,3 +84,13 @@ func DownloadName(title, app string) string {
 	}
 	return name + "-" + app + "-snapshot.zip"
 }
+
+// ValidMediaKind matches one portable media kind, never a substring of the list.
+func ValidMediaKind(kind string) bool {
+	switch kind {
+	case "image", "video", "audio", "font", "document":
+		return true
+	default:
+		return false
+	}
+}
