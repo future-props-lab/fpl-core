@@ -57,6 +57,8 @@ import { ViewportBounds } from "@fpl/controls";
 import "@fpl/controls/viewport-bounds.css";
 ```
 
+录音标注、Galgame 和视觉工坊的编辑器在原有样式加载位置显式引入 `@fpl/controls/forms.css`，为输入框、选择框、弹窗和按钮行设置基础样式。它包含面向整个文档的 `input` 与 `textarea` 规则，控件根入口不会自动加载。独立模型设置页由 Core 提供自己的样式。
+
 ## 验证
 
 在 Core 仓库执行 `pnpm --filter @fpl/controls typecheck` 和 `pnpm --dir web exec playwright test controls.spec.ts`。使用本机 Chrome 时可设置 `CORE_TEST_BROWSER_CHANNEL=chrome`。
