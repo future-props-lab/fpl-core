@@ -13,9 +13,9 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
-	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 const workspaceSnapshotBytes = 64 << 20
@@ -50,6 +50,7 @@ type workspaceState struct {
 // It neither transfers executor ownership nor writes a target, issues a task or
 // confirms pending outcomes. The coordinator must authorize the source scope.
 type WorkspaceSnapshot struct {
+	workspaceSnapshotPrivacy
 	mu          sync.Mutex
 	source      *Store
 	state       workspaceState
@@ -61,10 +62,15 @@ type WorkspaceSnapshotSummary struct {
 	Configs, Tasks, Events, Resources, PendingArtifacts int
 }
 
-func (WorkspaceSnapshot) Format(w fmt.State, _ rune) {
+// Promote redaction to both values and pointers without copying live state.
+type workspaceSnapshotPrivacy struct{}
+
+func (workspaceSnapshotPrivacy) Format(w fmt.State, _ rune) {
 	io.WriteString(w, "[private application workspace snapshot]")
 }
-func (WorkspaceSnapshot) MarshalJSON() ([]byte, error) { return nil, workspaceSnapshotConflict() }
+func (workspaceSnapshotPrivacy) MarshalJSON() ([]byte, error) {
+	return nil, workspaceSnapshotConflict()
+}
 func workspaceSnapshotConflict() error {
 	return fmt.Errorf("应用任务与配置快照缺失、变化或超出可核范围；未转移执行权")
 }

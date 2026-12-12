@@ -22,6 +22,7 @@ import (
 // account grant or a whole-source migration receipt. Password hashes and private
 // profile columns cannot be logged or passed through ordinary JSON responses.
 type WorkspaceAccountSnapshot struct {
+	workspaceAccountSnapshotPrivacy
 	mu          sync.Mutex
 	source      *Store
 	account     Account
@@ -44,10 +45,15 @@ func (s *WorkspaceAccountSnapshot) SHA256() string {
 
 var workspaceUserColumns = []string{"id", "username", "username_normalized", "display_name", "email", "email_normalized", "avatar_relative_path", "avatar_content_type", "avatar_content_sha256", "password_hash", "status", "is_platform_admin", "platform_role", "must_change_password", "revision", "last_login_at", "created_at", "updated_at", "go_local_owner"}
 
-func (WorkspaceAccountSnapshot) Format(w fmt.State, _ rune) {
+// Promote redaction to both values and pointers without copying live state.
+type workspaceAccountSnapshotPrivacy struct{}
+
+func (workspaceAccountSnapshotPrivacy) Format(w fmt.State, _ rune) {
 	io.WriteString(w, "[private original workspace account]")
 }
-func (WorkspaceAccountSnapshot) MarshalJSON() ([]byte, error) { return nil, workspaceAccountConflict() }
+func (workspaceAccountSnapshotPrivacy) MarshalJSON() ([]byte, error) {
+	return nil, workspaceAccountConflict()
+}
 func workspaceAccountConflict() error {
 	return fmt.Errorf("原工作空间账号快照缺失、已变化或不属于本次交接")
 }

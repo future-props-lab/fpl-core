@@ -19,6 +19,7 @@ import (
 // coordinator metadata. It opens no business database or original file, issues
 // no execution permit and cannot bypass a paused/unpublished installation.
 type PublishedInstallation struct {
+	publishedInstallationPrivacy
 	mu                sync.Mutex
 	root, application string
 	core              *client.Client
@@ -27,10 +28,13 @@ type PublishedInstallation struct {
 	closed            bool
 }
 
-func (PublishedInstallation) Format(w fmt.State, _ rune) {
+// Promote redaction to both values and pointers without copying live state.
+type publishedInstallationPrivacy struct{}
+
+func (publishedInstallationPrivacy) Format(w fmt.State, _ rune) {
 	io.WriteString(w, "[private published source installation]")
 }
-func (PublishedInstallation) MarshalJSON() ([]byte, error) { return nil, ErrPausedInstallation }
+func (publishedInstallationPrivacy) MarshalJSON() ([]byte, error) { return nil, ErrPausedInstallation }
 
 func OpenPublishedInstallation(ctx context.Context, root, application string) (out *PublishedInstallation, resultErr error) {
 	if _, err := (Definition{ApplicationID: application}).owned(root); err != nil {

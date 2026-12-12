@@ -21,9 +21,9 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/secrets"
 	"github.com/future-props-lab/fpl-core/internal/sourceoriginals"
 	"github.com/future-props-lab/fpl-core/maintenance/publication"
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
-	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 const visualActivationName = "source-visual.json"
@@ -46,6 +46,7 @@ type visualPin struct {
 // whole-account barrier and prepared source profile remain retained, so other
 // application/assistant/integration surfaces cannot appear as empty histories.
 type SourceVisualScope struct {
+	sourceVisualScopePrivacy
 	root              string
 	record            visualActivationRecord
 	provider          publication.Provider
@@ -57,10 +58,13 @@ type SourceVisualScope struct {
 	closed            bool
 }
 
-func (SourceVisualScope) Format(s fmt.State, _ rune) {
+// Promote redaction to both values and pointers without copying live state.
+type sourceVisualScopePrivacy struct{}
+
+func (sourceVisualScopePrivacy) Format(s fmt.State, _ rune) {
 	io.WriteString(s, "[private verified Visual source scope]")
 }
-func (SourceVisualScope) MarshalJSON() ([]byte, error) { return nil, sourceImportInvalid() }
+func (sourceVisualScopePrivacy) MarshalJSON() ([]byte, error) { return nil, sourceImportInvalid() }
 func (s *SourceVisualScope) AccountID() string {
 	if s == nil {
 		return ""

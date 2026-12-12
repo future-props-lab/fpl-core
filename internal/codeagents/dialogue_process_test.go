@@ -42,13 +42,13 @@ func TestPrivateDialogueBridgeRejectsUnknownScopeAndDoesNotExposeInternalError(t
 		return string(data)
 	}
 	if response := call("wrong-token", "event"); response != "" || calls.Load() != 0 {
-		t.Fatal("wrong token reached callback", response, calls)
+		t.Fatal("wrong token reached callback", response, calls.Load())
 	}
 	if response := call(b.token, "unregistered.operation"); !strings.Contains(response, "callback_unavailable") || calls.Load() != 0 {
-		t.Fatal(response, calls)
+		t.Fatal(response, calls.Load())
 	}
 	if response := call(b.token, "event"); strings.Contains(response, "private DSN") || !strings.Contains(response, "callback_unconfirmed") || calls.Load() != 1 {
-		t.Fatal(response, calls)
+		t.Fatal(response, calls.Load())
 	}
 	b.Close()
 	if _, err = os.Stat(filepath.Dir(path)); !os.IsNotExist(err) {

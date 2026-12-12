@@ -21,6 +21,7 @@ import (
 // WorkspaceSnapshot is a provider-owned native account snapshot. It never
 // starts integrations, broadens an owner scope, or interprets a stored path.
 type WorkspaceSnapshot struct {
+	workspaceSnapshotPrivacy
 	mu       sync.Mutex
 	store    *Store
 	rows     []sourceImportRow
@@ -52,11 +53,15 @@ const workspacePlanFile = ".workspace-integration-handover.json"
 func workspaceError() error {
 	return fmt.Errorf("原集成工作空间缺失或变化；未创建空库替代")
 }
-func (WorkspaceSnapshot) Format(w fmt.State, _ rune) {
+
+// Promote redaction to both values and pointers without copying live state.
+type workspaceSnapshotPrivacy struct{}
+
+func (workspaceSnapshotPrivacy) Format(w fmt.State, _ rune) {
 	io.WriteString(w, "[private native integration workspace]")
 }
-func (WorkspaceSnapshot) MarshalJSON() ([]byte, error) { return nil, workspaceError() }
-func workspaceJSON(x any) []byte                       { b, _ := json.Marshal(x); return b }
+func (workspaceSnapshotPrivacy) MarshalJSON() ([]byte, error) { return nil, workspaceError() }
+func workspaceJSON(x any) []byte                              { b, _ := json.Marshal(x); return b }
 func workspaceRows(ctx context.Context, q sourceAccountQuery) ([]sourceImportRow, error) {
 	out := []sourceImportRow{}
 	var budget int64 = 64 << 20

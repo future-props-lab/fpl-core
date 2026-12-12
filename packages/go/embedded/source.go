@@ -26,6 +26,7 @@ import (
 // do not read the Core database; this provider owns its component readers.
 type PublishedSourceConfig struct{ CoreRoot, ApplicationRoot, ApplicationID string }
 type PublishedSource struct {
+	publishedSourcePrivacy
 	mu                           sync.Mutex
 	config                       PublishedSourceConfig
 	installation                 *apphost.PublishedInstallation
@@ -42,10 +43,13 @@ type PublishedSource struct {
 	closed                       bool
 }
 
-func (PublishedSource) Format(w fmt.State, _ rune) {
+// Promote redaction to both values and pointers without copying live state.
+type publishedSourcePrivacy struct{}
+
+func (publishedSourcePrivacy) Format(w fmt.State, _ rune) {
 	io.WriteString(w, "[private original workspace handover source]")
 }
-func (PublishedSource) MarshalJSON() ([]byte, error) { return nil, sourceConflict() }
+func (publishedSourcePrivacy) MarshalJSON() ([]byte, error) { return nil, sourceConflict() }
 func sourceConflict() error {
 	return fmt.Errorf("原工作空间来源、账号或发布证明未确认；未新建替代工作空间")
 }

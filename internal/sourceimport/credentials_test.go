@@ -278,7 +278,15 @@ func TestCredentialsCancellationAndConcurrentClose(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 10 {
 		wg.Add(1)
-		go func() { defer wg.Done(); c.Fingerprint(); c.Decrypt(token); c.Close(); fmt.Sprintf("%#v", c) }()
+		go func() {
+			defer wg.Done()
+			c.Fingerprint()
+			c.Decrypt(token)
+			c.Close()
+			if fmt.Sprintf("%#v", c) != "private source credential capability" {
+				t.Error("source credential display lost its redaction")
+			}
+		}()
 	}
 	wg.Wait()
 }
