@@ -15,7 +15,7 @@ func AuthorizedReplay[T any](ctx context.Context, scope Scope, refresh func(cont
 	return func(q Query) (T, bool, error) {
 		var zero T
 		if refresh == nil {
-			return zero, false, fault.New(503, "project_authorization_unavailable", "项目创建授权不可用")
+			return zero, false, fault.New(503, "project_authorization_unavailable", "项目操作授权不可用")
 		}
 		value, found, err := read(ctx, q, scope)
 		if found || err != nil {
