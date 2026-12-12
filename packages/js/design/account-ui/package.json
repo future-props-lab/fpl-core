@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
+    "./certification-action": "./createProjectCertification.tsx",
     "./project-certification": "./ProjectCertification.tsx"
   },
   "files": [

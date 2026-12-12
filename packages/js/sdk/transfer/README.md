@@ -1,6 +1,6 @@
 # @fpl/transfer
 
-根入口提供浏览器传输和进度类型。React 19 应用可单独从 `@fpl/transfer/react` 引入 `useTransferProgress`。两个入口都导出 TypeScript 源码。
+根入口提供浏览器传输和进度类型。React 19 应用可单独从 `@fpl/transfer/react` 引入 `useTransferProgress`。各入口导出 TypeScript 源码。
 
 ## 接入
 
@@ -28,6 +28,31 @@ await api.POST("/v1/files", {
 每个上传请求创建自己的 `upload`，避免并发串用文件。OpenAPI 的单次 `fetch` 会替换默认发送函数。下载使用同一实例的 `transfers.transferFetch(onProgress)`。直接请求调用 `transfers.request(request, { body, signal, onProgress })`，由它进入同一发送函数。外层勿再次登记。
 
 取消会中止浏览器端的传输，服务端结果需由宿主核对。传输层不重试写入。进度 Hook 的 `run` 只显示最近操作的进度，卸载后停止更新；实际取消由宿主传入的 `AbortSignal` 控制。
+
+## 工坊 API
+
+`@fpl/transfer/workshop` 为直接请求和 OpenAPI 请求绑定同一发送函数。宿主保留生成的 `paths`、应用标识、服务基址、会话与构建头、事件通知。注入宿主正在使用的 `@fpl/http-errors` 模块，保证异常可由宿主的 `instanceof ApiError` 识别。此入口不依赖 React 或特定版本的 OpenAPI 客户端。
+
+```ts
+import createClient from "openapi-fetch";
+import * as errors from "@fpl/http-errors";
+import { createWorkshopClient } from "@fpl/transfer/workshop";
+
+const client = createWorkshopClient({
+  baseUrl,
+  send: (request, dispatch) => withEditorRequest(application, request, dispatch),
+  applySessionHeaders, addApplicationBuild, observeApplicationBuild,
+  notifyAuthRequired, notifyPermissionsChanged, errors,
+});
+const api = createClient<paths>(client.options);
+api.use(client.middleware);
+const { requestApi, fetchApiJson, fetchApiBlob, fetchApiDownload, unwrap,
+  createUploadTransfer, transferFetch } = client;
+```
+
+`requestApi` 返回成功响应，失败时抛出宿主错误。直接请求遇到 401 通知登录失效。OpenAPI 中间件仅豁免 `/v1/auth/reauth` 返回 `invalid_credentials` 的 401。两条路径都只在 403 的 `insufficient_permission` 或 `insufficient_scope` 时通知刷新权限。OpenAPI 的 `unwrap` 将成功的 204 解为 `undefined`。下载文件名优先采用 UTF-8 编码，解析失败回退到普通文件名并替换路径分隔符。
+
+在 Core 根目录运行 `node --test tests/transfer-workshop.test.mjs tests/transfer.test.mjs` 验证两条请求路径和传输取消。
 
 ## 媒体预览
 

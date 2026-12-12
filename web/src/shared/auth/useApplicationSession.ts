@@ -18,6 +18,7 @@ export type ApplicationSessionOptions = {
   application: string;
   entryPath: string;
   expiredEvent: string;
+  permissionsEvent?: string;
   request: ApplicationAuthRequest;
   identityChanged?: () => void;
   navigation?: ApplicationNavigationPort;
@@ -59,18 +60,30 @@ async function exchange(options: ApplicationSessionOptions) {
 export function useApplicationSession<T extends ApplicationIdentity>(
   options: ApplicationSessionOptions,
 ) {
-  const [me, setMe] = useState<T | null>(null),
+  const [{ me, boundScope }, setIdentity] = useState<{
+      me: T | null;
+      boundScope: number;
+    }>({
+      me: null,
+      boundScope: 0,
+    }),
     [checking, setChecking] = useState(true),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const identity = useRef<T | null>(null),
+    // The owner id alone cannot distinguish an old A from a later A after A → B → A.
+    scope = useRef(0),
     signingIn = useRef(false),
+    signingOut = useRef<Promise<void> | null>(null),
     onChanged = useRef(options.identityChanged);
   onChanged.current = options.identityChanged;
   const commit = (value: T | null) => {
-    if (identity.current?.user.id !== value?.user.id) onChanged.current?.();
+    if (identity.current?.user.id !== value?.user.id) {
+      scope.current++;
+      onChanged.current?.();
+    }
     identity.current = value;
-    setMe(value);
+    setIdentity({ me: value, boundScope: scope.current });
     if (value) setChecking(false);
   };
   const epoch = useRef(0),
@@ -94,7 +107,21 @@ export function useApplicationSession<T extends ApplicationIdentity>(
       throw new Error("应用身份响应无效。");
     return value;
   };
-  const refresh = async () => {
+  const active = () =>
+    mounted.current && scopeMatches && boundScope === scope.current;
+  const expire = () => {
+    epoch.current++;
+    scope.current++;
+    signingIn.current = false;
+    signingOut.current = null;
+    setBusy(false);
+    commit(null);
+    setChecking(false);
+    setError("登录已失效，请重新通过 Core 登录。");
+  };
+  // Focus follows the current owner. A callback handed to a child is bound to its owner.
+  const refreshCurrent = async () => {
+    if (signingOut.current || signingIn.current || !identity.current) return;
     const generation = ++epoch.current;
     try {
       const value = await read();
@@ -108,9 +135,7 @@ export function useApplicationSession<T extends ApplicationIdentity>(
         "status" in reason &&
         reason.status === 401
       ) {
-        commit(null);
-        setChecking(false);
-        setError("登录已失效，请重新通过 Core 登录。");
+        expire();
       }
       throw reason;
     }
@@ -119,12 +144,14 @@ export function useApplicationSession<T extends ApplicationIdentity>(
     mounted.current = true;
     const generation = ++epoch.current,
       abort = new AbortController();
+    signingIn.current = false;
+    signingOut.current = null;
+    setBusy(false);
     if (
       initialization.current?.application !== options.application ||
       initialization.current.request !== options.request
     ) {
-      signingIn.current = false;
-      setBusy(false);
+      scope.current++;
       commit(null);
       setChecking(true);
       setError("");
@@ -136,18 +163,13 @@ export function useApplicationSession<T extends ApplicationIdentity>(
     }
     const current = () => mounted.current && generation === epoch.current;
     let leaving = false;
-    const expired = () => {
-      epoch.current++;
-      commit(null);
-      setChecking(false);
-      setError("登录已失效，请重新通过 Core 登录。");
-    };
-    window.addEventListener(options.expiredEvent, expired);
+    window.addEventListener(options.expiredEvent, expire);
     const focus = () => {
-      if (identity.current && !signingIn.current)
-        void refresh().catch(() => {});
+      void refreshCurrent().catch(() => {});
     };
     window.addEventListener("focus", focus);
+    if (options.permissionsEvent)
+      window.addEventListener(options.permissionsEvent, focus);
     void initialization.current.promise
       .then((exchanged) => {
         if (!current()) return;
@@ -180,18 +202,22 @@ export function useApplicationSession<T extends ApplicationIdentity>(
       mounted.current = false;
       epoch.current++;
       abort.abort();
-      window.removeEventListener(options.expiredEvent, expired);
+      window.removeEventListener(options.expiredEvent, expire);
       window.removeEventListener("focus", focus);
+      if (options.permissionsEvent)
+        window.removeEventListener(options.permissionsEvent, focus);
     };
   }, [
     options.application,
     options.request,
     options.expiredEvent,
+    options.permissionsEvent,
     options.entryPath,
     options.navigation,
   ]);
   const signIn = async () => {
-    if (signingIn.current) return;
+    if (!active() || checking || signingIn.current || signingOut.current || me)
+      return;
     signingIn.current = true;
     const generation = ++epoch.current;
     setBusy(true);
@@ -215,19 +241,35 @@ export function useApplicationSession<T extends ApplicationIdentity>(
       }
     }
   };
+  const refresh = async () => {
+    if (active()) await refreshCurrent();
+  };
   const logout = async () => {
-    if (!scopeMatches || !me) return;
+    if (!active() || !me) return;
+    if (signingOut.current) return signingOut.current;
     const generation = ++epoch.current;
-    await withClosedEditorSession(
-      editorSessionScope(options.application, me.user.id),
-      async () => {
-        await checked(options.request, "/v1/auth/logout", { method: "POST" });
-        if (mounted.current && epoch.current === generation) {
-          commit(null);
-          setError("");
-        }
-      },
-    );
+    const current = () => active() && generation === epoch.current;
+    // Publish the pending action before a synchronous close listener can re-enter.
+    const pending = Promise.resolve().then(async () => {
+      if (!current()) return;
+      await withClosedEditorSession(
+        editorSessionScope(options.application, me.user.id),
+        async () => {
+          if (!current()) return;
+          await checked(options.request, "/v1/auth/logout", { method: "POST" });
+          if (current()) {
+            commit(null);
+            setError("");
+          }
+        },
+      );
+    });
+    signingOut.current = pending;
+    try {
+      await pending;
+    } finally {
+      if (signingOut.current === pending) signingOut.current = null;
+    }
   };
   return {
     me: scopeMatches ? me : null,

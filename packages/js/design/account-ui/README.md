@@ -42,3 +42,9 @@ return canCertify && canWrite ? (
 `onSubmit` 返回 `Promise<void>`。成功关闭弹窗，失败保留弹窗并显示错误。提交中禁止重复确认、取消和关闭。项目 ID、修订号或官方标记变化时重置弹窗。切换账号或项目类型时由宿主更换 `key`，失去权限时卸载。已发请求不会因卸载自动撤销，宿主须隔离旧请求的缓存副作用。
 
 此入口只处理视图。视觉和 Galgame 通过公开 Go `apphost/projectcertification` 接入 PATCH 处理器，在各自事务中更新标记、修订和本地业务审计。已有数据库须先显式升级。UI 模拟请求测试只覆盖前端，实际后端与存储另行验收；本地业务审计不属于 Core 账号安全记录。
+
+### 接入宿主认证请求
+
+在模块初始化时从 `@fpl/account-ui/certification-action` 调用 `createProjectCertification<"visual">` 或 `createProjectCertification<"galgame">`，传入 `useAccountId`、`useAccountPermission` 和 `useRequest({ kind, project, queryKey })`。仅在有账号、`projects.certify` 和 `content.write` 时调用请求 Hook。返回的组件接收相同的三个属性。
+
+请求 Hook 返回稳定的缓存实例 `cache`、`submit(operationId)` 和 `refresh()`。宿主用自己的 DTO 发出带 `X-FPL-Operation-ID` 和预期修订号的 PATCH，将失败响应转换成 `ApiError`，并在刷新函数中更新发起请求时的列表。成功、传输失败或服务端 5xx 时请求刷新。未知结果仅允许手动重试，同一挂载范围内复用操作标识。账号、授权、项目类型、项目、修订、标记或缓存实例变化时关闭旧确认，忽略已发请求的迟到结果。
