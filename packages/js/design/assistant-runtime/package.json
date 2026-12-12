@@ -1,0 +1,44 @@
+{
+  "name": "@fpl/assistant-runtime",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./project-picker": "./ProjectPicker.tsx"
+  },
+  "files": [
+    "*.ts",
+    "*.tsx",
+    "*.css"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "@fpl/core-ui": "^0.1.0",
+    "@radix-ui/react-dialog": "^1.1.23",
+    "@tanstack/react-query": "^5.83.0",
+    "lucide-react": "^1.28.0"
+  },
+  "devDependencies": {
+    "react": "^19",
+    "@fpl/core-ui": "workspace:*",
+    "@types/react": "^19.1.0",
+    "typescript": "^5.9.0",
+    "@radix-ui/react-dialog": "^1.1.23",
+    "@tanstack/react-query": "^5.83.0",
+    "lucide-react": "^1.28.0"
+  },
+  "peerDependenciesMeta": {
+    "@radix-ui/react-dialog": {
+      "optional": true
+    },
+    "@tanstack/react-query": {
+      "optional": true
+    },
+    "lucide-react": {
+      "optional": true
+    }
+  }
+}

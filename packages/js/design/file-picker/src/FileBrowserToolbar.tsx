@@ -11,7 +11,7 @@ import {
   RefreshCw,
   X,
 } from "lucide-react";
-import { CustomSelect } from "@shared/ui/CustomSelectControl";
+import { CustomSelect } from "@fpl/controls/select";
 import { FileBrowserLocationField } from "./FileBrowserLocationField";
 import { BrowserMenu as Menu } from "./FileBrowserParts";
 import { kindNames } from "./fileBrowserPresentation";

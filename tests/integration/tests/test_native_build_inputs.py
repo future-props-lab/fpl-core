@@ -15,7 +15,7 @@ from go_sources import PROVIDERS, snapshot_go_sources, validate_source_revisions
 
 
 class NativeBuildInputsTest(unittest.TestCase):
-    def test_navigation_comes_from_selected_core_not_installed_copy(self):
+    def test_design_packages_come_from_selected_core_not_installed_copy(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             core, app, source = root / "core", root / "app", root / "source"
@@ -24,13 +24,21 @@ class NativeBuildInputsTest(unittest.TestCase):
             (installed / "index.js").write_text("working tree")
             (app / "web").mkdir(parents=True)
             (app / "web/package.json").write_text(json.dumps({"dependencies": {
-                "@fpl/navigation": "file:../.runtime/core-source/packages/js/design/navigation",
+                "@fpl/" + name: "file:../.runtime/core-source/packages/js/design/" + name
+                for name in ("navigation", "assistant-runtime", "account-ui", "controls")
             }}))
             (core / "packages/js/core-ui").mkdir(parents=True)
             package = core / "packages/js/design/navigation"
             (package / "node_modules").mkdir(parents=True)
             (package / "index.js").write_text("pinned")
+            for name in ("assistant-runtime", "account-ui", "controls"):
+                module = package.parent / name
+                module.mkdir()
+                (module / "index.ts").write_text(name)
             web_dependencies(app, source, core)
+            for name in ("assistant-runtime", "account-ui", "controls"):
+                entry = app / "web/node_modules/@fpl" / name / "index.ts"
+                self.assertEqual(entry.read_text(), name)
             selected = app / "web/node_modules/@fpl/navigation"
             self.assertEqual((selected / "index.js").read_text(), "pinned")
             self.assertFalse((selected / "node_modules").exists())

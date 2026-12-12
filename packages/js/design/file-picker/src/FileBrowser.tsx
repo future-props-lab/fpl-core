@@ -1,11 +1,11 @@
-import { useEditorSave } from "../../shared/lifecycle";
+import { useEditorSave } from "@fpl/editor-session";
 import { useFileBrowserQueries } from "./useFileBrowserQueries";
 import { FileBrowserLocationField } from "./FileBrowserLocationField";
 import { FileBrowserToolbar } from "./FileBrowserToolbar";
 import { FileBrowserItemCard } from "./FileBrowserItemCard";
 import { useEffect, useRef, useState, useMemo } from "react";
-import { CustomSelect } from "@shared/ui/CustomSelectControl";
-import selectStyles from "@shared/ui/custom-select.css?inline";
+import { CustomSelect } from "@fpl/controls/select";
+import selectStyles from "@fpl/controls/custom-select.css?inline";
 import { Folder, Upload } from "lucide-react";
 import type {
   FileBrowserAdapter,

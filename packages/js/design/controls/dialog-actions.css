@@ -1,0 +1,85 @@
+/* Shared action controls for confirmation, naming, and project/file dialogs. */
+:is(.workshop-dialog-actions, .modal-card .modal-actions, .file-dialog .file-dialog-actions) {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+:is(.workshop-dialog-actions, .modal-card .modal-actions, .file-dialog .file-dialog-actions) > button {
+  min-height: 40px;
+  min-width: 88px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+  transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+:is(.workshop-dialog-actions, .modal-card .modal-actions, .file-dialog .file-dialog-actions) > button:hover:not(:disabled) {
+  border-color: var(--muted);
+  background: var(--surface-hover);
+}
+
+:is(.workshop-dialog-actions, .modal-card .modal-actions, .file-dialog .file-dialog-actions) > button:is(.workshop-primary, .primary) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: white;
+}
+
+:is(.workshop-dialog-actions, .modal-card .modal-actions, .file-dialog .file-dialog-actions) > button:is(.workshop-primary, .primary):hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+:is(.workshop-dialog-actions, .modal-card .modal-actions, .file-dialog .file-dialog-actions) > button.danger {
+  --delete-fill: color-mix(in srgb, var(--danger) 60%, #6b211c);
+  border-color: var(--delete-fill);
+  background: var(--delete-fill);
+  color: white;
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--danger) 18%, transparent);
+}
+
+:is(.workshop-dialog-actions, .modal-card .modal-actions, .file-dialog .file-dialog-actions) > button.danger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--delete-fill) 88%, black);
+  background: color-mix(in srgb, var(--delete-fill) 88%, black);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--danger) 24%, transparent);
+}
+
+:is(.workshop-dialog-actions, .modal-card .modal-actions, .file-dialog .file-dialog-actions) > button:active:not(:disabled) {
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 16%);
+}
+
+:is(.workshop-dialog-actions, .modal-card .modal-actions, .file-dialog .file-dialog-actions) > button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+:is(.workshop-dialog-actions, .modal-card .modal-actions, .file-dialog .file-dialog-actions) > button.danger:focus-visible {
+  outline-color: var(--danger);
+}
+
+:is(.workshop-dialog-actions, .modal-card .modal-actions, .file-dialog .file-dialog-actions) > button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+:is(.workshop-dialog-actions, .modal-card .modal-actions, .file-dialog .file-dialog-actions) > button svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.workshop-dialog-actions, .modal-card .modal-actions, .file-dialog .file-dialog-actions) > button {
+    transition: none;
+  }
+}

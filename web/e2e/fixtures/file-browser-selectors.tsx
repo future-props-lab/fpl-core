@@ -1,13 +1,10 @@
 import { createRoot } from "react-dom/client";
-import {
-  SharedFileBrowser,
-  FileBrowserPicker,
-} from "../../src/features/resources/FileBrowser";
+import { SharedFileBrowser, ProductFilePicker } from "@fpl/file-picker";
 import type {
   FileBrowserAdapter,
   FileBrowserItem,
   FileBrowserLocation,
-} from "../../src/features/resources/fileBrowserTypes";
+} from "@fpl/file-picker";
 import theme from "../../src/shared/ui/theme.css?inline";
 
 const host = document.createElement("div");
@@ -60,7 +57,6 @@ const projects = Array.from({ length: 80 }, (_, i) => ({
 let requests: FileBrowserLocation[] = [],
   changes: string[] = [],
   moves: unknown[] = [],
-  closed = 0,
   failed = false;
 const adapter: FileBrowserAdapter = {
   id: "selector-fixture",
@@ -84,20 +80,12 @@ Object.assign(window, {
     requests = [];
     changes = [];
     moves = [];
-    closed = 0;
     failed = mode === "error";
     root.render(
       <>
         <style>{theme}</style>
         {mode === "picker" ? (
-          <FileBrowserPicker
-            adapter={adapter}
-            projectId="project-0"
-            close={() => {
-              closed++;
-              root.render(null);
-            }}
-          />
+          <ProductFilePicker adapter={adapter} projectId="project-0" />
         ) : (
           <SharedFileBrowser
             adapter={adapter}
@@ -107,7 +95,7 @@ Object.assign(window, {
       </>,
     );
   },
-  fixtureState: () => ({ requests, changes, moves, closed }),
+  fixtureState: () => ({ requests, changes, moves }),
   recoverProjects: () => {
     failed = false;
   },

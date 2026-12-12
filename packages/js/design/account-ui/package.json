@@ -1,0 +1,35 @@
+{
+  "name": "@fpl/account-ui",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "files": [
+    "*.ts",
+    "*.tsx",
+    "*.css"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "lucide-react": "^1.28.0",
+    "@fpl/controls": "^0.1.0",
+    "@fpl/navigation": "^0.1.0",
+    "@fpl/http-errors": "^0.1.0"
+  },
+  "devDependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "lucide-react": "^1.28.0",
+    "@fpl/controls": "workspace:*",
+    "@fpl/navigation": "workspace:*",
+    "@types/react": "^19.1.0",
+    "typescript": "^5.9.0",
+    "@types/react-dom": "^19.1.0",
+    "@fpl/http-errors": "workspace:*"
+  }
+}

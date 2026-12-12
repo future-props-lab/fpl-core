@@ -49,10 +49,16 @@ export function applicationBuild({ application }) {
   };
 }
 
+export const designSources = {
+  "@fpl/file-picker": "packages/js/design/file-picker/src/index.tsx",
+  "@fpl/editor-session": "packages/js/design/editor-session/src/index.ts",
+};
+
 /** Bind public Core UI exports to the selected current source tree in Vite dev. */
 export function coreUISource({ root }) {
   const core = realpathSync(resolve(root));
   const sources = {
+    ...designSources,
     "@fpl/core-ui": "web/src/embedded.tsx",
     "@fpl/core-ui/model-input": "packages/js/core-ui/model-input.ts",
     "@fpl/core-ui/lifecycle": "web/src/shared/lifecycle/index.ts",
@@ -61,7 +67,7 @@ export function coreUISource({ root }) {
     "@fpl/core-ui/assistant-model": "web/src/features/assistant/model/index.ts",
     "@fpl/core-ui/shell.css": "web/src/shared/shell/style.css",
     "@fpl/core-ui/shell": "web/src/shared/shell/index.ts",
-    "@fpl/core-ui/files": "web/src/features/resources/ProductFilePicker.tsx",
+    "@fpl/core-ui/files": designSources["@fpl/file-picker"],
     "@fpl/core-ui/style.css": "web/src/app/styles.css",
   };
   const rewrite = (code) =>
@@ -86,7 +92,7 @@ export function coreUISource({ root }) {
       config.resolve.alias = aliases.filter(
         ({ find }) =>
           typeof find !== "string" ||
-          (find !== "@fpl/core-ui" && !find.startsWith("@fpl/core-ui/")),
+          (!Object.hasOwn(designSources, find) && find !== "@fpl/core-ui" && !find.startsWith("@fpl/core-ui/")),
       );
       return {
         resolve: {

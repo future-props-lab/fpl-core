@@ -81,19 +81,20 @@ def web_dependencies(target, source, core_ui=None):
             )
     scope = destination / "@fpl"
     scope.mkdir()
-    # Local file dependencies must come from the selected Core revision.
-    # Linking the developer's installed navigation package can mask a stale pin.
+    # Resolve declared Core packages from the archived revision. A local
+    # node_modules link could otherwise silently mix two versions.
     manifest = json.loads((target / "web/package.json").read_text())
     selected = {"core-ui": "packages/js/core-ui"}
-    for package, path in (("navigation", "packages/js/design/navigation"),
-                          ("http-errors", "packages/js/sdk/http-errors")):
-        if manifest.get("dependencies", {}).get("@fpl/" + package) == "file:../.runtime/core-source/" + path:
-            selected[package] = path
-    for item in (source / "web/node_modules/@fpl").iterdir():
-        if item.name not in selected and item.name != "navigation":
-            (scope / item.name).symlink_to(
-                item.resolve(), target_is_directory=item.is_dir()
-            )
+    prefix = "file:../.runtime/core-source/packages/js/"
+    for name, spec in manifest.get("dependencies", {}).items():
+        if not name.startswith("@fpl/") or not spec.startswith(prefix):
+            continue
+        package = name.removeprefix("@fpl/")
+        path = Path(spec.removeprefix(prefix))
+        if (not package or "/" in package or package in (".", "..")
+                or path.is_absolute() or ".." in path.parts or path.name != package):
+            raise ValueError("Invalid local Core package: " + name)
+        selected[package] = "packages/js/" + path.as_posix()
     for package, path in selected.items():
         shutil.copytree(core_ui / path, scope / package, ignore=shutil.ignore_patterns("node_modules"))
 

@@ -1,4 +1,4 @@
-import type { FileBrowserAdapter } from "../features/resources/fileBrowserTypes";
+import type { FileBrowserAdapter } from "@fpl/file-picker";
 /** Product-provided platform configuration; standalone defaults are preserved. */
 export type CorePlatform = {apiPrefix: string; routePrefix: string; csrfCookie: string; brandAsset?: string; assetPrefix?: string; localBrand?: boolean; product?: {name: string; projectsUrl: string; application?: string; fileBrowser?: FileBrowserAdapter}};
 let configuration: CorePlatform | undefined;

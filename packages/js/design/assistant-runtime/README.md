@@ -1,0 +1,57 @@
+# @fpl/assistant-runtime
+
+供六个工坊的 React 助手使用。公共模块处理会话列表、草稿、模型能力、运行恢复与轮询。工坊提供已绑定本应用的请求函数、账号和页面上下文。包入口导出 TypeScript 源码，消费端需要支持 TS 的构建工具和 React 19。`@fpl/core-ui/assistant-model` 只提供共享协议类型。
+
+## 最小接入
+
+只读会话列表时，应用可单独使用 `useAmadeusData`。以下示例假定调用者已传入本工坊的请求和桥接实现。
+
+```tsx
+import {
+  useAmadeusData,
+  type ConversationBridge,
+  type ConversationPorts,
+} from "@fpl/assistant-runtime";
+
+type Props = {
+  owner: string;
+  bridge: ConversationBridge;
+  ports: ConversationPorts;
+  onError: (message: string) => void;
+  onPickFinished: () => void;
+  isExecutingAction: (id: string) => boolean;
+};
+
+export function Conversations({ ports, ...options }: Props) {
+  const { conversations, open } = useAmadeusData(ports, {
+    ...options,
+    standalone: false,
+  });
+  return (
+    <ul>
+      {conversations.map(({ id, title }) => (
+        <li key={id}>
+          <button onClick={() => void open(id).catch(error => options.onError(String(error)))}>
+            {title}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+## 调用约束
+
+- 在应用入口或功能模块中装配稳定的请求函数、页面桥接和回调。不要在每次渲染时重新创建它们。请求函数负责选择当前工坊的服务地址、身份凭据和写入保护，并传递取消信号。
+- `owner` 使用当前账号标识，`service` 使用工坊原有的服务标识，`standalone` 区分独立窗口与嵌入窗口。`amadeusTabKey(owner, scope, service)` 保留原有草稿键格式。切换账号时取消旧读取，避免用新会话轮询旧任务。
+- `approvalTarget` 负责从已完成动作提取刷新目标，`mergeReferences` 负责引用去重与数量限制。页面桥接只发布当前应用有权处理的变化。
+- 完整助手依次装配 `useAmadeusData`、`useAmadeusCapabilities` 和 `useAmadeusRun`。应用注入 `getAgents` 和 `resolveContexts`，仅传入当前账号已选且可访问的项目上下文。发送前公共模块移除原始选区。模型授权和项目权限仍由服务端核验。
+- `conversationActions` 与运行逻辑通过 `apiError` 识别本应用的版本冲突。提交未得到确认时保留输入，不自动重放工作请求。恢复只读取原任务。
+- 消费端接入示例见各工坊 `web/src/features/amadeus/useAmadeusController.ts`。演示工坊的 `web/tests/shared-assistant-runtime.test.tsx` 覆盖切换账号、草稿恢复、未知提交和轮询取消。
+
+## 项目选择器
+
+在组件外从 `@fpl/assistant-runtime/project-picker` 导入 `createProjectPicker`，绑定一次工坊目录、选择上限、引用键、`readPage` 和 `toProject`，将返回的组件传给助手窗口。这个入口自带样式，需要应用提供 Radix Dialog、Lucide React 和 TanStack React Query，并挂载 `QueryClientProvider`。仅使用根入口的应用可以省略这三个依赖。
+
+工坊的 `readPage` 负责操作名、认证和请求，并转发 `signal`。带有 `paginated: true` 的目录项会收到 `query`，返回 `{ items, total }` 时根据实际收到的数量计算下一页偏移量。普通来源可以直接返回数组。关闭选择器或切换账号后，最后一个观察者退出时中止未完成的查询。接入与测试见演示工坊的 `web/src/features/amadeus/ProjectPicker.ts` 和 `web/tests/shared-project-picker.test.tsx`。

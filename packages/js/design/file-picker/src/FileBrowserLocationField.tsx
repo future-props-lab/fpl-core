@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { Folder } from "lucide-react";
-import { SearchableSelectField } from "@shared/ui/SearchableSelectField";
+import { SearchableSelectField } from "./SearchableSelectField";
 
 export function FileBrowserLocationField({
   title = "选择项目",

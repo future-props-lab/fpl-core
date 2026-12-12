@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {browserFile, createFileBrowserAdapter, documentAssetIds, referencedBrowserFiles} from '../web/src/features/resources/fileBrowserAdapter.ts';
+import {browserFile, createFileBrowserAdapter, documentAssetIds, referencedBrowserFiles} from '../packages/js/design/file-picker/src/fileBrowserAdapter.ts';
 const response = value => new Response(JSON.stringify(value), {headers:{'content-type':'application/json'}});
 function fixture(overrides={}) {
  const calls=[];

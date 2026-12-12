@@ -1,6 +1,6 @@
 import { useAccountId, useAccountPermission } from "@platform/auth/AccountAccess";
 import { coreProduct } from "@platform/embedded";
-import { SharedFileBrowser } from "./FileBrowser";
+import { SharedFileBrowser } from "@fpl/file-picker";
 
 export function ProductLibrary() {
   const account = useAccountId();

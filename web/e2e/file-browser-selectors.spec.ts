@@ -1,56 +1,23 @@
 import { test, expect, type Page } from "@playwright/test";
-import { build } from "esbuild";
-import { readFile, mkdir } from "node:fs/promises";
+import { startComponentFixture } from "./component-fixture";
+import { mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-let script: string;
+let fixture: Awaited<ReturnType<typeof startComponentFixture>>;
 const longProject = "先别急着当主角｜U17复核完整版｜一个足够长的测试项目名称";
 test.beforeAll(async () => {
-  const result = await build({
-    entryPoints: [resolve(root, "web/e2e/fixtures/file-browser-selectors.tsx")],
-    bundle: true,
-    write: false,
-    format: "iife",
-    jsx: "automatic",
-    define: { "process.env.NODE_ENV": '"production"', "import.meta.env": "{}" },
-    alias: Object.fromEntries(
-      ["app", "features", "shared", "platform", "generated"].map((key) => [
-        "@" + key,
-        resolve(root, "web/src", key),
-      ]),
-    ),
-    loader: { ".css": "empty" },
-    plugins: [
-      {
-        name: "inline-css",
-        setup(build) {
-          build.onResolve({ filter: /\.css\?inline$/ }, (args) => ({
-            path: args.path.startsWith("@shared/")
-              ? resolve(root, "web/src/shared", args.path.slice(8, -7))
-              : resolve(args.resolveDir, args.path.slice(0, -7)),
-            namespace: "inline-css",
-          }));
-          build.onLoad(
-            { filter: /.*/, namespace: "inline-css" },
-            async (args) => ({
-              contents: await readFile(args.path, "utf8"),
-              loader: "text",
-            }),
-          );
-        },
-      },
-    ],
-  });
-  script = result.outputFiles[0].text;
+  fixture = await startComponentFixture(
+    "file-picker",
+    'import "/e2e/fixtures/file-browser-selectors.tsx"',
+  );
   await mkdir(resolve(root, ".local/file-browser-selectors"), {
     recursive: true,
   });
 });
+test.afterAll(async () => fixture?.close());
 async function mount(page: Page, mode = "manager") {
-  await page.route('http://127.0.0.1:19885/**', route => route.fulfill({contentType:'text/html',body:'<html lang="zh-CN"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body></body></html>'}));
-  await page.goto('http://127.0.0.1:19885/');
-  await page.addScriptTag({ content: script });
+  await page.goto(fixture.url);
   await page.evaluate((mode) => (window as any).mountFileBrowser(mode), mode);
   await expect(page.locator(".browser-skeletons")).toHaveCount(0);
   await expect(page.locator("select")).toHaveCount(0);
@@ -145,6 +112,7 @@ test("文件类型和排序使用自定义选项，支持键盘操作", async ({
 
 test("跨项目选用弹窗取消不改变来源，Escape 只关闭最上层", async ({ page }) => {
   await mount(page, "picker");
+  await page.getByRole("button", { name: "选择素材", exact: true }).click();
   await page.getByRole("tab", { name: "其他项目", exact: true }).click();
   const trigger = page.getByRole("button", { name: "来源项目", exact: true });
   await trigger.click();
@@ -156,7 +124,7 @@ test("跨项目选用弹窗取消不改变来源，Escape 只关闭最上层", a
   await dialog.getByRole("radio", { name: longProject, exact: true }).check();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  expect((await state(page)).closed).toBe(0);
+  await expect(trigger).toBeVisible();
   await expect(trigger).toBeFocused();
   await expect(trigger).not.toHaveText(longProject);
   await trigger.click();
@@ -167,7 +135,7 @@ test("跨项目选用弹窗取消不改变来源，Escape 只关闭最上层", a
   expect((await state(page)).requests.at(-1).projectId).toBe("project-73");
   await page.getByRole("combobox", { name: "文件类型", exact: true }).click();
   await page.keyboard.press("Escape");
-  expect((await state(page)).closed).toBe(0);
+  await expect(trigger).toBeVisible();
 });
 
 test("移动目录通过搜索弹窗选择，确认目的地后才提交移动", async ({ page }) => {

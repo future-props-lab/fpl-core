@@ -52,9 +52,11 @@ test("live Vite uses current public source exports even when an older controller
     for (const [name, path] of [
       ["@fpl/core-ui/model-input", "packages/js/core-ui/model-input.ts"],
       ["@fpl/core-ui", "web/src/embedded.tsx"],
+      ["@fpl/file-picker", "packages/js/design/file-picker/src/index.tsx"],
+      ["@fpl/editor-session", "packages/js/design/editor-session/src/index.ts"],
       [
         "@fpl/core-ui/files",
-        "web/src/features/resources/ProductFilePicker.tsx",
+        "packages/js/design/file-picker/src/index.tsx",
       ],
     ]) {
       assert.equal((await resolver.resolveId(name)).id, resolve(core, path));

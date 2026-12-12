@@ -1,3 +1,4 @@
+import { designSources } from "../packages/js/design/editor-session/build.mjs";
 import {mergeConfig, defineConfig} from 'vite';
 import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -31,6 +32,6 @@ export default mergeConfig(base, defineConfig({
       'src/features/assistant/model/index.ts'],{cwd:import.meta.dirname,stdio:'inherit'});
   }}],
   build: {outDir: '../packages/js/core-ui/dist', emptyOutDir: true,
-    lib: {entry: {index: resolve(import.meta.dirname, 'src/embedded.tsx'), files: resolve(import.meta.dirname, 'src/features/resources/ProductFilePicker.tsx'), shell: resolve(import.meta.dirname, 'src/shared/shell/index.ts'), lifecycle: resolve(import.meta.dirname, 'src/shared/lifecycle/index.ts'), auth: resolve(import.meta.dirname, 'src/shared/auth/index.ts'), 'assistant-model': resolve(import.meta.dirname, 'src/features/assistant/model/index.ts'), 'assistant-ui': resolve(import.meta.dirname, 'src/features/assistant/ui/index.ts')}, formats: ['es'], cssFileName: 'index', fileName: (_format, entryName) => entryName + '.js'},
+    lib: {entry: {index: resolve(import.meta.dirname, 'src/embedded.tsx'), files: resolve(import.meta.dirname, "..", designSources["@fpl/file-picker"]), shell: resolve(import.meta.dirname, 'src/shared/shell/index.ts'), lifecycle: resolve(import.meta.dirname, 'src/shared/lifecycle/index.ts'), auth: resolve(import.meta.dirname, 'src/shared/auth/index.ts'), 'assistant-model': resolve(import.meta.dirname, 'src/features/assistant/model/index.ts'), 'assistant-ui': resolve(import.meta.dirname, 'src/features/assistant/ui/index.ts')}, formats: ['es'], cssFileName: 'index', fileName: (_format, entryName) => entryName + '.js'},
     rollupOptions: {external: ['@fpl/navigation','@fpl/http-errors','react','react-dom','react/jsx-runtime','@tanstack/react-query']}}
 }));

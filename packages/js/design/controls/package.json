@@ -1,0 +1,36 @@
+{
+  "name": "@fpl/controls",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./select": "./CustomSelect.tsx",
+    "./custom-select.css": "./custom-select.css",
+    "./viewport-bounds.css": "./viewport-bounds.css",
+    "./dialog-actions.css": "./dialog-actions.css",
+    "./confirm-dialog.css": "./confirm-dialog.css"
+  },
+  "files": [
+    "*.ts",
+    "*.tsx",
+    "*.css"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "@radix-ui/react-tooltip": "^1.2.16",
+    "lucide-react": "^1.28.0"
+  },
+  "devDependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "@radix-ui/react-tooltip": "^1.2.16",
+    "lucide-react": "^1.28.0",
+    "@types/react": "^19.1.0",
+    "typescript": "^5.9.0",
+    "@types/react-dom": "^19.1.0"
+  }
+}
