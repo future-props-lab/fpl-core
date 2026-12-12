@@ -67,9 +67,8 @@ type Connection struct {
 	ctx      context.Context
 	cancel   context.CancelFunc
 	mu       sync.Mutex
-	requests map[string]context.CancelFunc
+	requests incomingCalls
 	pending  map[string]chan message
-	wg       sync.WaitGroup
 }
 
 func (c *Connection) close() { c.cancel(); c.socket.CloseNow() }
@@ -130,7 +129,7 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, id string, authorize
 	}
 	socket.SetReadLimit(32 << 20)
 	ctx, cancel := context.WithCancel(context.Background())
-	c := &Connection{socket: socket, ctx: ctx, cancel: cancel, requests: map[string]context.CancelFunc{}, pending: map[string]chan message{}}
+	c := &Connection{socket: socket, ctx: ctx, cancel: cancel, pending: map[string]chan message{}}
 	h.mu.Lock()
 	if h.closed {
 		h.mu.Unlock()
@@ -139,7 +138,7 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, id string, authorize
 	}
 	h.online[id] = c
 	h.mu.Unlock()
-	defer func() { c.close(); c.wg.Wait() }()
+	defer func() { c.close(); c.requests.wait() }()
 	handler := connect(c)
 	for {
 		kind, raw, err := socket.Read(ctx)
@@ -173,51 +172,19 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, id string, authorize
 				ID json.RawMessage `json:"id"`
 			}
 			if json.Unmarshal(body.Params, &params) == nil {
-				c.mu.Lock()
-				stop := c.requests[string(params.ID)]
-				c.mu.Unlock()
-				if stop != nil {
-					stop()
-				}
+				c.requests.cancel(string(params.ID))
 			}
 			continue
 		}
-		if !validID(body.ID) {
-			continue
-		}
-		key := string(body.ID)
-		c.mu.Lock()
-		if c.requests[key] != nil {
-			c.mu.Unlock()
+		if validID(body.ID) && !c.requests.dispatch(ctx, body, handler, c.reply) {
 			return
 		}
-		if len(c.requests) >= 64 {
-			c.mu.Unlock()
-			_ = c.send(message{ID: body.ID, Error: &rpcError{Code: "bridge_busy", Message: "连接请求过多，请稍后重试"}})
-			continue
-		}
-		requestCtx, stop := context.WithCancel(ctx)
-		c.requests[key] = stop
-		c.wg.Add(1)
-		c.mu.Unlock()
-		go func(body message) {
-			defer c.wg.Done()
-			defer stop()
-			defer func() { c.mu.Lock(); delete(c.requests, string(body.ID)); c.mu.Unlock() }()
-			result, err := handler(requestCtx, body.Method, body.Params)
-			response := message{ID: body.ID}
-			if err != nil {
-				response.Error = rpcFailure(err)
-			} else {
-				response.Result, err = json.Marshal(result)
-				if err != nil {
-					response.Error = rpcFailure(err)
-				}
-			}
-			if err := c.send(response); err != nil {
-				c.cancel()
-			}
-		}(body)
+	}
+}
+
+func (c *Connection) reply(response message) {
+	if err := c.send(response); err != nil {
+		c.cancel()
 	}
 }
 
