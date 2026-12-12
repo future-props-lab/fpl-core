@@ -1,0 +1,20 @@
+# 工坊源码构建工具
+
+六个工坊通过已选定的 Core 源码使用这两个公开入口。它们只依赖 Python 3.11+ 和 Node.js 22.12+ 标准库，构建命令使用工坊与 Core 已声明的依赖。无需发布或安装额外 npm 包，桌面运行时也不加载这些脚本。
+
+## 选择和安装
+
+在工坊根目录运行 `python3 scripts/setup.py`。工坊负责读取 `fpl-core.lock.json`、校验缓存与公开构建入口、选择版本，以及在安装结束前持有本工坊的互斥锁。开发时可以用 `--core-source <目录>` 显式选择本地源码。缺少构建入口的源码会在切换链接前被拒绝。
+
+锁内通过 `runpy.run_path` 加载已选 Core 的 `packages/js/runtime/workshop-build/install.py`，调用 `install_workshop(root, desktop=False)`，其中 `root` 为工坊绝对路径。安装阶段核对选择，依次冻结安装 Core、构建 Core UI 库、冻结安装工坊、强制刷新 Web 的本地文件依赖，再执行工坊的 Web 构建。传入 `--desktop` 或检测到现有桌面依赖时，才刷新桌面依赖并检查 Electron。任一步失败就停止，已完成的安装步骤不会自动回滚。
+
+## 构建
+
+工坊的 `scripts/build-web.mjs` 从 `.runtime/core-source/packages/js/runtime/workshop-build/build-web.mjs` 具名导入 `buildWorkshopWeb`，调用 `await buildWorkshopWeb(root, { local })`。入口支持无 Git 元数据的 Core 源码归档。调用方须预先选择源码并准备对应依赖，构建不会自动选源、安装或下载依赖。
+
+- `pnpm build` 使用工坊的 TypeScript、Vite 和应用配置。Vite 负责清空并生成 `.runtime/web`。工坊图标取自 `src/icon.svg`，产物为 `app-icon.svg`。Core 的 `web/public/providers` 同步到 `providers` 和 `core-assets/providers`。
+- `pnpm build:local` 额外使用工坊和 Core 各自的 `.runtime/assets/brand`。仅在此模式下复制到 `brand` 和 `core-assets/brand`。缺少必要加载素材时，构建在 Vite 清空旧产物前停止。
+
+## 维护验证
+
+在 Core 根目录运行 `python3 -B tests/integration/tests/test_workshop_build.py` 和 `python3 -B tests/integration/tests/test_core_pins.py`。测试使用临时源码树、合成资源和替代安装命令。组合验收另用 `python3 -B tests/integration/scripts/check_core_pins.py` 核实工坊锁定的实际提交，并在隔离工坊副本运行真实构建。

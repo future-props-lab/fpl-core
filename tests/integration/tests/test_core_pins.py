@@ -10,6 +10,23 @@ from check_core_pins import check
 
 
 class CorePinsTest(unittest.TestCase):
+    def test_build_tools_must_exist_at_the_pinned_revision(self):
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory)
+            (app / 'scripts').mkdir()
+            tools = 'packages/js/runtime/workshop-build/'
+            (app / 'scripts/setup.py').write_text(tools + 'install.py')
+            (app / 'scripts/build-web.mjs').write_text(tools + 'build-web.mjs')
+            lock = {'revision': 'b' * 40, 'packages': {}, 'package_paths': {}}
+            (app / 'fpl-core.lock.json').write_text(json.dumps(lock))
+            with patch('check_core_pins.subprocess.check_output') as read:
+                read.return_value = tools + 'install.py'
+                with self.assertRaisesRegex(ValueError, 'build-web.mjs'):
+                    check(app, app)
+                self.assertIn(lock['revision'], read.call_args.args[0])
+                read.return_value += '\n' + tools + 'build-web.mjs'
+                self.assertEqual(check(app, app), lock['revision'])
+
     def test_declared_package_requires_a_committed_matching_entry(self):
         with tempfile.TemporaryDirectory() as directory:
             app = Path(directory) / 'workshop'

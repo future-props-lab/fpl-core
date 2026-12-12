@@ -34,6 +34,20 @@ def check(app, core):
                 if name.startswith('@fpl/') and spec.startswith(prefix):
                     if lock['package_paths'].get(name[5:]) != spec[len(prefix):]:
                         raise ValueError(f'{app.name}: unlocked local Core package {name}')
+    # Source-only build tools are needed before any npm package can be installed.
+    tools = 'packages/js/runtime/workshop-build/'
+    required = {
+        tools + name for script, name in (('setup.py', 'install.py'), ('build-web.mjs', 'build-web.mjs'))
+        if (app / 'scripts' / script).is_file() and tools in (app / 'scripts' / script).read_text()
+    }
+    if required:
+        entries = subprocess.check_output(
+            ['git', '-C', str(core), 'ls-tree', '-r', '--name-only', revision, '--', tools],
+            text=True,
+        ).splitlines()
+        missing = required.difference(entries)
+        if missing:
+            raise ValueError(f'{app.name}: missing committed Core build tools: {sorted(missing)}')
     return revision
 
 
