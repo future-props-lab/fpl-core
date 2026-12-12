@@ -144,6 +144,41 @@ class NativeToolsTest(unittest.TestCase):
         for schema in (row['inputSchema'], row['outputSchema']):
             self.assertEqual(schema['$defs']['Node']['properties']['child']['$ref'], '#/$defs/Node')
 
+    def test_local_components_preserve_inputs_and_keep_headers_out_of_tool_arguments(self):
+        action = self.add(PROJECT, 'studio')
+        parameter = '#/components/parameters/'
+        self.spec['components'].update({
+            'parameters': {
+                'Operation': {'name': 'X-FPL-Operation-ID', 'in': 'header', 'schema': {'type': 'string'}},
+                'Alias': {'$ref': parameter + 'Project'},
+                'Project': {'name': 'id', 'in': 'path', 'required': True, 'schema': {'type': 'string'}},
+            },
+            'requestBodies': {'Input': {'required': True, 'content': {'application/json': {'schema': {'type': 'string'}}}}},
+            'responses': {'Result': {'content': {'application/json': {'schema': {'type': 'integer'}}}}},
+        })
+        action.update({
+            'parameters': [{'$ref': parameter + 'Operation'}, {'$ref': parameter + 'Alias'}],
+            'requestBody': {'$ref': '#/components/requestBodies/Input'},
+            'responses': {'200': {'$ref': '#/components/responses/Result'}},
+        })
+        self.run_script()
+        row, = json.loads(self.output.read_bytes())
+        self.assertEqual(row['inputSchema']['required'], ['path', 'body'])
+        args = row['inputSchema']['properties']
+        self.assertEqual(set(args), {'path', 'body'})
+        self.assertEqual(args['path']['properties'], {'id': {'type': 'string'}})
+        self.assertEqual(args['body'], {'type': 'string'})
+        self.assertEqual(row['outputSchema'], {'type': 'integer'})
+
+    def test_unresolvable_components_leave_previous_tools_intact(self):
+        action = self.add(PROJECT, 'studio')
+        cycle = '#/components/parameters/Loop'
+        self.spec['components']['parameters'] = {'Loop': {'$ref': cycle}}
+        for ref in (cycle, '#/components/parameters/Missing', '#/components/schemas/Loop', 'other.json#/param'):
+            with self.subTest(ref=ref):
+                action['parameters'] = [{'$ref': ref}]
+                self.assertIn('Invalid local parameters reference', self.run_script(success=False))
+
     def test_generator_follows_provider_lock_without_executing_the_copy(self):
         revision = 'e' * 40
         (self.root / 'fpl-core.lock.json').write_text(json.dumps({

@@ -83,16 +83,34 @@ def multipart(shape, schemas):
     return {key: object_schema(fields, required[key]) for key, fields in groups.items() if fields}
 
 
-def input_schema(operation, schemas):
+def component(value, components, kind):
+    """Resolve OpenAPI declarations locally. Schema recursion belongs to bundled()."""
+    prefix = f"#/components/{kind}/"
+    seen = set()
+    while "$ref" in value:
+        ref = value["$ref"]
+        if not isinstance(ref, str) or not ref.startswith(prefix) or ref in seen:
+            raise ValueError(f"Invalid local {kind} reference")
+        seen.add(ref)
+        name = ref.removeprefix(prefix)
+        value = components.get(kind, {}).get(name)
+        if not name or "/" in name or not isinstance(value, dict):
+            raise ValueError(f"Invalid local {kind} reference")
+    return value
+
+
+def input_schema(operation, components):
+    schemas = components.get("schemas", {})
+    parameters = [component(p, components, "parameters") for p in operation.get("parameters", [])]
     groups = {}
     for key in ("path", "query"):
-        params = [p for p in operation.get("parameters", []) if p["in"] == key]
+        params = [p for p in parameters if p["in"] == key]
         if params:
             groups[key] = object_schema(
                 {p["name"]: p.get("schema", {}) for p in params},
                 [p["name"] for p in params if p.get("required")],
             )
-    body = operation.get("requestBody", {})
+    body = component(operation.get("requestBody", {}), components, "requestBodies")
     content = body.get("content", {})
     if "multipart/form-data" in content and "application/json" not in content:
         groups.update(multipart(content["multipart/form-data"]["schema"], schemas))
@@ -104,11 +122,12 @@ def input_schema(operation, schemas):
     return bundled(object_schema(groups, required), schemas)
 
 
-def output_schema(operation, schemas):
+def output_schema(operation, components):
     response = next((v for code, v in operation.get("responses", {}).items() if code.startswith("2")), {})
+    response = component(response, components, "responses")
     data = response.get("content", {}).get("application/json")
     if data and data.get("schema", {}).get("format") != "binary":
-        return bundled(data.get("schema", {}), schemas)
+        return bundled(data.get("schema", {}), components.get("schemas", {}))
     resource = object_schema({
         name: {"type": "integer" if name == "byte_size" else "string"}
         for name in ("id", "name", "mime_type", "byte_size", "sha256")
@@ -122,7 +141,7 @@ def render(root):
         return json.loads((root / name).read_text(encoding="utf-8"))
 
     spec = read("contracts/source-openapi.json")
-    schemas = spec.get("components", {}).get("schemas", {})
+    components = spec.get("components", {})
     allowed = index(read("src/operations.json"))
     ownership = index(read("contracts/ownership.json")["operations"])
     rows = []
@@ -135,8 +154,8 @@ def render(root):
         detail = "返回所属服务的当前持久状态。" if tool["method"] == "GET" else "编辑前读取当前版本，使用原请求 ID 核对未知结果；不自动重提付费任务。"
         rows.append({
             **tool, "description": tool["title"] + "。" + detail,
-            "inputSchema": input_schema(action, schemas),
-            "outputSchema": output_schema(action, schemas),
+            "inputSchema": input_schema(action, components),
+            "outputSchema": output_schema(action, components),
         })
     return (json.dumps(rows, ensure_ascii=False, indent=2) + "\n").encode(), len(rows)
 
