@@ -1,10 +1,11 @@
+import { browserRequests } from "./fileBrowserRequests.ts";
 import { importRecovery } from "./importRecovery.ts";
 import type {
   FileBrowserAdapter,
   FileBrowserItem,
   FileBrowserLocation,
   FileBrowserPage,
-  FileBrowserProject,
+  ProjectFileRequests,
   FileBrowserScope,
   FileRequest,
   NativeProjectFiles,
@@ -85,53 +86,39 @@ function browserFolder(
     canRemove: true,
   };
 }
-export async function browserJson<T>(
-  request: FileRequest,
-  path: string,
-  init?: RequestInit,
-): Promise<T> {
-  const response = await request(path, init);
-  if (!response.ok) {
-    let detail = "";
-    try {
-      const data = await response.json();
-      detail =
-        typeof data.detail === "string" ? data.detail : data.message || "";
-    } catch {
-      /* The status remains useful for non-JSON errors. */
-    }
-    throw new Error(
-      response.status === 409
-        ? "文件已被修改，请刷新后重试。"
-        : `文件操作失败（${response.status}）${detail ? `：${detail}` : ""}`,
-    );
-  }
-  if (response.status === 204) return undefined as T;
-  return response.json();
-}
+export { browserJson } from "./fileBrowserRequests.ts";
+
 export function createFileBrowserAdapter(options: {
   scope?: FileBrowserScope;
   resolveMedia?: FileBrowserAdapter["resolveMedia"];
   id: string;
   request: FileRequest;
-  projects: (signal?: AbortSignal) => Promise<FileBrowserProject[]>;
-  projectFiles: NativeProjectFiles;
+  projects?: FileBrowserAdapter["projects"];
+  projectFiles:
+    | NativeProjectFiles
+    | "references"
+    | ((requests: ProjectFileRequests) => NativeProjectFiles);
 }): FileBrowserAdapter {
-  const { request, projectFiles } = options;
-  const json = <T>(path: string, init?: RequestInit) =>
-    browserJson<T>(request, path, init);
-  const write = (
-    path: string,
-    method: string,
-    body: unknown,
-    signal?: AbortSignal,
-  ) =>
-    json(path, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal,
+  const { request } = options;
+  const { json, project } = browserRequests(request);
+  const { read, write } = project;
+  const projects =
+    options.projects ??
+    (async (signal?: AbortSignal) => {
+      const { items } = await read<{
+        items: Array<{ id: string; title?: string; name?: string }>;
+      }>("/v1/app/file-projects", signal);
+      return items.map(({ id, title, name }) => ({
+        id,
+        title: title || name || id,
+      }));
     });
+  const projectFiles: NativeProjectFiles =
+    options.projectFiles === "references"
+      ? { browse: (id, signal) => browseReferences(request, read, id, signal) }
+      : typeof options.projectFiles === "function"
+        ? options.projectFiles(project)
+        : options.projectFiles;
   const sourcePath = (source: FileBrowserItem["source"]) =>
     source === "core" ? "/v1/core/file-library" : "/v1";
   async function folders(
@@ -280,10 +267,10 @@ export function createFileBrowserAdapter(options: {
       progress(`正在上传 ${i + 1}/${files.length}：${file.name}`);
       try {
         if (location.projectId) {
-          if (!projectFiles.upload) throw Error("请通过本项目的素材入口添加文件。");
+          if (!projectFiles.upload)
+            throw Error("请通过本项目的素材入口添加文件。");
           await projectFiles.upload(location.projectId, file, signal);
-        }
-        else if (location.source === "core") {
+        } else if (location.source === "core") {
           const begin = (await write(
             "/v1/core/rpc",
             "POST",
@@ -349,15 +336,12 @@ export function createFileBrowserAdapter(options: {
               }).catch(() => {});
           }
         } else {
-          const body = new FormData();
-          body.set("upload", file);
-          if (location.folderId) body.set("folder_id", location.folderId);
-          const result = await json<Row>("/v1/files", {
-            method: "POST",
-            body,
+          await project.upload(
+            "/v1/files",
+            file,
             signal,
-          });
-
+            location.folderId ? { folder_id: location.folderId } : undefined,
+          );
         }
       } catch (error) {
         signal.throwIfAborted();
@@ -412,7 +396,7 @@ export function createFileBrowserAdapter(options: {
     id: options.id,
     resolveMedia: options.resolveMedia,
     request,
-    projects: options.projects,
+    projects,
     browse,
     upload,
     folders,
@@ -565,6 +549,32 @@ export function documentAssetIds(document: unknown): Set<string> {
   return ids;
 }
 
+async function browseReferences(
+  request: FileRequest,
+  read: ProjectFileRequests["read"],
+  projectId: string,
+  signal?: AbortSignal,
+): Promise<FileBrowserPage> {
+  const result = await read<{ asset_ids: string[] }>(
+    `/v1/app/file-projects/${encodeURIComponent(projectId)}/references`,
+    signal,
+  );
+  if (
+    !Array.isArray(result?.asset_ids) ||
+    result.asset_ids.some((id) => typeof id !== "string" || !id.trim())
+  )
+    throw Error("项目素材引用清单无效。");
+  return {
+    items: await referencedBrowserFileIds(
+      request,
+      result.asset_ids,
+      projectId,
+      signal,
+    ),
+    breadcrumbs: [],
+  };
+}
+
 export async function referencedBrowserFiles(
   request: FileRequest,
   documents: unknown[],
@@ -586,53 +596,69 @@ export async function referencedBrowserFileIds(
   projectId: string,
   signal?: AbortSignal,
 ): Promise<FileBrowserItem[]> {
-  const ids = new Set(assetIds);
+  signal?.throwIfAborted();
+  const ids = [...new Set(assetIds)];
   const items: FileBrowserItem[] = [];
-  // Bounded concurrency prevents a large notebook from opening hundreds of reads.
-  const pending = [...ids];
-  const workers = Array.from(
-    { length: Math.min(4, pending.length) },
-    async () => {
-      while (pending.length) {
-        signal?.throwIfAborted();
-        const id = pending.shift()!;
+  // Reserve each position before reading. Slow responses must not reorder the
+  // provider's list, and a denied read must stop scheduling further requests.
+  let next = 0;
+  let stopped = false;
+  async function worker() {
+    while (!stopped && next < ids.length) {
+      signal?.throwIfAborted();
+      const index = next++;
+      const id = ids[index];
+      try {
         const response = await request(
           `/v1/files/${encodeURIComponent(id)}/content`,
           { signal, headers: { Range: "bytes=0-0" } },
         );
+        if (!response.ok) stopped = true;
+        await response.body?.cancel().catch(() => {});
+        signal?.throwIfAborted();
         if (!response.ok) throw Error(`项目素材读取失败（${response.status}）`);
-        const disposition = response.headers.get("content-disposition") || "";
-        const encoded = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
-        let name = disposition.match(/filename="([^"]+)"/i)?.[1] || id;
-        if (encoded) {
-          try {
-            name = decodeURIComponent(encoded);
-          } catch {
-            /* Keep the literal header fallback. */
-          }
-        }
-        const length = Number(
-          response.headers.get("content-range")?.split("/")[1] ||
-            response.headers.get("content-length") ||
-            0,
-        );
-        const mime =
-          response.headers.get("content-type")?.split(";")[0] ||
-          "application/octet-stream";
-        await response.body?.cancel();
-        items.push({
-          ...browserFile(
-            { id, name, mime_type: mime, byte_size: length },
-            "project",
-            projectId,
-          ),
-          canRename: false,
-          canMove: false,
-          canRemove: false,
-        });
+        items[index] = referenceItem(response, projectId, id);
+      } catch (error) {
+        stopped = true;
+        throw error;
       }
-    },
-  );
-  await Promise.all(workers);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, ids.length) }, worker));
   return items;
+}
+
+function referenceItem(
+  response: Response,
+  projectId: string,
+  id: string,
+): FileBrowserItem {
+  const disposition = response.headers.get("content-disposition") || "";
+  const encoded = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  let name = disposition.match(/filename="([^"]+)"/i)?.[1] || id;
+  if (encoded) {
+    try {
+      name = decodeURIComponent(encoded);
+    } catch {
+      /* Keep the literal header fallback. */
+    }
+  }
+  const length = Number(
+    response.headers.get("content-range")?.split("/")[1] ||
+      response.headers.get("content-length") ||
+      0,
+  );
+  const mime =
+    response.headers.get("content-type")?.split(";")[0] ||
+    "application/octet-stream";
+  return {
+    ...browserFile(
+      { id, name, mime_type: mime, byte_size: length },
+      "project",
+      projectId,
+    ),
+    canRename: false,
+    canMove: false,
+    canRemove: false,
+  };
 }

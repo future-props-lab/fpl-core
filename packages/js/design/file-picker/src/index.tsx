@@ -27,6 +27,7 @@ export type {
   FileRequest,
   FileRequest as BrowserFileRequest,
   NativeProjectFiles,
+  ProjectFileRequests,
 } from "./fileBrowserTypes";
 export type ProductFilePickerProps = {
   adapter: FileBrowserAdapter;

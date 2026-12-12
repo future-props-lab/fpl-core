@@ -18,6 +18,13 @@ import { EditorSessionProvider, editorSessionScope } from "@fpl/editor-session";
 
 已有 Core UI 的应用配套使用 `@fpl/core-ui/files` 和 `@fpl/core-ui/lifecycle`。同一组件树内请使用同一组入口，确保选择器和 Provider 共享保存注册表。Core 开发与联合构建从 `designSources` 解析这两个设计包，独立包则将编辑会话保留为外部依赖。
 
+## 项目文件
+
+`createFileBrowserAdapter` 默认用宿主传入的 `request` 读取 `GET /v1/app/file-projects`。有独立目录的宿主仍可提供 `projects(signal)`。项目素材的来源由各工坊选择。
+
+- 使用 `projectFiles: "references"` 时，工坊服务须通过 `apphost.ProjectFileBrowser.References` 返回当前用户可见的 `asset_ids`。选择器按编号去重，同时最多读取四份素材的响应头，保持清单顺序，只展示只读引用。读取失败会报告错误，不会回退到整篇文档。
+- 需要原生目录或写入的工坊可以传入 `projectFiles: ({ read, write, upload }) => ({ ... })`，也可直接传入原有的 `NativeProjectFiles` 对象。宿主决定目录层级、路由、版本字段和允许的操作。读写和上传共用宿主的请求通道。删除时省略请求体，上传使用 `upload` 文件字段及宿主声明的表单字段。
+
 ## 工坊绑定
 
 在模块级创建一次。宿主读取登录账号和写权限，提供带认证的适配器及可选 API 基址。独立包从 `@fpl/file-picker` 导入同名工厂。
@@ -55,7 +62,7 @@ pnpm --filter @fpl/editor-session build
 pnpm --filter @fpl/file-picker typecheck
 pnpm --filter @fpl/file-picker build
 pnpm --dir web build
-node --test tests/core-ui-source.test.mjs tests/file-browser.test.mjs tests/editor-session.test.mjs
+node --test tests/core-ui-source.test.mjs tests/file-browser*.test.mjs tests/editor-session.test.mjs
 pnpm --dir web exec playwright test file-browser-selectors.spec.ts file-picker-package.spec.ts library-attachments.spec.ts --workers=1
 ```
 

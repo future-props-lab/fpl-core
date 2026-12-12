@@ -80,6 +80,21 @@ export type FileBrowserAdapter = {
     signal: AbortSignal,
   ) => Promise<Blob>;
 };
+export type ProjectFileRequests = {
+  read: <T>(path: string, signal?: AbortSignal) => Promise<T>;
+  write: (
+    path: string,
+    method: "POST" | "PATCH" | "DELETE",
+    body?: unknown,
+    signal?: AbortSignal,
+  ) => Promise<unknown>;
+  upload: (
+    path: string,
+    file: File,
+    signal: AbortSignal,
+    fields?: Record<string, string>,
+  ) => Promise<unknown>;
+};
 export type NativeProjectFiles = {
   browse: (projectId: string, signal?: AbortSignal) => Promise<FileBrowserPage>;
   upload?: (
