@@ -77,7 +77,7 @@ export const useAmadeusController = createWorkshopAssistant(
 
 - 视觉、剪辑、演示和思绪使用 `executionControls`，可显式停止指定动作。录音与 Galgame 使用 `scriptOutputControls`，只返回本对话的脚本输出，不新增停止操作。审批只在当前对话内派发，已批准的动作可以显式执行，终态与未知结果不会自动重放。读取到其他对话的详情、历史或轮询回执时不替换当前记录。
 - `media` 预览支持至多 50 MiB 的受支持图片和至多 1 MiB 的 UTF-8 文本。录音与 Galgame 使用 `text`，只预览至多 1 MiB 文本。关闭预览、切换对话或账号会取消旧读取，已提交的导入按原请求完成。导入默认逐项执行，单文件至多 50 MiB，每轮共用 20 个引用名额。
-- `@fpl/assistant-runtime/window` 的 `createWorkshopWindow<Session>` 绑定 `ownerOf`、`canWrite`、`useRuntimeAccess`、`useAppearance`、`useController`、`fetchApiJson`、`media`、`Avatar`、`ProjectPicker`、`workshopImage`。这个入口引入窗口样式，按账号重新挂载控制器和视图，仅独立页面读取 URL 的初始对话。宿主继续决定窗口的加载时机与写权限。装配示例见各工坊 `web/src/features/amadeus/Window.tsx`。
+- `@fpl/assistant-runtime/window` 的 `createWorkshopWindow<Session>` 绑定 `ownerOf`、`canWrite`、`useRuntimeAccess`、`useAppearance`、`useController`、`fetchApiJson`、`media`、`Avatar`、`ProjectPicker`、`workshopImage`。同一入口的 `createRuntimeAccess(read)` 在窗口挂载时才通过 React Query 读取本机能力。宿主将 AbortSignal 传给自己的读取接口，按当前账号隔离缓存。读取失败、占位数据或缺少账号时隐藏本机操作。`createBundledAppearance(url, name)` 使用宿主内置资源，浏览器拒绝本地存储时仍可打开。这个入口引入窗口样式，按账号重新挂载控制器和视图，仅独立页面读取 URL 的初始对话。宿主继续决定窗口的加载时机与写权限。装配示例见各工坊 `web/src/features/amadeus/Window.tsx`。
 
 ## 项目选择器
 
@@ -95,11 +95,28 @@ export const useAmadeusController = createWorkshopAssistant(
 
 ## 角色展示
 
-在工坊的 `web/src/features/amadeus/Avatar.tsx` 里从 `@fpl/assistant-runtime/avatar` 导入 `createAssistantAvatar`，在模块顶层绑定一次，再把返回的组件传给 `AssistantWindow` 的 `Avatar` 插槽。此子入口需要 `@fpl/live2d-pose` 和 PixiJS 8。公共包只导入 Pixi 类型，工坊提供应用实例、纹理加载、网格和静态绘制函数。普通会话入口不加载这套展示代码。
+在工坊的 `web/src/features/amadeus/Avatar.tsx` 里调用一次 `createAssistantAvatar`，将返回的组件传给 `AssistantWindow` 的 `Avatar` 插槽。
+
+```tsx
+import { createAssistantAvatar } from "@fpl/assistant-runtime/avatar";
+import { pixiAvatarRenderer } from "@fpl/assistant-runtime/avatar-pixi";
+import { packageUrl, poster, stagePoster, Image, readPackage } from "./hostAssets";
+
+export const AmadeusAvatar = createAssistantAvatar({
+  packageUrl, poster, stagePoster, Image, readPackage,
+  renderer: pixiAvatarRenderer,
+});
+```
+
+- `/avatar` 负责组件生命周期和姿态计算。它使用 `@fpl/live2d-pose` 和 PixiJS 8 的类型，可以继续注入自定义渲染器。运行时只有选用 `/avatar-pixi` 才会载入 PixiJS。
+- `/avatar-pixi` 提供默认渲染器。它使用 PixiJS 8 的应用和纹理缓存，更新共享遮罩的每个网格副本。销毁场景时释放网格私有的几何数据和缓冲区，缓存中的纹理可供其他场景使用。
+- 单独使用 `@fpl/assistant-runtime/avatar-static` 的 `renderStaticPose(parts, urls, camera, width, height, signal?)` 时，运行时仅使用浏览器图像和 Canvas 2D API。TypeScript 消费方需要 `@fpl/live2d-pose` 的姿态类型。传入纹理 ID 到地址的 Map，返回 PNG 数据地址的 Promise。调用方持有输入地址，函数在完成、失败或取消时清理临时图像与画布。
 
 工坊指定内置包、头像海报和舞台海报的地址，注入图片组件，并在 `readPackage(url, signal)` 中按本应用的凭据策略读取和解压文件。工厂校验清单、七种状态绑定和所需纹理。相同地址在同一工厂中共享读取，最后一个使用者离开时取消未完成的读取。成功的模型按原有方式在该工厂内按地址缓存，只用于各宿主的程序资源。解析中途失败会撤销已建立的临时地址，下次挂载可以重试。
 
 切换资源、镜头或减少动画偏好会释放原有画布、观察器和帧循环。仅切换角色状态继续复用当前画布。减少动画时，内置待命头像直接使用海报，其他状态使用静态姿态。模型不可用时保留海报，海报也不可用时显示占位图标。角色的可访问名称始终包含当前状态。演示工坊 `web/tests/avatar.test.tsx` 使用合成模型验证生命周期，Galgame 工坊 `web/e2e/assistant-window.pw.ts` 验证窗口键盘操作和资源缺失时的展示。
+
+在 Core 仓库运行 `node --test tests/assistant-avatar.test.mjs tests/live2d-pose.test.mjs` 验证依赖边界、共享遮罩与几何资源清理。运行 `CORE_TEST_BROWSER_CHANNEL=chrome pnpm --dir web exec playwright test e2e/assistant-avatar.spec.ts` 验证静态绘制的像素、取消和失败清理。以上测试只使用合成图形。
 
 ### 在纯 JavaScript 入口中使用 Vite
 

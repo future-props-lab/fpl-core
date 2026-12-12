@@ -164,3 +164,30 @@ export function referencedBrowserFileIds(
   projectId: string,
   signal?: AbortSignal,
 ): Promise<FileBrowserItem[]>;
+
+type LibraryProps<T> = Omit<
+  T,
+  "adapter" | "scopeKey" | "writable" | "onSelect"
+> & {
+  onSelect?: (
+    items: FileBrowserItem[],
+    signal: AbortSignal,
+    readFile: (item: FileBrowserItem) => Promise<File>,
+  ) => Promise<unknown> | void;
+};
+
+type LibraryAccess = {
+  adapter: FileBrowserAdapter;
+  useAccountId: () => string | null;
+  useCanWrite: () => boolean;
+  serviceOrigin?: string;
+};
+
+export function createLibraryAttachmentPicker(access: LibraryAccess): {
+  ProductFilePicker: (
+    props: LibraryProps<ProductFilePickerProps>,
+  ) => ReactElement | null;
+  LibraryBrowser: (
+    props: LibraryProps<SharedFileBrowserProps>,
+  ) => ReactElement | null;
+};

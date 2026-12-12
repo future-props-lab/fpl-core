@@ -25,6 +25,7 @@ export type AvatarRenderer = {
     crop: Camera,
     width: number,
     height: number,
+    signal?: AbortSignal,
   ) => Promise<string>;
 };
 
@@ -33,6 +34,7 @@ export async function stillFrame(
   { document: model, urls }: AvatarModel,
   state: AvatarState,
   camera: View,
+  signal?: AbortSignal,
 ) {
   const width = camera === "avatar" ? 256 : 360;
   const height = camera === "avatar" ? 256 : 720;
@@ -43,6 +45,7 @@ export async function stillFrame(
     viewCamera(model, camera, width, height),
     width,
     height,
+    signal,
   );
 }
 

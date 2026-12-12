@@ -3,10 +3,11 @@ import { useFileBrowserQueries } from "./useFileBrowserQueries";
 import { FileBrowserLocationField } from "./FileBrowserLocationField";
 import { FileBrowserToolbar } from "./FileBrowserToolbar";
 import { FileBrowserItemCard } from "./FileBrowserItemCard";
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
 import { CustomSelect } from "@fpl/controls/select";
 import selectStyles from "@fpl/controls/custom-select.css?inline";
 import { Folder, Upload } from "lucide-react";
+import { readBrowserFile } from "./fileBrowserTypes";
 import type {
   FileBrowserAdapter,
   FileBrowserItem,
@@ -62,7 +63,16 @@ export function SharedFileBrowser(props: SharedFileBrowserProps) {
   );
   const boundary = useMemo(
     () => crypto.randomUUID(),
-    [props.adapter, props.scopeKey, props.projectId],
+    [
+      props.adapter,
+      props.scopeKey,
+      props.projectId,
+      props.writable,
+      props.accept,
+      props.multiple,
+      props.picker,
+      props.initialSource,
+    ],
   );
   return <FileBrowserSession key={boundary} {...props} adapter={adapter} />;
 }
@@ -123,7 +133,7 @@ function FileBrowserSession({
   const input = useRef<HTMLInputElement>(null),
     zip = useRef<HTMLInputElement>(null),
     directory = useRef<HTMLInputElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
@@ -156,7 +166,7 @@ function FileBrowserSession({
     success: string,
     reload = true,
   ) {
-    if (locked.current || disabled) return;
+    if (!mounted.current || !writable || locked.current || disabled) return;
     locked.current = true;
     setBusy(true);
     setError("");
@@ -165,7 +175,8 @@ function FileBrowserSession({
     transfer.current = controller;
     try {
       await action(controller.signal);
-      if (mounted.current && !controller.signal.aborted) {
+      controller.signal.throwIfAborted();
+      if (mounted.current) {
         setNotice(success);
         setEditor(undefined);
       }
@@ -177,6 +188,7 @@ function FileBrowserSession({
             : String(error),
         );
     } finally {
+      transfer.current = null;
       locked.current = false;
       if (mounted.current) {
         setBusy(false);
@@ -253,17 +265,10 @@ function FileBrowserSession({
         if (onSelect) await onSelect(selectedItems, signal);
         else if (onChoose)
           for (const item of selectedItems) {
+            const file = await readBrowserFile(adapter.request, item, signal);
             signal.throwIfAborted();
-            const response = await adapter.request(item.contentUrl!, {
-              signal,
-            });
-            if (!response.ok) throw Error(`文件读取失败（${response.status}）`);
-            const blob = await response.blob();
+            await onChoose(file, signal);
             signal.throwIfAborted();
-            await onChoose(
-              new File([blob], item.name, { type: item.mimeType }),
-              signal,
-            );
             if (mounted.current)
               setSelected((keys) => keys.filter((key) => key !== item.key));
           }
@@ -276,16 +281,20 @@ function FileBrowserSession({
   const downloadFolder = (target: FileBrowserLocation) =>
     void run(async (signal) => {
       const blob = await adapter.exportFolder!(target, signal);
-      const url = URL.createObjectURL(blob),
-        link = document.createElement("a");
-      link.href = url;
-      link.download = target.folderId
-        ? "files.zip"
-        : target.source === "core"
-          ? "files-and-attachments.zip"
-          : "workshop-files.zip";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      signal.throwIfAborted();
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      try {
+        link.href = url;
+        link.download = target.folderId
+          ? "files.zip"
+          : target.source === "core"
+            ? "files-and-attachments.zip"
+            : "workshop-files.zip";
+        link.click();
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(url), 0);
+      }
     }, "目录已导出。");
   const toolbar = (
     <FileBrowserToolbar
@@ -367,6 +376,7 @@ function FileBrowserSession({
         <input
           ref={input}
           type="file"
+          disabled={!writable || picker || disabled || busy}
           hidden
           multiple
           aria-label="选择要上传的文件"
@@ -384,6 +394,7 @@ function FileBrowserSession({
         <input
           ref={zip}
           type="file"
+          disabled={!writable || picker || disabled || busy}
           hidden
           accept=".zip"
           aria-label="选择 ZIP 归档"
@@ -400,6 +411,7 @@ function FileBrowserSession({
         <input
           ref={directory}
           type="file"
+          disabled={!writable || picker || disabled || busy}
           hidden
           multiple
           {...{ webkitdirectory: "" }}
@@ -535,7 +547,7 @@ function FileBrowserSession({
             <button
               type="button"
               className="primary"
-              disabled={!selectedItems.length || busy || disabled}
+              disabled={!writable || !selectedItems.length || busy || disabled}
               onClick={choose}
             >
               {busy ? "正在导入…" : "使用所选素材"}
@@ -629,10 +641,10 @@ function FileBrowserSession({
                 <p>{editor.item?.name}</p>
                 <p>
                   {editor.item?.type === "folder"
-                      ? "只能删除空文件夹。"
-                      : editor.item?.source === "core"
-                        ? "从文件管理中移除，已被项目引用的原件会保留。"
-                        : "将调用工坊的文件移除操作；正在使用的素材会由工坊检查保护。"}
+                    ? "只能删除空文件夹。"
+                    : editor.item?.source === "core"
+                      ? "从文件管理中移除，已被项目引用的原件会保留。"
+                      : "将调用工坊的文件移除操作；正在使用的素材会由工坊检查保护。"}
                 </p>
               </>
             )}

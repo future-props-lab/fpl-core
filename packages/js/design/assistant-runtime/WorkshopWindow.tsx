@@ -1,5 +1,6 @@
 /** @jsxRuntime automatic */
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   AssistantWindow,
   type AssistantWindowProps,
@@ -16,6 +17,41 @@ import "@fpl/core-ui/assistant-styles/transcript.css";
 import "@fpl/core-ui/assistant-styles/message-controls.css";
 import "@fpl/core-ui/assistant-styles/composer.css";
 
+/** Query on first open, never grant local actions from a previous owner or an error. */
+export function createRuntimeAccess(
+  read: (signal: AbortSignal) => Promise<boolean>,
+) {
+  return function useRuntimeAccess(owner: string) {
+    const runtime = useQuery({
+      queryKey: ["accounts", "runtime", owner],
+      queryFn: ({ signal }) => read(signal),
+      enabled: !!owner,
+      staleTime: Infinity,
+    });
+    return (
+      !!owner &&
+      runtime.isSuccess &&
+      !runtime.isPlaceholderData &&
+      runtime.data === true
+    );
+  };
+}
+
+export function createBundledAppearance(url: string, name: string) {
+  const appearance = { url, name, notice: "" };
+  return function useAppearance(session: { me: { user: { id: string } } }) {
+    const owner = session.me.user.id;
+    useEffect(() => {
+      try {
+        localStorage.removeItem(`amadeus-appearance:${owner}:${owner}`);
+      } catch {
+        // A restricted storage area must not prevent opening the assistant.
+      }
+    }, [owner]);
+    return appearance;
+  };
+}
+
 type WindowProps<Session> = Pick<
   AssistantWindowProps,
   "standalone" | "splitLayout"
@@ -29,7 +65,7 @@ type WindowPorts<Session> = Pick<
   ownerOf: (session: Session) => string;
   canWrite: (session: Session) => boolean;
   useAppearance: (session: Session) => AssistantWindowProps["appearance"];
-  useRuntimeAccess: () => boolean;
+  useRuntimeAccess: (owner: string) => boolean;
   useController: (
     owner: string,
     initialConversation: string | undefined,
@@ -61,7 +97,7 @@ export function createWorkshopWindow<Session>({
     );
     const controller = useController(owner, initialConversation, standalone);
     const appearance = useAppearance(session);
-    const localBrowser = useRuntimeAccess();
+    const localBrowser = useRuntimeAccess(owner);
     return (
       <AssistantWindow
         {...view}

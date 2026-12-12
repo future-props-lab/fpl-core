@@ -99,6 +99,7 @@ export async function readBrowserFile(
   signal.throwIfAborted();
   if (!item.contentUrl) throw Error("此文件没有可读取的原件。");
   const response = await request(item.contentUrl, { signal });
+  signal.throwIfAborted();
   if (!response.ok) throw Error(`文件读取失败（${response.status}）`);
   const content = await response.blob();
   signal.throwIfAborted();

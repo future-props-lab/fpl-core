@@ -125,17 +125,15 @@ export function createAssistantAvatar({
     const visible = status === "model";
     useEffect(() => {
       if (!model || visible || (bundled && state === "idle")) return;
-      let current = true;
-      stillFrame(renderer, model, state, camera)
+      const request = new AbortController();
+      stillFrame(renderer, model, state, camera, request.signal)
         .then((url) => {
-          if (current) setStill({ state, url });
+          if (!request.signal.aborted) setStill({ state, url });
         })
         .catch(() => {
           /* The host poster remains available. */
         });
-      return () => {
-        current = false;
-      };
+      return () => request.abort();
     }, [model, state, camera, bundled, visible]);
 
     const source = still?.state === state ? still.url : defaultPoster;

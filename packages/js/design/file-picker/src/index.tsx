@@ -1,5 +1,10 @@
-import { useState } from "react";
-import { FileBrowserPicker } from "./FileBrowser";
+import { useState, useMemo } from "react";
+import { readBrowserFile } from "./fileBrowserTypes";
+import {
+  FileBrowserPicker,
+  SharedFileBrowser,
+  type SharedFileBrowserProps,
+} from "./FileBrowser";
 import type { FileBrowserAdapter, FileBrowserItem } from "./fileBrowserTypes";
 export {
   createFileBrowserAdapter,
@@ -67,4 +72,92 @@ export function ProductFilePicker({
       )}
     </>
   );
+}
+
+type LibraryProps<T> = Omit<
+  T,
+  "adapter" | "scopeKey" | "writable" | "onSelect"
+> & {
+  onSelect?: (
+    items: FileBrowserItem[],
+    signal: AbortSignal,
+    readFile: (item: FileBrowserItem) => Promise<File>,
+  ) => Promise<unknown> | void;
+};
+
+type LibraryAccess = {
+  adapter: FileBrowserAdapter;
+  useAccountId: () => string | null;
+  useCanWrite: () => boolean;
+  serviceOrigin?: string;
+};
+
+export function createLibraryAttachmentPicker({
+  adapter,
+  useAccountId,
+  useCanWrite,
+  serviceOrigin,
+}: LibraryAccess) {
+  function useLibrary(
+    onSelect: LibraryProps<SharedFileBrowserProps>["onSelect"],
+  ) {
+    const account = useAccountId();
+    const writable = useCanWrite();
+    const scoped = useMemo(
+      () =>
+        account && adapter.forScope
+          ? adapter.forScope({
+              accountId: account,
+              serviceOrigin: new URL(
+                serviceOrigin || "/",
+                window.location.origin,
+              ).origin,
+            })
+          : adapter,
+      [account],
+    );
+    const select = onSelect
+      ? (items: FileBrowserItem[], signal: AbortSignal) =>
+          onSelect(items, signal, (item) =>
+            readBrowserFile(scoped.request, item, signal),
+          )
+      : undefined;
+    return { account, writable, scoped, select };
+  }
+
+  function BoundPicker({
+    onSelect,
+    ...props
+  }: LibraryProps<ProductFilePickerProps>) {
+    const { account, writable, scoped, select } = useLibrary(onSelect);
+    if (!account || !writable) return null;
+    return (
+      <ProductFilePicker
+        key={account}
+        {...props}
+        label={props.label || "选择素材"}
+        adapter={scoped}
+        onSelect={select}
+      />
+    );
+  }
+
+  function LibraryBrowser({
+    onSelect,
+    ...props
+  }: LibraryProps<SharedFileBrowserProps>) {
+    const { account, writable, scoped, select } = useLibrary(onSelect);
+    if (!account) return null;
+    return (
+      <SharedFileBrowser
+        key={account}
+        compact
+        {...props}
+        adapter={scoped}
+        writable={writable}
+        onSelect={select}
+      />
+    );
+  }
+  return { ProductFilePicker: BoundPicker, LibraryBrowser };
 }

@@ -10,6 +10,8 @@
     "./source-host": "./SourceHost.ts",
     "./project-picker": "./ProjectPicker.tsx",
     "./avatar": "./Avatar.tsx",
+    "./avatar-pixi": "./avatarPixi.ts",
+    "./avatar-static": "./avatarStatic.ts",
     "./page-bridge": "./pageBridge.ts",
     "./page": "./page.ts",
     "./page-layout": "./PageLayout.tsx"
