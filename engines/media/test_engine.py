@@ -64,6 +64,26 @@ class MediaEngineTests(unittest.TestCase):
         )
         self.assertNotEqual(self.call(duplicate, b"x").returncode, 0)
 
+    def test_webp_and_avif_keep_orientation_and_alpha_when_scaled(self):
+        # The original left/right bands become top/bottom after orientation 6.
+        exif = Image.Exif()
+        exif[274] = 6
+        for fmt in ("WEBP", "AVIF"):
+            with self.subTest(fmt=fmt):
+                original = io.BytesIO()
+                with Image.new("RGBA", (320, 80), (230, 15, 20, 255)) as image:
+                    image.paste((5, 10, 200, 64), (160, 0, 320, 80))
+                    image.save(original, format=fmt, exif=exif)
+                result = engine.render(original.getvalue(), 128)
+                self.assertEqual((result["width"], result["height"]), (32, 128))
+                with Image.open(io.BytesIO(base64.b64decode(result["content"]))) as thumb:
+                    self.assertEqual(thumb.size, (32, 128))
+                    top = thumb.getpixel((16, 32))
+                    bottom = thumb.getpixel((16, 96))
+                    self.assertGreater(top[0], top[2])
+                    self.assertGreater(bottom[2], bottom[0])
+                    self.assertEqual((top[3], bottom[3]), (255, 64))
+
     def test_missing_pillow_or_webp_is_unavailable_not_a_bad_original(self):
         header = (
             json.dumps(

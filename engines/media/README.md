@@ -1,6 +1,6 @@
 # Shared image preview engine
 
-A small independent Pillow12.3.0 worker, maintained once in Core and included as
+A small independent Pillow 13.0.0 worker, maintained once in Core and included as
 its own immutable engine closure in each application that needs it. Its Python
 venv is installed from this `uv.lock`; an application must not borrow another
 application's Python environment or discover a tool through Host PATH.
