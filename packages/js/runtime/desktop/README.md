@@ -23,3 +23,7 @@ node scripts/dev-workshops.mjs stop --force
 回归使用独立临时目录、合成工坊回调及 Node 子进程：`node --test tests/workshop-development.test.mjs`。它们不操作现有工坊进程或真实业务数据。
 
 强制关闭过程的隔离状态查询使用自建进程组。POSIX 下，查询超时或输出超限时只回收本次查询的父进程和仍在同组的后代，不使用应用配置或服务回执里的 PID。正常回执与应用强停身份检查保持独立；不能保证回收自行另建进程组的任意后代。Windows 仅终止直接查询进程。相关回归见 `tests/isolated-control.test.mjs`。
+
+## 源码桌面启动日志
+
+`runLocalSource` 的 `open` 在验证运行配置和服务身份后启动桌面窗口。日志打开后，无论进程创建同步抛错、异步启动失败或正常启动，都会关闭父进程持有的日志文件句柄；失败仍向调用方报告，不输出就绪成功。正常窗口继续使用子进程继承的日志描述符，沿用 detached 启动与原环境、地址及身份检查。相关真实文件句柄和子进程回归见 `tests/local-source-log.test.mjs`；测试使用隔离 CLI 回执，不代替实际 Electron 窗口或用户数据验收。

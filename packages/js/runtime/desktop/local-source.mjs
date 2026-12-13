@@ -75,9 +75,11 @@ export async function runLocalSource(config,args=process.argv.slice(2)) {
  const url=await guard.confirm(cli);
  if(action==='open'){
   const state=resolve(q.application_root,'desktop');await mkdir(state,{recursive:true,mode:0o700});const log=await open(resolve(state,'desktop.log'),'a',0o600);
-  const desktopEnv={...env,FPL_APPLICATION_LOCAL_URL:url,FPL_APPLICATION_LOCAL_STATE:state,FPL_APPLICATION_RUNTIME:manifest};delete desktopEnv.ELECTRON_RUN_AS_NODE;
-  const child=spawn(electron,[resolve(config.root,'desktop/main.mjs')],{cwd:config.root,env:desktopEnv,detached:true,stdio:['ignore',log.fd,log.fd]});
-  try{await new Promise((ok,fail)=>{child.once('spawn',ok);child.once('error',fail);});child.unref();}finally{await log.close();}
+  try{
+   const desktopEnv={...env,FPL_APPLICATION_LOCAL_URL:url,FPL_APPLICATION_LOCAL_STATE:state,FPL_APPLICATION_RUNTIME:manifest};delete desktopEnv.ELECTRON_RUN_AS_NODE;
+   const child=spawn(electron,[resolve(config.root,'desktop/main.mjs')],{cwd:config.root,env:desktopEnv,detached:true,stdio:['ignore',log.fd,log.fd]});
+   await new Promise((ok,fail)=>{child.once('spawn',ok);child.once('error',fail);});child.unref();
+  }finally{await log.close();}
  }
  console.log(JSON.stringify({ready:true,url}));
 }
