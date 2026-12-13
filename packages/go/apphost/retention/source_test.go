@@ -119,10 +119,7 @@ func TestSourceCommitAndLostAssetAcknowledgementRecoverWithoutAbort(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := restarted.RecoverExclusive(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if err := restarted.ResumePending(ctx); err != nil {
+	if err := restarted.RecoverBeforeServing(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if state(t, db, "create") != "delivered" || refs.logicalCommits != 1 || refs.commitCalls != 2 || len(refs.aborted) != 0 {
@@ -174,10 +171,7 @@ func TestLostPreparationReceiptIsLookedUpAfterExclusiveRecovery(t *testing.T) {
 	if state(t, db, "prepare") != "preparing" {
 		t.Fatal("lost prepare acknowledgement fabricated a prepared source")
 	}
-	if err := s.RecoverExclusive(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.ResumePending(ctx); err != nil {
+	if err := s.RecoverBeforeServing(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if !refs.aborted["intent-prepare"] || state(t, db, "prepare") != "delivered" {

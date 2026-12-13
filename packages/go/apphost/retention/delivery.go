@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 // The journal stores ReferenceChange JSON. Both read-only replay checks and
@@ -55,6 +56,15 @@ func (s *Source) DeliverRemoval(ctx context.Context, owner, kind, resource strin
 	return s.resume(ctx, s.committedRequests(), owner, revision, true, resource, kind)
 }
 
+// RecoverBeforeServing is the startup sequence under the application's
+// exclusive lock. No delivery starts if interrupted prepares cannot be marked.
+func (s *Source) RecoverBeforeServing(ctx context.Context) error {
+	if err := s.RecoverExclusive(ctx); err != nil {
+		return err
+	}
+	return s.ResumePending(ctx)
+}
+
 func (s *Source) ResumePending(ctx context.Context) error {
 	return s.resume(ctx, "SELECT owner_user_id,request_id FROM "+s.table+" WHERE state IN ('commit','abort') ORDER BY created_at,request_id LIMIT 100")
 }
@@ -62,21 +72,7 @@ func (s *Source) ResumePending(ctx context.Context) error {
 func (s *Source) resume(ctx context.Context, statement string, args ...any) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	rows, err := s.db.QueryContext(ctx, statement, args...)
-	if err != nil {
-		return err
-	}
-	keys := [][2]string{}
-	for rows.Next() {
-		var key [2]string
-		if err := rows.Scan(&key[0], &key[1]); err != nil {
-			rows.Close()
-			return err
-		}
-		keys = append(keys, key)
-	}
-	err = rows.Err()
-	rows.Close()
+	keys, err := sqlite.StringPairs(ctx, s.db, statement, args...)
 	if err != nil {
 		return err
 	}

@@ -20,6 +20,14 @@ type ImportedOriginals interface {
 	OpenImported(context.Context, Asset) (*os.File, error)
 }
 
+// HasImportedOriginals checks for explicit source locators on the owned store.
+// Native-only libraries do not require an import cache during startup.
+func (s *Store) HasImportedOriginals(ctx context.Context) (bool, error) {
+	var imported bool
+	err := s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM visual_assets WHERE storage_version=?)", ImportedStorageVersion).Scan(&imported)
+	return imported, err
+}
+
 // WithImportedOriginals returns a configured view over the same owned component.
 // Existing ordinary stores/readers are unchanged; upload serialization and local
 // policies remain shared. Call during service assembly, before publishing it.

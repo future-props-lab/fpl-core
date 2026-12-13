@@ -1,6 +1,12 @@
 # Reading imported originals
 
-Use `New(Config{...})` and attach the resolver with
+For provider startup, pass the fixed bindings and policies to
+`workshop.OpenLibrary`. It verifies the SDK application, opens the matching
+Assets store and only attaches a resolver for explicit imported rows. Native
+libraries do not need a cache. The host supplies the current principal for
+each read.
+
+For a custom assembly, use `New(Config{...})` and attach the resolver with
 `assets.Store.WithImportedOriginals` when a store has explicit
 `assets.ImportedStorageVersion` rows. Ordinary local files keep their own
 reader. Startup requires an existing private cache root and a positive byte
