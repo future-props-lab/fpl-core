@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { access, cp } from "node:fs/promises";
+import { access, cp, readFile, stat } from "node:fs/promises";
+import { constants } from "node:fs";
 import { join, resolve } from "node:path";
 
 // The selected provider can be a Git checkout or an unpacked source archive.
@@ -19,6 +20,57 @@ const loadingFiles = [
   "time-machine.webp",
 ];
 
+/** Validate installed originals before any build process can clear old output. */
+export async function assertBrandFiles(brand, names) {
+  for (const name of names) {
+    const file = resolve(brand, name);
+    try {
+      const info = await stat(file);
+      if (!info.isFile() || info.size === 0) throw new Error("不是非空文件");
+      await access(file, constants.R_OK);
+    } catch (cause) {
+      throw new Error(
+        `本机品牌资源缺失或不可读：${file}。请安装既有原件；通用构建使用 pnpm build。`,
+        { cause },
+      );
+    }
+  }
+}
+
+export async function assertWorkshopLocalBrand(root, { coreRoot = core } = {}) {
+  const manifest = resolve(root, "package.json");
+  let application;
+  try {
+    const { name } = JSON.parse(await readFile(manifest, "utf8"));
+    const applications = [
+      "visual-workshop", "thought-workshop", "audio-annotation",
+      "video-editor", "galgame-workshop", "presentation-workshop",
+    ];
+    application = applications.find((id) => name === `@dsh-plugin-fpl/dsh-${id}`);
+    if (!application) throw new Error("非正式工坊包名");
+  } catch (cause) {
+    throw new Error(`无法从工坊清单识别正式应用：${manifest}。请核对 package.json.name。`, { cause });
+  }
+  const names = [
+    `${application}-mark.png`,
+    "amadeus/amadeus.fpllive2d",
+    "amadeus/amadeus-poster.png",
+    "amadeus/amadeus-stage-poster.png",
+    ...loadingFiles.map((name) => `loading/${name}`),
+  ];
+  if (["visual-workshop", "galgame-workshop"].includes(application)) {
+    names.push(`${application}-mark-cutout.png`);
+  }
+  await assertBrandFiles(resolve(root, ".runtime/assets/brand"), names);
+  const coreBrand = resolve(coreRoot, ".runtime/assets/brand");
+  try {
+    if (!(await stat(coreBrand)).isDirectory()) throw new Error("不是目录");
+    await access(coreBrand, constants.R_OK);
+  } catch (cause) {
+    throw new Error(`缺少或无法读取本机 Core 品牌目录：${coreBrand}。`, { cause });
+  }
+}
+
 export async function buildWorkshopWeb(root, { local = false } = {}) {
   const web = resolve(root, "web");
   const output = resolve(root, ".runtime/web");
@@ -31,16 +83,7 @@ export async function buildWorkshopWeb(root, { local = false } = {}) {
   await access(icon);
   await access(providers);
   if (local) {
-    for (const name of loadingFiles) {
-      try {
-        await access(join(brand, "loading", name));
-      } catch {
-        throw new Error(
-          `缺少原版加载素材 ${name}，请先安装到 .runtime/assets/brand/loading/。`,
-        );
-      }
-    }
-    await access(coreBrand);
+    await assertWorkshopLocalBrand(root);
   }
 
   const options = { cwd: web, stdio: "inherit" };
