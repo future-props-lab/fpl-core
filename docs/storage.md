@@ -1,8 +1,8 @@
 # 应用存储与显式迁移
 
-源码和正常 App 共用 `~/Library/Application Support/FPL/dsh-<工坊名>/`。Go 工坊把内嵌 Core 状态保存在自身 `core/`，现有 Galgame/录音 Python 桌面保存在 `embedded-core/`。程序、网页构建、解释器和部署控制属于提供方 `.runtime/`，不作为另一份业务数据根。
+源码和正常 App 共用 `~/Library/Application Support/FPL/dsh-<工坊名>/`。当前 Go 工坊把内嵌 Core 状态保存在自身 `core/`；旧 Python 桌面的 `embedded-core/` 属于历史恢复材料，不参与正常启动。程序、网页构建、解释器和部署控制属于提供方 `.runtime/`，不作为另一份业务数据根。
 
-`@fpl/desktop-runtime/state` 验证既有 Python 桌面身份，Go 启动器验证 `go-owner.json` 和自身实例。存储不可用时拒绝启动，不创建空库替代。显式测试根用于隔离验收。
+公开的 `@fpl/desktop-runtime/state` 根据 Go 归属与身份标记检查既有目录，不验证数据库内容，也不创建状态。当前工坊启动器另外通过本应用 CLI 核对 `go-owner.json`、运行实例及就绪回执。两者的职责与公开入口保留范围见[桌面运行库说明](../packages/js/runtime/desktop/README.md#公开存储与交接入口)。存储不可用时拒绝启动，不创建空库替代。显式测试根用于隔离验收。
 
 ## 迁移与恢复
 

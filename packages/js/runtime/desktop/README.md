@@ -1,5 +1,17 @@
 # 工坊源码运行控制
 
+## 公开存储与交接入口
+
+`@fpl/desktop-runtime/state` 和 `@fpl/desktop-runtime/lifecycle` 仍作为独立子入口导出并随包分发。`desktopStateRoot` 只校验应用 ID 并计算目录；`existingDesktopState` 检查 Go 归属标记、应用身份及身份数据库路径是否存在，不打开数据库验证内容，不创建缺失状态，也不代替账号授权。它验证的是 Go 进程内归属，不是旧 Python 桌面身份。
+
+`claimDesktopState` 提供私有 `.desktop-runtime.json` 租约和经令牌认证的本机交接请求。使用方提供 `onSwitch` 保存、等待与释放策略，提供方的进程锁仍为最终运行所有权依据。该入口不自行启动或停止工坊，也不自动迁移数据。
+
+当前组合的六工坊源码入口没有直接使用这两个子入口，实际启动和关闭由 `native-source`、`local-source` 及工坊专用适配器核对公开 CLI 回执和运行身份。现有公开入口及交接测试继续保留；仓内未找到生产调用，不能证明包外没有消费者。退役前须核对实际分发包、固定组合及外部使用范围，明确破坏性版本边界，并在同批调整公开导出、消费者、文档与测试；不能只删除测试或增加无实际调用的兼容转发层。
+
+相关回归：工作区的 `tests/workshops_shared_state.test.mjs` 和本仓的 `tests/desktop-public-handoff.test.mjs`。它们使用隔离目录与本机 HTTP，不代表实际 Electron 窗口、账号或用户数据已验收。
+
+## 源码运行控制器
+
 `workshop-development.mjs` 提供 `runWorkshopDevelopment({workspace, products, startProduct}, argv)`。入口声明自己的工作区、产品目录及启动适配器，公共模块维护私有租约、令牌 HTTP 控制、追加启动、退出与孤儿服务恢复。它不导入调用方工作区的私有脚本，不启动独立 Core 服务。
 
 工作区及 Core 独立联动组合的 `scripts/dev-workshops.mjs` 都采用这个机制。视觉入口继续装配自己的源码快照、编译与保存后切换，其余工坊继续使用 `startNativeSource`。控制器不替换提供方的账号、任务回执或关闭屏障。
