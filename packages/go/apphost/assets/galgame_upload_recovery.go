@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 func (s *Store) settleGalgameUpload(ctx context.Context, owner, request string) error {
@@ -55,21 +56,7 @@ func (s *Store) RecoverGalgameUploadsExclusive(ctx context.Context) error {
 		return ctx.Err()
 	}
 	for {
-		rows, err := s.db.QueryContext(ctx, "SELECT owner_user_id,request_id FROM asset_galgame_upload_stages WHERE state='open' ORDER BY owner_user_id,request_id LIMIT 100")
-		if err != nil {
-			return err
-		}
-		keys := [][2]string{}
-		for rows.Next() {
-			var key [2]string
-			if err := rows.Scan(&key[0], &key[1]); err != nil {
-				rows.Close()
-				return err
-			}
-			keys = append(keys, key)
-		}
-		err = rows.Err()
-		rows.Close()
+		keys, err := sqlite.StringPairs(ctx, s.db, "SELECT owner_user_id,request_id FROM asset_galgame_upload_stages WHERE state='open' ORDER BY owner_user_id,request_id LIMIT 100")
 		if err != nil {
 			return err
 		}

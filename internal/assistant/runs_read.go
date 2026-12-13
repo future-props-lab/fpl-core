@@ -7,6 +7,7 @@ import (
 
 	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 // Active and History only read durable records. In particular they neither
@@ -27,21 +28,7 @@ func (r Records) History(ctx context.Context, conversation string) ([]protocol.A
 	if _, err := r.get(ctx, r.store.db, conversation); err != nil {
 		return nil, err
 	}
-	rows, err := r.store.db.QueryContext(ctx, "SELECT id FROM amadeus_runs WHERE conversation_id=? AND owner_user_id=? AND user_id=? ORDER BY created_at", conversation, r.owner, r.user)
-	if err != nil {
-		return nil, err
-	}
-	ids := []string{}
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	err = rows.Err()
-	rows.Close()
+	ids, err := sqlite.Strings(ctx, r.store.db, "SELECT id FROM amadeus_runs WHERE conversation_id=? AND owner_user_id=? AND user_id=? ORDER BY created_at", conversation, r.owner, r.user)
 	if err != nil {
 		return nil, err
 	}

@@ -135,21 +135,7 @@ func (s *Store) cleanupWorkspace(ctx context.Context, id string) error {
 // RecoverWorkspaceDeletions runs under the provider's startup/profile lock.
 // It executes only committed cleanup receipts, never recovers native jobs.
 func (s *Store) RecoverWorkspaceDeletions(ctx context.Context) error {
-	rows, err := s.db.QueryContext(ctx, "SELECT conversation_id FROM amadeus_go_workspace_deletions WHERE status='pending' ORDER BY created_at,conversation_id")
-	if err != nil {
-		return err
-	}
-	ids := []string{}
-	for rows.Next() {
-		var id string
-		if err = rows.Scan(&id); err != nil {
-			rows.Close()
-			return err
-		}
-		ids = append(ids, id)
-	}
-	err = rows.Err()
-	rows.Close()
+	ids, err := sqlite.Strings(ctx, s.db, "SELECT conversation_id FROM amadeus_go_workspace_deletions WHERE status='pending' ORDER BY created_at,conversation_id")
 	if err != nil {
 		return err
 	}
