@@ -20,15 +20,22 @@ export async function exerciseThought({
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
   if (content) {
-    await page
-      .getByRole("button", { name: "新建文档", exact: true })
-      .first()
-      .click();
+    const [createdResponse] = await Promise.all([
+      page.waitForResponse((response) =>
+        response.request().method() === "POST" &&
+        /^\/v1\/thought-workshop\/knowledge-bases\/[^/]+\/documents$/.test(
+          new URL(response.url()).pathname,
+        )),
+      page.getByRole("button", { name: "新建文档", exact: true }).first().click(),
+    ]);
+    expect(createdResponse.ok()).toBe(true);
+    const created = await createdResponse.json();
+    const titleField = page.getByRole("textbox", { name: "笔记标题", exact: true });
+    // The previous note stays editable until the new document has loaded.
+    await expect(titleField).toHaveAttribute("data-amadeus-id", created.id);
     const noteTitle = "Go 正文持久化验收",
       body = "通过真实页面写入并保存的思绪正文。";
-    await page
-      .getByRole("textbox", { name: "笔记标题", exact: true })
-      .fill(noteTitle);
+    await titleField.fill(noteTitle);
     await page
       .getByRole("textbox", { name: "笔记正文", exact: true })
       .fill(body);
