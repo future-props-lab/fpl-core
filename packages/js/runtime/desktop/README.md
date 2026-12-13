@@ -21,3 +21,5 @@ node scripts/dev-workshops.mjs stop --force
 首次 Ctrl+C 尝试正常关闭，第二次明确升级为强制关闭。启动结果未确认时的 409 规则同样适用，不以操作系统信号绕过提供方身份、保存或任务状态。初始启动失败且清理完成后以非零状态退出。
 
 回归使用独立临时目录、合成工坊回调及 Node 子进程：`node --test tests/workshop-development.test.mjs`。它们不操作现有工坊进程或真实业务数据。
+
+强制关闭过程的隔离状态查询使用自建进程组。POSIX 下，查询超时或输出超限时只回收本次查询的父进程和仍在同组的后代，不使用应用配置或服务回执里的 PID。正常回执与应用强停身份检查保持独立；不能保证回收自行另建进程组的任意后代。Windows 仅终止直接查询进程。相关回归见 `tests/isolated-control.test.mjs`。

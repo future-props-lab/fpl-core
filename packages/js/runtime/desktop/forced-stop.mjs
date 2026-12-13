@@ -5,16 +5,31 @@ import {resolve} from 'node:path';
 import {randomUUID,createHash} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {readDevelopmentRecord,processAlive,claimDevelopmentRecord} from './development-controller.mjs';
-/** Keep repeated terminal Ctrl+C from interrupting force's own status probes. */
+/** Keep repeated terminal Ctrl+C from interrupting force's own status probes.
+ * POSIX cancellation reaps this spawn's private query process group. Windows
+ * terminates the direct query process only; descendant reaping is not promised.
+ */
 export function runIsolatedControl(file,args,{cwd,env,timeout=10000}={}){
  return new Promise((resolve,reject)=>{
   const child=spawn(file,args,{cwd,env,detached:true,stdio:['ignore','pipe','pipe']});
   let stdout='',stderr='',settled=false;
-  const done=(error,result)=>{if(settled)return;settled=true;clearTimeout(timer);if(error)reject(error);else resolve(result)};
-  const timer=setTimeout(()=>{child.kill('SIGKILL');done(Error('强制停止的控制查询超时'))},timeout);
+  const done=(error,result,terminate=false)=>{
+   if(settled)return;
+   settled=true;clearTimeout(timer);
+   if(terminate&&Number.isInteger(child.pid)&&child.pid>0)try{
+    // detached:true makes this the group created by our own query spawn, not
+    // a PID from application configuration or a running backend's receipt.
+    if(process.platform==='win32')child.kill('SIGKILL');
+    else process.kill(-child.pid,'SIGKILL');
+   }catch(cleanup){
+    if(cleanup.code!=='ESRCH')error=Object.assign(Error(`${error.message}；控制查询进程回收失败：${cleanup.message}`,{cause:cleanup}),{code:cleanup.code});
+   }
+   if(error)reject(error);else resolve(result);
+  };
+  const timer=setTimeout(()=>done(Error('强制停止的控制查询超时'),undefined,true),timeout);
   child.on('error',error=>done(error));
-  child.stdout.on('data',data=>{stdout+=data;if(stdout.length>1<<20){child.kill('SIGKILL');done(Error('控制查询响应过大'))}});
-  child.stderr.on('data',data=>{stderr+=data;if(stderr.length>1<<20){child.kill('SIGKILL');done(Error('控制查询错误输出过大'))}});
+  child.stdout.on('data',data=>{if(settled)return;stdout+=data;if(stdout.length>1<<20)done(Error('控制查询响应过大'),undefined,true)});
+  child.stderr.on('data',data=>{if(settled)return;stderr+=data;if(stderr.length>1<<20)done(Error('控制查询错误输出过大'),undefined,true)});
   child.on('close',(code,signal)=>code===0?done(null,{stdout,stderr}):done(Object.assign(Error(stderr.trim()||`控制查询退出：${signal||code}`),{code})));
  });
 }
