@@ -92,17 +92,7 @@ func (s *Store) AuthenticateBridge(ctx context.Context, value string) (Bridge, e
 
 func (s *Store) RevokeBridge(ctx context.Context, owner, id string) error {
 	result, err := s.db.ExecContext(ctx, `DELETE FROM identity_go_bridges WHERE id=? AND account_id=?`, id, owner)
-	if err != nil {
-		return err
-	}
-	n, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if n != 1 {
-		return fault.New(404, "not_found", "连接不存在")
-	}
-	return nil
+	return sqlite.RequireOne(result, err, fault.New(404, "not_found", "连接不存在"))
 }
 
 var bridgeScope = regexp.MustCompile(`^b-([0-9a-f]{16})-([a-z][a-z0-9-]{0,79})$`)

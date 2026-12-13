@@ -124,15 +124,8 @@ func (s *Store) redeemInvitation(ctx context.Context, body AccountRegistration, 
 			}
 		}
 		changed, err := tx.ExecContext(ctx, "UPDATE registration_invite_codes SET used_count=used_count+1,revision=revision+1,updated_at=? WHERE id=? AND revision=? AND used_count<max_uses", identityStamp(now), invite.ID, invite.Revision)
-		if err != nil {
+		if err := sqlite.RequireOne(changed, err, fault.New(409, "registration_invite_unavailable", "邀请码不可用")); err != nil {
 			return err
-		}
-		countChanged, err := changed.RowsAffected()
-		if err != nil {
-			return err
-		}
-		if countChanged != 1 {
-			return fault.New(409, "registration_invite_unavailable", "邀请码不可用")
 		}
 		if _, err := tx.ExecContext(ctx, "INSERT INTO registration_redemptions(id,invite_id,user_id,created_at) VALUES(?,?,?,?)", redemptionID, invite.ID, id, identityStamp(now)); err != nil {
 			return err

@@ -266,15 +266,8 @@ func (i Invitations) Change(ctx context.Context, session Session, id string, cha
 		}
 		args = append(args, id, change.Expected)
 		changed, err := tx.ExecContext(ctx, "UPDATE registration_invite_codes SET "+strings.Join(fields, ",")+" WHERE id=? AND revision=?", args...)
-		if err != nil {
+		if err := sqlite.RequireOne(changed, err, fault.New(409, "revision_conflict", "邀请码已变更")); err != nil {
 			return err
-		}
-		count, err := changed.RowsAffected()
-		if err != nil {
-			return err
-		}
-		if count != 1 {
-			return fault.New(409, "revision_conflict", "邀请码已变更")
 		}
 		if err := writeSecurityAudit(ctx, tx, auditSubjects{Actor: &session.AccountID}, "registration_invite."+change.Action, "success", ip, map[string]string{"invite_id": id}, now); err != nil {
 			return err

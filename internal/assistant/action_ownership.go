@@ -95,15 +95,8 @@ func (r Records) ClaimApprovedAction(ctx context.Context, conversation, id, boot
 			return err
 		}
 		result, err := tx.ExecContext(ctx, "UPDATE amadeus_actions SET status='running',updated_at=? WHERE id=? AND conversation_id=? AND owner_user_id=? AND user_id=? AND status='approved' AND arguments_sha256=?", r.store.timestamp(), id, conversation, r.owner, r.user, prepared.Digest)
-		if err != nil {
+		if err := sqlite.RequireOne(result, err, fault.New(409, "approval_conflict", "操作已经开始")); err != nil {
 			return err
-		}
-		count, err := result.RowsAffected()
-		if err != nil {
-			return err
-		}
-		if count != 1 {
-			return fault.New(409, "approval_conflict", "操作已经开始")
 		}
 		if _, err = tx.ExecContext(ctx, "INSERT INTO amadeus_go_action_ownership VALUES(?,?,?,?,?,?,NULL)", id, r.owner, r.user, leaseDigest(owned.token), boot, r.store.timestamp()); err != nil {
 			return err

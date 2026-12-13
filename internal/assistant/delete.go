@@ -76,17 +76,7 @@ func (r Records) Delete(ctx context.Context, id string, expected *int64) error {
 			return err
 		}
 		result, err := tx.ExecContext(ctx, "DELETE FROM amadeus_conversations WHERE id=? AND owner_user_id=? AND user_id=? AND revision=?", id, r.owner, r.user, *expected)
-		if err != nil {
-			return err
-		}
-		n, err := result.RowsAffected()
-		if err != nil {
-			return err
-		}
-		if n != 1 {
-			return fault.New(409, "revision_conflict", "对话版本已改变")
-		}
-		return nil
+		return sqlite.RequireOne(result, err, fault.New(409, "revision_conflict", "对话版本已改变"))
 	})
 	if err != nil {
 		return err

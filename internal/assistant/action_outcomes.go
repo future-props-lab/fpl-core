@@ -165,17 +165,7 @@ func (s *Store) inspectActionOutcome(ctx context.Context, q query, receipt actio
 }
 func actionOutcomeWriteOne(ctx context.Context, tx *sql.Tx, statement string, args ...any) error {
 	result, err := tx.ExecContext(ctx, statement, args...)
-	if err != nil {
-		return err
-	}
-	count, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if count != 1 {
-		return fault.New(503, "operation_unconfirmed", "动作结果或执行归属写入未确认")
-	}
-	return nil
+	return sqlite.RequireOne(result, err, fault.New(503, "operation_unconfirmed", "动作结果或执行归属写入未确认"))
 }
 func (s *Store) applyActionOutcome(ctx context.Context, receipt actionOutcomeReceipt) (out json.RawMessage, err error) {
 	err = sqlite.Transaction(ctx, s.db, func(tx *sql.Tx) error {

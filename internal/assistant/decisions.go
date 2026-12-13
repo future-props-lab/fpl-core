@@ -148,15 +148,8 @@ func (r Records) Decide(ctx context.Context, conversation, id string, body json.
 			status = "approved"
 		}
 		changed, err := tx.ExecContext(ctx, "UPDATE amadeus_actions SET status=?,updated_at=? WHERE id=? AND conversation_id=? AND owner_user_id=? AND user_id=? AND status='pending' AND arguments_sha256=?", status, r.store.timestamp(), id, conversation, r.owner, r.user, b.ArgumentsSHA256)
-		if err != nil {
+		if err := sqlite.RequireOne(changed, err, fault.New(409, "approval_conflict", "操作已变更或已处理")); err != nil {
 			return err
-		}
-		n, err := changed.RowsAffected()
-		if err != nil {
-			return err
-		}
-		if n != 1 {
-			return fault.New(409, "approval_conflict", "操作已变更或已处理")
 		}
 		out, err = r.action(ctx, tx, conversation, id)
 		return err
@@ -200,15 +193,8 @@ func (r Records) Answer(ctx context.Context, conversation, id string, body json.
 			return err
 		}
 		changed, err := tx.ExecContext(ctx, "UPDATE amadeus_questions SET status='answered',answer_json=?,updated_at=? WHERE id=? AND conversation_id=? AND owner_user_id=? AND user_id=? AND status='pending'", string(value), r.store.timestamp(), id, conversation, r.owner, r.user)
-		if err != nil {
+		if err := sqlite.RequireOne(changed, err, fault.New(409, "question_conflict", "提问已经回答")); err != nil {
 			return err
-		}
-		n, err := changed.RowsAffected()
-		if err != nil {
-			return err
-		}
-		if n != 1 {
-			return fault.New(409, "question_conflict", "提问已经回答")
 		}
 		out, err = r.question(ctx, tx, conversation, id)
 		if err != nil {

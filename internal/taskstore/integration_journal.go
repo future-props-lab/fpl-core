@@ -6,9 +6,11 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+
 	"io"
 
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 	"github.com/google/uuid"
 )
 
@@ -116,15 +118,5 @@ func writeIntegrationAttempt(ctx context.Context, tx *sql.Tx, id string, journal
 		return fault.New(422, "integration_report_too_large", "集成回执超过限制")
 	}
 	result, err := tx.ExecContext(ctx, "UPDATE configs SET revision=revision+1,value=? WHERE id=? AND revision=?", string(raw), key, revision)
-	if err != nil {
-		return err
-	}
-	count, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if count != 1 {
-		return fault.New(409, "revision_conflict", "集成账本已更新")
-	}
-	return nil
+	return sqlite.RequireOne(result, err, fault.New(409, "revision_conflict", "集成账本已更新"))
 }

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
-	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
 func validRevision(v *int64) bool { return v != nil && *v >= 0 && *v < 1<<63-1 }
@@ -127,15 +127,8 @@ func (r Records) Pin(ctx context.Context, id, messageID string, pinned bool) (ou
 			return fault.New(409, "legacy_readonly", "旧内核对话只读")
 		}
 		result, err := tx.ExecContext(ctx, "UPDATE amadeus_messages SET pinned=? WHERE id=? AND conversation_id=? AND owner_user_id=? AND role IN ('user','assistant')", pinned, messageID, id, r.owner)
-		if err != nil {
+		if err := sqlite.RequireOne(result, err, fault.New(404, "not_found", "找不到可操作的已保存消息")); err != nil {
 			return err
-		}
-		n, err := result.RowsAffected()
-		if err != nil {
-			return err
-		}
-		if n != 1 {
-			return fault.New(404, "not_found", "找不到可操作的已保存消息")
 		}
 		detail, err := r.detail(ctx, tx, id)
 		if err != nil {

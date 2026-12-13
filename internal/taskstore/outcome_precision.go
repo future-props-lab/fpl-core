@@ -8,6 +8,7 @@ import (
 	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 const outcomePrecisionCode = "outcome_precision_review"
@@ -117,15 +118,5 @@ func (s *Store) markOutcomePrecisionReview(ctx context.Context, tx *sql.Tx, task
 
 func outcomeWriteOne(ctx context.Context, tx *sql.Tx, statement string, args ...any) error {
 	result, err := tx.ExecContext(ctx, statement, args...)
-	if err != nil {
-		return err
-	}
-	count, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if count != 1 {
-		return fault.New(503, "operation_unconfirmed", "结果状态或事件未确认")
-	}
-	return nil
+	return sqlite.RequireOne(result, err, fault.New(503, "operation_unconfirmed", "结果状态或事件未确认"))
 }

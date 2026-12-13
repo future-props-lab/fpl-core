@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/future-props-lab/fpl-core/packages/go/apphost/internal/dbwrite"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
@@ -116,7 +115,7 @@ func StoreSessionResult(ctx context.Context, tx *sql.Tx, scope Scope, raw []byte
 	digest := resultDigest(raw)
 	saved, err := tx.ExecContext(ctx, `INSERT INTO temp.fpl_session_operation_results(owner,kind,resource,request,fingerprint,digest,body) VALUES(?,?,?,?,?,?,?)
  ON CONFLICT(owner,kind,resource,request) DO UPDATE SET fingerprint=excluded.fingerprint,digest=excluded.digest,body=excluded.body`, scope.Owner, scope.Kind, scope.Resource, scope.Request, scope.Fingerprint, digest, stored)
-	if err := dbwrite.RequireOne(saved, err, fault.New(503, "operation_result_unconfirmed", "未能保存本次操作回执")); err != nil {
+	if err := sqlite.RequireOne(saved, err, fault.New(503, "operation_result_unconfirmed", "未能保存本次操作回执")); err != nil {
 		return nil, err
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM temp.fpl_session_operation_results WHERE seq IN
@@ -151,7 +150,7 @@ func trimSessionBytes(ctx context.Context, tx *sql.Tx, limit int64) error {
 			return nil
 		}
 		evicted, err := tx.ExecContext(ctx, "DELETE FROM temp.fpl_session_operation_results WHERE seq=(SELECT min(seq) FROM temp.fpl_session_operation_results)")
-		if err := dbwrite.RequireOne(evicted, err, fmt.Errorf("session result eviction made no progress")); err != nil {
+		if err := sqlite.RequireOne(evicted, err, fmt.Errorf("session result eviction made no progress")); err != nil {
 			return err
 		}
 	}

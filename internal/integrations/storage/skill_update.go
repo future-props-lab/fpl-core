@@ -43,15 +43,8 @@ func (s *Store) updateSkill(ctx context.Context, change integrations.Change) (ma
 		query += " WHERE owner_user_id=? AND id=? AND revision=?"
 		args = append(args, "local-owner", change.ID, change.Expected)
 		result, err := tx.ExecContext(ctx, query, args...)
-		if err != nil {
+		if err := sqlite.RequireOne(result, err, fault.New(409, "revision_conflict", "Skill 配置已更新")); err != nil {
 			return err
-		}
-		n, err := result.RowsAffected()
-		if err != nil {
-			return err
-		}
-		if n != 1 {
-			return fault.New(409, "revision_conflict", "Skill 配置已更新")
 		}
 		out, err = readRecord(ctx, tx, "skills", change.ID)
 		return err

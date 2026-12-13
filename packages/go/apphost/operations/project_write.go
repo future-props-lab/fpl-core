@@ -4,8 +4,8 @@ import (
 	"context"
 	"database/sql"
 
-	"github.com/future-props-lab/fpl-core/packages/go/apphost/internal/dbwrite"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 // AuthorizedReplay rechecks access after a possibly blocking receipt read.
@@ -30,11 +30,11 @@ func AuthorizedReplay[T any](ctx context.Context, scope Scope, refresh func(cont
 
 // RequireProjectInsert checks each row of a project and its initial content.
 func RequireProjectInsert(result sql.Result, err error) error {
-	return dbwrite.RequireOne(result, err, fault.New(503, "project_create_unconfirmed", "项目及初始内容未能完整写入"))
+	return sqlite.RequireOne(result, err, fault.New(503, "project_create_unconfirmed", "项目及初始内容未能完整写入"))
 }
 
 // RequireProjectUpdate guards a revision-conditional update before publishing
 // the new revision. Callers still own the initial read and conflict snapshot.
 func RequireProjectUpdate(result sql.Result, err error) error {
-	return dbwrite.RequireOne(result, err, fault.New(409, "revision_conflict", "项目未能更新，请重新读取当前版本"))
+	return sqlite.RequireOne(result, err, fault.New(409, "revision_conflict", "项目未能更新，请重新读取当前版本"))
 }

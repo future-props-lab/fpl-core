@@ -15,7 +15,6 @@ import (
 
 	coreoriginals "github.com/future-props-lab/fpl-core/maintenance/originals"
 	"github.com/future-props-lab/fpl-core/packages/go/apphost/assets"
-	"github.com/future-props-lab/fpl-core/packages/go/apphost/internal/dbwrite"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
@@ -146,7 +145,7 @@ func (s SourceOriginalBindings) LookupSourceOriginal(ctx context.Context, owner,
 
 func sourceOriginalWriteOne(ctx context.Context, tx *sql.Tx, statement string, args ...any) error {
 	result, err := tx.ExecContext(ctx, statement, args...)
-	return dbwrite.RequireOne(result, err, sourceOriginalConflict())
+	return sqlite.RequireOne(result, err, sourceOriginalConflict())
 }
 
 // ImportSourceOriginals is an explicit offline operation. DTOs/hashes authorize

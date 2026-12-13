@@ -10,8 +10,8 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/future-props-lab/fpl-core/packages/go/apphost/assets"
 	"github.com/future-props-lab/fpl-core/internal/lockset"
+	"github.com/future-props-lab/fpl-core/packages/go/apphost/assets"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/lifecycle"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
@@ -175,17 +175,7 @@ func (s *Store) Close() error {
 }
 func writeOne(ctx context.Context, tx *sql.Tx, q string, args ...any) error {
 	r, err := tx.ExecContext(ctx, q, args...)
-	if err != nil {
-		return err
-	}
-	n, err := r.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if n != 1 {
-		return fmt.Errorf("custody写入未确认，原证据保留")
-	}
-	return nil
+	return sqlite.RequireOne(r, err, fmt.Errorf("custody写入未确认，原证据保留"))
 }
 
 // A failed COMMIT fences this open writer: its connection may still expose an

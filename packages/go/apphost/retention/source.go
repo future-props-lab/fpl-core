@@ -246,7 +246,7 @@ func (s *Source) Record(ctx context.Context, tx *sql.Tx, p Prepared, revision in
 		return fault.New(409, "retention_outcome_conflict", "引用修改结果已经确定")
 	}
 	r, err := tx.ExecContext(ctx, "UPDATE "+s.table+" SET state='commit',resource_revision=?,deleted=?,updated_at=? WHERE owner_user_id=? AND request_id=? AND change_sha256=? AND state='prepared'", revision, deleted, stamp(), p.Owner, p.RequestID, p.Digest)
-	return dbwrite.RequireOne(r, err, fault.New(409, "retention_outcome_conflict", "引用修改结果已经确定"))
+	return sqlite.RequireOne(r, err, fault.New(409, "retention_outcome_conflict", "引用修改结果已经确定"))
 }
 
 // AbortAfterRollback may be called only after a confirmed source rollback, never after a CommitError.

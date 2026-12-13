@@ -509,15 +509,8 @@ func (s *Store) SettleVideoArchive(ctx context.Context, owner string, key Archiv
 
 func videoArchiveWrite(ctx context.Context, tx *sql.Tx, query string, args ...any) (sql.Result, error) {
 	result, err := tx.ExecContext(ctx, query, args...)
-	if err != nil {
+	if err := sqlite.RequireOne(result, err, archiveConflict("archive_write_unconfirmed")); err != nil {
 		return nil, err
-	}
-	n, err := result.RowsAffected()
-	if err != nil {
-		return nil, err
-	}
-	if n != 1 {
-		return nil, archiveConflict("archive_write_unconfirmed")
 	}
 	return result, nil
 }

@@ -74,17 +74,7 @@ func (s *Store) deleteSkill(ctx context.Context, id string, expected int64) erro
 			return fault.New(409, "skill_identity_reused", "Skill 身份已改变")
 		}
 		result, err := tx.ExecContext(ctx, `DELETE FROM integration_skills WHERE owner_user_id=? AND id=? AND revision=?`, "local-owner", id, expected)
-		if err != nil {
-			return err
-		}
-		n, err := result.RowsAffected()
-		if err != nil {
-			return err
-		}
-		if n != 1 {
-			return fault.New(409, "revision_conflict", "Skill 已更新")
-		}
-		return nil
+		return sqlite.RequireOne(result, err, fault.New(409, "revision_conflict", "Skill 已更新"))
 	})
 	if err != nil {
 		return err

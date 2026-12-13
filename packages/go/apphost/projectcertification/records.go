@@ -7,9 +7,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+
 	"time"
 
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
 // Schema is appended under a new migration ID by each owning workshop. Historical
@@ -70,15 +72,5 @@ func Record(ctx context.Context, tx *sql.Tx, c Command, before bool, result Resu
 	}
 	session := sha256.Sum256([]byte(c.SessionID))
 	written, err := tx.ExecContext(ctx, `INSERT INTO project_certification_events(owner_user_id,request_id,fingerprint,actor_account_id,actor_session_digest,kind,project_id,event_type,before_official,after_official,expected_revision,result_revision,created_at) VALUES(?,?,?,?,?,?,?,'project.certification.updated',?,?,?,?,?)`, c.OwnerID, c.RequestID, fingerprint(c), c.ActorID, hex.EncodeToString(session[:]), c.Kind, c.ProjectID, before, result.IsOfficial, c.ExpectedRevision, result.Revision, at.UTC().Format(time.RFC3339Nano))
-	if err != nil {
-		return err
-	}
-	count, err := written.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if count != 1 {
-		return fault.New(503, "project_certification_audit_failed", "认证审计未能保存，项目修改已回滚")
-	}
-	return nil
+	return sqlite.RequireOne(written, err, fault.New(503, "project_certification_audit_failed", "认证审计未能保存，项目修改已回滚"))
 }

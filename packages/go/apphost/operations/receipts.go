@@ -12,7 +12,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/future-props-lab/fpl-core/packages/go/apphost/internal/dbwrite"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
@@ -138,7 +137,7 @@ func Reserve(ctx context.Context, db *sql.DB, scope Scope) error {
 			return err
 		}
 		inserted, err := tx.ExecContext(ctx, "INSERT INTO project_operation_receipts(owner_user_id,resource_kind,resource_id,request_id,fingerprint,result,created_at) VALUES(?,?,?,?,?,?,?)", scope.Owner, scope.Kind, scope.Resource, scope.Request, scope.Fingerprint, pending, stamp())
-		return dbwrite.RequireOne(inserted, err, fault.New(503, "operation_reservation_failed", "未能保留操作编号，请重试"))
+		return sqlite.RequireOne(inserted, err, fault.New(503, "operation_reservation_failed", "未能保留操作编号，请重试"))
 	})
 }
 
@@ -188,7 +187,7 @@ func Record(ctx context.Context, tx *sql.Tx, scope Scope, result any) error {
 		return err
 	}
 	update, err := tx.ExecContext(ctx, "UPDATE project_operation_receipts SET result=? WHERE owner_user_id=? AND resource_kind=? AND resource_id=? AND request_id=? AND fingerprint=?", string(stored), scope.Owner, scope.Kind, scope.Resource, scope.Request, scope.Fingerprint)
-	return dbwrite.RequireOne(update, err, conflict())
+	return sqlite.RequireOne(update, err, conflict())
 }
 
 // EraseResource removes local cached results as part of the provider's explicit
@@ -247,5 +246,5 @@ func RecordErased(ctx context.Context, tx *sql.Tx, scope Scope) error {
 		return fault.New(409, "operation_already_completed", "操作已经完成，请读取原回执")
 	}
 	update, err := tx.ExecContext(ctx, "UPDATE project_operation_receipts SET result=? WHERE owner_user_id=? AND resource_kind=? AND resource_id=? AND request_id=? AND fingerprint=?", erased, scope.Owner, scope.Kind, scope.Resource, scope.Request, scope.Fingerprint)
-	return dbwrite.RequireOne(update, err, conflict())
+	return sqlite.RequireOne(update, err, conflict())
 }

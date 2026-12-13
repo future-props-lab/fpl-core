@@ -66,15 +66,8 @@ func (s *Store) RemoveVisualCardFile(ctx context.Context, owner, id string, expe
 			return e
 		}
 		result, e := tx.ExecContext(ctx, "DELETE FROM visual_assets WHERE owner_user_id=? AND id=? AND revision=?", owner, id, expected)
-		if e != nil {
+		if e := sqlite.RequireOne(result, e, fault.New(409, "visual_card_cleanup_changed", "文件清理结果尚未确认")); e != nil {
 			return e
-		}
-		n, e := result.RowsAffected()
-		if e != nil {
-			return e
-		}
-		if n != 1 {
-			return fault.New(409, "visual_card_cleanup_changed", "文件清理结果尚未确认")
 		}
 		out.Status = "deleted"
 		out.Reason = ""
