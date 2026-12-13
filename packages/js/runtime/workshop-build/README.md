@@ -12,10 +12,19 @@
 
 ## 构建
 
-工坊的 `scripts/build-web.mjs` 从 `.runtime/core-source/packages/js/runtime/workshop-build/build-web.mjs` 具名导入 `buildWorkshopWeb`，调用 `await buildWorkshopWeb(root, { local })`。入口支持无 Git 元数据的 Core 源码归档。调用方须预先选择源码并准备对应依赖，构建不会自动选源、安装或下载依赖。
+工坊的 `scripts/build-web.mjs` 从 `.runtime/core-source/packages/js/runtime/workshop-build/build-web.mjs` 具名导入 `buildWorkshopWeb`，由宿主声明本机品牌要求：
+
+```js
+await buildWorkshopWeb(root, {
+  local,
+  brand: { mark: "my-workshop-mark.png", requiredFiles: ["my-workshop-cutout.png"] },
+});
+```
+
+`mark` 是品牌目录内的标识路径，`requiredFiles` 是宿主需要的额外文件，可省略。两者仅接受目录内的相对路径。公共机制不读取工坊包名、不列举业务应用，也不决定哪种编辑器需要剪影。入口支持任意名称的工坊目录和无 Git 元数据的 Core 源码归档。调用方须预先选择源码并准备对应依赖，构建不会自动选源、安装或下载依赖。
 
 - `pnpm build` 使用工坊的 TypeScript、Vite 和应用配置。Vite 负责清空并生成 `.runtime/web`。工坊图标取自 `src/icon.svg`，产物为 `app-icon.svg`。Core 的 `web/public/providers` 同步到 `providers` 和 `core-assets/providers`。
-- `pnpm build:local` 额外使用工坊和 Core 各自的 `.runtime/assets/brand`。仅在此模式下复制到 `brand` 和 `core-assets/brand`。缺少必要加载素材时，构建在 Vite 清空旧产物前停止。
+- `pnpm build:local` 额外使用工坊和 Core 各自的 `.runtime/assets/brand`。仅在此模式下检查宿主声明、Amadeus 模型和两张海报、共享加载素材，再复制到 `brand` 和 `core-assets/brand`。缺少声明、资源不可读或声明路径越界时，在编译或 Vite 清空旧产物前停止。公共构建不检查该声明，也不复制私人品牌。
 
 ## 离线生成 DSH 工具
 

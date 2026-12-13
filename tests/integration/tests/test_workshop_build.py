@@ -177,7 +177,7 @@ fs.writeFileSync('../.runtime/web/index.html', process.env.DSH_FPL_INCLUDE_LOCAL
         script = self.root / "build.mjs"
         write(script, f"""
 import {{ buildWorkshopWeb }} from './.runtime/core-source/{TOOLS}/build-web.mjs';
-await buildWorkshopWeb(import.meta.dirname, {{local:process.argv.includes('--local')}});
+await buildWorkshopWeb(import.meta.dirname, {{local:process.argv.includes('--local'), brand:{{mark:'mark'}}}});
 """)
 
         def build(*args):
@@ -188,7 +188,7 @@ await buildWorkshopWeb(import.meta.dirname, {{local:process.argv.includes('--loc
 
         output = self.root / ".runtime/web"
         write(output / "index.html", "previous")
-        self.assertIn("缺少原版加载素材", build("--local").stderr)
+        self.assertIn("本机品牌资源缺失或不可读", build("--local").stderr)
         self.assertEqual((output / "index.html").read_text(), "previous")
         for name in ("divergence-meter.webp", "dr-pepper.webp", "flip-phone.webp",
                      "gel-banana.webp", "kurisu-run.png", "kurisu-run.webm",
@@ -196,6 +196,8 @@ await buildWorkshopWeb(import.meta.dirname, {{local:process.argv.includes('--loc
                      "phonewave.webp", "pocket-watch.webp", "time-machine.webp"):
             write(self.root / ".runtime/assets/brand/loading" / name, "fixture")
         write(self.root / ".runtime/assets/brand/mark", "app")
+        for name in ("amadeus.fpllive2d", "amadeus-poster.png", "amadeus-stage-poster.png"):
+            write(self.root / ".runtime/assets/brand/amadeus" / name, "avatar fixture")
         write(self.core / ".runtime/assets/brand/mark", "core")
         build("--local").check_returncode()
         self.assertEqual((output / "index.html").read_text(), "1")

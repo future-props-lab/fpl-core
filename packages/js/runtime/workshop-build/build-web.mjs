@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { access, cp, readFile, stat } from "node:fs/promises";
+import { access, cp, stat } from "node:fs/promises";
 import { constants } from "node:fs";
-import { join, resolve } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 
 // The selected provider can be a Git checkout or an unpacked source archive.
 const core = resolve(import.meta.dirname, "../../../..");
@@ -37,30 +37,24 @@ export async function assertBrandFiles(brand, names) {
   }
 }
 
-export async function assertWorkshopLocalBrand(root, { coreRoot = core } = {}) {
-  const manifest = resolve(root, "package.json");
-  let application;
-  try {
-    const { name } = JSON.parse(await readFile(manifest, "utf8"));
-    const applications = [
-      "visual-workshop", "thought-workshop", "audio-annotation",
-      "video-editor", "galgame-workshop", "presentation-workshop",
-    ];
-    application = applications.find((id) => name === `@dsh-plugin-fpl/dsh-${id}`);
-    if (!application) throw new Error("非正式工坊包名");
-  } catch (cause) {
-    throw new Error(`无法从工坊清单识别正式应用：${manifest}。请核对 package.json.name。`, { cause });
+export async function assertWorkshopLocalBrand(root, { coreRoot = core, brand } = {}) {
+  if (!brand || typeof brand.mark !== "string" || !Array.isArray(brand.requiredFiles ?? [])) {
+    throw new Error("本机品牌构建需要宿主声明 brand.mark 与可选 requiredFiles。");
+  }
+  const declared = [brand.mark, ...(brand.requiredFiles ?? [])];
+  for (const name of declared) {
+    if (typeof name !== "string" || isAbsolute(name) || name.includes("\\") ||
+        name.split("/").some((part) => !part || part === "." || part === "..")) {
+      throw new Error("本机品牌声明必须是品牌目录内的相对文件路径。");
+    }
   }
   const names = [
-    `${application}-mark.png`,
+    ...declared,
     "amadeus/amadeus.fpllive2d",
     "amadeus/amadeus-poster.png",
     "amadeus/amadeus-stage-poster.png",
     ...loadingFiles.map((name) => `loading/${name}`),
   ];
-  if (["visual-workshop", "galgame-workshop"].includes(application)) {
-    names.push(`${application}-mark-cutout.png`);
-  }
   await assertBrandFiles(resolve(root, ".runtime/assets/brand"), names);
   const coreBrand = resolve(coreRoot, ".runtime/assets/brand");
   try {
@@ -71,19 +65,19 @@ export async function assertWorkshopLocalBrand(root, { coreRoot = core } = {}) {
   }
 }
 
-export async function buildWorkshopWeb(root, { local = false } = {}) {
+export async function buildWorkshopWeb(root, { local = false, brand } = {}) {
   const web = resolve(root, "web");
   const output = resolve(root, ".runtime/web");
   const icon = resolve(root, "src/icon.svg");
   const providers = join(core, "web/public/providers");
-  const brand = resolve(root, ".runtime/assets/brand");
+  const brandDirectory = resolve(root, ".runtime/assets/brand");
   const coreBrand = join(core, ".runtime/assets/brand");
 
   // Check mandatory inputs before Vite clears the previous output.
   await access(icon);
   await access(providers);
   if (local) {
-    await assertWorkshopLocalBrand(root);
+    await assertWorkshopLocalBrand(root, { brand });
   }
 
   const options = { cwd: web, stdio: "inherit" };
@@ -102,7 +96,7 @@ export async function buildWorkshopWeb(root, { local = false } = {}) {
   );
 
   if (local) {
-    await cp(brand, join(output, "brand"), { recursive: true });
+    await cp(brandDirectory, join(output, "brand"), { recursive: true });
     await cp(coreBrand, join(output, "core-assets/brand"), { recursive: true });
   }
   for (const path of ["providers", "core-assets/providers"]) {
