@@ -18,6 +18,12 @@ import { EditorSessionProvider, editorSessionScope } from "@fpl/editor-session";
 
 已有 Core UI 的应用配套使用 `@fpl/core-ui/files` 和 `@fpl/core-ui/lifecycle`。同一组件树内请使用同一组入口，确保选择器和 Provider 共享保存注册表。Core 开发与联合构建从 `designSources` 解析这两个设计包，独立包则将编辑会话保留为外部依赖。
 
+## 选择器的关闭回调
+
+`SharedFileBrowser` 的 `close` 是可选宿主回调。选择器顶栏和底部取消按钮仅在提供该回调时显示，并请求宿主关闭当前选择器；不调用浏览器全局 `window.close`，不接管应用或桌面窗口的生命周期。`picker: false` 的文件管理页不显示选择器关闭按钮。
+
+`ProductFilePicker` 已由包装层提供关闭弹窗的回调，调用方无需新增 `close` 参数。显式关闭弹窗会卸载其浏览会话并取消本次在途读取或导入的 signal；不代表服务端已提交的操作已回滚。父编辑会话的关闭保护继续由编辑会话注册表负责，不能把选择器取消和关闭整个编辑会话混为一谈。实际包消费回归见 `web/e2e/file-picker-package.spec.ts`。
+
 ## 项目文件
 
 `createFileBrowserAdapter` 默认用宿主传入的 `request` 读取 `GET /v1/app/file-projects`。有独立目录的宿主仍可提供 `projects(signal)`。项目素材的来源由各工坊选择。

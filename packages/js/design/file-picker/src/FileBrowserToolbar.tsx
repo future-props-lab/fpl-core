@@ -26,6 +26,7 @@ type Props = {
   adapter: FileBrowserAdapter;
   picker?: boolean;
   compact?: boolean;
+  close?: () => void;
   data: FileBrowserPage;
   openFolder: (item?: FileBrowserItem) => void;
   location: FileBrowserLocation;
@@ -64,6 +65,7 @@ export function FileBrowserToolbar({
   adapter,
   picker,
   compact,
+  close,
   data,
   openFolder,
   location,

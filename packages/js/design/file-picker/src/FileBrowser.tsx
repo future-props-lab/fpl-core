@@ -301,6 +301,7 @@ function FileBrowserSession({
         adapter,
         picker,
         compact,
+        close,
         data,
         openFolder,
         location,
