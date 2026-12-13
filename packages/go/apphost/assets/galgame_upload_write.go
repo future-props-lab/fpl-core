@@ -231,7 +231,7 @@ func (s *Store) UploadGalgame(ctx context.Context, input GalgameUploadRequest) (
 			return err
 		}
 		for _, a := range assets {
-			if _, err := tx.ExecContext(ctx, "INSERT INTO visual_assets(id,owner_user_id,galgame_project_id,original_filename,display_name,storage_key,storage_version,media_kind,mime_type,byte_size,revision,created_at,updated_at) VALUES(?,?,?,?,?,?,2,?,?,?,0,?,?)", a.ID, owner, project, a.OriginalFilename, a.DisplayName, a.StorageKey, a.Kind, a.MIMEType, a.ByteSize, a.CreatedAt, a.UpdatedAt); err != nil {
+			if err := requireGalgameUploadWrite(tx.ExecContext(ctx, "INSERT INTO visual_assets(id,owner_user_id,galgame_project_id,original_filename,display_name,storage_key,storage_version,media_kind,mime_type,byte_size,revision,created_at,updated_at) VALUES(?,?,?,?,?,?,2,?,?,?,0,?,?)", a.ID, owner, project, a.OriginalFilename, a.DisplayName, a.StorageKey, a.Kind, a.MIMEType, a.ByteSize, a.CreatedAt, a.UpdatedAt)); err != nil {
 				return err
 			}
 		}
@@ -239,8 +239,7 @@ func (s *Store) UploadGalgame(ctx context.Context, input GalgameUploadRequest) (
 		if err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, "INSERT INTO asset_galgame_upload_receipts(owner_user_id,request_id,project_id,fingerprint,result) VALUES(?,?,?,?,?)", owner, request, project, fingerprint, string(body))
-		return err
+		return requireGalgameUploadWrite(tx.ExecContext(ctx, "INSERT INTO asset_galgame_upload_receipts(owner_user_id,request_id,project_id,fingerprint,result) VALUES(?,?,?,?,?)", owner, request, project, fingerprint, string(body)))
 	})
 	if err != nil {
 		rollback(err)

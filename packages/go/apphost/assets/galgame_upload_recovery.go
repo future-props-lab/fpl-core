@@ -22,8 +22,7 @@ func (s *Store) settleGalgameUpload(ctx context.Context, owner, request string) 
 	if _, found, err := galgameReceipt(ctx, s.db, owner, project, request, fingerprint); err != nil {
 		return err
 	} else if found {
-		_, err := s.db.ExecContext(ctx, "DELETE FROM asset_galgame_upload_stages WHERE owner_user_id=? AND request_id=? AND project_id=? AND fingerprint=?", owner, request, project, fingerprint)
-		return err
+		return requireGalgameUploadWrite(s.db.ExecContext(ctx, "DELETE FROM asset_galgame_upload_stages WHERE owner_user_id=? AND request_id=? AND project_id=? AND fingerprint=?", owner, request, project, fingerprint))
 	}
 	if state == "aborted" {
 		return nil
@@ -43,8 +42,7 @@ func (s *Store) settleGalgameUpload(ctx context.Context, owner, request string) 
 			return err
 		}
 	}
-	_, err = s.db.ExecContext(ctx, "UPDATE asset_galgame_upload_stages SET state='aborted',storage_keys='[]' WHERE owner_user_id=? AND request_id=? AND project_id=? AND fingerprint=? AND state='open'", owner, request, project, fingerprint)
-	return err
+	return requireGalgameUploadWrite(s.db.ExecContext(ctx, "UPDATE asset_galgame_upload_stages SET state='aborted',storage_keys='[]' WHERE owner_user_id=? AND request_id=? AND project_id=? AND fingerprint=? AND state='open'", owner, request, project, fingerprint))
 }
 
 // RecoverGalgameUploadsExclusive runs only under the owning application's

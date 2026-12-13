@@ -97,6 +97,10 @@ type galgameUploadStage struct {
 	State string
 }
 
+func requireGalgameUploadWrite(result sql.Result, err error) error {
+	return sqlite.RequireOne(result, err, fault.New(503, "upload_unconfirmed", "素材上传记录未能完整写入"))
+}
+
 func uploadScope(owner, project, request, fingerprint string) error {
 	if !segment(owner) || !referenceID.MatchString(project) || !uploadRequestID.MatchString(request) || !uploadSHA.MatchString(fingerprint) {
 		return fault.New(422, "validation_error", "素材上传范围无效")
@@ -229,8 +233,7 @@ func (s *Store) reserveGalgameUpload(ctx context.Context, owner, project, reques
 		if err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, "INSERT INTO asset_galgame_upload_stages(owner_user_id,request_id,project_id,fingerprint,storage_keys,state) VALUES(?,?,?,?,?,'open')", owner, request, project, fingerprint, string(encoded))
-		return err
+		return requireGalgameUploadWrite(tx.ExecContext(ctx, "INSERT INTO asset_galgame_upload_stages(owner_user_id,request_id,project_id,fingerprint,storage_keys,state) VALUES(?,?,?,?,?,'open')", owner, request, project, fingerprint, string(encoded)))
 	})
 	if err != nil {
 		var uncertain *sqlite.CommitError
