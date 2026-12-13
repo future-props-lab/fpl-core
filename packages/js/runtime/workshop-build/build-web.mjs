@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { access, cp, stat } from "node:fs/promises";
 import { constants } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
+import { assertWorkshopCoreUISnapshot } from "./core-ui-snapshot.mjs";
 
 // The selected provider can be a Git checkout or an unpacked source archive.
 const core = resolve(import.meta.dirname, "../../../..");
@@ -79,6 +80,8 @@ export async function buildWorkshopWeb(root, { local = false, brand } = {}) {
   if (local) {
     await assertWorkshopLocalBrand(root, { brand });
   }
+  const snapshot = await assertWorkshopCoreUISnapshot(root);
+  if (snapshot) console.log(`[workshop-build] @fpl/core-ui file snapshot ${snapshot.sha256} (${snapshot.files} files)`);
 
   const options = { cwd: web, stdio: "inherit" };
   execFileSync(

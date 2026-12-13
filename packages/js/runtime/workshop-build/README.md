@@ -26,6 +26,22 @@ await buildWorkshopWeb(root, {
 - `pnpm build` 使用工坊的 TypeScript、Vite 和应用配置。Vite 负责清空并生成 `.runtime/web`。工坊图标取自 `src/icon.svg`，产物为 `app-icon.svg`。Core 的 `web/public/providers` 同步到 `providers` 和 `core-assets/providers`。
 - `pnpm build:local` 额外使用工坊和 Core 各自的 `.runtime/assets/brand`。仅在此模式下检查宿主声明、Amadeus 模型和两张海报、共享加载素材，再复制到 `brand` 和 `core-assets/brand`。缺少声明、资源不可读或声明路径越界时，在编译或 Vite 清空旧产物前停止。公共构建不检查该声明，也不复制私人品牌。
 
+## 本地文件依赖快照
+
+`file:` 依赖在 pnpm 中是安装时的包快照；Core 源码链接指向当前目录，不代表工坊已安装的 `@fpl/core-ui` 也已更新。仅重建 Core UI 或工坊 Web，可能继续使用旧的共享组件。
+
+共享构建入口在编译、清空旧 Web 产物前，将宿主声明的 `@fpl/core-ui` 本地目录包与实际安装包逐文件核对（`package.json` 与 Core UI 的 `files` 清单），通过时输出输入摘要。缺失、新增、删除或内容不同都会停止并提示刷新；检查只读，不下载、安装或重写锁。它核对已编译包的安装快照，不证明 Core 的 `dist` 已由最新源码生成。注册表和不可变 tarball 依赖不受这项本地源码检查约束。
+
+检查面向 Core UI 当前的字面文件／目录清单，保留普通点文件，排除 npm 不打包的软链接、`.DS_Store`、`.git` 与 `node_modules`；允许清单中的可选文件在两端都缺失。不比较清单外自动附带的 README 或安装器元数据。通配符和越界路径会明确拒绝，不将本工具当作通用 npm 打包文件规则实现。
+
+开发中修改共享 UI 后，先在所选 Core 根目录构建库（本机品牌模式使用 `DSH_FPL_INCLUDE_LOCAL_BRAND=1 pnpm --dir web build`；公共模式使用 `pnpm --dir web build`），再在受影响工坊的 `web` 目录显式刷新：
+
+```sh
+pnpm install --offline --frozen-lockfile --force
+```
+
+然后执行工坊原有的 `node scripts/build-web.mjs --local` 或公共构建入口。刷新重用本机缓存，缺少依赖时失败，不自动联网；不需要每次普通构建都重装。全新环境或需要重新选源时，仍使用已有 `scripts/setup.py` 完整安装入口。共享 Core 的构建与刷新须避免和其他直接构建并发；完整 setup 自带上述目录锁。现有运行中的页面或已经封存的验收夹具不会自动替换为新产物，验收应重新创建隔离夹具。
+
 ## 离线生成 DSH 工具
 
 `native_tools.py` 是标准库实现。每个工坊提交与其 Core 锁逐字节一致的 `scripts/generate-native-tools.py`，在新检出的独立仓库也能执行。更改实现时先提交 Core 并更新各工坊的版本锁，再从 Core 根目录同步已锁定的源码。可用 `--application visual-workshop` 限制同步范围。

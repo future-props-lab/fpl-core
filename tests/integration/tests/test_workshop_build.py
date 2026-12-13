@@ -211,6 +211,58 @@ await buildWorkshopWeb(import.meta.dirname, {{local:process.argv.includes('--loc
         for directory in ("providers", "core-assets/providers"):
             self.assertEqual((output / directory / "example.svg").read_text(), "selected")
 
+    def test_stale_file_snapshot_preserves_previous_build_before_compilation(self):
+        write(self.root / "src/icon.svg", "workshop")
+        write(self.core / "web/public/providers/example.svg", "provider")
+        package = self.core / "packages/js/core-ui"
+        installed = self.root / "web/node_modules/@fpl/core-ui"
+        write(package / "package.json", '{"name":"@fpl/core-ui","files":["dist"]}')
+        write(package / "dist/files.js", "export const revision = 'old';")
+        shutil.copytree(package, installed)
+        write(self.root / "web/package.json",
+              '{"dependencies":{"@fpl/core-ui":"file:../.runtime/core-source/packages/js/core-ui"}}')
+        output = self.root / ".runtime/web/index.html"
+        write(output, "previous")
+        write(package / "dist/files.js", "export const revision = 'new';")
+        script = self.root / "check.mjs"
+        write(script, f"""
+import {{ buildWorkshopWeb }} from './.runtime/core-source/{TOOLS}/build-web.mjs';
+await buildWorkshopWeb(import.meta.dirname);
+""")
+        result = subprocess.run(["node", str(script)], capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("本地文件依赖快照未就绪或已过期", result.stderr)
+        self.assertIn("--offline --frozen-lockfile --force", result.stderr)
+        self.assertEqual(output.read_text(), "previous")
+        # Registry and immutable tarball consumers are independently installed.
+        check = self.root / "snapshot.mjs"
+        write(check, f"""
+import {{ assertWorkshopCoreUISnapshot }} from './.runtime/core-source/{TOOLS}/core-ui-snapshot.mjs';
+console.log(JSON.stringify(await assertWorkshopCoreUISnapshot(import.meta.dirname)));
+""")
+        shutil.rmtree(installed)
+        shutil.copytree(package, installed)
+        result = subprocess.run(["node", str(check)], capture_output=True, text=True, check=True)
+        self.assertIn('"files":2', result.stdout)
+        for directory in (package, installed):
+            write(directory / "dist/unmatched.js", "stale or missing chunk")
+            result = subprocess.run(["node", str(check)], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("dist/unmatched.js", result.stderr)
+            (directory / "dist/unmatched.js").unlink()
+        original = (package / "package.json").read_text()
+        for unsupported in ("dist/*", "../outside", "/absolute"):
+            write(package / "package.json", '{"files":["' + unsupported + '"]}')
+            result = subprocess.run(["node", str(check)], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("包内字面路径", result.stderr)
+        write(package / "package.json", original)
+        for dependency in ("^0.1.0", "file:../core-ui-0.1.0.tgz"):
+            write(self.root / "web/package.json", '{"dependencies":{"@fpl/core-ui":"' + dependency + '"}}')
+            shutil.rmtree(installed, ignore_errors=True)
+            result = subprocess.run(["node", str(check)], capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout.strip(), "undefined")
+
 
 if __name__ == "__main__":
     unittest.main()
