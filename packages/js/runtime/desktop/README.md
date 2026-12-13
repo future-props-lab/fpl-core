@@ -1,0 +1,23 @@
+# 工坊源码运行控制
+
+`workshop-development.mjs` 提供 `runWorkshopDevelopment({workspace, products, startProduct}, argv)`。入口声明自己的工作区、产品目录及启动适配器，公共模块维护私有租约、令牌 HTTP 控制、追加启动、退出与孤儿服务恢复。它不导入调用方工作区的私有脚本，不启动独立 Core 服务。
+
+工作区及 Core 独立联动组合的 `scripts/dev-workshops.mjs` 都采用这个机制。视觉入口继续装配自己的源码快照、编译与保存后切换，其余工坊继续使用 `startNativeSource`。控制器不替换提供方的账号、任务回执或关闭屏障。
+
+```sh
+node scripts/dev-workshops.mjs --all --desktop
+node scripts/dev-workshops.mjs status
+node scripts/dev-workshops.mjs stop
+node scripts/dev-workshops.mjs stop --discard
+node scripts/dev-workshops.mjs stop --force
+```
+
+控制记录位于工作区 `.runtime/hot-dev/controller.json`，仅本机拥有者读取。HTTP 控制同时核对令牌、本机 Host、浏览器 Origin 与跨站来源。无控制器时，状态及停止仍只使用每个提供方的公开 CLI，不能把没有启动器当成服务已停止。
+
+启动回调或追加启动请求尚在途时，`status` 对已知产品返回 `starting: true`；没有返回运行句柄的产品以 `state: "starting"`、`backendRunning: null` 表示结果未确认。此时普通与强制停止均返回 409，列出已知在途产品并保留租约，要求核对后重试；不会保证进程已经停止。新启动请求同样不能绕过正在启动或停止的操作。
+
+正常关闭遭拒绝时保留控制器和原实例，用户保存后可以重试。强制关闭是显式操作，未保存内容可能丢失；多个并发强制请求只执行一轮。强制请求接管后，较早的普通关闭不能再发布停止成功或释放租约。强制失败时，仍在途的普通关闭继续阻止新启动，待实际结果明确后重试；任务的未知远端结果仍需核对。释放租约期间不接纳新的启动或强制扫描；释放失败后可显式重试。释放成功进入关闭终态，即使 HTTP 连接或服务器关闭回调尚未结束，也不再接纳启动或强制扫描。
+
+首次 Ctrl+C 尝试正常关闭，第二次明确升级为强制关闭。启动结果未确认时的 409 规则同样适用，不以操作系统信号绕过提供方身份、保存或任务状态。初始启动失败且清理完成后以非零状态退出。
+
+回归使用独立临时目录、合成工坊回调及 Node 子进程：`node --test tests/workshop-development.test.mjs`。它们不操作现有工坊进程或真实业务数据。

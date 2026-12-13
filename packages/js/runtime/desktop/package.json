@@ -12,7 +12,8 @@
     "./native-source": "./native-source.mjs",
     "./close-window": "./close-window.mjs",
     "./forced-stop": "./forced-stop.mjs",
-    "./local-source": "./local-source.mjs"
+    "./local-source": "./local-source.mjs",
+    "./workshop-development": "./workshop-development.mjs"
   },
   "files": [
     "index.mjs",
@@ -25,7 +26,8 @@
     "native-source.mjs",
     "close-window.mjs",
     "forced-stop.mjs",
-    "local-source.mjs"
+    "local-source.mjs",
+    "workshop-development.mjs"
   ],
   "peerDependencies": {
     "electron": ">=35"
