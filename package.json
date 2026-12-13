@@ -29,12 +29,14 @@
       "types": "./lib/native-tools.d.ts",
       "import": "./lib/native-tools.js"
     },
-    "./dsh-runtime": "./packages/js/runtime/dsh/index.mjs"
+    "./dsh-runtime": "./packages/js/runtime/dsh/index.mjs",
+    "./dsh-runtime/operation-description": "./packages/js/runtime/dsh/operation-description.mjs"
   },
   "files": [
     "lib",
     "packages/js/runtime/dsh/index.mjs",
     "packages/js/runtime/dsh/transport.mjs",
+    "packages/js/runtime/dsh/operation-description.mjs",
     "cordis.patch.yml",
     "README.md",
     "docs/api.md",

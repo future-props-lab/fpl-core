@@ -74,6 +74,18 @@ FPL Core 提供公共模型、智能体、任务与资源能力，本地模型�
 
 DSH 包仍使用 `@dsh-plugin-fpl/dsh-core` 名称，供现有工坊注入 `ctx.dshCore`；它提供应用注册、原生工具、各工坊生命周期和 DSH 文件传输。旧 Core endpoint、配对凭据及统一账号服务配置已退役，不能作为正常运行入口。迁移保全的旧实例数据保持离线，不能当作新账号初始化来源。
 
+## 运行时操作说明
+
+语义一致的连接器可以复用无依赖纯子出口，不加载 DSH 传输或启动服务：
+
+```js
+import { describeOperation } from "@dsh-plugin-fpl/dsh-core/dsh-runtime/operation-description";
+
+const description = describeOperation(selectedOperation, schemas);
+```
+
+独立运行库也提供 `@fpl/dsh-runtime/operation-description`。宿主传入已选定的 OpenAPI 操作对象与本地 schema 字典，函数返回 `{ operation, schemas }`，按既有遍历顺序收集可达引用，缺少的组件保留原引用。函数不修改输入、不读取规范、不查找操作，也不执行权限检查；这些仍由宿主负责。操作说明语义不同的适配器保留自身规则，不以说明生成代替工具执行验收。
+
 ## 使用与开发文档
 
 | 入口 | 内容 |

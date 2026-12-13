@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "type": "module",
   "exports": {
-    ".": "./index.mjs"
+    ".": "./index.mjs",
+    "./operation-description": "./operation-description.mjs"
   },
   "files": [
     "*.mjs"
