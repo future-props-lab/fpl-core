@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./index.mjs",
-    "./operation-description": "./operation-description.mjs"
+    "./operation-description": "./operation-description.mjs",
+    "./application-ready": "./application-ready.mjs"
   },
   "files": [
     "*.mjs"

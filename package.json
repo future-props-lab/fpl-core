@@ -30,13 +30,15 @@
       "import": "./lib/native-tools.js"
     },
     "./dsh-runtime": "./packages/js/runtime/dsh/index.mjs",
-    "./dsh-runtime/operation-description": "./packages/js/runtime/dsh/operation-description.mjs"
+    "./dsh-runtime/operation-description": "./packages/js/runtime/dsh/operation-description.mjs",
+    "./dsh-runtime/application-ready": "./packages/js/runtime/dsh/application-ready.mjs"
   },
   "files": [
     "lib",
     "packages/js/runtime/dsh/index.mjs",
     "packages/js/runtime/dsh/transport.mjs",
     "packages/js/runtime/dsh/operation-description.mjs",
+    "packages/js/runtime/dsh/application-ready.mjs",
     "cordis.patch.yml",
     "README.md",
     "docs/api.md",
