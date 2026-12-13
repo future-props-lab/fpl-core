@@ -1,4 +1,5 @@
-package apphost
+// Package stopcheck evaluates the ledgers selected by a provider before shutdown.
+package stopcheck
 
 import (
 	"context"
@@ -10,10 +11,10 @@ import (
 	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 )
 
-// LedgerCheck is declared by a provider that already owns the database handle.
+// Ledger is declared by a provider that already owns the database handle.
 // Core supplies only the query mechanism, never application-specific tables,
 // terminal state policies, sibling paths or schema discovery.
-type LedgerCheck struct {
+type Ledger struct {
 	DB            *sql.DB
 	Table, Column string
 	Terminal      []string
@@ -21,7 +22,7 @@ type LedgerCheck struct {
 
 var ledgerIdentifier = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
-func LifecycleBlockers(ctx context.Context, checks []LedgerCheck) ([]protocol.LifecycleBlocker, error) {
+func Ledgers(ctx context.Context, checks []Ledger) ([]protocol.LifecycleBlocker, error) {
 	out := []protocol.LifecycleBlocker{}
 	for _, check := range checks {
 		if check.DB == nil || !ledgerIdentifier.MatchString(check.Table) || !ledgerIdentifier.MatchString(check.Column) || len(check.Terminal) == 0 {

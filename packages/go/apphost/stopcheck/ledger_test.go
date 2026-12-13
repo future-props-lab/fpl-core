@@ -1,7 +1,7 @@
-package apphost
+package stopcheck
 
 import (
-	"context"
+	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
@@ -9,20 +9,33 @@ import (
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 )
 
-func TestLifecycleLedgerUsesDeclaredTerminalsAndRejectsMissingOrUnsafeStores(t *testing.T) {
-	ctx := context.Background()
-	root, _ := filepath.EvalSymlinks(t.TempDir())
-	os.Chmod(root, 0700)
+func ledgerDB(t *testing.T) *sql.DB {
+	t.Helper()
+	ctx := t.Context()
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(root, 0700); err != nil {
+		t.Fatal(err)
+	}
 	db, err := sqlite.Create(ctx, filepath.Join(root, "synthetic.sqlite3"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
-	if _, err = db.ExecContext(ctx, "CREATE TABLE owned_receipts(state TEXT);INSERT INTO owned_receipts VALUES('completed'),('unknown'),('unknown'),('succeeded'),(NULL)"); err != nil {
+	t.Cleanup(func() { db.Close() })
+	return db
+}
+
+func TestLifecycleLedgerUsesDeclaredTerminalsAndRejectsMissingOrUnsafeStores(t *testing.T) {
+	ctx := t.Context()
+	db := ledgerDB(t)
+
+	if _, err := db.ExecContext(ctx, "CREATE TABLE owned_receipts(state TEXT);INSERT INTO owned_receipts VALUES('completed'),('unknown'),('unknown'),('succeeded'),(NULL)"); err != nil {
 		t.Fatal(err)
 	}
-	checks := []LedgerCheck{{DB: db, Table: "owned_receipts", Column: "state", Terminal: []string{"completed"}}}
-	items, err := LifecycleBlockers(ctx, checks)
+	checks := []Ledger{{DB: db, Table: "owned_receipts", Column: "state", Terminal: []string{"completed"}}}
+	items, err := Ledgers(ctx, checks)
 	if err != nil || len(items) != 3 {
 		t.Fatal(items, err)
 	}
@@ -39,11 +52,11 @@ func TestLifecycleLedgerUsesDeclaredTerminalsAndRejectsMissingOrUnsafeStores(t *
 		t.Fatal("unknown state or undeclared terminal was ignored", items)
 	}
 	checks[0].Table = "missing"
-	if _, err = LifecycleBlockers(ctx, checks); err == nil {
+	if _, err = Ledgers(ctx, checks); err == nil {
 		t.Fatal("missing ledger treated as empty")
 	}
 	checks[0].Table = "owned_receipts; DROP TABLE owned_receipts"
-	if _, err = LifecycleBlockers(ctx, checks); err == nil {
+	if _, err = Ledgers(ctx, checks); err == nil {
 		t.Fatal("invalid declaration accepted")
 	}
 	var n int
