@@ -76,8 +76,10 @@ export async function startNativeSource({root,product,options}){
    const result=await cli('start');if(!result.ready)throw Error('本应用尚未就绪');backendRunning=true;closed=false;
    if(next.desktop&&(!desktop||desktop.exitCode!==null||desktop.signalCode!==null)){
     const directory=resolve(root,'.runtime/source-development');await mkdir(directory,{recursive:true,mode:0o700});const log=await open(resolve(directory,'desktop.log'),'a',0o600);
-    const env={...process.env,...q.environment,FPL_HOT_DEV_MANAGED:'1',FPL_APPLICATION_LOCAL_URL:url,FPL_APPLICATION_LOCAL_STATE:resolve(q.application_root,'desktop'),FPL_APPLICATION_RUNTIME:runtime};delete env.ELECTRON_RUN_AS_NODE;
-    desktop=spawn(await developmentDesktopExecutable({root,id:product.id,title:product.title}),[resolve(root,'desktop/local-source.mjs')],{cwd:root,env,stdio:['ignore',log.fd,log.fd,'ipc']});await new Promise((ok,fail)=>{desktop.once('spawn',ok);desktop.once('error',fail)});await log.close();
+    try{
+     const env={...process.env,...q.environment,FPL_HOT_DEV_MANAGED:'1',FPL_APPLICATION_LOCAL_URL:url,FPL_APPLICATION_LOCAL_STATE:resolve(q.application_root,'desktop'),FPL_APPLICATION_RUNTIME:runtime};delete env.ELECTRON_RUN_AS_NODE;
+     desktop=spawn(await developmentDesktopExecutable({root,id:product.id,title:product.title}),[resolve(root,'desktop/local-source.mjs')],{cwd:root,env,stdio:['ignore',log.fd,log.fd,'ipc']});await new Promise((ok,fail)=>{desktop.once('spawn',ok);desktop.once('error',fail)});
+    }finally{await log.close()}
    }
    if(next.browser)spawn('open',[url],{stdio:'ignore'}).on('error',()=>{});
   }finally{working=false;}
