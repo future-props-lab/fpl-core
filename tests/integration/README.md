@@ -82,3 +82,10 @@ twp --project "$PWD" --json run --feature current-go-boundaries
 `public-source-history` 只沿四工坊当前私有 `local-source.json` 和已经显式激活的 `published-public-history.json` 验收，不自动迁入、初始化或启停来源 Core。用 `FPL_HISTORY_APPS` 明确限制应用；未运行的应用不算通过。逐个核对原执行器类型、全部消息、运行状态、事件与九份附件完整摘要；实际打开历史界面与文件对话框，PNG在文件预览区完成解码并确认关闭后blob URL回收，旧写入与运行请求被拒绝。剪辑、演示和思绪还显式新建独立对话／附件并正常同根重启；视觉重启由其持有者另行协调并保存独立证据。本场景不调用模型，不恢复旧代理登录，不重放未知任务。
 
 更新提供方与工坊的提交后，运行 `python3 tests/integration/scripts/check_core_pins.py --repos ../`，核对六个 `fpl-core.lock.json` 的版本、包路径与公开依赖。校验读取 Git 提交中的元数据，不改动本地开发链接，也不验证远端是否已经推送。
+
+
+## 仅用原生媒体工具的验收
+
+录音元数据和切分检查可仅显式设置 `FPL_TEST_MEDIA_TOOL_DIRECTORY=/absolute/tools`，该目录必须同时包含可执行的 `ffmpeg` 和 `ffprobe`。非视觉工坊只选择这个变量时，夹具不再要求视觉 Python 引擎，也不读取本机私有启动配置补齐依赖。视觉工坊仍需完整媒体引擎；如果显式选择 Python/脚本，则按完整媒体配置校验。
+
+`six-editor-shutdown` 会创建合成录音任务，不能把其他工坊文本场景所需的环境当作录音工具环境。未配置工具时保留明确 HTTP 错误，准备工具后关联原运行重测。选择完整六端时仍准备视觉媒体引擎，逐端核对即时停服、双窗口独立保存、同文档冲突、解决后重开和单窗口放弃。执行通过不自动完成人工审阅。

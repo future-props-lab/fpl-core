@@ -93,7 +93,13 @@ def browser_engines(workspace, app, env):
         return engine_paths(workspace / "repos" / app / ".runtime/local-source.json")
 
     engines = {}
-    if any(key.startswith("FPL_TEST_MEDIA_") for key in inputs):
+    media_inputs = {key for key in inputs if key.startswith("FPL_TEST_MEDIA_")}
+    if media_inputs == {"FPL_TEST_MEDIA_TOOL_DIRECTORY"} and app != "visual-workshop":
+        # Audio metadata/cropping needs native tools, not the visual Python engine.
+        engines["FPL_MEDIA_ENGINE_TOOL_DIRECTORY"] = engine_path(
+            "FPL_TEST_MEDIA_TOOL_DIRECTORY", inputs["FPL_TEST_MEDIA_TOOL_DIRECTORY"],
+        )
+    elif media_inputs:
         engines.update(visual_media(workspace, inputs))
     names = APP_ENGINES.get(app, ())
     if any("FPL_TEST_" + name in inputs for name in names):

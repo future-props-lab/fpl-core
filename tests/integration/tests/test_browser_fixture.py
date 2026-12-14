@@ -175,6 +175,23 @@ class BrowserFixtureTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, key):
                 pages.browser_engines(self.root, "video-editor", {**self.video, key: value})
 
+    def test_tools_only_audio_does_not_require_visual_python(self):
+        inputs = {"FPL_TEST_MEDIA_TOOL_DIRECTORY": str(self.root)}
+        with patch.object(pages, "engine_paths", side_effect=AssertionError("must not consult launcher")):
+            self.assertEqual(pages.browser_engines(self.root, "audio-annotation", inputs),
+                             {"FPL_MEDIA_ENGINE_TOOL_DIRECTORY": str(self.root)})
+
+    def test_tools_only_selection_still_validates_both_executables(self):
+        (self.root / "ffprobe").chmod(0o600)
+        with self.assertRaisesRegex(ValueError, "FPL_TEST_MEDIA_TOOL_DIRECTORY"):
+            pages.browser_engines(self.root, "audio-annotation",
+                                  {"FPL_TEST_MEDIA_TOOL_DIRECTORY": str(self.root)})
+
+    def test_visual_tools_only_selection_still_requires_media_engine(self):
+        with self.assertRaises(ValueError):
+            pages.browser_engines(self.root, "visual-workshop",
+                                  {"FPL_TEST_MEDIA_TOOL_DIRECTORY": str(self.root)})
+
     def test_fixture_separates_go_build_and_per_app_engine_paths(self):
         env = {
             **self.media, **self.video,

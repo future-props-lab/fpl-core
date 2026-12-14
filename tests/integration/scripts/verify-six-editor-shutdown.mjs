@@ -57,10 +57,10 @@ try {
                 const wav = syntheticWav();
                 const headers = { Origin: f.origin, 'X-CSRF-Token': Object.entries(f.cookies).find(([k]) => k.endsWith('_csrf'))[1] };
                 const uploaded = await ctx.request.post(f.origin + '/v1/files', { headers, multipart: { upload: { name: 'synthetic.wav', mimeType: 'audio/wav', buffer: wav } } });
-                expect(uploaded.ok()).toBe(true);
+                expect(uploaded.ok(), `audio fixture upload: ${uploaded.status()} ${await uploaded.text()}`).toBe(true);
                 const asset = (await uploaded.json()).id;
                 const response = await ctx.request.post(f.origin + '/v1/audio-annotation/projects', { headers, data: { title: '退出验收' + Date.now(), asset_id: asset } });
-                expect(response.ok()).toBe(true);
+                expect(response.ok(), `audio fixture create: ${response.status()} ${await response.text()}`).toBe(true);
                 const project = await response.json();
                 await p.goto(f.origin + '/apps/audio-annotation/projects/' + project.id);
             }
