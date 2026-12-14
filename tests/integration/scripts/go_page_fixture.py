@@ -129,7 +129,7 @@ class Fixture:
         }
         parent = Path(runtime_parent or self.workspace / ".local/embedded-apps")
         parent.mkdir(parents=True, exist_ok=True)
-        self.directory = Path(tempfile.mkdtemp(prefix="go-pages-", dir=parent))
+        self.directory = Path(tempfile.mkdtemp(prefix="go-pages-", dir=parent)).resolve()
         self.processes = []
         self.apps = {}
 

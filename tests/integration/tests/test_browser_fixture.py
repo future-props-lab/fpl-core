@@ -175,6 +175,21 @@ class BrowserFixtureTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, key):
                 pages.browser_engines(self.root, "video-editor", {**self.video, key: value})
 
+    def test_runtime_parent_alias_uses_canonical_directory_for_go_workspace(self):
+        actual = self.root / "runtime-real"
+        actual.mkdir()
+        alias = self.root / "runtime-alias"
+        alias.symlink_to(actual, target_is_directory=True)
+
+        class SyntheticFixture(pages.Fixture):
+            workspace = self.root
+
+        with patch.dict(os.environ, {"FPL_GO": str(self.python)}, clear=True):
+            fixture = SyntheticFixture(["video-editor"], runtime_parent=alias)
+        self.addCleanup(fixture.close)
+        self.assertEqual(fixture.directory.parent, actual)
+        self.assertEqual(fixture.directory, fixture.directory.resolve())
+
     def test_tools_only_audio_does_not_require_visual_python(self):
         inputs = {"FPL_TEST_MEDIA_TOOL_DIRECTORY": str(self.root)}
         with patch.object(pages, "engine_paths", side_effect=AssertionError("must not consult launcher")):
