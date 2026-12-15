@@ -10,3 +10,8 @@ allowBuilds:
   esbuild@0.28.2: true
   protobufjs@7.6.6: false
 autoInstallPeers: false
+
+overrides:
+  'zod@<4.6.6': '4.6.7'
+  'undici@<8.12.2': '8.12.2'
+  '@modelcontextprotocol/client@<2.3.0': '2.3.0'
