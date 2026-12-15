@@ -38,7 +38,7 @@ func optionalString(v sql.NullString) *string {
 	return &v.String
 }
 func isoTime(value string) string {
-	for _, layout := range []string{time.RFC3339Nano, "2006-01-02 15:04:05.999999999", "2006-01-02T15:04:05.999999999"} {
+	for _, layout := range []string{time.RFC3339Nano, "2006-01-02 15:04:05.999999999", "2006-01-02T15:04:05.999999999", "2006-01-02 15:04:05.999999999 -0700 MST"} {
 		if parsed, err := time.Parse(layout, value); err == nil {
 			return parsed.UTC().Format("2006-01-02T15:04:05.000000Z")
 		}

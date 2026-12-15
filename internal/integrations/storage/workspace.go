@@ -130,7 +130,16 @@ func workspaceHash(rows []sourceImportRow, files []workspacefiles.File, evidence
 		Evidence map[string][]byte
 	}{rows, files, evidence}))
 }
-func ReadWorkspace(ctx context.Context, root string, cipher *secrets.Cipher, binding *SourcePublicationBinding) (out *WorkspaceSnapshot, resultErr error) {
+func ReadWorkspace(ctx context.Context, root string, cipher *secrets.Cipher, binding *SourcePublicationBinding) (*WorkspaceSnapshot, error) {
+	return readWorkspace(ctx, root, cipher, binding, false)
+}
+
+// ReadOrdinaryWorkspace reads definitions and skill files only. Historical
+// external execution tables stay in the preserved source and grant no authority.
+func ReadOrdinaryWorkspace(ctx context.Context, root string) (*WorkspaceSnapshot, error) {
+	return readWorkspace(ctx, root, nil, nil, true)
+}
+func readWorkspace(ctx context.Context, root string, cipher *secrets.Cipher, binding *SourcePublicationBinding, ordinary bool) (out *WorkspaceSnapshot, resultErr error) {
 	db, e := sqlite.Open(ctx, filepath.Join(root, "integrations.sqlite3"), true)
 	if e != nil {
 		return nil, e
@@ -141,7 +150,7 @@ func ReadWorkspace(ctx context.Context, root string, cipher *secrets.Cipher, bin
 			db.Close()
 		}
 	}()
-	if e = checkSourceImportTarget(ctx, db); e != nil {
+	if e = checkSourceImportTargetMode(ctx, db, ordinary); e != nil {
 		return nil, e
 	}
 	if e = Check(ctx, db); e != nil {

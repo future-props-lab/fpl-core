@@ -328,6 +328,13 @@ func (k Keys) AuthorizeTask(ctx context.Context, owner, id string) error {
 }
 
 func (k Keys) authority(ctx context.Context, tx *sql.Tx, record apiKeyRecord, writing, touch bool) (KeyAuthority, error) {
+	sealed, problem := transferredAccount(ctx, tx, record.Owner)
+	if problem != nil {
+		return KeyAuthority{}, problem
+	}
+	if sealed {
+		return KeyAuthority{}, fault.New(401, "unauthorized", "原账号所有权已转移")
+	}
 	expires, err := identityTime(record.Expires)
 	if err != nil || record.Revoked != nil || !expires.After(k.Store.now()) {
 		return KeyAuthority{}, fault.New(401, "unauthorized", "管理密钥不可用")

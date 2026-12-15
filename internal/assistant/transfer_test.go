@@ -46,3 +46,29 @@ func TestTransferredConversationCanContinue(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+
+func TestTransferredApprovalCannotReplayAndOriginalStaysIntact(t *testing.T) {
+	ctx := context.Background()
+	source, _, _, from := historyTestSource(t)
+	if _, err := source.db.Exec("UPDATE amadeus_runs SET status='waiting_approval'"); err != nil {
+		t.Fatal(err)
+	}
+	target, to := historyTestStore(t)
+	if _, err := TransferConversations(ctx, from, to, "original-account", "new-owner"); err != nil {
+		t.Fatal(err)
+	}
+	var original, copied string
+	if err := source.db.QueryRow("SELECT status FROM amadeus_runs LIMIT 1").Scan(&original); err != nil {
+		t.Fatal(err)
+	}
+	if err := target.db.QueryRow("SELECT status FROM amadeus_runs LIMIT 1").Scan(&copied); err != nil {
+		t.Fatal(err)
+	}
+	if original != "waiting_approval" || copied != "cancelled" {
+		t.Fatal("approval authority or source history changed")
+	}
+	var live int
+	if err := target.db.QueryRow("SELECT count(*) FROM amadeus_runs WHERE active_owner_key IS NOT NULL").Scan(&live); err != nil || live != 0 {
+		t.Fatal("executor ownership retained", err)
+	}
+}

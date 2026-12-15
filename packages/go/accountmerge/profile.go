@@ -7,12 +7,12 @@ import (
 	"github.com/future-props-lab/fpl-core/internal/assistant"
 	"github.com/future-props-lab/fpl-core/internal/catalog"
 	"github.com/future-props-lab/fpl-core/internal/identity"
+	integrationstorage "github.com/future-props-lab/fpl-core/internal/integrations/storage"
 	"github.com/future-props-lab/fpl-core/internal/resources"
 	"github.com/future-props-lab/fpl-core/internal/secrets"
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
 	"github.com/future-props-lab/fpl-core/internal/tenants"
 	"github.com/future-props-lab/fpl-core/packages/go/modelconfig"
-	"github.com/future-props-lab/fpl-core/packages/go/toolkit/sqlite"
 	"os"
 	"path/filepath"
 	"strings"
@@ -59,7 +59,7 @@ func mergeCatalog(ctx context.Context, a, b, app string, r *Report) error {
 			return e
 		}
 		defer f.Close()
-		copied, e := dstFiles.Put(ctx, f, v.Name, v.MIMEType, v.ApplicationID, v.ID)
+		copied, e := dstFiles.ImportVerified(ctx, f, v)
 		if e != nil {
 			return e
 		}
@@ -107,27 +107,20 @@ func mergeCatalog(ctx context.Context, a, b, app string, r *Report) error {
 	r.Providers = len(doc.Providers)
 	return e
 }
-func mergeProfiles(ctx context.Context, core, source, target, app string, r *Report) error {
+func mergeProfiles(ctx context.Context, core, source, target, app string, r *Report, preserveSource bool) error {
 	a, b := profilePath(core, source), profilePath(core, target)
-	// Opaque task connections and external integrations require a typed export.
-	// Reject the whole staging copy instead of losing references or credentials.
-	for _, check := range []struct{ path, query string }{
-
-		{"integrations/integrations.sqlite3", "SELECT (SELECT count(*) FROM integration_external_connections)+(SELECT count(*) FROM integration_skills)+(SELECT count(*) FROM integration_tool_apis)+(SELECT count(*) FROM integration_mcp_servers)"},
-	} {
-		db, e := sqlite.Open(ctx, filepath.Join(a, check.path), true)
-		if e != nil {
-			return e
-		}
-		var n int
-		e = db.QueryRowContext(ctx, check.query).Scan(&n)
-		db.Close()
-		if e != nil {
-			return e
-		}
-		if n != 0 {
-			return fmt.Errorf("存在尚不支持迁移的任务、资源或集成，保留原目录")
-		}
+	snapshot, err := integrationstorage.ReadWorkspace(ctx, filepath.Join(a, "integrations"), nil, nil)
+	if err != nil {
+		return err
+	}
+	defer snapshot.Close()
+	targetStore, err := integrationstorage.Open(ctx, filepath.Join(b, "integrations"))
+	if err != nil {
+		return err
+	}
+	defer targetStore.Close()
+	if err = targetStore.CopyOrdinaryAccountDefinitions(ctx, snapshot); err != nil {
+		return err
 	}
 	if e := mergeCatalog(ctx, a, b, app, r); e != nil {
 		return e
@@ -137,6 +130,9 @@ func mergeProfiles(ctx context.Context, core, source, target, app string, r *Rep
 		return e
 	}
 	r.Conversations = n
+	if preserveSource {
+		return nil
+	}
 	// The original tree stays intact in the rollback copy. A new owner must
 	// never inherit source credentials or runtime state.
 	if e = os.RemoveAll(a); e != nil {

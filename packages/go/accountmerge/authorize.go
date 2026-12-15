@@ -11,14 +11,24 @@ import (
 	"golang.org/x/oauth2"
 	"net"
 	"net/http"
+	"os"
 	"time"
 )
 
-const issuer = apphost.DevelopmentIssuer
+var issuer = func() string {
+	value := os.Getenv("FPL_IDENTITY_ISSUER")
+	if value == "" {
+		return apphost.DevelopmentIssuer
+	}
+	return value
+}()
 
 // The selected provider is stopped. Use its registered callback and an
 // ephemeral loopback listener. No password or token is accepted on stdin.
 func authorize(ctx context.Context, p Provider, label string) (principal, error) {
+	if !apphost.SupportedLocalIssuer(issuer) {
+		return principal{}, errors.New("不支持的本机身份服务")
+	}
 	addr := fmt.Sprintf("127.0.0.1:%d", p.Port+10000)
 	ln, e := net.Listen("tcp", addr)
 	if e != nil {
@@ -28,15 +38,16 @@ func authorize(ctx context.Context, p Provider, label string) (principal, error)
 	origin := "http://" + addr
 	verifier, state, nonce := oauth2.GenerateVerifier(), rand.Text(), rand.Text()
 	cfg := oauth2.Config{ClientID: p.App, RedirectURL: origin + "/__fpl/callback", Scopes: []string{"openid", "profile"}, Endpoint: oauth2.Endpoint{AuthURL: issuer + "/login/oauth/authorize", TokenURL: issuer + "/api/login/oauth/access_token", AuthStyle: oauth2.AuthStyleInParams}}
+	cookieName := "fpl_confirm_" + state[:12]
 	done := make(chan principal, 1)
 	mux := http.NewServeMux()
 	start := "/confirm/" + rand.Text()
 	mux.HandleFunc("GET "+start, func(w http.ResponseWriter, r *http.Request) {
-		http.SetCookie(w, &http.Cookie{Name: "fpl_confirm", Value: state, Path: "/__fpl/callback", HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: 300})
+		http.SetCookie(w, &http.Cookie{Name: cookieName, Value: state, Path: "/__fpl/callback", HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: 900})
 		http.Redirect(w, r, cfg.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier), oidc.Nonce(nonce), oauth2.SetAuthURLParam("prompt", "login")), 303)
 	})
 	mux.HandleFunc("GET /__fpl/callback", func(w http.ResponseWriter, r *http.Request) {
-		c, err := r.Cookie("fpl_confirm")
+		c, err := r.Cookie(cookieName)
 		if err != nil || c.Value != state || r.URL.Query().Get("state") != state || r.URL.Query().Get("code") == "" {
 			http.Error(w, "无效的验证请求", 400)
 			return
@@ -56,7 +67,7 @@ func authorize(ctx context.Context, p Provider, label string) (principal, error)
 			http.Error(w, "FPL 身份不匹配", 403)
 			return
 		}
-		http.SetCookie(w, &http.Cookie{Name: "fpl_confirm", Path: "/__fpl/callback", MaxAge: -1, HttpOnly: true})
+		http.SetCookie(w, &http.Cookie{Name: cookieName, Path: "/__fpl/callback", MaxAge: -1, HttpOnly: true})
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		fmt.Fprintf(w, "%s身份验证完成，请返回维护工具核对预览。", label)
 		select {

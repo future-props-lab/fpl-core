@@ -21,7 +21,7 @@ const target=new URL(process.env.FPL_APPLICATION_LOCAL_URL || `http://127.0.0.1:
 const state=process.env.FPL_APPLICATION_LOCAL_STATE || resolve(runtime.application_root,'desktop');
 if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(target.origin)||target.pathname!=='/__desktop/entry'||!isAbsolute(state)||target.origin!==`http://127.0.0.1:${runtime.application_port}`)throw Error('窗口与本工坊后端归属不符');
 const execute=promisify(execFile);
-async function service(action,...extra){const {stdout}=await execute(runtime.application_binary,[action,'--data-root',runtime.application_root,...extra],{env:{...process.env,...runtime.environment},timeout:240000,maxBuffer:1<<20});return JSON.parse(stdout)}
+async function service(action,...extra){const {stdout}=await execute(runtime.application_binary,[action,'--data-root',runtime.application_root,...extra],{env:{...process.env,...runtime.environment,FPL_IDENTITY_ISSUER:runtime.identity_issuer||process.env.FPL_IDENTITY_ISSUER||''},timeout:240000,maxBuffer:1<<20});return JSON.parse(stdout)}
 mkdirSync(state,{recursive:true,mode:0o700});
 app.setName(config.title);app.setPath('userData',state);
 if(!app.requestSingleInstanceLock())app.quit();

@@ -35,7 +35,7 @@ func Run(ctx context.Context, config string, providers []Provider) error {
 			j.close()
 		}
 	}()
-	ctx, cancel := context.WithTimeout(ctx, 15*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, 60*time.Minute)
 	defer cancel()
 	source := principal{name: "本机所有者"}
 	if req.Source == "fpl" {
@@ -51,11 +51,16 @@ func Run(ctx context.Context, config string, providers []Provider) error {
 	if source.subject == target.subject {
 		return errors.New("请选择不同账号")
 	}
+	ctx, cancelOperations := context.WithTimeout(ctx, 60*time.Minute)
+	defer cancelOperations()
 	fmt.Printf("从 %q 转移到 %q。原账号将失去已转移内容，密钥不迁移。\n", source.name, target.name)
 	var ready []*job
 	var failed []error
 	for _, j := range jobs {
 		e = j.prepare(ctx, source, target, req.Operation)
+		if e == nil {
+			e = verifyPreparedRuntime(ctx, j.stage, j.provider.App, target)
+		}
 		if e == nil {
 			j.after, e = fingerprint(j.stage)
 		}

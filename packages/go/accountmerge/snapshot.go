@@ -10,6 +10,15 @@ import (
 	"path/filepath"
 )
 
+func transientDesktopFile(name string) bool {
+	for _, leaf := range []string{"SingletonSocket", "SingletonCookie", "SingletonLock"} {
+		if name == filepath.Join("desktop", leaf) || name == filepath.Join("desktop-source", leaf) {
+			return true
+		}
+	}
+	return false
+}
+
 func fingerprint(root string) (string, error) {
 	h := sha256.New()
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -20,12 +29,20 @@ func fingerprint(root string) (string, error) {
 		if err != nil {
 			return err
 		}
+		if transientDesktopFile(name) {
+			return nil
+		}
 		fmt.Fprintf(h, "%q %t\n", name, d.IsDir())
 		if d.IsDir() {
 			return nil
 		}
 		if !d.Type().IsRegular() {
-			return errors.New("目录包含链接或设备文件")
+			if d.Type()&os.ModeSymlink == 0 {
+				return errors.New("目录包含链接或设备文件")
+			}
+			if _, err := projectLinkTarget(root, path); err != nil {
+				return err
+			}
 		}
 		f, err := os.Open(path)
 		if err != nil {

@@ -87,6 +87,15 @@ func (s *Store) AuthenticateBridge(ctx context.Context, value string) (Bridge, e
 	if err == sql.ErrNoRows {
 		return Bridge{}, fault.New(401, "unauthorized", "连接凭据已失效")
 	}
+	if err == nil {
+		sealed, problem := s.Transferred(ctx, b.AccountID)
+		if problem != nil {
+			return Bridge{}, problem
+		}
+		if sealed {
+			return Bridge{}, fault.New(401, "unauthorized", "原账号所有权已转移")
+		}
+	}
 	return b, err
 }
 
@@ -100,6 +109,13 @@ var bridgeScope = regexp.MustCompile(`^b-([0-9a-f]{16})-([a-z][a-z0-9-]{0,79})$`
 // AuthorizeBridgeScope is also used by durable workers after the socket has
 // disconnected. Disconnecting a plugin does not revoke already submitted work.
 func (s *Store) AuthorizeBridgeScope(ctx context.Context, owner, application string) error {
+	sealed, problem := s.Transferred(ctx, owner)
+	if problem != nil {
+		return problem
+	}
+	if sealed {
+		return fault.New(403, "forbidden", "原账号所有权已转移")
+	}
 	parts := bridgeScope.FindStringSubmatch(application)
 	if parts == nil {
 		return fault.New(403, "forbidden", "连接应用范围无效")

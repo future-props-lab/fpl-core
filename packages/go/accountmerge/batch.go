@@ -15,6 +15,9 @@ import (
 	"time"
 
 	"github.com/future-props-lab/fpl-core/internal/identity"
+	"github.com/future-props-lab/fpl-core/packages/go/apphost"
+	"github.com/future-props-lab/fpl-core/packages/go/apphost/assets"
+	"github.com/future-props-lab/fpl-core/packages/go/embedded"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/lifecycle"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/privatefile"
 )
@@ -51,12 +54,35 @@ func copySnapshot(src, dst string) error {
 		if err != nil {
 			return err
 		}
+		if transientDesktopFile(rel) {
+			return nil
+		}
 		dest := filepath.Join(dst, rel)
 		if d.IsDir() {
 			return os.Mkdir(dest, 0700)
 		}
 		if !d.Type().IsRegular() {
-			return errors.New("目录包含链接或设备文件")
+			if d.Type()&os.ModeSymlink == 0 {
+				return errors.New("目录包含链接或设备文件")
+			}
+			targetRel, err := projectLinkTarget(src, path)
+			if err != nil {
+				return err
+			}
+			relative, err := filepath.Rel(filepath.Dir(dest), filepath.Join(dst, targetRel))
+			if err != nil {
+				return err
+			}
+			return os.Symlink(relative, dest)
+		}
+		if _, err := os.Lstat(dest); !os.IsNotExist(err) {
+			return errors.New("副本目标已存在")
+		}
+		if err := cloneOriginal(path, dest); err == nil {
+			return nil
+		}
+		if err := os.Remove(dest); err != nil && !os.IsNotExist(err) {
+			return err
 		}
 		in, err := os.Open(path)
 		if err != nil {
@@ -88,6 +114,9 @@ func copySnapshot(src, dst string) error {
 func (j *job) prepare(ctx context.Context, source, target principal, operation string) error {
 	p := j.provider
 	raw, e := privatefile.Read(filepath.Join(j.root, "go-owner.json"), 4096)
+	if os.IsNotExist(e) && p.LegacyInitializeRoot != nil {
+		return j.prepareLegacy(ctx, source, target, operation)
+	}
 	if e != nil {
 		return e
 	}
@@ -129,6 +158,11 @@ func (j *job) prepare(ctx context.Context, source, target principal, operation s
 	if got, err := fingerprint(j.stage); err != nil || got != j.before {
 		return errors.New("副本校验未通过")
 	}
+	if p.UpgradeBusiness != nil {
+		if e = p.UpgradeBusiness(ctx, j.stage); e != nil {
+			return e
+		}
+	}
 	j.stagedLock, e = lifecycle.Acquire(j.stage)
 	if e != nil {
 		return e
@@ -142,8 +176,18 @@ func (j *job) prepare(ctx context.Context, source, target principal, operation s
 		Application identity.LocalDesktopApplication `json:"application"`
 		Handover    string                           `json:"source_handover_sha256"`
 	}
-	if json.Unmarshal(raw, &w) != nil || w.Application.Application.ID != p.App || w.Handover != "" {
+	if json.Unmarshal(raw, &w) != nil || w.Application.Application.ID != p.App {
 		return errors.New("迁入历史需先核对，不自动覆盖")
+	}
+	historical := w.Handover != ""
+	config := apphost.EmbeddedConfig{Root: core, ApplicationID: p.App, Origin: w.Application.CoreOrigin}
+	if historical {
+		if e = (embedded.Provider{}).Upgrade(ctx, config); e != nil {
+			return e
+		}
+		if _, e = (embedded.Provider{}).VerifyTransferSource(ctx, config); e != nil {
+			return e
+		}
 	}
 	s, e := identity.Open(ctx, filepath.Join(core, "identity"))
 	if e != nil {
@@ -158,7 +202,7 @@ func (j *job) prepare(ctx context.Context, source, target principal, operation s
 		}
 	} else {
 		a, e := s.Account(ctx, w.Application.AccountID)
-		if e != nil || a.Username != "local-owner" || a.Legacy {
+		if e != nil || (!historical && a.Username != "local-owner") || a.Legacy {
 			return errors.New("本机所有者不匹配")
 		}
 		v, e := s.LocalDesktopSession(ctx, w.Application, p.App, w.Application.ClientToken, w.Application.Bridge.Token)
@@ -177,13 +221,71 @@ func (j *job) prepare(ctx context.Context, source, target principal, operation s
 	if from == to || filepath.Base(from) != from || filepath.Base(to) != to || len(from) != 36 || len(to) != 36 {
 		return errors.New("账号标识冲突")
 	}
+	if historical {
+		db, err := p.Open(ctx, j.stage, "assets")
+		if err != nil {
+			return err
+		}
+		store, err := assets.New(ctx, db, filepath.Join(j.stage, "assets"))
+		if err != nil {
+			db.Close()
+			return err
+		}
+		rows, err := db.QueryContext(ctx, "SELECT id FROM visual_assets WHERE owner_user_id=? AND storage_version=3 ORDER BY id", from)
+		if err != nil {
+			db.Close()
+			return err
+		}
+		var ids []string
+		for rows.Next() {
+			var id string
+			if err = rows.Scan(&id); err != nil {
+				rows.Close()
+				db.Close()
+				return err
+			}
+			ids = append(ids, id)
+		}
+		if err = rows.Err(); err != nil {
+			rows.Close()
+			db.Close()
+			return err
+		}
+		rows.Close()
+		err = (embedded.Provider{}).MaterializeTransferOriginals(ctx, config, store, ids)
+		db.Close()
+		if err != nil {
+			return err
+		}
+	}
+	if p.PrepareTransfer != nil {
+		if e = p.PrepareTransfer(ctx, j.stage, from, to); e != nil {
+			return e
+		}
+	}
 	if e = j.provider.transfer(ctx, j.stage, from, to, &j.report); e != nil {
 		return e
 	}
 	if e = p.verifyOriginals(ctx, j.stage, to); e != nil {
 		return e
 	}
-	if e = mergeProfiles(ctx, core, from, to, p.App, &j.report); e != nil {
+	if e = mergeProfiles(ctx, core, from, to, p.App, &j.report, historical); e != nil {
+		return e
+	}
+	if historical {
+		if e = (embedded.Provider{}).Upgrade(ctx, config); e != nil {
+			return e
+		}
+		if _, e = (embedded.Provider{}).VerifyTransferSource(ctx, config); e != nil {
+			return e
+		}
+
+	}
+	proof := w.Handover
+	if !historical {
+		proof = j.before
+	}
+	if e = s.SealTransferredAccount(ctx, from, to, p.App, proof, operation, historical); e != nil {
 		return e
 	}
 	for _, id := range []string{from, to} {

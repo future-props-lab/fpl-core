@@ -227,12 +227,22 @@ func (Provider) Open(ctx context.Context, c apphost.EmbeddedConfig) (out *apphos
 	keys := &identity.Keys{Store: accounts, Cipher: credentialCipher}
 	profiles.AuthorizeCredential = accounts.ModelTaskAuthorizer(keys.AuthorizeTask)
 	issuer := os.Getenv("FPL_IDENTITY_ISSUER")
+	sealed, err := accounts.Transferred(ctx, w.Application.AccountID)
+	if err != nil {
+		return nil, err
+	}
+	if sealed {
+		accepted, err := accounts.VerifyTransferredSource(ctx, w.Application.AccountID, c.ApplicationID, w.SourceHandoverSHA256, issuer)
+		if err != nil || !accepted {
+			return nil, fmt.Errorf("转移回执与当前身份服务不一致")
+		}
+	}
 	var login *apphost.FederatedLogin
 	if issuer != "" {
-		if issuer != apphost.DevelopmentIssuer || handover != nil {
+		if !apphost.SupportedLocalIssuer(issuer) || (handover != nil && !sealed) {
 			return nil, fmt.Errorf("当前实例不支持此 FPL 认证配置")
 		}
-		login = &apphost.FederatedLogin{}
+		login = &apphost.FederatedLogin{Required: sealed}
 		cleanup = append(cleanup, watchOffline(accounts, issuer))
 		login.Resume = func(ctx context.Context, old, next string) (string, error) {
 			v, e := accounts.ResumeDevice(ctx, issuer, c.ApplicationID, old, next)
@@ -251,6 +261,13 @@ func (Provider) Open(ctx context.Context, c apphost.EmbeddedConfig) (out *apphos
 		}
 	}
 	profiles.Authorize = func(ctx context.Context, account, application string) error {
+		moved, err := accounts.Transferred(ctx, account)
+		if err != nil {
+			return err
+		}
+		if moved {
+			return fault.New(403, "forbidden", "数据所有权已转移")
+		}
 		if (account != w.Application.AccountID && (login == nil || !accounts.FederatedAccount(ctx, account, issuer))) || (application != c.ApplicationID && application != "core") {
 			return fault.New(403, "forbidden", "请求不属于本工作空间")
 		}
@@ -273,8 +290,10 @@ func (Provider) Open(ctx context.Context, c apphost.EmbeddedConfig) (out *apphos
 		}
 		return nil
 	}
-	if _, err = profiles.Open(ctx, a); err != nil {
-		return nil, err
+	if !sealed {
+		if _, err = profiles.Open(ctx, a); err != nil {
+			return nil, err
+		}
 	}
 	agents, err := codeagents.Open(c.Root, w.Instance, codeagents.ProcessProbe{Python: os.Getenv("FPL_AGENT_ENGINE_PYTHON"), Script: os.Getenv("FPL_AGENT_ENGINE_SCRIPT"), ToolDirectory: os.Getenv("FPL_AGENT_ENGINE_TOOL_DIRECTORY")})
 	if err != nil {
@@ -286,13 +305,15 @@ func (Provider) Open(ctx context.Context, c apphost.EmbeddedConfig) (out *apphos
 	cleanup = append(cleanup, actions.Close)
 	mux := http.NewServeMux()
 	api := httpapi.Identity{Store: accounts, Keys: keys, Invitations: &identity.Invitations{Store: accounts, Cipher: credentialCipher}, Origin: c.Origin, Peers: &peer.Issuer{Accounts: accounts, Cipher: peerCipher}, PrepareAccount: profiles.Prepare, CancelAccount: profiles.Revoke}
-	api.LocalDesktop = &httpapi.LocalDesktop{Applications: map[string]identity.LocalDesktopApplication{c.ApplicationID: w.Application}, CheckRuntime: func(ctx context.Context) error {
-		current, err := read(c)
-		if err != nil || current != w {
-			return fmt.Errorf("本机工作空间归属已变化")
-		}
-		return ctx.Err()
-	}}
+	if !sealed {
+		api.LocalDesktop = &httpapi.LocalDesktop{Applications: map[string]identity.LocalDesktopApplication{c.ApplicationID: w.Application}, CheckRuntime: func(ctx context.Context) error {
+			current, err := read(c)
+			if err != nil || current != w {
+				return fmt.Errorf("本机工作空间归属已变化")
+			}
+			return ctx.Err()
+		}}
+	}
 	api.Install(mux)
 	business := httpapi.Business{Identity: api, Tenants: profiles, Agents: agents, Turns: turns, Actions: actions}
 	if handover != nil {

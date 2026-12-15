@@ -145,6 +145,9 @@ func (h *Host) installDesktopLogin(mux *http.ServeMux) {
 		view := desktopVisuals(h.cfg.Core.ApplicationID())
 		if h.federated != nil {
 			view["Federated"] = "yes"
+			if h.federated.Required {
+				view["FederationRequired"] = "1"
+			}
 		}
 		if h.cfg.CoreOrigin == h.cfg.Origin {
 			view["PasswordForm"] = "1"

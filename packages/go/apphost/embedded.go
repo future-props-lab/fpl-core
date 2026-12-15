@@ -97,3 +97,12 @@ func CoreMode(root string) (string, error) {
 	}
 	return "", fmt.Errorf("应用尚未迁入进程内 Core")
 }
+
+// InitializeAccountTransferRoot is an explicit maintenance initializer for a
+// fresh target. The caller must verify the selected legacy source independently.
+func (d Definition) InitializeAccountTransferRoot(ctx context.Context, root string) error {
+	if d.ApplicationID == "" || d.Initialize == nil || d.Embedded == nil {
+		return fmt.Errorf("迁移目标声明不完整")
+	}
+	return d.initializeEmbedded(ctx, root)
+}

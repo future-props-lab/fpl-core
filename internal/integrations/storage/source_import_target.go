@@ -79,6 +79,9 @@ func (s *Store) InitializeSourceImport(ctx context.Context, checkStaging func(co
 	return checkStaging(ctx)
 }
 func checkSourceImportTarget(ctx context.Context, q sourceAccountQuery) error {
+	return checkSourceImportTargetMode(ctx, q, false)
+}
+func checkSourceImportTargetMode(ctx context.Context, q sourceAccountQuery, ordinary bool) error {
 	p, e := schema()
 	if e != nil {
 		return e
@@ -117,6 +120,11 @@ func checkSourceImportTarget(ctx context.Context, q sourceAccountQuery) error {
 	}
 	defer rows.Close()
 	known := map[string]bool{"integration_migrations": true, sourceImportReceiptTable: true}
+	if ordinary {
+		for _, table := range []string{"external_sync_migrations", "integration_external_executions", "integration_external_step_receipts", "integration_external_closures"} {
+			known[table] = true
+		}
+	}
 	for _, t := range sourceTargetTables {
 		known[t] = true
 	}

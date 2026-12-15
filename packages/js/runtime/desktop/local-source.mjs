@@ -58,14 +58,15 @@ export async function runLocalSource(config,args=process.argv.slice(2)) {
  const configText=await readManifest(manifest);
  const q=JSON.parse(configText);
  const keys=['mode','version','application','application_binary','application_root','application_port','web_root','environment'];
- if(q.version!==2||q.mode!=='embedded'||q.application!==config.applicationId||keys.some(key=>!(key in q))||Object.keys(q).some(key=>!keys.includes(key)))throw Error('运行配置不属于本工坊的 Go 进程内模式');
+ if(q.version!==2||q.mode!=='embedded'||q.application!==config.applicationId||keys.some(key=>!(key in q))||Object.keys(q).some(key=>!keys.includes(key)&&key!=='identity_issuer'))throw Error('运行配置不属于本工坊的 Go 进程内模式');
+ if(q.identity_issuer!==undefined&&!['','http://127.0.0.1:18080','http://127.0.0.1:18081'].includes(q.identity_issuer))throw Error('账号中心地址未登记');
  for(const key of ['application_binary','application_root','web_root'])if(typeof q[key]!=='string'||!isAbsolute(q[key]))throw Error('需要明确的绝对路径');
  if(!Number.isInteger(q.application_port)||q.application_port<1024||q.application_port>65535)throw Error('端口无效');
  if(!q.environment||Array.isArray(q.environment)||typeof q.environment!=='object')throw Error('引擎配置无效');
  for(const [key,value] of Object.entries(q.environment))if(!/^FPL_[A-Z_]+$/.test(key)||typeof value!=='string'||(value&&!isAbsolute(value)))throw Error('引擎配置无效');
  const owner=JSON.parse(await readFile(resolve(q.application_root,'go-owner.json'),'utf8'));
  if(owner.application_id!==config.applicationId||owner.runtime!=='go'||owner.embedded_core!==true)throw Error('已有数据尚未显式迁入 Go 进程内模式；未创建替代账号');
- const env={...process.env,...q.environment};
+ const env={...process.env,...q.environment,FPL_IDENTITY_ISSUER:q.identity_issuer||process.env.FPL_IDENTITY_ISSUER||''};
  const cli=async operation=>{const args=[operation,'--data-root',q.application_root];if(operation==='stop'&&discard)args.push('--discard');if(operation==='start')args.push('--port',String(q.application_port),'--web-root',q.web_root);try{return JSON.parse((await execute(q.application_binary,args,{cwd:config.root,env,timeout:240000,maxBuffer:1<<20})).stdout);}catch(error){throw Error((error.stderr||error.message).trim());}};
  if(action==='stop'||action==='resume')return console.log(JSON.stringify({application:await cli(action)}));
  if(action==='status')return console.log(JSON.stringify({mode:'embedded',application:await cli('status')}));

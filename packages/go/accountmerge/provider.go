@@ -20,6 +20,13 @@ type Provider struct {
 	Open                   func(context.Context, string, string) (*sql.DB, error)
 	// Tables holding service authorizations must never follow projects.
 	Restricted []string
+	// Provider-owned immutable evidence retains its original issuer attribution.
+	PreserveOwnership         []string
+	PrepareTransfer           func(context.Context, string, string, string) error
+	LegacyInitializeDatabases func(context.Context, string) error
+	LegacyInitializeRoot      func(context.Context, string) error
+	UpgradeBusiness           func(context.Context, string) error
+	LegacyCopyDatabases       func(context.Context, string, string, string, string) error
 }
 type Report struct {
 	Projects, Files, Conversations, Providers, Tasks int
@@ -121,6 +128,9 @@ func (p Provider) transfer(ctx context.Context, root, source, target string, rep
 			}
 			for _, x := range pairs {
 				t, c := quote(x[0]), quote(x[1])
+				if slices.Contains(p.PreserveOwnership, x[0]) {
+					continue
+				}
 				if slices.Contains(p.Restricted, x[0]) {
 					var n int
 					if e = tx.QueryRowContext(ctx, "SELECT count(*) FROM "+t+" WHERE "+c+"=?", source).Scan(&n); e != nil || n != 0 {

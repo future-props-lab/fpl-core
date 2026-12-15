@@ -92,3 +92,20 @@ func TestResourceRootsAndSymlinks(t *testing.T) {
 		t.Fatal("missing resource storage accepted")
 	}
 }
+
+func TestVerifiedMigrationRejectsAlteredBytes(t *testing.T) {
+	ctx := context.Background()
+	source, _ := libraryFixture(t)
+	target, _ := libraryFixture(t)
+	metadata, err := source.Put(ctx, strings.NewReader("original"), "sample.txt", "text/plain", "core", "migration-resource")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = target.ImportVerified(ctx, strings.NewReader("modified"), metadata); err == nil {
+		t.Fatal("changed original accepted")
+	}
+	copied, err := target.ImportVerified(ctx, strings.NewReader("original"), metadata)
+	if err != nil || copied.SHA256 != metadata.SHA256 || copied.ID != metadata.ID {
+		t.Fatal("verified resource not retained", err)
+	}
+}

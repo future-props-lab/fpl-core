@@ -24,7 +24,15 @@ func TransferConversations(ctx context.Context, from, to, source, target string)
 	if len(snap.artifacts) != 0 {
 		return 0, fmt.Errorf("请先核对未结工具回执")
 	}
-	for _, r := range snap.rows {
+	for ri := range snap.rows {
+		r := &snap.rows[ri]
+		if r.Table == "amadeus_runs" && r.text("status") == "waiting_approval" {
+			for i, col := range r.Columns {
+				if col == "status" {
+					r.Values[i] = historyCell{Kind: "text", Value: "cancelled"}
+				}
+			}
+		}
 		switch r.Table {
 		case "amadeus_runs", "amadeus_actions", "amadeus_questions", "amadeus_native_jobs", "amadeus_run_instructions":
 			switch r.text("status") {

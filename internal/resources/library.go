@@ -62,6 +62,18 @@ func newID() (string, error) {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", v[:4], v[4:6], v[6:8], v[8:10], v[10:]), nil
 }
 func (l *Library) Put(ctx context.Context, input io.Reader, name, mime, application, id string) (protocol.Resource, error) {
+	return l.put(ctx, input, name, mime, application, id, MaxBytes, nil)
+}
+
+// ImportVerified preserves an existing resource under stopped maintenance.
+// It keeps the normal upload limit unchanged and requires exact size and hash.
+func (l *Library) ImportVerified(ctx context.Context, input io.Reader, metadata protocol.Resource) (protocol.Resource, error) {
+	if metadata.ByteSize < 0 || metadata.ByteSize > 1<<40 || !shaPattern.MatchString(metadata.SHA256) {
+		return protocol.Resource{}, fault.New(422, "resource_integrity", "迁入资源描述无效")
+	}
+	return l.put(ctx, input, metadata.Name, metadata.MIMEType, metadata.ApplicationID, metadata.ID, metadata.ByteSize, &metadata)
+}
+func (l *Library) put(ctx context.Context, input io.Reader, name, mime, application, id string, limit int64, expected *protocol.Resource) (protocol.Resource, error) {
 	if len(mime) > 160 || !mimePattern.MatchString(mime) {
 		return protocol.Resource{}, fault.New(422, "validation", "文件媒体类型无效")
 	}
@@ -79,11 +91,11 @@ func (l *Library) Put(ctx context.Context, input io.Reader, name, mime, applicat
 	defer os.Remove(temp.Name())
 	defer temp.Close()
 	hash := sha256.New()
-	n, err := io.Copy(io.MultiWriter(temp, hash), io.LimitReader(input, MaxBytes+1))
+	n, err := io.Copy(io.MultiWriter(temp, hash), io.LimitReader(input, limit+1))
 	if err != nil {
 		return protocol.Resource{}, err
 	}
-	if n > MaxBytes {
+	if n > limit {
 		return protocol.Resource{}, fault.New(413, "resource_too_large", "文件超过资源大小限制")
 	}
 	if err := temp.Sync(); err != nil {
@@ -93,6 +105,9 @@ func (l *Library) Put(ctx context.Context, input io.Reader, name, mime, applicat
 		return protocol.Resource{}, err
 	}
 	sum := hex.EncodeToString(hash.Sum(nil))
+	if expected != nil && (n != expected.ByteSize || sum != expected.SHA256) {
+		return protocol.Resource{}, fault.New(422, "resource_integrity", "迁入资源摘要不匹配")
+	}
 	target := filepath.Join(l.root, sum)
 	if info, err := os.Lstat(target); err == nil {
 		if !info.Mode().IsRegular() || info.Size() != n {

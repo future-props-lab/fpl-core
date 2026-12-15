@@ -124,8 +124,12 @@ func (s *Store) Grant(ctx context.Context, accountID, applicationID string) erro
 	return err
 }
 func (s *Store) HasGrant(ctx context.Context, accountID, applicationID string) (bool, error) {
+	sealed, err := s.Transferred(ctx, accountID)
+	if err != nil || sealed {
+		return false, err
+	}
 	var n int
-	err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM account_application g JOIN users a ON a.id=g.account_id WHERE g.account_id=? AND g.application_id=? AND a.status='active' AND a.must_change_password=0", accountID, applicationID).Scan(&n)
+	err = s.db.QueryRowContext(ctx, "SELECT count(*) FROM account_application g JOIN users a ON a.id=g.account_id WHERE g.account_id=? AND g.application_id=? AND a.status='active' AND a.must_change_password=0", accountID, applicationID).Scan(&n)
 	return n == 1, err
 }
 

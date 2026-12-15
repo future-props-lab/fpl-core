@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -16,10 +17,16 @@ import (
 )
 
 const DevelopmentIssuer = "http://127.0.0.1:18080"
+const PersonalIssuer = "http://127.0.0.1:18081"
+
+func SupportedLocalIssuer(value string) bool {
+	return value == DevelopmentIssuer || value == PersonalIssuer
+}
 
 type FederatedLogin struct {
-	SignIn func(context.Context, string, string, string) (string, error)
-	Resume func(context.Context, string, string) (string, error)
+	Required bool
+	SignIn   func(context.Context, string, string, string) (string, error)
+	Resume   func(context.Context, string, string) (string, error)
 }
 type pendingLogin struct {
 	verifier, nonce string
@@ -44,10 +51,15 @@ func (h *Host) installFederation(mux *http.ServeMux) {
 	}
 	flows := loginFlows{pending: make(map[string]pendingLogin)}
 	issuer := os.Getenv("FPL_IDENTITY_ISSUER")
-	if issuer != DevelopmentIssuer {
+	if !SupportedLocalIssuer(issuer) {
 		return
 	}
 	app := h.cfg.Core.ApplicationID()
+	mux.HandleFunc("GET /__fpl/register", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		http.Redirect(w, r, issuer+"/signup/"+strings.TrimPrefix(app, "dsh-"), http.StatusSeeOther)
+	})
+
 	cookieName := h.prefix + "_oidc"
 	cfg := oauth2.Config{ClientID: app, RedirectURL: h.cfg.Origin + "/__fpl/callback", Scopes: []string{oidc.ScopeOpenID, "profile"}, Endpoint: oauth2.Endpoint{AuthURL: issuer + "/login/oauth/authorize", TokenURL: issuer + "/api/login/oauth/access_token", AuthStyle: oauth2.AuthStyleInParams}}
 	mux.HandleFunc("GET /__fpl/login", func(w http.ResponseWriter, r *http.Request) {
