@@ -336,6 +336,9 @@ func workspaceObservations(ctx context.Context, root string, q workspaceQuery) (
 			ids[r.ID] = true
 		}
 	}
+	if err := mergedObservations(ctx, q, ids); err != nil {
+		return nil, err
+	}
 	rows, err := q.QueryContext(ctx, "SELECT id FROM tasks WHERE json_type(value,'$."+workspaceObservationKey+"') IS NOT NULL")
 	if err != nil {
 		return nil, err

@@ -44,8 +44,9 @@ type Config struct {
 	Desktop    *DesktopLogin
 }
 type Host struct {
-	cfg    Config
-	prefix string
+	federated *FederatedLogin
+	cfg       Config
+	prefix    string
 }
 type Principal struct {
 	Account   protocol.Account
@@ -194,6 +195,7 @@ func (h *Host) authenticate(r *http.Request) (Principal, error) {
 func (h *Host) Handler(business http.Handler) http.Handler {
 	mux := http.NewServeMux()
 	h.install(mux)
+	h.installFederation(mux)
 	if h.cfg.PeerRoutes != nil {
 		mux.HandleFunc("POST /__core_peer", endpoint(h.receivePeer))
 	}
@@ -302,6 +304,9 @@ func (h *Host) install(mux *http.ServeMux) {
 		defer cancel()
 		if err := h.cfg.Core.Revoke(ctx, p.Token); err != nil {
 			return upstream(err)
+		}
+		if h.federated != nil {
+			http.SetCookie(w, &http.Cookie{Name: h.prefix + "_device", Path: "/__fpl/", HttpOnly: true, MaxAge: -1})
 		}
 		for _, name := range []string{"_session", "_csrf"} {
 			http.SetCookie(w, &http.Cookie{Name: h.prefix + name, Value: "", Path: "/", HttpOnly: name == "_session", MaxAge: -1, SameSite: http.SameSiteStrictMode})

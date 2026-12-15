@@ -226,8 +226,32 @@ func (Provider) Open(ctx context.Context, c apphost.EmbeddedConfig) (out *apphos
 	cleanup = append(cleanup, profiles.Close)
 	keys := &identity.Keys{Store: accounts, Cipher: credentialCipher}
 	profiles.AuthorizeCredential = accounts.ModelTaskAuthorizer(keys.AuthorizeTask)
+	issuer := os.Getenv("FPL_IDENTITY_ISSUER")
+	var login *apphost.FederatedLogin
+	if issuer != "" {
+		if issuer != apphost.DevelopmentIssuer || handover != nil {
+			return nil, fmt.Errorf("当前实例不支持此 FPL 认证配置")
+		}
+		login = &apphost.FederatedLogin{}
+		cleanup = append(cleanup, watchOffline(accounts, issuer))
+		login.Resume = func(ctx context.Context, old, next string) (string, error) {
+			v, e := accounts.ResumeDevice(ctx, issuer, c.ApplicationID, old, next)
+			return v.Token, e
+		}
+		login.SignIn = func(ctx context.Context, subject, name, device string) (string, error) {
+			v, e := accounts.FederatedLogin(ctx, issuer, subject, name, c.ApplicationID, profiles.Prepare)
+			if e != nil {
+				return "", e
+			}
+			if e = accounts.RememberDevice(ctx, v.Token, device); e != nil {
+				_ = accounts.Revoke(ctx, v.Token)
+				return "", e
+			}
+			return v.Token, nil
+		}
+	}
 	profiles.Authorize = func(ctx context.Context, account, application string) error {
-		if account != w.Application.AccountID || (application != c.ApplicationID && application != "core") {
+		if (account != w.Application.AccountID && (login == nil || !accounts.FederatedAccount(ctx, account, issuer))) || (application != c.ApplicationID && application != "core") {
 			return fault.New(403, "forbidden", "请求不属于本工作空间")
 		}
 		current, err := accounts.Account(ctx, account)
@@ -310,5 +334,5 @@ func (Provider) Open(ctx context.Context, c apphost.EmbeddedConfig) (out *apphos
 	if err != nil {
 		return nil, err
 	}
-	return &apphost.EmbeddedRuntime{Core: sdk, Identity: handler, Close: closeAll}, nil
+	return &apphost.EmbeddedRuntime{Federated: login, Core: sdk, Identity: handler, Close: closeAll}, nil
 }

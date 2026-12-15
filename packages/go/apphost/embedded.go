@@ -18,9 +18,10 @@ import (
 // Opening it must not listen on a port or manufacture missing identity/history.
 type EmbeddedConfig struct{ Root, ApplicationID, Origin string }
 type EmbeddedRuntime struct {
-	Core     *client.Client
-	Identity http.Handler
-	Close    func() error
+	Federated *FederatedLogin
+	Core      *client.Client
+	Identity  http.Handler
+	Close     func() error
 }
 type EmbeddedProvider interface {
 	Initialize(context.Context, EmbeddedConfig) (protocol.InstallationGrant, error)

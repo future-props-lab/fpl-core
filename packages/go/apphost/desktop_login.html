@@ -151,6 +151,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--ring);outline-offse
 <button class="primary" id="sign-in" type="submit"><span id="sign-in-label">登录</span></button>
 </form>{{end}}
 <div class="problem" id="problem" role="alert" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M10 5.8v5m0 2v1"/></svg><span id="error"></span></div>
+{{if .Federated}}<a class="password" href="/__fpl/login">使用 FPL 账号登录</a><button class="password" id="resume-fpl" type="button">离线使用上次登录的 FPL 账号</button>{{end}}
 <div class="alternative" id="alternative" aria-hidden="true">或</div>
 <a class="password" id="password" href="{{.PasswordURL}}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="10" cy="6.5" r="3"/><path d="M4 17v-1a6 6 0 0 1 12 0v1"/></svg>使用账号密码登录</a>
 <p class="entry-note">从上一次停下的地方，继续。</p>
@@ -169,6 +170,14 @@ async function request(path,init={}){const response=await fetch(path,{...init,si
 async function renew(){const result=await request('/__desktop/challenge',{headers:{'X-FPL-Desktop-Entry':'1'},cache:'no-store'});if(typeof result.state!=='string')throw Error('登录状态无效，请重试。');state=result.state}
 function navigate(target,replace=false){navigationTimer=setTimeout(()=>{showError('页面未能打开，请重试。');pending(false)},12000);if(replace)location.replace(target);else location.assign(target)}
 addEventListener('pagehide',()=>clearTimeout(navigationTimer));addEventListener('pageshow',()=>{clearTimeout(navigationTimer);pending(false)});
+document.getElementById('resume-fpl')?.addEventListener('click',async()=>{
+ if(busy)return; pending(true)
+ try{
+ const response=await fetch('/__fpl/resume',{method:'POST',headers:{'X-FPL-Desktop-Entry':'1'},signal:AbortSignal.timeout(12000)})
+ if(!response.ok)throw Error(await response.text())
+ navigate(home,true)
+ }catch(reason){failed(reason)}
+})
 button.addEventListener('click',async()=>{if(busy)return;pending(true);problem.hidden=true;try{await renew();await request('/v1/app/local-session',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent((document.cookie.split('; ').find(x=>x.startsWith(csrfCookie+'='))||'').slice(csrfCookie.length+1))},body:JSON.stringify({state})});navigate(home,true)}catch(reason){failed(reason)}});
 password.addEventListener('click',async event=>{event.preventDefault();if(busy)return;problem.hidden=true;if(form){const opening=form.hidden;form.hidden=!opening;document.getElementById('local-options').hidden=opening;document.getElementById('alternative').hidden=opening;password.lastChild.textContent=opening?'返回本地进入':'使用账号密码登录';if(opening)document.getElementById('username').focus();return}pending(true);try{await renew();const target=new URL(password.href);target.searchParams.set('state',state);navigate(target.href)}catch(reason){failed(reason)}});
 if(form)form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const credentials=Object.fromEntries(new FormData(form));pending(true);problem.hidden=true;try{await renew();await request('/v1/identity/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(credentials)});document.getElementById('credential-password').value='';const target=new URL(password.href);target.searchParams.set('state',state);navigate(target.href)}catch(reason){failed(reason)}});
