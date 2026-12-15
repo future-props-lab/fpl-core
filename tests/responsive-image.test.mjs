@@ -92,13 +92,29 @@ test("workshop manifest remains optional and is mapped by each selecting host", 
   });
   const key = "/brand/audio-annotation-mark.png";
   assert.equal(selected(key, 64).src, programAsset(imageVariants[key]["64"]));
-  assert.equal(
-    selected("/presentation-templates/html-template.png", 641).src,
-    programAsset(
-      imageVariants["/presentation-templates/html-template.png"]["1280"],
-    ),
-  );
+  assert.deepEqual(selected("/presentation-templates/html-template.png", 641), {
+    src: programAsset("/presentation-templates/html-template.png"),
+  });
   assert.equal(sources(key, 64).src, programAsset(key));
+});
+
+test("the optional local-brand catalog contains only current delivered workshop marks", () => {
+  const marks = [
+    "audio-annotation-mark", "brand-mark-white", "brand-mark",
+    "galgame-workshop-mark-cutout", "galgame-workshop-mark",
+    "presentation-workshop-mark", "thought-workshop-mark", "video-editor-mark",
+    "visual-workshop-mark-cutout", "visual-workshop-mark",
+  ];
+  assert.deepEqual(Object.keys(imageVariants).sort(), marks.map((name) => `/brand/${name}.png`).sort());
+  for (const variants of Object.values(imageVariants)) {
+    assert.deepEqual(Object.keys(variants).sort(), ["128", "256", "64"]);
+    for (const path of Object.values(variants)) assert.match(path, /^\/brand\/thumbnails\/[^/]+\.webp$/);
+  }
+  for (const key of ["/brand/agent-workbench-mark.png", "/brand/director-desk-mark.png", "/brand/favicon.png",
+    "/brand/interview-assistant-mark.png", "/brand/motion-compositor-mark.png", "/brand/spreadsheet-workshop-mark.png",
+    ...["html-template", "report-background", "structured-template", "visual-generation"].map((name) => `/presentation-templates/${name}.png`)]) {
+    assert.deepEqual(createPublicImageSources({base:"/workshop/", programAsset, variants:imageVariants})(key), {src:programAsset(key)});
+  }
 });
 
 test("thumbnail mapping changes only approved paths and preserves query values and fragments", () => {

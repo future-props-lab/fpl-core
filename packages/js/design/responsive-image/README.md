@@ -38,7 +38,7 @@ export const ImagePreview = createImagePreview({
 ```
 
 - `variants` 由宿主指定。可提供自有表，也可以传空对象使用原资源。公开资源使用宿主的 `programAsset` 映射，同一图片可按宽度选取多个尺寸。外链、Blob URL 和 data URL 保持原值。原生 `sizes`、加载属性、ref 和事件处理器会传递给图像。
-- `./workshop-variants` 是六工坊既有的相同 URL 清单快照（源文件 SHA-1 为 `c4ea3752120d9273229ee0f186855e928b17f155`）。清单注释所指的历史生成器没有随仓库迁入。包内不包含清单中的品牌图、模板图或缩略图，宿主应按其实际资源选择清单。
+- `./workshop-variants` 仅列出六工坊本机品牌包实际提供的十组标识与透明图变体，共三十个 WebP 文件。包内不包含这些私有品牌图，宿主应按其实际资源选择清单。退役应用和演示模板的旧路径不再声明；应用专有素材及变体由拥有者提供，未声明的路径使用原图。
 - `imagePreviewSource(path, size)` 只改写列出的本地预览路由。导出与像素编辑继续使用原始地址。预览进入视区附近后才把本地 API 路径交给 `useApiBlobUrl`，读取失败可手动重试或查看原图。宿主的 Hook 负责鉴权、取消、进度和对象 URL 释放，可使用 `@fpl/transfer/react` 的 `createBlobHooks`。
 - 可选的 `subscribeReady` 用于解码失败后订阅宿主媒体恢复信号，应返回取消订阅函数。视觉工坊保留自己的事件名。读取失败的恢复由宿主 Hook 处理。
 
