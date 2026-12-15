@@ -1,9 +1,10 @@
 {
-  "audio-annotation": "679528f4cda2a4ae7f1925ec900b9adaf122bbd3",
+  "audio-annotation": "fd2bc105fdd383ce25521116312e199688b92ed8",
   "dsh-fpl": "85bbacd605f6747379c68100be5e0559a90db4c1",
-  "galgame-workshop": "ca25fb71013e3cc7b0c7cdc296012d744cced90e",
-  "presentation-workshop": "551c83819d7c280a6e3e9db9624f6a69c7bcb0b5",
-  "thought-workshop": "5ff1bf5089d7830c617f904481cd7403c924f43b",
-  "video-editor": "e9e73d194c04388af3acec3d73930a893168e5c4",
-  "visual-workshop": "2ee52c1e0516ca939051989b0e4e2bc8d9652519"
+  "fpl-identity": "8bda08f9268f02990d7f91e46f7950c9c9949956",
+  "galgame-workshop": "ebf06edfd0c4a4d62bf8525dd99ea14e22ecfc61",
+  "presentation-workshop": "ad90a99caa00887a51461da1aef2230a5ae0f600",
+  "thought-workshop": "7657a6ff773ff0de71d0e408ad3ce235aab30aca",
+  "video-editor": "83a789ed6d465bc93bbaabefd7c290083a9bca59",
+  "visual-workshop": "6f8dbd20a8cfae7cf7f9855588925b697275d068"
 }
