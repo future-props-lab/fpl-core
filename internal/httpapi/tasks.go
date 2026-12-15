@@ -1,16 +1,15 @@
 package httpapi
 
 import (
-	"encoding/json"
-	"fmt"
 	"net/http"
 	"strconv"
 	"time"
 
 	"github.com/future-props-lab/fpl-core/internal/taskstore"
-	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
-	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 	"github.com/future-props-lab/fpl-core/packages/go/protocol"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/httpstream"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 )
 
 func (b Business) installTasks(mux *http.ServeMux) {
@@ -148,7 +147,7 @@ func (b Business) installTasks(mux *http.ServeMux) {
 			}
 			w.Header().Set("Content-Type", "text/event-stream")
 			w.Header().Set("X-Accel-Buffering", "no")
-			controller := http.NewResponseController(w)
+			frames := httpstream.NewWriter(w)
 			ticker := time.NewTicker(250 * time.Millisecond)
 			defer ticker.Stop()
 			for {
@@ -159,13 +158,9 @@ func (b Business) installTasks(mux *http.ServeMux) {
 				if err != nil {
 					return nil
 				}
-				controller.SetWriteDeadline(time.Now().Add(10 * time.Second))
+				frames.SetWriteDeadline(time.Now().Add(10 * time.Second))
 				for _, row := range rows {
-					raw, err := json.Marshal(row)
-					if err != nil {
-						return nil
-					}
-					if _, err := fmt.Fprintf(w, "id: %d\nevent: %s\ndata: %s\n\n", row.Sequence, row.Kind, raw); err != nil {
+					if err := frames.Event(row.Sequence, row.Kind, row); err != nil {
 						return nil
 					}
 					after = row.Sequence
@@ -175,17 +170,16 @@ func (b Business) installTasks(mux *http.ServeMux) {
 					return nil
 				}
 				if taskstore.Terminal(value.Status) && len(rows) < 500 {
-					raw, _ := json.Marshal(value.Public())
-					fmt.Fprintf(w, "event: settled\ndata: %s\n\n", raw)
-					controller.Flush()
+					_ = frames.Data("settled", value.Public())
+					frames.Flush()
 					return nil
 				}
 				if len(rows) == 0 {
-					if _, err := fmt.Fprint(w, ": keep-alive\n\n"); err != nil {
+					if err := frames.KeepAlive(); err != nil {
 						return nil
 					}
 				}
-				if err := controller.Flush(); err != nil {
+				if err := frames.Flush(); err != nil {
 					return nil
 				}
 				select {

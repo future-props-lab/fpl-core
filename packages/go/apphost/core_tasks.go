@@ -2,10 +2,9 @@ package apphost
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"github.com/future-props-lab/fpl-core/packages/go/protocol"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/fault"
+	"github.com/future-props-lab/fpl-core/packages/go/toolkit/httpstream"
 	"github.com/future-props-lab/fpl-core/packages/go/toolkit/jsonio"
 	"net/http"
 	"strconv"
@@ -120,20 +119,16 @@ func (h *Host) installCoreTasks(mux *http.ServeMux) {
 			w.Header().Set("Content-Type", "text/event-stream")
 			w.Header().Set("Cache-Control", "no-store")
 			w.Header().Set("X-Accel-Buffering", "no")
-			control := http.NewResponseController(w)
+			frames := httpstream.NewWriter(w)
 			for {
-				control.SetWriteDeadline(time.Now().Add(10 * time.Second))
+				frames.SetWriteDeadline(time.Now().Add(10 * time.Second))
 				for _, event := range events {
-					raw, err := json.Marshal(event)
-					if err != nil {
-						return nil
-					}
-					if _, err = fmt.Fprintf(w, "id: %d\nevent: %s\ndata: %s\n\n", event.Sequence, event.Kind, raw); err != nil {
+					if err := frames.Event(event.Sequence, event.Kind, event); err != nil {
 						return nil
 					}
 					after = event.Sequence
 				}
-				if err = control.Flush(); err != nil {
+				if err = frames.Flush(); err != nil {
 					return nil
 				}
 				current, err := core.Task(r.Context(), p.Token, r.PathValue("id"))
@@ -146,9 +141,8 @@ func (h *Host) installCoreTasks(mux *http.ServeMux) {
 						if err = p.Refresh(r.Context()); err != nil {
 							return nil
 						}
-						raw, _ := json.Marshal(current)
-						fmt.Fprintf(w, "event: settled\ndata: %s\n\n", raw)
-						control.Flush()
+						_ = frames.Data("settled", current)
+						frames.Flush()
 						return nil
 					}
 				}
